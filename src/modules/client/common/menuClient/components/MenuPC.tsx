@@ -1,0 +1,224 @@
+"use client";
+import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { HiSearch, HiChevronDown, HiX, HiChevronRight, HiPlus } from "react-icons/hi";
+import { FaHome, FaUserCircle, FaSignOutAlt, FaChevronDown, FaHeart } from "react-icons/fa";
+import { useAuth } from "@/context/AuthContext";
+import NotificationDropdown from "./NotificationDropdown";
+import { Question } from "@phosphor-icons/react";
+import { NAV_LINKS } from "../constants";
+
+const specialties = [
+  "Nội Tổng Quát",
+  "Tim Mạch",
+  "Nhi Khoa",
+  "Thần Kinh",
+  "Sản Phụ Khoa",
+  "Da Liễu",
+];
+const provinces = [
+  "TP. Hồ Chí Minh",
+  "Hà Nội",
+  "Đà Nẵng",
+];
+
+const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const { isAuthenticated, logout, user, hasAdminAccess } = useAuth();
+  const router = useRouter();
+  const displayName =
+    user?.fullName || user?.email?.split("@")[0] || "Tài khoản";
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20);
+    };
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const handleSearch = () => {
+    const params = new URLSearchParams();
+    if (searchQuery) params.set("q", searchQuery);
+    router.push(`/bac-si?${params.toString()}`);
+  };
+
+  return (
+    <div
+      className={`hidden md:block w-full transition-all duration-300 ${
+        isScrolled ? 'shadow-soft-lg' : ''
+      } ${isTransparent ? 'header-transparent' : ''}`}
+    >
+      <div className="w-full">
+        <div className="mx-2 flex items-center justify-between h-18">
+          {/* Logo */}
+          <Link href="/" className="shrink-0 flex items-center gap-2">
+            <svg
+              className={`w-8 h-8 ${isTransparent ? 'text-white' : 'text-brand'}`}
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M19 14l-7 7m0 0l-7-7m7 7V3"
+              />
+            </svg>
+            <span className={`text-xl font-extrabold tracking-tight ${isTransparent ? 'text-white' : 'text-brand'}`}>
+              MediLink Global
+            </span>
+          </Link>
+
+          {/* Navigation */}
+          <nav className="hidden lg:flex items-center gap-2 flex-nowrap">
+            <Link
+              href="/"
+              className={`nav-link flex items-center px-4 py-5 text-brand font-bold whitespace-nowrap shrink-0 ${
+                isTransparent ? "hover:!text-white" : "hover:text-brand"
+              }`}
+            >
+              <FaHome
+                className={`text-lg ${
+                  isTransparent ? "text-white" : "text-brand"
+                }`}
+              />
+            </Link>
+            {NAV_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="nav-link px-4 py-5 font-semibold whitespace-nowrap shrink-0"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+
+          {/* Right actions */}
+          <div className="flex items-center gap-3">
+            {/* Search Input Box */}
+            <div className="relative w-52 lg:w-72 shrink-0">
+              <HiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-lg" />
+              <input
+                type="text"
+                placeholder="Tìm kiếm bác sĩ..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                className="w-full pl-10 pr-4 py-2.5 bg-neutral-100/80 border border-neutral-200/50 rounded-full text-sm outline-none focus:bg-white focus:border-brand/40 focus:ring-1 focus:ring-brand/20 transition-all text-neutral-700 placeholder:text-neutral-400"
+              />
+            </div>
+
+            <NotificationDropdown isTransparent={isTransparent} />
+
+            <Link
+              href="/contact"
+              className={`p-2 rounded-xl transition-colors hover:text-brand ${
+                isTransparent
+                  ? "text-white/80 hover:bg-white/15"
+                  : "text-neutral-500 hover:bg-cream-100"
+              }`}
+              title="Trợ giúp"
+            >
+              <Question className="text-xl" />
+            </Link>
+
+            {/* User / Account */}
+            {isAuthenticated ? (
+              <div className="relative group ml-2">
+                <button
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${
+                    isTransparent
+                      ? 'text-white hover:bg-white/15'
+                      : 'hover:bg-cream-50'
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-white font-semibold text-sm">
+                    {displayName.charAt(0).toUpperCase()}
+                  </div>
+                  <span
+                    className={`text-sm font-semibold hidden xl:block ${
+                      isTransparent ? 'text-white' : 'text-charcoal-800'
+                    }`}
+                  >
+                    {displayName}
+                  </span>
+                  <FaChevronDown
+                    className={`text-xs ${
+                      isTransparent ? 'text-white/80' : 'text-neutral-400'
+                    }`}
+                  />
+                </button>
+                <div className="absolute right-0 top-full mt-2 w-56 bg-white border border-neutral-200 rounded-2xl shadow-luxury opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                  <Link
+                    href="/profile"
+                    className="flex items-center gap-3 px-4 py-3.5 text-charcoal-800 hover:bg-cream-50 transition-colors text-sm rounded-t-2xl"
+                  >
+                    <FaUserCircle className="text-lg text-gold-500" />
+                    Thông tin tài khoản
+                  </Link>
+                  <Link
+                    href="/favorite"
+                    className="flex items-center gap-3 px-4 py-3.5 text-charcoal-800 hover:bg-cream-50 transition-colors text-sm"
+                  >
+                    <FaHeart className="text-base text-red-500" />
+                    Yêu thích
+                  </Link>
+                  <Link
+                    href="/post-property"
+                    className="flex items-center gap-3 px-4 py-3.5 text-charcoal-800 hover:bg-cream-50 transition-colors text-sm"
+                  >
+                    <svg className="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                    </svg>
+                    Quản lý tin đăng
+                  </Link>
+                  {hasAdminAccess() && (
+                    <Link
+                      href="/admin"
+                      className="flex items-center gap-3 px-4 py-3.5 text-charcoal-800 hover:bg-cream-50 transition-colors text-sm"
+                    >
+                      <svg className="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      </svg>
+                      Quản trị
+                    </Link>
+                  )}
+                  <div className="border-t border-neutral-100 my-1" />
+                  <button
+                    onClick={logout}
+                    className="w-full flex items-center gap-3 px-4 py-3.5 text-red-600 hover:bg-red-50 transition-colors text-sm rounded-b-2xl"
+                  >
+                    <FaSignOutAlt className="text-base" />
+                    Đăng xuất
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 ml-2">
+                <Link
+                  href="/register"
+                  className={`text-sm font-semibold transition-all px-4 py-2 rounded-md ${
+                    isTransparent
+                      ? 'text-white hover:text-white/80 underline-offset-4 hover:underline'
+                      : 'bg-brand text-white hover:bg-primary-700 shadow-sm'
+                  }`}
+                >
+                  Đăng ký
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default MenuPC;

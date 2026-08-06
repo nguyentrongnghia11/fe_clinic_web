@@ -1,0 +1,222 @@
+"use client";
+import { useState } from "react";
+import type React from "react";
+
+import { login } from "@/modules/auth/common/repositories/authRepository";
+import { useAuth } from "@/context/AuthContext";
+import Link from "next/link";
+import toast from "react-hot-toast";
+import { useUser } from "@/modules/admin/users/hooks/useUser";
+import { motion } from "framer-motion";
+import { EnvelopeSimple, Lock, Eye, EyeSlash, GoogleLogo, FirstAid } from "@phosphor-icons/react";
+import { initiateGoogleLogin } from "../common/services/authService";
+
+const LoginForm = () => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const { login: authLogin } = useAuth();
+  const { fetchUserInfo } = useUser();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoggingIn(true);
+
+    try {
+      const response = await login({ email, password });
+      authLogin(response.token);
+      await fetchUserInfo();
+      toast.success("Đăng nhập thành công!");
+    } catch (error: unknown) {
+      console.error("Lỗi đăng nhập:", error);
+      const err = error as { response?: { data?: { message?: string } } };
+      if (err.response?.data?.message) {
+        toast.error(err.response.data.message);
+      } else {
+        toast.error("Đăng nhập thất bại, vui lòng kiểm tra lại thông tin.");
+      }
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  const handleGoogleLogin = () => {
+    initiateGoogleLogin();
+  };
+
+  return (
+    <div className="h-screen w-full flex items-center justify-center bg-neutral-50 px-4 py-4 overflow-y-auto">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="w-full max-w-[850px] bg-white rounded-3xl shadow-luxury border border-neutral-200/50 overflow-hidden flex flex-col md:flex-row my-auto"
+      >
+        {/* Left Side: Branding / Image */}
+        <div 
+          className="hidden md:flex md:w-1/2 relative bg-neutral-100 bg-cover bg-center self-stretch"
+          style={{ 
+            backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuBoNc2luxMnnRcJNoZH89NqgxpnolVxAO2XLtPMwJXUdZhbMCJZIslE4I3_9e_gVSGWcGkwb-yB3X_FXK-SmXZANMvx15Kjv4S9uhOkngGICXNmbiZLe6MACLOhKWXtIhcO9_m32smyGVOpu5va4c4sfInsWo9icw7eThOWm-MmNKf40cAWbeY5Rr4XUEhocVCdULwcA9zsntwzX3Kmt7qiFkxvRH6GiCw2UB-sTIhthm7XznEe2g')" 
+          }}
+        >
+          <div className="absolute inset-0 bg-gradient-to-t from-primary-950/85 via-primary-900/40 to-transparent flex flex-col justify-end p-6 lg:p-8">
+            <div className="flex items-center gap-2.5 mb-3">
+              <FirstAid className="text-white w-9 h-9" weight="fill" />
+              <span className="text-xl lg:text-2xl text-white font-bold tracking-tight">
+                MediLink Global
+              </span>
+            </div>
+            <p className="font-sans text-xs lg:text-sm text-white/90 leading-relaxed max-w-xs">
+              Hệ thống quản lý bệnh viện chuyên nghiệp, an toàn và hiệu quả hàng đầu.
+            </p>
+          </div>
+        </div>
+
+        {/* Right Side: Login Form */}
+        <div className="w-full md:w-1/2 p-6 md:p-8 flex flex-col justify-center bg-white self-stretch">
+          <div className="w-full max-w-[350px] mx-auto">
+            {/* Mobile Branding */}
+            <div className="md:hidden flex items-center justify-center gap-2 mb-5">
+              <FirstAid className="text-brand w-7 h-7" weight="fill" />
+              <span className="text-lg text-brand font-bold">
+                MediLink Global
+              </span>
+            </div>
+
+            <div className="mb-5 text-center md:text-left">
+              <h1 className="text-xl lg:text-2xl font-bold text-neutral-800 mb-1">
+                Đăng nhập
+              </h1>
+              <p className="text-xs text-neutral-500">
+                Chào mừng trở lại. Vui lòng đăng nhập vào tài khoản của bạn.
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {/* Email */}
+              <div>
+                <label htmlFor="email" className="block text-[10px] font-bold text-neutral-400 uppercase tracking-wider mb-1">
+                  Email hoặc Số điện thoại
+                </label>
+                <div className="relative">
+                  <EnvelopeSimple className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
+                  <input
+                    id="email"
+                    type="text"
+                    placeholder="Nhập email hoặc số điện thoại"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    className="w-full pl-12 pr-4 py-2 bg-white border border-neutral-200 rounded-md text-sm text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition-all duration-200"
+                  />
+                </div>
+              </div>
+
+              {/* Password */}
+              <div>
+                <div className="flex justify-between items-center mb-1">
+                  <label htmlFor="password" className="block text-[10px] font-bold text-neutral-400 uppercase tracking-wider">
+                    Mật khẩu
+                  </label>
+                  <Link
+                    href="/forgot-password"
+                    className="text-[11px] font-semibold text-brand hover:underline"
+                  >
+                    Quên mật khẩu?
+                  </Link>
+                </div>
+                <div className="relative">
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Nhập mật khẩu"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    className="w-full pl-12 pr-11 py-2 bg-white border border-neutral-200 rounded-md text-sm text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition-all duration-200"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-neutral-400 hover:text-neutral-600 transition-colors"
+                  >
+                    {showPassword ? (
+                      <EyeSlash className="w-5 h-5" />
+                    ) : (
+                      <Eye className="w-5 h-5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Remember me */}
+              <div className="flex items-center">
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="w-3.5 h-3.5 rounded border border-neutral-300 checked:bg-brand checked:border-brand focus:ring-2 focus:ring-brand/20 cursor-pointer"
+                  />
+                  <span className="text-xs text-neutral-600">Ghi nhớ đăng nhập</span>
+                </label>
+              </div>
+
+              {/* Submit */}
+              <button
+                type="submit"
+                disabled={isLoggingIn}
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-2 bg-brand text-white text-sm font-semibold rounded-md shadow-md hover:bg-primary-700 hover:shadow-lift transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isLoggingIn ? (
+                  <>
+                    <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    Đang đăng nhập...
+                  </>
+                ) : (
+                  "Đăng nhập"
+                )}
+              </button>
+            </form>
+
+            {/* Divider */}
+            <div className="flex items-center gap-3 my-5">
+              <div className="flex-1 h-px bg-neutral-200"></div>
+              <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">hoặc đăng nhập với</span>
+              <div className="flex-1 h-px bg-neutral-200"></div>
+            </div>
+
+            {/* Google Login */}
+            <button
+              type="button"
+              onClick={handleGoogleLogin}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-neutral-200 rounded-md text-neutral-700 font-semibold text-sm hover:bg-neutral-50 hover:border-neutral-300 transition-all duration-200 mb-5"
+            >
+              <GoogleLogo className="w-5 h-5 text-red-500" />
+              Đăng nhập với Google
+            </button>
+
+            {/* Register Link */}
+            <p className="text-center text-xs text-neutral-500">
+              Chưa có tài khoản?{" "}
+              <Link
+                href="/register"
+                className="font-bold text-brand hover:underline"
+              >
+                Đăng ký tài khoản mới
+              </Link>
+            </p>
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+};
+
+export default LoginForm;

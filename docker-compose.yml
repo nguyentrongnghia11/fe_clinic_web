@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Truyền biến vào lúc Build-time cho Next.js
+        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+        - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}
+    image: batdongsansodo-frontend:production
+    container_name: batdongsansodo_frontend_prod
+    ports:
+      - "3215:3215"
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+      - PORT=3215
+      # Truyền biến vào lúc Run-time (cho SSR)
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+      - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}
+    restart: unless-stopped
+    # HEALTHCHECK: Đảm bảo container tự động restart nếu app bị treo
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:3215"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    # RESOURCE LIMITS: Tránh container ăn mòn RAM/CPU của VPS
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 1G
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    # BẢO MẬT: Chặn container leo thang đặc quyền
+    security_opt:
+      - no-new-privileges:true
