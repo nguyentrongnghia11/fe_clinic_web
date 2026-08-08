@@ -1,12 +1,2 @@
-import axios from 'axios';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
-
-const api = axios.create({
-    baseURL: API_URL,
-    headers: {
-        'Content-Type': 'application/json',
-    },
-});
-
-export default api;
+// Compatibility export: không khởi tạo Axios instance mới.
+export { apiClient as default } from '@/lib/api-client'

@@ -3,8 +3,11 @@
 import { useState, useEffect, ChangeEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { AxiosError } from "axios";
 import AuthLayout from "../../common/components/AuthLayout";
+import {
+  resendOtpAction,
+  verifyOtpAction,
+} from "../actions/auth.actions";
 
 function formatTime(seconds: number): string {
   const min = Math.floor(seconds / 60);
@@ -18,15 +21,15 @@ const VerifyEmailForm = () => {
   const [verificationCode, setVerificationCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [timeLeft, setTimeLeft] = useState(300);
+  const [timeLeft, setTimeLeft] = useState(60);
 
   useEffect(() => {
     const storedTime = localStorage.getItem("verificationTimeLeft");
     if (storedTime && parseInt(storedTime, 10) > 0) {
       setTimeLeft(parseInt(storedTime, 10));
     } else {
-      setTimeLeft(300);
-      localStorage.setItem("verificationTimeLeft", "300");
+      setTimeLeft(60);
+      localStorage.setItem("verificationTimeLeft", "60");
     }
   }, []);
 
@@ -68,15 +71,13 @@ const VerifyEmailForm = () => {
   const handleResendCode = async () => {
     try {
       setLoading(true);
-      setTimeLeft(300);
-      localStorage.setItem("verificationTimeLeft", "300");
       setError("");
+      const result = await resendOtpAction(email);
+      if (!result.success) throw new Error(result.error);
+      setTimeLeft(60);
+      localStorage.setItem("verificationTimeLeft", "60");
     } catch (err: unknown) {
-      const error = err as AxiosError<{ message: string }>;
-      setError(
-        error.response?.data?.message ||
-          "Không thể gửi lại mã. Vui lòng thử lại sau."
-      );
+      setError(err instanceof Error ? err.message : "Không thể gửi lại mã.");
     } finally {
       setLoading(false);
     }
@@ -88,7 +89,11 @@ const VerifyEmailForm = () => {
     setError("");
 
     try {
-      console.log("Bắt đầu xác thực email với mã:", verificationCode);
+      const result = await verifyOtpAction({ email, otp: verificationCode });
+      if (!result.success) throw new Error(result.error);
+      localStorage.removeItem("verificationEmail");
+      localStorage.removeItem("verificationTimeLeft");
+      router.push("/login");
     } catch (err: unknown) {
       console.error("Lỗi xác thực email:", err);
       setVerificationCode("");

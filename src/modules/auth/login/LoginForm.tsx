@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type React from "react";
 
-import { login } from "@/modules/auth/common/repositories/authRepository";
+import { loginAction } from "../common/actions/auth.actions";
 import { useAuth } from "@/context/AuthContext";
 import Link from "next/link";
 import toast from "react-hot-toast";
@@ -25,18 +25,14 @@ const LoginForm = () => {
     setIsLoggingIn(true);
 
     try {
-      const response = await login({ email, password });
-      authLogin(response.token);
+      const result = await loginAction({ email, password });
+      if (!result.success) throw new Error(result.error);
+      authLogin(result.data.token);
       await fetchUserInfo();
       toast.success("Đăng nhập thành công!");
     } catch (error: unknown) {
       console.error("Lỗi đăng nhập:", error);
-      const err = error as { response?: { data?: { message?: string } } };
-      if (err.response?.data?.message) {
-        toast.error(err.response.data.message);
-      } else {
-        toast.error("Đăng nhập thất bại, vui lòng kiểm tra lại thông tin.");
-      }
+      toast.error(error instanceof Error ? error.message : "Đăng nhập thất bại.");
     } finally {
       setIsLoggingIn(false);
     }

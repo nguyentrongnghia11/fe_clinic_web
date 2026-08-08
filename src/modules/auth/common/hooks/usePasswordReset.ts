@@ -12,10 +12,10 @@ interface UsePasswordResetReturn {
   loading: boolean;
   error: string | null;
   success: boolean;
-  requestPasswordReset: (email: string, resetMethod: 'link' | 'otp') => Promise<void>;
-  verifyOtp: (email: string, otp: string) => Promise<void>;
-  resetPasswordWithToken: (token: string, newPassword: string) => Promise<void>;
-  resetPasswordWithOtp: (email: string, otp: string, newPassword: string) => Promise<void>;
+  requestPasswordReset: (email: string, resetMethod: 'link' | 'otp') => Promise<PasswordResetResponse>;
+  verifyOtp: (email: string, otp: string) => Promise<PasswordResetResponse>;
+  resetPasswordWithToken: (token: string, newPassword: string) => Promise<PasswordResetResponse>;
+  resetPasswordWithOtp: (email: string, otp: string, newPassword: string) => Promise<PasswordResetResponse>;
   clearError: () => void;
   clearSuccess: () => void;
 }

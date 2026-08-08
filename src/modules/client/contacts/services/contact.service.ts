@@ -1,4 +1,4 @@
-import api from "@/config/api";
+import { apiClient, unwrapNestResponse } from "@/lib/api-client";
 
 export type SubmitContactPayload = {
   fullName: string;
@@ -40,8 +40,8 @@ export const ContactService = {
       subject: payload.subject?.trim() || undefined,
       message: payload.message?.trim(),
     };
-    const res = await api.post("/contacts", cleanedPayload);
-    return res.data;
+    const res = await apiClient.post("/contacts", cleanedPayload);
+    return unwrapNestResponse(res.data);
   },
 
   /**
@@ -49,7 +49,7 @@ export const ContactService = {
    * GET /contacts/my-notifications
    */
   async getMyNotifications(): Promise<ContactNotificationsResponse> {
-    const res = await api.get("/contacts/my-notifications");
-    return res.data;
+    const res = await apiClient.get("/contacts/my-notifications");
+    return unwrapNestResponse<ContactNotificationsResponse>(res.data);
   },
 };

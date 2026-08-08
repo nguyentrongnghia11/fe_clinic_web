@@ -61,8 +61,6 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
 
   const getIconForHref = (href: string) => {
     switch (href) {
-      case "/about":
-        return <FaBuilding className="text-lg" />;
       case "/dich-vu":
         return <FaCog className="text-lg" />;
       case "/phong-kham":
@@ -219,17 +217,10 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                 <Link
                   href="/login"
                   onClick={toggleMenu}
-                  className="flex items-center justify-center gap-2 px-4 py-3 bg-neutral-100 text-charcoal-800 rounded-md text-sm font-semibold hover:bg-neutral-200 transition-colors"
+                  className="flex items-center justify-center gap-2 px-4 py-3 bg-brand text-white rounded-md text-sm font-semibold hover:bg-emerald-700 transition-colors"
                 >
                   <FaUserCircle className="text-base" />
-                  Đăng nhập
-                </Link>
-                <Link
-                  href="/register"
-                  onClick={toggleMenu}
-                  className="btn-brand text-sm text-center py-2.5 rounded-md font-bold"
-                >
-                  Đăng ký
+                  Tài khoản
                 </Link>
               </div>
             )}

@@ -203,14 +203,15 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
             ) : (
               <div className="flex items-center gap-2 ml-2">
                 <Link
-                  href="/register"
-                  className={`text-sm font-semibold transition-all px-4 py-2 rounded-md ${
+                  href="/login"
+                  className={`flex items-center gap-2 text-sm font-semibold transition-all px-4 py-2 rounded-md ${
                     isTransparent
                       ? 'text-white hover:text-white/80 underline-offset-4 hover:underline'
                       : 'bg-brand text-white hover:bg-primary-700 shadow-sm'
                   }`}
                 >
-                  Đăng ký
+                  <FaUserCircle className="text-base" />
+                  Tài khoản
                 </Link>
               </div>
             )}

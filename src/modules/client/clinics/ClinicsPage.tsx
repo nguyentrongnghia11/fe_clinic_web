@@ -231,7 +231,7 @@ const ClinicsPage: React.FC = () => {
         </aside>
 
         {/* Main Content Area */}
-        <section className="flex-grow space-y-6">
+        <section className="min-w-0 flex-1 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
             <div>
               <h2 className="text-2xl font-black text-charcoal-900">Danh bạ Bệnh viện & Cơ sở Y tế</h2>
@@ -253,11 +253,11 @@ const ClinicsPage: React.FC = () => {
           </div>
 
           {/* Hospital Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2">
             {filteredClinics.map((clinic) => (
               <article
                 key={clinic.id}
-                className="bg-white border border-neutral-200 rounded-2xl overflow-hidden hover:shadow-soft-lg hover:border-brand transition-all duration-300 group flex flex-col"
+                className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white transition-all duration-300 hover:border-brand hover:shadow-soft-lg"
               >
                 <div className="relative h-48 overflow-hidden">
                   <img
@@ -284,22 +284,22 @@ const ClinicsPage: React.FC = () => {
                     </h3>
                     <div className="space-y-2">
                       <div className="flex items-start gap-2.5 text-neutral-500">
-                        <svg className="w-4.5 h-4.5 text-brand shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="mt-0.5 h-[18px] w-[18px] shrink-0 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                         </svg>
-                        <p className="text-xs leading-relaxed">{clinic.address}</p>
+                        <p className="min-w-0 text-xs leading-relaxed">{clinic.address}</p>
                       </div>
                       <div className="flex items-center gap-2.5 text-neutral-500">
-                        <svg className="w-4.5 h-4.5 text-brand shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="h-[18px] w-[18px] shrink-0 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.94.725l.548 2.2a1 1 0 01-.321.988l-1.305.98a10.582 10.582 0 004.872 4.872l.98-1.305a1 1 0 01.988-.321l2.2.548a1 1 0 01.725.94V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                         </svg>
                         <p className="text-xs">{clinic.phone}</p>
                       </div>
                     </div>
                   </div>
-                  <div className="pt-4 border-t border-neutral-100 flex items-center justify-between">
-                    <div className="flex gap-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4">
+                    <div className="flex min-w-0 flex-wrap gap-1.5">
                       {clinic.specialties.slice(0, 3).map((spec) => (
                         <span key={spec} className="text-[9px] font-bold px-2 py-0.5 bg-neutral-100 text-neutral-500 rounded">
                           {spec}

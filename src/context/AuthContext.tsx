@@ -11,7 +11,7 @@ import {
 import { useRouter } from "next/navigation";
 import { jwtDecode } from "jwt-decode"; // Use the default export from jwt-decode
 import axios from "axios";
-import { apiRoutes } from "@/config/apiRoutes";
+import { apiClient, unwrapNestResponse } from "@/lib/api-client";
 
 // User roles
 type UserRole = "user" | "admin" | "staff" | "manager" | "technical";
@@ -46,8 +46,6 @@ interface AuthContextType {
   isLoadingPermissions: boolean;
 }
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL;
-
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
@@ -71,16 +69,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     try {
       console.log("🔍 Fetching user permissions from API with token...");
-      const response = await axios.get(
-        `${BASE_URL}${apiRoutes.AUTH.MY_PERMISSIONS}`,
-        {
-          headers: {
-            Authorization: `Bearer ${currentToken}`,
-          },
-        },
-      );
-
-      const { permissions, isAdmin } = response.data;
+      const response = await apiClient.get('/permissions/me', {
+        headers: { Authorization: `Bearer ${currentToken}` },
+      });
+      const permissions = unwrapNestResponse<Permission[]>(response.data);
 
       console.log(
         `✅ Permissions loaded: ${permissions?.length || 0} permissions`,
@@ -137,12 +129,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           permissions: normalizedPermissions,
         };
       });
-
-      if (normalizedPermissions.length === 0 && !isAdmin) {
-        console.warn(
-          "⚠️ No permissions found for this user (permissions empty)",
-        );
-      }
 
       return normalizedPermissions;
     } catch (error) {
@@ -214,6 +200,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       console.log("🔑 Verifying token...");
       const decodedToken = jwtDecode<{
+        id?: string;
         userId: string;
         email: string;
         role: UserRole;
@@ -230,9 +217,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // Check if token is expired
       const currentTime = Math.floor(Date.now() / 1000);
       if (decodedToken.exp && decodedToken.exp < currentTime) {
-        console.log("❌ Token has expired");
-        logout();
-        router.replace("/login");
+        // Gọi endpoint được bảo vệ để response interceptor thực hiện
+        // refresh token, sau đó xác thực lại access token mới.
+        await apiClient.get('/auth/status', {
+          headers: { Authorization: `Bearer ${tokenToVerify}` },
+        });
+        const refreshedToken = localStorage.getItem('token');
+        if (!refreshedToken || refreshedToken === tokenToVerify) {
+          throw new Error('Không thể làm mới phiên đăng nhập.');
+        }
+        await verifyToken(refreshedToken);
         return;
       }
 
@@ -242,7 +236,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       // Set basic user info from token
       const basicUser = {
-        id: decodedToken.userId,
+        id: decodedToken.id || decodedToken.userId,
         email: decodedToken.email,
         role: decodedToken.role,
         fullName: decodedToken.fullName,
@@ -272,6 +266,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setToken(newToken);
 
       const decodedToken = jwtDecode<{
+        id?: string;
         userId: string;
         email: string;
         role: UserRole;
@@ -281,7 +276,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       // Set basic user info
       setUser({
-        id: decodedToken.userId,
+        id: decodedToken.id || decodedToken.userId,
         email: decodedToken.email,
         role: decodedToken.role,
         fullName: decodedToken.fullName,
@@ -363,7 +358,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return true;
     }
 
-    console.log("❌ User has no admin access rights");
+    // Bệnh nhân không có quyền admin là trạng thái bình thường.
+    // Không log trong hàm này vì navbar gọi nó sau mỗi lần render.
     return false;
   };
 

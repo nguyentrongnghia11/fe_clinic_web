@@ -1,0 +1,84 @@
+'use server'
+
+import axios from 'axios'
+import { cookies } from 'next/headers'
+import * as authService from '../services/authService'
+
+export type ActionResult<T = undefined> =
+  | { success: true; data: T }
+  | { success: false; error: string }
+
+function errorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    const message = error.response?.data?.message
+    if (Array.isArray(message)) return message.join('; ')
+    if (typeof message === 'string') return message
+  }
+  return error instanceof Error ? error.message : 'Yêu cầu thất bại'
+}
+
+export async function registerAction(
+  payload: authService.RegisterPayload,
+): Promise<ActionResult> {
+  try {
+    await authService.register(payload)
+    return { success: true, data: undefined }
+  } catch (error) {
+    return { success: false, error: errorMessage(error) }
+  }
+}
+
+export async function checkEmailAction(
+  email: string,
+): Promise<ActionResult<{ isValid: boolean }>> {
+  try {
+    return { success: true, data: await authService.checkEmail(email) }
+  } catch (error) {
+    return { success: false, error: errorMessage(error) }
+  }
+}
+
+export async function verifyOtpAction(
+  payload: authService.VerifyOtpPayload,
+): Promise<ActionResult> {
+  try {
+    await authService.verifyOtp(payload)
+    return { success: true, data: undefined }
+  } catch (error) {
+    return { success: false, error: errorMessage(error) }
+  }
+}
+
+export async function resendOtpAction(email: string): Promise<ActionResult> {
+  try {
+    await authService.resendOtp(email)
+    return { success: true, data: undefined }
+  } catch (error) {
+    return { success: false, error: errorMessage(error) }
+  }
+}
+
+export async function loginAction(
+  payload: authService.LoginPayload,
+): Promise<ActionResult<authService.LoginResponse>> {
+  try {
+    const result = await authService.login(payload)
+    const cookieStore = await cookies()
+    cookieStore.set('token', result.token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      expires: new Date(result.tokenExpires),
+    })
+    cookieStore.set('refreshToken', result.refreshToken, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+    })
+    return { success: true, data: result }
+  } catch (error) {
+    return { success: false, error: errorMessage(error) }
+  }
+}

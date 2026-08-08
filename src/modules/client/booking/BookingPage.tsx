@@ -1,506 +1,205 @@
-"use client";
+"use client"
 
-import React, { useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
-import { useAuth } from "@/context/AuthContext";
+import Link from "next/link"
+import { useSearchParams } from "next/navigation"
+import { useEffect, useMemo, useState, useTransition } from "react"
+import { useAuth } from "@/context/AuthContext"
+import {
+  createBookingAction,
+  getAvailabilityAction,
+  getDoctorsAction,
+  getScheduleDatesAction,
+} from "./actions/booking.actions"
+import type { Doctor } from "./services/bookingService"
 
-interface Doctor {
-  id: string;
-  _id: string;
-  firstName: string;
-  lastName: string;
-  displayName: string;
-  email: string;
-  bio: string;
-  specialtyName: string;
-  deptName: string;
-  experienceYears?: number;
-  avatarUrl?: string;
-  rating?: number;
-}
+const STEPS = ["Bác sĩ", "Thời gian", "Thông tin", "Xác nhận"]
 
-const SPECIALTIES = [
-  "Nội Tổng Quát",
-  "Tim Mạch",
-  "Nhi Khoa",
-  "Thần Kinh",
-  "Sản Phụ Khoa",
-  "Da Liễu",
-];
+const formatDate = (value: string, full = false) =>
+  new Intl.DateTimeFormat("vi-VN", full
+    ? { weekday: "long", day: "2-digit", month: "long", year: "numeric" }
+    : { weekday: "short", day: "2-digit", month: "2-digit" },
+  ).format(new Date(`${value}T00:00:00`))
 
-const TIME_SLOTS = [
-  "08:00",
-  "09:00",
-  "10:00",
-  "11:00",
-  "13:30",
-  "14:30",
-  "15:30",
-  "16:30",
-];
+const money = (value: number) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(value)
 
-const BookingPage: React.FC = () => {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const { isAuthenticated, token, user } = useAuth();
+export default function BookingPage() {
+  const searchParams = useSearchParams()
+  const { isAuthenticated, user } = useAuth()
+  const [pending, startTransition] = useTransition()
+  const [step, setStep] = useState(1)
+  const [doctors, setDoctors] = useState<Doctor[]>([])
+  const [doctor, setDoctor] = useState<Doctor | null>(null)
+  const [specialty, setSpecialty] = useState("")
+  const [dates, setDates] = useState<string[]>([])
+  const [date, setDate] = useState("")
+  const [slots, setSlots] = useState<string[]>([])
+  const [time, setTime] = useState("")
+  const [fullName, setFullName] = useState("")
+  const [phone, setPhone] = useState("")
+  const [note, setNote] = useState("")
+  const [error, setError] = useState("")
+  const [loadingDoctors, setLoadingDoctors] = useState(true)
+  const [loadingSlots, setLoadingSlots] = useState(false)
+  const [ticket, setTicket] = useState("")
 
-  const doctorQueryParam = searchParams.get("doctor") || "";
-  const clinicQueryParam = searchParams.get("clinic") || "";
-
-  const [step, setStep] = useState(1);
-  const [doctors, setDoctors] = useState<Doctor[]>([]);
-  const [loadingDoctors, setLoadingDoctors] = useState(true);
-
-  // Form State
-  const [selectedSpecialty, setSelectedSpecialty] = useState("Nội Tổng Quát");
-  const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null);
-  const [selectedDate, setSelectedDate] = useState("");
-  const [selectedTime, setSelectedTime] = useState("");
-  const [reason, setReason] = useState("");
-  const [fullName, setFullName] = useState("");
-  const [phoneNumber, setPhoneNumber] = useState("");
-
-  // Submission State
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
-  const [successTicket, setSuccessTicket] = useState("");
-
-  // Fetch doctors on mount
   useEffect(() => {
-    const fetchDoctors = async () => {
-      try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}/api/doctors`);
-        const data = await res.json();
-        if (data && data.doctors) {
-          const enriched = data.doctors.map((doc: any, index: number) => ({
-            ...doc,
-            rating: doc.rating || parseFloat((4.5 + (index % 6) * 0.1).toFixed(1)),
-            experienceYears: doc.experienceYears || (5 + (index % 15)),
-            avatarUrl: doc.avatarUrl || `https://lh3.googleusercontent.com/aida-public/${
-              index % 2 === 0
-                ? "AB6AXuAK2RCpBNrkrgPzqUxS_0SYIOXe1Lw2xqu4SYQkya-tetMZqSStq4ENq3F_iqdAoC6_2s_MnhqA4cgaAXBsa4oBrX6VbmAkK2LAePGL6LMcNkpmi43XasW8fPSDXssxfrcLSx5MYIf9zG1ON1Og9lJRT6-q6f43r6rHXpoF9-CtcsIzZVWlGIdSDsaeX-MD81Jo3xwPETNvIpPuRZyAyjvKXf55r3j3y62PKrlGRwNe-A05heYIUqGyZYqIp82kJ4c2eWaRRvQL"
-                : "AB6AXuCJGsbJ63Kv00xuTKXAGSW4ZJnr6R8ey3IUUfu7nEuiRWvlIRVEHeBuX7BPBKCZnVQgjko-HjNukDZtzXQ8GH9UDBIPUdEXopNdXCoDQ5Jh1TTX-ERm2gWAAQeTiUjhA0goWl8rIc-pgJ07ZUS_B0MepRU910AuXJzgcLWgp2Ml5Nc0oC61xd7IdwlKji7jiyhz8qKPWhpg0MSH5uiyVzdQ6pQK9Pld1N23Ebi8om1JKqa7Qh0NDXitO03bWXLdjPR79TPk2r4e"
-            }`,
-            bio: doc.bio || `Bác sĩ chuyên khoa giàu kinh nghiệm, tận tụy chăm sóc bệnh nhân.`,
-          }));
-          setDoctors(enriched);
+    setFullName(user?.fullName ?? "")
+  }, [user])
 
-          // If doctor query param exists, auto-select it
-          if (doctorQueryParam) {
-            const found = enriched.find((d: any) => d.id === doctorQueryParam || d._id === doctorQueryParam);
-            if (found) {
-              setSelectedDoctor(found);
-              setSelectedSpecialty(found.specialtyName);
-            }
-          }
-        }
-      } catch (err) {
-        console.error("Failed to fetch doctors:", err);
-      } finally {
-        setLoadingDoctors(false);
-      }
-    };
-    fetchDoctors();
-  }, [doctorQueryParam]);
-
-  // Sync patient info if authenticated
   useEffect(() => {
-    if (user) {
-      setFullName(user.fullName || "");
-    }
-  }, [user]);
-
-  const filteredDoctors = doctors.filter(
-    (d) => d.specialtyName.toLowerCase() === selectedSpecialty.toLowerCase()
-  );
-
-  const handleNextStep = () => {
-    if (step === 1 && !selectedDoctor) {
-      setErrorMsg("Vui lòng chọn bác sĩ trước khi tiếp tục.");
-      return;
-    }
-    if (step === 2 && (!selectedDate || !selectedTime)) {
-      setErrorMsg("Vui lòng chọn ngày và giờ khám.");
-      return;
-    }
-    if (step === 3 && (!fullName || !phoneNumber)) {
-      setErrorMsg("Vui lòng nhập đầy đủ thông tin cá nhân.");
-      return;
-    }
-    setErrorMsg("");
-    setStep((prev) => prev + 1);
-  };
-
-  const handlePrevStep = () => {
-    setErrorMsg("");
-    setStep((prev) => prev - 1);
-  };
-
-  const handleSubmitBooking = async () => {
-    if (!isAuthenticated) {
-      setErrorMsg("Bạn phải đăng nhập tài khoản bệnh nhân để đặt lịch.");
-      return;
-    }
-
-    setSubmitting(true);
-    setErrorMsg("");
-
-    try {
-      const activeToken = token || localStorage.getItem("token");
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}/api/appointments`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${activeToken}`,
-          },
-          body: JSON.stringify({
-            doctorId: selectedDoctor?.id || selectedDoctor?._id,
-            appointmentDate: selectedDate,
-            startTime: selectedTime,
-            note: reason,
-          }),
-        }
-      );
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "Đặt lịch thất bại.");
+    startTransition(async () => {
+      const result = await getDoctorsAction()
+      setLoadingDoctors(false)
+      if (!result.success) return setError(result.error)
+      setDoctors(result.data)
+      const requestedId = searchParams.get("doctor")
+      const requested = requestedId ? result.data.find((item) => item.id === requestedId) : undefined
+      if (requested) {
+        setDoctor(requested)
+        setSpecialty(requested.specialtyName)
+      } else if (result.data[0]) {
+        setSpecialty(result.data[0].specialtyName)
       }
+    })
+  }, [searchParams])
 
-      setSuccessTicket(data.ticket);
-      setStep(5);
-    } catch (err: any) {
-      console.error(err);
-      setErrorMsg(err.message || "Đã xảy ra lỗi khi kết nối với máy chủ.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const specialties = useMemo(
+    () => [...new Set(doctors.map((item) => item.specialtyName).filter(Boolean))],
+    [doctors],
+  )
+  const filteredDoctors = doctors.filter((item) => item.specialtyName === specialty)
+
+  const chooseDoctor = (item: Doctor) => {
+    setDoctor(item)
+    setDates([])
+    setDate("")
+    setTime("")
+    setError("")
+  }
+
+  const goToSchedule = () => {
+    if (!doctor) return setError("Vui lòng chọn bác sĩ.")
+    if (!isAuthenticated) return setError("Vui lòng đăng nhập trước khi chọn lịch khám.")
+    setError("")
+    setStep(2)
+    setLoadingSlots(true)
+    startTransition(async () => {
+      const result = await getScheduleDatesAction(doctor.id)
+      setLoadingSlots(false)
+      if (!result.success) return setError(result.error)
+      setDates(result.data)
+      if (!result.data.length) setError("Bác sĩ chưa có lịch làm việc trong 28 ngày tới.")
+    })
+  }
+
+  const chooseDate = (value: string) => {
+    if (!doctor) return
+    setDate(value)
+    setTime("")
+    setSlots([])
+    setError("")
+    setLoadingSlots(true)
+    startTransition(async () => {
+      const result = await getAvailabilityAction(doctor.id, value)
+      setLoadingSlots(false)
+      if (!result.success) return setError(result.error)
+      setSlots(result.data.slots)
+      if (!result.data.slots.length) setError("Ngày này đã hết khung giờ trống.")
+    })
+  }
+
+  const next = () => {
+    setError("")
+    if (step === 1) return goToSchedule()
+    if (step === 2 && (!date || !time)) return setError("Vui lòng chọn ngày và giờ khám.")
+    if (step === 3 && (!fullName.trim() || !/^0\d{9}$/.test(phone))) return setError("Nhập họ tên và số điện thoại 10 chữ số.")
+    setStep((value) => value + 1)
+  }
+
+  const submit = () => {
+    if (!doctor) return
+    setError("")
+    startTransition(async () => {
+      const result = await createBookingAction({ doctorId: doctor.id, appointmentDate: date, startTime: time, note })
+      if (!result.success) return setError(result.error)
+      setTicket(result.data.appointment.ticket)
+      setStep(5)
+    })
+  }
 
   return (
-    <div className="bg-neutral-50 min-h-screen text-on-surface font-body-md pt-[110px] pb-12">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Progress Tracker */}
-        {step <= 4 && (
-          <div className="mb-12">
-            <div className="flex items-center justify-between relative">
-              <div className="absolute top-1/2 left-0 w-full h-0.5 bg-neutral-200 -z-10 -translate-y-1/2" />
-              <div
-                className="absolute top-1/2 left-0 h-0.5 bg-brand -z-10 -translate-y-1/2 transition-all duration-500"
-                style={{ width: `${((step - 1) / 3) * 100}%` }}
-              />
-              {[
-                { number: 1, label: "Chuyên Khoa" },
-                { number: 2, label: "Thời Gian" },
-                { number: 3, label: "Thông Tin" },
-                { number: 4, label: "Xác Nhận" },
-              ].map((s) => (
-                <div key={s.number} className="flex flex-col items-center gap-2 bg-neutral-50 px-2">
-                  <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center font-bold border-4 transition-all duration-300 ${
-                      step >= s.number
-                        ? "bg-brand text-white border-white shadow-md scale-105"
-                        : "bg-neutral-200 text-neutral-500 border-neutral-100"
-                    }`}
-                  >
-                    {s.number}
+    <main className="min-h-screen bg-slate-50 px-4 pb-16 pt-10 text-slate-900 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl">
+        {step < 5 && (
+          <div className="mb-8 rounded-2xl border border-slate-200 bg-white px-4 py-5 shadow-sm sm:px-8">
+            <div className="relative grid grid-cols-4">
+              <div className="absolute left-[12.5%] right-[12.5%] top-5 h-0.5 bg-slate-200" />
+              <div className="absolute left-[12.5%] top-5 h-0.5 bg-emerald-600 transition-all duration-500" style={{ width: `${((step - 1) / 3) * 75}%` }} />
+              {STEPS.map((label, index) => {
+                const number = index + 1
+                const done = number < step
+                const active = number === step
+                return (
+                  <div className="relative z-10 flex flex-col items-center gap-2" key={label}>
+                    <span className={`grid h-10 w-10 place-items-center rounded-full border-2 text-sm font-bold transition ${done || active ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-200 bg-white text-slate-400"}`}>
+                      {done ? "✓" : number}
+                    </span>
+                    <span className={`text-center text-[11px] font-semibold sm:text-sm ${active ? "text-emerald-700" : done ? "text-slate-700" : "text-slate-400"}`}>{label}</span>
                   </div>
-                  <span className={`text-[10px] font-bold uppercase tracking-wider ${step >= s.number ? "text-brand" : "text-neutral-400"}`}>
-                    {s.label}
-                  </span>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         )}
 
-        {/* Form Canvas */}
-        <div className="bg-white rounded-3xl shadow-soft border border-neutral-200 p-8 min-h-[500px] flex flex-col justify-between">
-          {errorMsg && (
-            <div className="mb-6 p-4 bg-red-50 text-red-600 rounded-xl text-sm font-semibold flex items-center gap-2 border border-red-100">
-              <svg className="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-              </svg>
-              <span>{errorMsg}</span>
-            </div>
+        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_20px_60px_-30px_rgba(15,23,42,.3)]">
+          {step < 5 && (
+            <header className="border-b border-slate-100 bg-gradient-to-r from-emerald-50 to-white px-6 py-6 sm:px-10">
+              <p className="mb-1 text-xs font-bold uppercase tracking-[.18em] text-emerald-700">Bước {step} / 4</p>
+              <h1 className="text-2xl font-bold sm:text-3xl">{["Chọn chuyên khoa và bác sĩ", "Chọn lịch khám", "Thông tin bệnh nhân", "Kiểm tra lịch hẹn"][step - 1]}</h1>
+            </header>
           )}
 
-          {/* STEP 1 */}
-          {step === 1 && (
-            <section className="space-y-8 animate-fade-in">
-              <div className="space-y-2">
-                <h2 className="text-2xl font-black text-charcoal-900">Chọn Chuyên Khoa & Bác Sĩ</h2>
-                <p className="text-neutral-500 text-sm">Vui lòng chọn chuyên khoa y tế và bác sĩ mong muốn điều trị.</p>
-              </div>
-              <div className="space-y-6">
-                <div className="max-w-md space-y-2">
-                  <label className="text-xs font-bold text-neutral-400 uppercase tracking-wider block">Chuyên Khoa</label>
-                  <select
-                    className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-brand outline-none text-sm text-charcoal-800 appearance-none cursor-pointer"
-                    value={selectedSpecialty}
-                    onChange={(e) => {
-                      setSelectedSpecialty(e.target.value);
-                      setSelectedDoctor(null);
-                    }}
-                  >
-                    {SPECIALTIES.map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </select>
-                </div>
+          <div className="min-h-[420px] p-6 sm:p-10">
+            {error && <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</div>}
 
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-neutral-400 uppercase tracking-wider block">Bác Sĩ Khả Dụng</label>
-                  {loadingDoctors ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-pulse">
-                      {[1, 2].map((i) => (
-                        <div key={i} className="border border-neutral-200 rounded-2xl p-4 h-24 bg-neutral-100" />
-                      ))}
-                    </div>
-                  ) : filteredDoctors.length === 0 ? (
-                    <div className="text-center p-8 bg-neutral-50 border border-neutral-200 rounded-2xl">
-                      <p className="text-neutral-500 text-sm">Không tìm thấy bác sĩ nào trong chuyên khoa này.</p>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {filteredDoctors.map((doc) => (
-                        <div
-                          key={doc.id}
-                          onClick={() => setSelectedDoctor(doc)}
-                          className={`group border rounded-2xl p-4 flex gap-4 cursor-pointer transition-all hover:-translate-y-0.5 ${
-                            selectedDoctor?.id === doc.id
-                              ? "border-brand bg-emerald-50/50 shadow-soft"
-                              : "border-neutral-200 hover:border-brand hover:bg-neutral-50"
-                          }`}
-                        >
-                          <div className="w-16 h-16 rounded-full overflow-hidden shrink-0 border border-neutral-100">
-                            <img className="w-full h-full object-cover" alt={doc.displayName} src={doc.avatarUrl} />
-                          </div>
-                          <div className="flex-grow space-y-1 min-w-0">
-                            <h3 className="font-bold text-charcoal-900 group-hover:text-brand transition-colors truncate">
-                              {doc.displayName}
-                            </h3>
-                            <p className="text-xs text-neutral-400 truncate">{doc.specialtyName} • {doc.experienceYears} năm kinh nghiệm</p>
-                            <div className="flex items-center gap-1 text-amber-500 text-xs font-bold">
-                              <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                              </svg>
-                              <span>{doc.rating}</span>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+            {step === 1 && <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
+              <aside>
+                <p className="mb-3 text-sm font-bold text-slate-700">Chuyên khoa</p>
+                <div className="flex gap-2 overflow-x-auto pb-2 lg:flex-col">
+                  {specialties.map((item) => <button key={item} onClick={() => { setSpecialty(item); setDoctor(null) }} className={`whitespace-nowrap rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${specialty === item ? "bg-emerald-600 text-white shadow-md" : "bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"}`}>{item}</button>)}
                 </div>
-              </div>
-            </section>
-          )}
+              </aside>
+              <section>
+                <div className="mb-4 flex items-center justify-between"><p className="font-bold">Bác sĩ phù hợp</p><span className="text-sm text-slate-500">{filteredDoctors.length} bác sĩ</span></div>
+                {loadingDoctors || pending && !doctors.length ? <div className="grid gap-4 md:grid-cols-2">{[1, 2].map((i) => <div key={i} className="h-36 animate-pulse rounded-2xl bg-slate-100" />)}</div> :
+                  filteredDoctors.length ? <div className="grid gap-4 md:grid-cols-2">{filteredDoctors.map((item) => <button key={item.id} onClick={() => chooseDoctor(item)} className={`relative flex min-h-36 gap-4 rounded-2xl border p-5 text-left transition hover:-translate-y-0.5 hover:shadow-md ${doctor?.id === item.id ? "border-emerald-500 bg-emerald-50 ring-2 ring-emerald-100" : "border-slate-200"}`}>
+                    <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-xl font-bold text-emerald-700">{item.firstName?.[0] || "BS"}</div>
+                    <div><p className="font-bold text-slate-900">BS. {item.displayName}</p><p className="mt-1 text-sm font-medium text-emerald-700">{item.specialtyName}</p><p className="mt-2 text-xs text-slate-500">{item.experienceYears ?? 5} năm kinh nghiệm · ★ {item.rating ?? 4.8}</p><p className="mt-1 text-sm font-semibold">{money(item.consultationFee)}</p></div>
+                    {doctor?.id === item.id && <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-emerald-600 text-xs text-white">✓</span>}
+                  </button>)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center text-slate-500">Chưa có bác sĩ. Hãy chạy <code className="rounded bg-slate-200 px-2 py-1">npm run seed:booking</code> tại backend.</div>}
+              </section>
+            </div>}
 
-          {/* STEP 2 */}
-          {step === 2 && (
-            <section className="space-y-8 animate-fade-in">
-              <div className="space-y-2">
-                <h2 className="text-2xl font-black text-charcoal-900">Chọn Ngày & Giờ Khám</h2>
-                <p className="text-neutral-500 text-sm">Vui lòng chọn thời gian khám phù hợp với bạn.</p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-neutral-400 uppercase tracking-wider block">Ngày Hẹn</label>
-                  <input
-                    type="date"
-                    className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-brand outline-none text-sm text-charcoal-800"
-                    value={selectedDate}
-                    onChange={(e) => setSelectedDate(e.target.value)}
-                    min={new Date().toISOString().split("T")[0]}
-                  />
-                </div>
-                <div className="space-y-3">
-                  <label className="text-xs font-bold text-neutral-400 uppercase tracking-wider block">Giờ Hẹn</label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {TIME_SLOTS.map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => setSelectedTime(t)}
-                        className={`py-3 rounded-xl border text-center font-bold text-xs transition-all ${
-                          selectedTime === t
-                            ? "bg-brand border-brand text-white shadow-soft"
-                            : "bg-white border-neutral-200 text-neutral-600 hover:bg-neutral-50 hover:border-brand"
-                        }`}
-                      >
-                        {t}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
-          )}
+            {step === 2 && <div className="grid gap-8 lg:grid-cols-[1fr_1.15fr]">
+              <section><p className="mb-4 font-bold">Ngày bác sĩ có lịch</p><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{dates.map((item) => <button key={item} onClick={() => chooseDate(item)} className={`rounded-xl border px-3 py-4 text-sm font-semibold transition ${date === item ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-200 hover:border-emerald-400"}`}>{formatDate(item)}</button>)}</div>{loadingSlots && !date && <p className="text-sm text-slate-500">Đang tải lịch làm việc...</p>}</section>
+              <section className="rounded-2xl bg-slate-50 p-5"><p className="mb-4 font-bold">Khung giờ còn trống</p>{!date ? <p className="text-sm text-slate-500">Chọn một ngày để xem giờ khám.</p> : loadingSlots ? <p className="text-sm text-slate-500">Đang kiểm tra giờ trống...</p> : <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">{slots.map((item) => <button key={item} onClick={() => setTime(item)} className={`rounded-xl border px-3 py-3 text-sm font-bold ${time === item ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-200 bg-white hover:border-emerald-500"}`}>{item}</button>)}</div>}</section>
+            </div>}
 
-          {/* STEP 3 */}
-          {step === 3 && (
-            <section className="space-y-8 animate-fade-in">
-              <div className="space-y-2">
-                <h2 className="text-2xl font-black text-charcoal-900">Thông Tin Bệnh Nhân</h2>
-                <p className="text-neutral-500 text-sm">Vui lòng xác nhận thông tin người đăng ký khám.</p>
-              </div>
-              {isAuthenticated ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-neutral-400 uppercase tracking-wider block">Họ và Tên</label>
-                    <input
-                      type="text"
-                      className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-brand outline-none text-sm text-charcoal-800"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-neutral-400 uppercase tracking-wider block">Số Điện Thoại</label>
-                    <input
-                      type="tel"
-                      placeholder="Nhập số điện thoại..."
-                      className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-brand outline-none text-sm text-charcoal-800"
-                      value={phoneNumber}
-                      onChange={(e) => setPhoneNumber(e.target.value)}
-                    />
-                  </div>
-                  <div className="col-span-2 space-y-2">
-                    <label className="text-xs font-bold text-neutral-400 uppercase tracking-wider block">Triệu chứng / Ghi chú</label>
-                    <textarea
-                      rows={4}
-                      placeholder="Mô tả ngắn triệu chứng hoặc lý do khám..."
-                      className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-brand outline-none text-sm text-charcoal-800"
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="text-center py-12 space-y-4">
-                  <svg className="w-16 h-16 text-neutral-300 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                  </svg>
-                  <h3 className="text-lg font-bold text-charcoal-900">Yêu cầu Đăng Nhập</h3>
-                  <p className="text-neutral-500 text-sm max-w-sm mx-auto">Vui lòng đăng nhập bằng tài khoản Bệnh nhân để tiếp tục đặt lịch khám y tế trực tuyến.</p>
-                  <Link
-                    href={`/login?redirect=/dat-lich`}
-                    className="bg-brand text-white px-8 py-3 rounded-xl font-bold text-sm inline-block shadow-md hover:bg-emerald-700 transition-colors"
-                  >
-                    Đăng nhập ngay
-                  </Link>
-                </div>
-              )}
-            </section>
-          )}
+            {step === 3 && <div className="mx-auto grid max-w-3xl gap-6 sm:grid-cols-2">
+              <label className="space-y-2 text-sm font-bold">Họ và tên<input value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-normal outline-none focus:border-emerald-500" /></label>
+              <label className="space-y-2 text-sm font-bold">Số điện thoại<input value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="0901234567" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-normal outline-none focus:border-emerald-500" /></label>
+              <label className="space-y-2 text-sm font-bold sm:col-span-2">Lý do khám / triệu chứng<textarea value={note} onChange={(e) => setNote(e.target.value)} rows={5} placeholder="Mô tả ngắn tình trạng của bạn..." className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-normal outline-none focus:border-emerald-500" /></label>
+            </div>}
 
-          {/* STEP 4 */}
-          {step === 4 && (
-            <section className="space-y-8 animate-fade-in">
-              <div className="space-y-2">
-                <h2 className="text-2xl font-black text-charcoal-900">Xác Nhận & Đăng Ký</h2>
-                <p className="text-neutral-500 text-sm">Vui lòng xem lại chi tiết lịch hẹn khám trước khi xác nhận.</p>
-              </div>
-              <div className="bg-neutral-50 rounded-2xl p-6 border border-neutral-200 grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                  <div>
-                    <span className="text-[10px] font-bold text-neutral-400 uppercase block">Bác sĩ khám</span>
-                    <span className="font-bold text-charcoal-900 text-base">{selectedDoctor?.displayName}</span>
-                    <span className="text-xs text-neutral-500 block">{selectedDoctor?.specialtyName}</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-neutral-400 uppercase block">Thời gian hẹn</span>
-                    <span className="font-bold text-charcoal-900 text-base">
-                      {selectedTime} • {selectedDate ? new Date(selectedDate).toLocaleDateString("vi-VN", { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : ""}
-                    </span>
-                  </div>
-                </div>
-                <div className="space-y-4">
-                  <div>
-                    <span className="text-[10px] font-bold text-neutral-400 uppercase block">Bệnh nhân</span>
-                    <span className="font-bold text-charcoal-900 text-base">{fullName}</span>
-                    <span className="text-xs text-neutral-500 block">SĐT: {phoneNumber}</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-neutral-400 uppercase block">Ghi chú lâm sàng</span>
-                    <p className="text-sm text-neutral-600 italic leading-relaxed">{reason || "Không có ghi chú."}</p>
-                  </div>
-                </div>
-              </div>
-            </section>
-          )}
+            {step === 4 && doctor && <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 p-6 sm:p-8"><div className="flex items-center gap-4 border-b border-slate-100 pb-5"><div className="grid h-14 w-14 place-items-center rounded-xl bg-emerald-100 font-bold text-emerald-700">BS</div><div><p className="font-bold">BS. {doctor.displayName}</p><p className="text-sm text-emerald-700">{doctor.specialtyName}</p></div></div><dl className="mt-6 grid gap-5 sm:grid-cols-2"><div><dt className="text-xs font-bold uppercase text-slate-400">Thời gian</dt><dd className="mt-1 font-semibold">{time} · {formatDate(date, true)}</dd></div><div><dt className="text-xs font-bold uppercase text-slate-400">Phí khám</dt><dd className="mt-1 font-semibold">{money(doctor.consultationFee)}</dd></div><div><dt className="text-xs font-bold uppercase text-slate-400">Bệnh nhân</dt><dd className="mt-1 font-semibold">{fullName} · {phone}</dd></div><div><dt className="text-xs font-bold uppercase text-slate-400">Ghi chú</dt><dd className="mt-1 text-sm text-slate-600">{note || "Không có"}</dd></div></dl></div>}
 
-          {/* STEP 5: SUCCESS */}
-          {step === 5 && (
-            <section className="text-center py-12 space-y-6 animate-scale-in">
-              <div className="w-20 h-20 bg-emerald-50 text-brand rounded-full flex items-center justify-center mx-auto border-4 border-emerald-100 shadow-soft">
-                <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <div className="space-y-2">
-                <h2 className="text-3xl font-black text-charcoal-900">Đặt Lịch Thành Công!</h2>
-                <p className="text-neutral-500 text-sm max-w-md mx-auto">
-                  Mã số phiếu khám của bạn đã được khởi tạo. Thông tin chi tiết lịch hẹn đã được gửi đến email cá nhân của bạn.
-                </p>
-              </div>
-              <div className="bg-emerald-50 rounded-2xl p-6 border border-emerald-100 max-w-sm mx-auto text-center">
-                <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest block mb-1">MÃ SỐ PHIẾU KHÁM</span>
-                <span className="text-2xl font-mono font-black text-charcoal-900 tracking-wide">{successTicket}</span>
-              </div>
-              <div className="pt-6 flex justify-center gap-4">
-                <Link href="/" className="bg-brand text-white px-8 py-3.5 rounded-xl font-bold text-sm shadow-md hover:bg-emerald-700 transition-colors">
-                  Về trang chủ
-                </Link>
-                <Link href="/profile" className="bg-neutral-100 hover:bg-neutral-200 text-neutral-600 px-8 py-3.5 rounded-xl font-bold text-sm transition-colors">
-                  Xem lịch hẹn của tôi
-                </Link>
-              </div>
-            </section>
-          )}
+            {step === 5 && <section className="py-10 text-center"><div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-emerald-100 text-4xl text-emerald-700">✓</div><h1 className="mt-6 text-3xl font-bold">Đặt lịch thành công</h1><p className="mt-2 text-slate-500">Lịch hẹn đang chờ phòng khám xác nhận.</p><div className="mx-auto mt-7 max-w-sm rounded-2xl border border-emerald-200 bg-emerald-50 p-6"><p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Mã phiếu khám</p><p className="mt-2 font-mono text-2xl font-black">{ticket}</p></div><div className="mt-8 flex justify-center gap-3"><Link href="/" className="rounded-xl bg-slate-100 px-6 py-3 font-semibold">Trang chủ</Link><Link href="/profile" className="rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white">Lịch của tôi</Link></div></section>}
+          </div>
 
-          {/* Navigation Controls */}
-          {step <= 4 && (
-            <div className="mt-12 pt-6 border-t border-neutral-100 flex justify-between items-center">
-              {step > 1 ? (
-                <button
-                  type="button"
-                  onClick={handlePrevStep}
-                  className="bg-neutral-100 hover:bg-neutral-200 text-neutral-600 px-6 py-3 rounded-xl font-bold text-sm transition-colors"
-                >
-                  Quay lại
-                </button>
-              ) : (
-                <div />
-              )}
-              {step < 4 ? (
-                <button
-                  type="button"
-                  onClick={handleNextStep}
-                  className="bg-brand text-white px-8 py-3.5 rounded-xl font-bold text-sm shadow-md hover:bg-emerald-700 transition-colors"
-                >
-                  Tiếp theo
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={handleSubmitBooking}
-                  className="bg-brand text-white px-8 py-3.5 rounded-xl font-bold text-sm shadow-md hover:bg-emerald-700 disabled:opacity-50 transition-colors flex items-center gap-2"
-                >
-                  {submitting ? "Đang xử lý..." : "Xác nhận & Đăng ký"}
-                </button>
-              )}
-            </div>
-          )}
+          {step < 5 && <footer className="flex items-center justify-between border-t border-slate-100 px-6 py-5 sm:px-10"><button disabled={step === 1 || pending} onClick={() => { setError(""); setStep((value) => value - 1) }} className="rounded-xl px-5 py-3 font-semibold text-slate-600 disabled:invisible">Quay lại</button><div className="flex items-center gap-3">{step === 1 && !isAuthenticated && <Link href="/login?redirect=/dat-lich" className="text-sm font-semibold text-emerald-700">Chưa đăng nhập?</Link>}<button disabled={pending} onClick={step === 4 ? submit : next} className="rounded-xl bg-emerald-600 px-7 py-3 font-bold text-white shadow-md transition hover:bg-emerald-700 disabled:opacity-60">{pending ? "Đang xử lý..." : step === 4 ? "Xác nhận đặt lịch" : "Tiếp tục"}</button></div></footer>}
         </div>
       </div>
-    </div>
-  );
-};
-
-export default BookingPage;
+    </main>
+  )
+}

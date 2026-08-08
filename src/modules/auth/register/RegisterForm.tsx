@@ -2,8 +2,7 @@
 import { useState } from "react";
 import type React from "react";
 
-import { useAuth } from "../common/hooks/useAuth";
-import { checkEmailAPI } from "../common/services/authService";
+import { checkEmailAction, registerAction } from "../common/actions/auth.actions";
 import validator from "validator";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,7 +13,6 @@ import { initiateGoogleLogin } from "../common/services/authService";
 type RoleValue = "manager" | "user";
 
 const RegisterForm = () => {
-  const { register, loading, error } = useAuth();
   const router = useRouter();
 
   // Mặc định vai trò là "user" (bệnh nhân) cho trang đăng ký phía client
@@ -26,6 +24,8 @@ const RegisterForm = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const [validationError, setValidationError] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const [emailError, setEmailError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -39,8 +39,9 @@ const RegisterForm = () => {
 
   const checkEmail = async (value: string) => {
     try {
-      const { isValid } = await checkEmailAPI(value);
-      setEmailError(isValid ? "" : "Email đã được sử dụng.");
+      const result = await checkEmailAction(value);
+      if (!result.success) throw new Error(result.error);
+      setEmailError(result.data.isValid ? "" : "Email đã được sử dụng.");
     } catch (err) {
       setEmailError("Lỗi kiểm tra email. Vui lòng thử lại.");
       console.error("Lỗi kiểm tra email:", err);
@@ -99,10 +100,18 @@ const RegisterForm = () => {
     if (!validateForm()) return;
 
     try {
-      await register({ email, password, fullName, phone, role });
-      router.push("/login");
+      setLoading(true);
+      setError("");
+      const result = await registerAction({ email, password, fullName });
+      if (!result.success) throw new Error(result.error);
+      localStorage.setItem("verificationEmail", email.trim().toLowerCase());
+      localStorage.setItem("verificationTimeLeft", "60");
+      router.push("/verify-email");
     } catch (err) {
       console.error("Registration error:", err);
+      setError(err instanceof Error ? err.message : "Đăng ký thất bại.");
+    } finally {
+      setLoading(false);
     }
   };
 

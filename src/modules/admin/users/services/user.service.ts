@@ -1,5 +1,6 @@
 import { Post } from "@/modules/client/post/models/post.model";
 import { User, UserAddress, UserSettings } from "../models/user.model";
+import { apiClient, unwrapNestResponse } from "@/lib/api-client";
 
 const BASE_API = process.env.NEXT_PUBLIC_API_URL!;
 const USER_API = `${BASE_API}/users`;
@@ -36,8 +37,8 @@ export const UserService = {
   // 📌 Lấy thông tin người dùng hiện tại
   getCurrentUser: async (): Promise<User> => {
     try {
-      const response = await fetch(`${AUTH_API}/me`, fetchOptions('GET'));
-      return handleResponse(response);
+      const response = await apiClient.get('/auth/status');
+      return unwrapNestResponse<User>(response.data);
     } catch (error) {
       console.error("Lỗi khi lấy thông tin người dùng:", error);
       throw error;
