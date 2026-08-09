@@ -24,19 +24,35 @@ export async function getDoctorsAction(): Promise<BookingActionResult<bookingSer
   catch (error) { return { success: false, error: messageOf(error) } }
 }
 
-export async function getScheduleDatesAction(doctorId: string): Promise<BookingActionResult<string[]>> {
+export async function getScheduleDatesAction(doctorId: string, branchId: string): Promise<BookingActionResult<string[]>> {
   try {
     const accessToken = await token()
     if (!accessToken) return { success: false, error: 'Vui lòng đăng nhập để xem lịch bác sĩ.' }
-    return { success: true, data: await bookingService.getScheduleDates(doctorId, accessToken) }
+    return { success: true, data: await bookingService.getScheduleDates(doctorId, branchId, accessToken) }
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 
-export async function getAvailabilityAction(doctorId: string, date: string): Promise<BookingActionResult<bookingService.Availability>> {
+export async function getAvailabilityAction(doctorId: string, branchId: string, date: string): Promise<BookingActionResult<bookingService.Availability>> {
   try {
     const accessToken = await token()
     if (!accessToken) return { success: false, error: 'Vui lòng đăng nhập để xem giờ trống.' }
-    return { success: true, data: await bookingService.getAvailability(doctorId, date, accessToken) }
+    return { success: true, data: await bookingService.getAvailability(doctorId, branchId, date, accessToken) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
+export async function getPatientProfilesAction(): Promise<BookingActionResult<bookingService.PatientProfile[]>> {
+  try {
+    const accessToken = await token()
+    if (!accessToken) return { success: false, error: 'Phiên đăng nhập đã hết hạn.' }
+    return { success: true, data: await bookingService.getPatientProfiles(accessToken) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
+export async function createPatientProfileAction(payload: bookingService.CreatePatientProfilePayload): Promise<BookingActionResult<bookingService.PatientProfile>> {
+  try {
+    const accessToken = await token()
+    if (!accessToken) return { success: false, error: 'Phiên đăng nhập đã hết hạn.' }
+    return { success: true, data: await bookingService.createPatientProfile(payload, accessToken) }
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 

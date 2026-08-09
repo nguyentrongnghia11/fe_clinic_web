@@ -10,13 +10,9 @@ import { motion } from "framer-motion";
 import { EnvelopeSimple, Phone, Lock, Eye, EyeSlash, User, GoogleLogo, FirstAid, ShieldCheck, Clock, ArrowRight } from "@phosphor-icons/react";
 import { initiateGoogleLogin } from "../common/services/authService";
 
-type RoleValue = "manager" | "user";
-
 const RegisterForm = () => {
   const router = useRouter();
 
-  // Mặc định vai trò là "user" (bệnh nhân) cho trang đăng ký phía client
-  const [role] = useState<RoleValue>("user");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");

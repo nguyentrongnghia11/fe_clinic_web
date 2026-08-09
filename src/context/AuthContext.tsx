@@ -14,7 +14,14 @@ import axios from "axios";
 import { apiClient, unwrapNestResponse } from "@/lib/api-client";
 
 // User roles
-type UserRole = "user" | "admin" | "staff" | "manager" | "technical";
+type UserRole =
+  | "admin"
+  | "branch_manager"
+  | "doctor"
+  | "pharmacist"
+  | "cashier"
+  | "receptionist"
+  | "patient";
 
 // Permission interfaces
 interface Permission {
@@ -292,12 +299,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       console.log(`✅ Login complete with ${permissions.length} permissions`);
 
       // Admin role or users with admin permissions go to admin dashboard
-      if (decodedToken.role === "admin") {
-        router.replace("/admin");
-      } else if (
-        ["staff", "manager", "technical"].includes(decodedToken.role)
-      ) {
-        // Staff, manager, technical go to admin but will see limited functionality
+      if (["admin", "branch_manager"].includes(decodedToken.role)) {
         router.replace("/admin");
       } else {
         // Regular users go to home
@@ -338,25 +340,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return false;
     }
 
-    // Admin role always has access
-    if (user.role === "admin") {
-      console.log("✅ User has admin role - granting admin access");
-      return true;
-    }
-
-    // Staff, manager, technical roles get admin access but will see limited functionality
-    if (["staff", "manager", "technical"].includes(user.role)) {
-      console.log(`✅ User has ${user.role} role - granting admin access`);
-      return true;
-    }
-
-    // Allow access if user has at least one permission
-    if (user.permissions && user.permissions.length > 0) {
-      console.log(
-        `✅ User has ${user.permissions.length} permissions - granting admin access`,
-      );
-      return true;
-    }
+    if (["admin", "branch_manager"].includes(user.role)) return true;
 
     // Bệnh nhân không có quyền admin là trạng thái bình thường.
     // Không log trong hàm này vì navbar gọi nó sau mỗi lần render.
@@ -375,27 +359,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
 
     // Admin role has all permissions
-    if (user.role === "admin") {
+    if (["admin", "branch_manager"].includes(user.role)) {
       console.log(`✅ Admin user has access to ${resource}:${action}`);
-      return true;
-    }
-
-    // For technical users with special exceptions
-    if (
-      user.role === "technical" &&
-      resource !== "users" &&
-      resource !== "permissions"
-    ) {
-      console.log(`✅ Technical user has access to ${resource}:${action}`);
-      return true;
-    }
-
-    // For manager users with special exceptions
-    if (
-      user.role === "manager" &&
-      !["users", "permissions"].includes(resource)
-    ) {
-      console.log(`✅ Manager user has access to ${resource}:${action}`);
       return true;
     }
 

@@ -1,6 +1,6 @@
 import "../src/styles/globals.css";
 import "../src/styles/suneditor.min.css";
-import QueryProvider from "@/modules/admin/common/providers/QueryProvider";
+import QueryProvider from "@/common/providers/QueryProvider";
 import { AuthProvider } from "@/context/AuthContext";
 import TokenHandler from "@/common/components/TokenHandler";
 
@@ -18,20 +18,18 @@ const manrope = Manrope({
 });
 
 export const metadata = {
-  title: "Môi giới bất động sản sổ đỏ",
+  title: "MediLink Global - Đặt lịch khám trực tuyến",
   description:
-    "Bất động sản sổ đỏ - Nền tảng môi giới bất động sản sổ đỏ uy tín, minh bạch pháp lý, đa dạng sản phẩm đất nền, nhà phố, căn hộ có sổ đỏ rõ ràng.",
-  applicationName: "Bất động sản sổ đỏ",
+    "Hệ thống đặt lịch khám trực tuyến, quản lý hồ sơ bệnh nhân và kết nối bác sĩ tại các cơ sở MediLink.",
+  applicationName: "MediLink Global",
   keywords: [
-    "bất động sản sổ đỏ",
-    "môi giới bất động sản",
-    "mua bán đất sổ đỏ",
-    "nhà phố sổ đỏ",
-    "căn hộ sổ đỏ",
-    "đất nền sổ đỏ",
-    "pháp lý minh bạch",
+    "đặt lịch khám",
+    "phòng khám",
+    "bác sĩ",
+    "chăm sóc sức khỏe",
+    "hồ sơ bệnh nhân",
   ],
-  authors: [{ name: "Bất động sản sổ đỏ" }],
+  authors: [{ name: "MediLink Global" }],
   icons: {
     icon: [
       { url: "/favicons/favicon.ico", sizes: "any" },
@@ -70,12 +68,12 @@ export const metadata = {
   },
   manifest: "/site.webmanifest",
   openGraph: {
-    title: "Môi giới bất động sản sổ đỏ",
+    title: "MediLink Global - Đặt lịch khám trực tuyến",
     description:
-      "Nền tảng môi giới bất động sản sổ đỏ uy tín, minh bạch pháp lý.",
+      "Đặt lịch khám và quản lý chăm sóc sức khỏe trực tuyến.",
     type: "website",
     locale: "vi_VN",
-    siteName: "Bất động sản sổ đỏ",
+    siteName: "MediLink Global",
   },
   other: {
     "msapplication-TileColor": "#15803D",

@@ -6,7 +6,6 @@ import { loginAction } from "../common/actions/auth.actions";
 import { useAuth } from "@/context/AuthContext";
 import Link from "next/link";
 import toast from "react-hot-toast";
-import { useUser } from "@/modules/admin/users/hooks/useUser";
 import { motion } from "framer-motion";
 import { EnvelopeSimple, Lock, Eye, EyeSlash, GoogleLogo, FirstAid } from "@phosphor-icons/react";
 import { initiateGoogleLogin } from "../common/services/authService";
@@ -18,7 +17,6 @@ const LoginForm = () => {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const { login: authLogin } = useAuth();
-  const { fetchUserInfo } = useUser();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,7 +26,6 @@ const LoginForm = () => {
       const result = await loginAction({ email, password });
       if (!result.success) throw new Error(result.error);
       authLogin(result.data.token);
-      await fetchUserInfo();
       toast.success("Đăng nhập thành công!");
     } catch (error: unknown) {
       console.error("Lỗi đăng nhập:", error);

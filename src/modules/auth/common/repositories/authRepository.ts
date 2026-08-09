@@ -22,7 +22,7 @@ interface LoginParams {
 }
 
 // 🆕 Định nghĩa các giá trị hợp lệ cho role người dùng
-export type UserRole = "user" | "admin" | "staff" | "manager" | "technical";
+export type UserRole = "admin" | "branch_manager" | "doctor" | "pharmacist" | "cashier" | "receptionist" | "patient";
 
 // 🆕 Định nghĩa kiểu dữ liệu trả về từ API đăng nhập
 export interface LoginResponse {
@@ -76,7 +76,7 @@ export const login = async ({
 export const register = async (
   email: string,
   password: string,
-  role: UserRole = "user"
+  role: UserRole = "patient"
 ) => {
   try {
     const response = await axios.post(`${API_URL}/auth/register`, {
