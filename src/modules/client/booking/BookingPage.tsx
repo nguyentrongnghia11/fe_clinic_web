@@ -7,14 +7,16 @@ import { useAuth } from "@/context/AuthContext"
 import {
   createPatientProfileAction,
   createBookingAction,
+  createMomoPaymentAction,
   getAvailabilityAction,
   getDoctorsAction,
   getPatientProfilesAction,
   getScheduleDatesAction,
 } from "./actions/booking.actions"
-import type { Doctor, PatientProfile, TimeSlot } from "./services/bookingService"
+import type { Doctor, MomoPaymentMethod, PatientProfile, TimeSlot } from "./services/bookingService"
+import DocumentCodeScanner from "./components/DocumentCodeScanner"
 
-const STEPS = ["Bác sĩ", "Thời gian", "Thông tin", "Hồ sơ", "Xác nhận"]
+const STEPS = ["Bác sĩ", "Thời gian", "Hồ sơ", "Xác thực", "Thanh toán"]
 
 const formatDate = (value: string, full = false) =>
   new Intl.DateTimeFormat("vi-VN", full
@@ -23,10 +25,13 @@ const formatDate = (value: string, full = false) =>
   ).format(new Date(`${value}T00:00:00`))
 
 const money = (value: number) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(value)
+const isSelfProfile = (profile: PatientProfile) => profile.isMainProfile || profile.relationshipToAccount === "SELF"
+const isAuthenticationError = (message: string) =>
+  /token|jwt|phiên đăng nhập|unauthorized|auth_required/i.test(message)
 
 export default function BookingPage() {
   const searchParams = useSearchParams()
-  const { isAuthenticated, user } = useAuth()
+  const { isAuthenticated, logout } = useAuth()
   const [pending, startTransition] = useTransition()
   const [step, setStep] = useState(1)
   const [doctors, setDoctors] = useState<Doctor[]>([])
@@ -36,21 +41,17 @@ export default function BookingPage() {
   const [date, setDate] = useState("")
   const [slots, setSlots] = useState<TimeSlot[]>([])
   const [time, setTime] = useState("")
-  const [fullName, setFullName] = useState("")
-  const [phone, setPhone] = useState("")
-  const [note, setNote] = useState("")
   const [profiles, setProfiles] = useState<PatientProfile[]>([])
   const [selectedProfileId, setSelectedProfileId] = useState("")
-  const [profileGroup, setProfileGroup] = useState<"self" | "relative" | "new">("self")
-  const [newProfile, setNewProfile] = useState({ fullName: "", dateOfBirth: "", gender: "" as "" | "MALE" | "FEMALE" | "OTHER", relationshipToAccount: "OTHER" })
+  const [profileGroup, setProfileGroup] = useState<"self" | "relative">("self")
+  const [showNewProfile, setShowNewProfile] = useState(false)
+  const [newProfile, setNewProfile] = useState({ fullName: "", dateOfBirth: "", gender: "" as "" | "MALE" | "FEMALE" | "OTHER", relationshipToAccount: "OTHER", nationalId: "", healthInsuranceNumber: "", address: "" })
   const [error, setError] = useState("")
   const [loadingDoctors, setLoadingDoctors] = useState(true)
   const [loadingSlots, setLoadingSlots] = useState(false)
   const [ticket, setTicket] = useState("")
-
-  useEffect(() => {
-    setFullName(user?.fullName ?? "")
-  }, [user])
+  const [paymentId, setPaymentId] = useState("")
+  const [paymentMethod, setPaymentMethod] = useState<MomoPaymentMethod>("WALLET")
 
   useEffect(() => {
     startTransition(async () => {
@@ -74,6 +75,19 @@ export default function BookingPage() {
     [doctors],
   )
   const filteredDoctors = doctors.filter((item) => item.specialtyName === specialty)
+  const visibleProfiles = profiles.filter((profile) =>
+    profileGroup === "self" ? isSelfProfile(profile) : !isSelfProfile(profile),
+  )
+  const selectedProfile = profiles.find((profile) => profile.id === selectedProfileId)
+
+  const handleActionError = (message: string) => {
+    if (isAuthenticationError(message)) {
+      setError("")
+      logout()
+      return
+    }
+    setError(message)
+  }
 
   const chooseDoctor = (item: Doctor) => {
     setDoctor(item)
@@ -92,7 +106,7 @@ export default function BookingPage() {
     startTransition(async () => {
       const result = await getScheduleDatesAction(doctor.id, doctor.branchId)
       setLoadingSlots(false)
-      if (!result.success) return setError(result.error)
+      if (!result.success) return handleActionError(result.error)
       setDates(result.data)
       if (!result.data.length) setError("Bác sĩ chưa có lịch làm việc trong 28 ngày tới.")
     })
@@ -108,7 +122,7 @@ export default function BookingPage() {
     startTransition(async () => {
       const result = await getAvailabilityAction(doctor.id, doctor.branchId, value)
       setLoadingSlots(false)
-      if (!result.success) return setError(result.error)
+      if (!result.success) return handleActionError(result.error)
       setSlots(result.data.slots)
       if (!result.data.slots.length) setError("Ngày này đã hết khung giờ trống.")
     })
@@ -118,20 +132,19 @@ export default function BookingPage() {
     setError("")
     if (step === 1) return goToSchedule()
     if (step === 2 && (!date || !time)) return setError("Vui lòng chọn ngày và giờ khám.")
-    if (step === 3 && (!fullName.trim() || !/^0\d{9}$/.test(phone))) return setError("Nhập họ tên và số điện thoại 10 chữ số.")
-    if (step === 3) {
-      setStep(4)
+    if (step === 2) {
+      setStep(3)
       startTransition(async () => {
         const result = await getPatientProfilesAction()
-        if (!result.success) return setError(result.error)
+        if (!result.success) return handleActionError(result.error)
         setProfiles(result.data)
         const main = result.data.find((item) => item.isMainProfile)
         setSelectedProfileId((current) => current || main?.id || "")
-        setProfileGroup(main ? "self" : result.data.length ? "relative" : "new")
+        setProfileGroup(main ? "self" : result.data.length ? "relative" : "self")
       })
       return
     }
-    if (step === 4 && !selectedProfileId) return setError("Vui lòng chọn hoặc tạo hồ sơ người bệnh.")
+    if (step === 3 && !selectedProfileId) return setError("Vui lòng chọn hoặc tạo hồ sơ người bệnh.")
     setStep((value) => value + 1)
   }
 
@@ -143,13 +156,17 @@ export default function BookingPage() {
         fullName: newProfile.fullName.trim(),
         dateOfBirth: newProfile.dateOfBirth,
         gender: newProfile.gender || undefined,
-        relationshipToAccount: newProfile.relationshipToAccount,
-        isMainProfile: profiles.length === 0 && newProfile.relationshipToAccount === "SELF",
+        relationshipToAccount: profileGroup === "self" ? "SELF" : newProfile.relationshipToAccount,
+        nationalId: newProfile.nationalId || undefined,
+        healthInsuranceNumber: newProfile.healthInsuranceNumber || undefined,
+        address: newProfile.address || undefined,
+        isMainProfile: profileGroup === "self",
       })
-      if (!result.success) return setError(result.error)
+      if (!result.success) return handleActionError(result.error)
       setProfiles((current) => [...current, result.data])
       setSelectedProfileId(result.data.id)
       setProfileGroup(result.data.isMainProfile ? "self" : "relative")
+      setShowNewProfile(false)
     })
   }
 
@@ -160,31 +177,46 @@ export default function BookingPage() {
       const selectedSlot = slots.find((slot) => slot.startTime === time)
       if (!selectedSlot) return setError("Khung giờ đã chọn không còn hợp lệ.")
       if (!selectedProfileId) return setError("Hồ sơ người bệnh chưa được chọn.")
-      const result = await createBookingAction({ patientProfileId: selectedProfileId, scheduleSlotId: selectedSlot.id, note })
-      if (!result.success) return setError(result.error)
+      const result = await createBookingAction({ patientProfileId: selectedProfileId, scheduleSlotId: selectedSlot.id })
+      if (!result.success) return handleActionError(result.error)
       setTicket(result.data.appointmentId)
+      setPaymentId(result.data.paymentId)
       setStep(6)
+      const momo = await createMomoPaymentAction(result.data.paymentId, paymentMethod)
+      if (!momo.success) return handleActionError(momo.error)
+      window.location.assign(momo.data.payUrl)
+    })
+  }
+
+  const retryMomoPayment = () => {
+    if (!paymentId) return
+    setError("")
+    startTransition(async () => {
+      const result = await createMomoPaymentAction(paymentId, paymentMethod)
+      if (!result.success) return handleActionError(result.error)
+      window.location.assign(result.data.payUrl)
     })
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 pb-16 pt-10 text-slate-900 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl">
+    <main className="min-h-screen bg-[#f6f8f7] px-4 pb-20 pt-8 text-slate-900 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1220px]">
         {step < 6 && (
-          <div className="mb-8 rounded-2xl border border-slate-200 bg-white px-4 py-5 shadow-sm sm:px-8">
+          <div className={`mx-auto mb-9 px-2 py-2 sm:px-8 ${step === 1 ? "max-w-3xl" : "max-w-[1220px]"}`}>
+            <h1 className={`mb-6 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl ${step === 1 ? "text-center" : "text-left"}`}>{["Chọn Bác sĩ & Cơ sở", "Chọn Thời gian khám", "Chọn Hồ sơ bệnh nhân", "Xác nhận Thông tin", "Thanh toán qua Momo"][step - 1]}</h1>
             <div className="relative grid grid-cols-5">
-              <div className="absolute left-[10%] right-[10%] top-5 h-0.5 bg-slate-200" />
-              <div className="absolute left-[10%] top-5 h-0.5 bg-emerald-600 transition-all duration-500" style={{ width: `${((step - 1) / 4) * 80}%` }} />
+              <div className="absolute left-[10%] right-[10%] top-3.5 h-px bg-slate-300" />
+              <div className="absolute left-[10%] top-3.5 h-px bg-green-700 transition-all duration-500" style={{ width: `${((step - 1) / 4) * 80}%` }} />
               {STEPS.map((label, index) => {
                 const number = index + 1
                 const done = number < step
                 const active = number === step
                 return (
                   <div className="relative z-10 flex flex-col items-center gap-2" key={label}>
-                    <span className={`grid h-10 w-10 place-items-center rounded-full border-2 text-sm font-bold transition ${done || active ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-200 bg-white text-slate-400"}`}>
+                    <span className={`grid h-7 w-7 place-items-center rounded-full border text-[11px] font-bold transition ${done || active ? "border-green-700 bg-green-700 text-white" : "border-slate-300 bg-[#f6f8f7] text-slate-500"}`}>
                       {done ? "✓" : number}
                     </span>
-                    <span className={`text-center text-[11px] font-semibold sm:text-sm ${active ? "text-emerald-700" : done ? "text-slate-700" : "text-slate-400"}`}>{label}</span>
+                    <span className={`text-center text-[10px] font-medium sm:text-xs ${active ? "text-green-700" : done ? "text-slate-700" : "text-slate-500"}`}>{label}</span>
                   </div>
                 )
               })}
@@ -192,66 +224,111 @@ export default function BookingPage() {
           </div>
         )}
 
-        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_20px_60px_-30px_rgba(15,23,42,.3)]">
-          {step < 6 && (
-            <header className="border-b border-slate-100 bg-gradient-to-r from-emerald-50 to-white px-6 py-6 sm:px-10">
-              <p className="mb-1 text-xs font-bold uppercase tracking-[.18em] text-emerald-700">Bước {step} / 5</p>
-              <h1 className="text-2xl font-bold sm:text-3xl">{["Chọn chuyên khoa và bác sĩ", "Chọn lịch khám", "Thông tin liên hệ", "Chọn hồ sơ người bệnh", "Kiểm tra lịch hẹn"][step - 1]}</h1>
-            </header>
-          )}
+        <div className={step <= 2 ? "overflow-hidden" : "overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_12px_35px_-28px_rgba(15,23,42,.45)]"}>
+          <div className={step <= 2 ? "min-h-[440px]" : "min-h-[440px] p-5 sm:p-7 lg:p-9"}>
+            {error && !isAuthenticationError(error) && <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</div>}
 
-          <div className="min-h-[420px] p-6 sm:p-10">
-            {error && <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</div>}
-
-            {step === 1 && <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
-              <aside>
-                <p className="mb-3 text-sm font-bold text-slate-700">Chuyên khoa</p>
+            {step === 1 && <div className="grid gap-7 lg:grid-cols-[250px_1fr]">
+              <aside className="h-fit rounded-md border border-slate-200 bg-white p-5">
+                <p className="mb-4 text-base font-semibold text-slate-900">Bộ lọc</p>
+                <div className="mb-5 flex items-center rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-400">⌕&nbsp; Tìm theo chuyên khoa</div>
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Chuyên khoa</p>
                 <div className="flex gap-2 overflow-x-auto pb-2 lg:flex-col">
-                  {specialties.map((item) => <button key={item} onClick={() => { setSpecialty(item); setDoctor(null) }} className={`whitespace-nowrap rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${specialty === item ? "bg-emerald-600 text-white shadow-md" : "bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"}`}>{item}</button>)}
+                  {specialties.map((item) => <button key={item} onClick={() => { setSpecialty(item); setDoctor(null) }} className={`whitespace-nowrap rounded-md border px-3 py-2 text-left text-sm font-medium transition ${specialty === item ? "border-green-600 bg-green-50 text-green-800" : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-green-700"}`}><span className={`mr-2 inline-block h-3.5 w-3.5 rounded-sm border align-[-2px] ${specialty === item ? "border-green-600 bg-green-600" : "border-slate-300"}`} />{item}</button>)}
                 </div>
               </aside>
               <section>
-                <div className="mb-4 flex items-center justify-between"><p className="font-bold">Bác sĩ phù hợp</p><span className="text-sm text-slate-500">{filteredDoctors.length} bác sĩ</span></div>
+                <div className="mb-4 flex items-center justify-between"><p className="text-sm text-slate-600"><strong className="text-slate-950">{filteredDoctors.length}</strong> bác sĩ được tìm thấy</p><span className="rounded-md border border-slate-200 px-3 py-2 text-xs text-slate-500">Sắp xếp: Đề xuất</span></div>
                 {loadingDoctors || pending && !doctors.length ? <div className="grid gap-4 md:grid-cols-2">{[1, 2].map((i) => <div key={i} className="h-36 animate-pulse rounded-2xl bg-slate-100" />)}</div> :
-                  filteredDoctors.length ? <div className="grid gap-4 md:grid-cols-2">{filteredDoctors.map((item) => <button key={`${item.id}-${item.branchId}`} onClick={() => chooseDoctor(item)} className={`relative flex min-h-36 gap-4 rounded-2xl border p-5 text-left transition hover:-translate-y-0.5 hover:shadow-md ${doctor?.id === item.id ? "border-emerald-500 bg-emerald-50 ring-2 ring-emerald-100" : "border-slate-200"}`}>
-                    <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-xl font-bold text-emerald-700">{item.firstName?.[0] || "BS"}</div>
-                    <div><p className="font-bold text-slate-900">BS. {item.displayName}</p><p className="mt-1 text-sm font-medium text-emerald-700">{item.specialtyName}</p><p className="mt-2 text-xs text-slate-500">{item.experienceYears ?? 5} năm kinh nghiệm · ★ {item.rating ?? 4.8}</p><p className="mt-1 text-sm font-semibold">{money(item.consultationFee)}</p></div>
+                  filteredDoctors.length ? <div className="grid gap-4 md:grid-cols-2">{filteredDoctors.map((item) => <button key={`${item.id}-${item.branchId}`} onClick={() => chooseDoctor(item)} className={`relative flex min-h-52 flex-col rounded-md border bg-white p-5 text-left transition hover:border-green-500 ${doctor?.id === item.id ? "border-green-600 ring-1 ring-green-600" : "border-slate-200"}`}>
+                    <span className="flex gap-4">
+                    <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-green-100 text-xl font-bold text-green-700">{item.avatarUrl ? <img src={item.avatarUrl} alt="" className="h-full w-full object-cover" /> : item.firstName?.[0] || "BS"}</div>
+                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-slate-950">BS. {item.displayName}</span><span className="mt-1 block text-sm font-medium text-green-700">{item.specialtyName}</span>{item.experienceYears !== null && <span className="mt-2 block text-xs text-slate-500">{item.experienceYears} năm kinh nghiệm</span>}<span className="mt-3 block text-xs text-slate-500">Cơ sở theo phân công bác sĩ</span><span className="mt-1 block text-sm font-semibold text-slate-800">{money(item.consultationFee)} <span className="font-normal text-slate-400">/ lượt</span></span></span>
+                    </span>
+                    <span className={`mt-5 block w-full rounded-sm border px-4 py-2.5 text-center text-xs font-semibold ${doctor?.id === item.id ? "border-green-600 bg-green-600 text-white" : "border-green-600 text-green-700"}`}>{doctor?.id === item.id ? "Đã chọn" : "Chọn Bác sĩ"} →</span>
                     {doctor?.id === item.id && <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-emerald-600 text-xs text-white">✓</span>}
                   </button>)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center text-slate-500">Chưa có bác sĩ khả dụng. Hãy kiểm tra phân công bác sĩ theo cơ sở hoặc chạy <code className="rounded bg-slate-200 px-2 py-1">npm run seed:prisma</code> tại backend.</div>}
               </section>
             </div>}
 
-            {step === 2 && <div className="grid gap-8 lg:grid-cols-[1fr_1.15fr]">
-              <section><p className="mb-4 font-bold">Ngày bác sĩ có lịch</p><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{dates.map((item) => <button key={item} onClick={() => chooseDate(item)} className={`rounded-xl border px-3 py-4 text-sm font-semibold transition ${date === item ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-200 hover:border-emerald-400"}`}>{formatDate(item)}</button>)}</div>{loadingSlots && !date && <p className="text-sm text-slate-500">Đang tải lịch làm việc...</p>}</section>
-              <section className="rounded-2xl bg-slate-50 p-5"><p className="mb-4 font-bold">Khung giờ còn trống</p>{!date ? <p className="text-sm text-slate-500">Chọn một ngày để xem giờ khám.</p> : loadingSlots ? <p className="text-sm text-slate-500">Đang kiểm tra giờ trống...</p> : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{slots.map((item) => <button key={item.id} onClick={() => setTime(item.startTime)} className={`rounded-xl border px-3 py-3 text-sm font-bold ${time === item.startTime ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-200 bg-white hover:border-emerald-500"}`}><span>{item.startTime}–{item.endTime}</span><span className="mt-1 block text-[11px] font-medium opacity-75">Còn {item.remainingCapacity} chỗ</span></button>)}</div>}</section>
+            {step === 2 && doctor && <div className="grid gap-5 lg:grid-cols-[285px_1fr]">
+              <aside className="h-fit rounded-md border border-[#dce7cf] bg-[#f4f8ed] p-5"><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500">Bác sĩ đã chọn</p><div className="mt-4 flex items-center gap-3"><div className="grid h-14 w-14 place-items-center rounded-full bg-white font-bold text-green-700">{doctor.firstName?.[0] || "BS"}</div><div className="min-w-0"><p className="truncate font-semibold">BS. {doctor.displayName}</p><p className="mt-0.5 text-xs text-green-700">{doctor.specialtyName}</p></div></div><dl className="mt-5 space-y-3 border-t border-[#dce7cf] pt-4 text-sm"><div><dt className="text-[10px] uppercase tracking-wider text-slate-400">Cơ sở</dt><dd className="mt-1 font-medium">Theo phân công bác sĩ</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">Phí khám</dt><dd className="font-semibold">{money(doctor.consultationFee)}</dd></div></dl><p className="mt-5 border-t border-[#dce7cf] pt-4 text-xs leading-5 text-slate-500">Thời gian hiển thị theo giờ địa phương. Vui lòng đến sớm 15 phút.</p></aside>
+              <section className="overflow-hidden rounded-md border border-slate-200 bg-white"><div className="border-b border-slate-200 px-5 py-4"><p className="font-semibold text-slate-950">Chọn ngày khám</p><div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">{dates.map((item) => <button key={item} onClick={() => chooseDate(item)} className={`rounded-sm border px-2 py-3 text-xs font-semibold transition ${date === item ? "border-green-700 bg-[#edf5e7] text-green-800" : "border-slate-200 bg-white hover:border-green-500"}`}>{formatDate(item)}</button>)}</div>{loadingSlots && !date && <p className="mt-4 text-sm text-slate-500">Đang tải lịch làm việc...</p>}</div><div className="min-h-64 bg-slate-50/50 p-5">{!date ? <p className="text-sm text-slate-500">Chọn một ngày để xem giờ khám.</p> : loadingSlots ? <p className="text-sm text-slate-500">Đang kiểm tra giờ trống...</p> : <div className="space-y-6">{([['Buổi sáng', slots.filter((slot) => Number(slot.startTime.slice(0, 2)) < 12)], ['Buổi chiều', slots.filter((slot) => Number(slot.startTime.slice(0, 2)) >= 12)]] as const).map(([label, periodSlots]) => periodSlots.length > 0 && <div key={label}><p className="mb-3 text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">{label}</p><div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{periodSlots.map((item) => <button key={item.id} onClick={() => setTime(item.startTime)} className={`rounded-sm border px-3 py-3 text-sm font-semibold ${time === item.startTime ? "border-green-700 bg-green-600 text-white" : "border-slate-200 bg-white hover:border-green-500"}`}><span>{item.startTime}–{item.endTime}</span><span className="mt-1 block text-[10px] font-normal opacity-70">Còn {item.remainingCapacity} chỗ</span></button>)}</div></div>)}</div>}</div></section>
             </div>}
 
-            {step === 3 && <div className="mx-auto grid max-w-3xl gap-6 sm:grid-cols-2">
-              <label className="space-y-2 text-sm font-bold">Họ và tên<input value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-normal outline-none focus:border-emerald-500" /></label>
-              <label className="space-y-2 text-sm font-bold">Số điện thoại<input value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="0901234567" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-normal outline-none focus:border-emerald-500" /></label>
-              <label className="space-y-2 text-sm font-bold sm:col-span-2">Lý do khám / triệu chứng<textarea value={note} onChange={(e) => setNote(e.target.value)} rows={5} placeholder="Mô tả ngắn tình trạng của bạn..." className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-normal outline-none focus:border-emerald-500" /></label>
+            {step === 4 && doctor && selectedProfile && <div className="grid gap-6 lg:grid-cols-[1fr_330px]">
+              <div className="space-y-5">
+                <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+                  <header className="flex items-center gap-2 border-b border-slate-200 px-5 py-4"><h2 className="font-semibold text-slate-950">Chi tiết lịch hẹn</h2></header>
+                  <div className="grid gap-5 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(250px,.9fr)] sm:p-6">
+                    <div className="flex items-start gap-4"><div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-green-100 font-bold text-green-700">BS</div><div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Bác sĩ chuyên khoa</p><p className="mt-1 truncate font-semibold text-slate-950">BS. {doctor.displayName}</p><p className="mt-1 text-xs font-medium text-green-700">Khoa {doctor.specialtyName}</p></div></div>
+                    <dl className="space-y-4 border-l-2 border-green-600 bg-[#f1f6eb] p-4 text-sm"><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Thời gian</dt><dd className="mt-1"><strong>{time}{slots.find((slot) => slot.startTime === time)?.endTime ? ` – ${slots.find((slot) => slot.startTime === time)?.endTime}` : ""}</strong><span className="mt-0.5 block text-xs text-slate-500">{formatDate(date, true)}</span></dd></div><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Cơ sở</dt><dd className="mt-1 font-medium">Theo cơ sở bác sĩ đang làm việc</dd></div></dl>
+                  </div>
+                </section>
+
+                <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+                  <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4"><h2 className="font-semibold text-slate-950">Hồ sơ Bệnh nhân</h2><button type="button" onClick={() => setStep(3)} className="text-xs font-semibold text-blue-600 hover:underline">Sửa</button></header>
+                  <div className="p-5 sm:p-6"><p className="text-lg font-semibold text-slate-950">{selectedProfile.fullName}</p><dl className="mt-5 grid gap-x-8 gap-y-5 text-sm sm:grid-cols-2"><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Ngày sinh</dt><dd className="mt-1 font-medium text-slate-800">{new Date(selectedProfile.dateOfBirth).toLocaleDateString("vi-VN")}</dd></div><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Giới tính</dt><dd className="mt-1 font-medium text-slate-800">{selectedProfile.gender === "MALE" ? "Nam" : selectedProfile.gender === "FEMALE" ? "Nữ" : selectedProfile.gender === "OTHER" ? "Khác" : "Chưa cung cấp"}</dd></div><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Số điện thoại / CCCD</dt><dd className="mt-1 font-medium text-slate-800">{selectedProfile.nationalId || "Chưa cung cấp"}</dd></div><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Mã BHYT / BHXH</dt><dd className="mt-1 font-medium text-slate-800">{selectedProfile.healthInsuranceNumber || "Chưa cung cấp"}</dd></div>{selectedProfile.address && <div className="sm:col-span-2"><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Địa chỉ</dt><dd className="mt-1 font-medium text-slate-800">{selectedProfile.address}</dd></div>}</dl></div>
+                </section>
+              </div>
+
+              <aside className="h-fit rounded-lg border border-slate-200 bg-white p-5 sm:p-6"><h2 className="border-b border-slate-200 pb-4 font-semibold text-slate-950">Chi phí Dự kiến</h2><dl className="mt-5 space-y-4 text-sm"><div className="flex justify-between gap-4"><dt className="text-slate-500">Phí khám chuyên khoa</dt><dd className="font-medium">{money(doctor.consultationFee)}</dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Phí dịch vụ</dt><dd className="font-medium">{money(0)}</dd></div><div className="flex items-end justify-between gap-4 border-t border-slate-200 pt-5"><dt className="font-semibold text-slate-950">Tổng cộng</dt><dd className="text-xl font-bold text-green-700">{money(doctor.consultationFee)}</dd></div></dl><p className="mt-2 text-right text-[10px] text-slate-400">Đã bao gồm VAT nếu có</p><p className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-400">Thanh toán an toàn và bảo mật</p></aside>
             </div>}
 
-            {step === 4 && <div className="mx-auto max-w-4xl">
-              <div className="mb-6 grid gap-3 sm:grid-cols-3">{([ ["self", "Hồ sơ của tôi"], ["relative", "Hồ sơ người thân"], ["new", "Tạo hồ sơ mới"] ] as const).map(([id, title]) => <button key={id} onClick={() => { setProfileGroup(id); setSelectedProfileId(""); setError("") }} className={`rounded-2xl border p-5 text-left font-bold ${profileGroup === id ? "border-emerald-500 bg-emerald-50 ring-2 ring-emerald-100" : "border-slate-200"}`}>{title}</button>)}</div>
-              {pending && !profiles.length && profileGroup !== "new" ? <p className="rounded-2xl bg-slate-50 p-8 text-center text-slate-500">Đang tải hồ sơ...</p> : profileGroup !== "new" ? <div className="grid gap-3 sm:grid-cols-2">
-                {profiles.filter((profile) => profileGroup === "self" ? profile.isMainProfile : !profile.isMainProfile).map((profile) => <button key={profile.id} onClick={() => setSelectedProfileId(profile.id)} className={`relative rounded-2xl border p-5 text-left ${selectedProfileId === profile.id ? "border-emerald-500 bg-emerald-50" : "border-slate-200"}`}><p className="font-bold">{profile.fullName}</p><p className="mt-1 text-sm text-slate-500">Ngày sinh: {new Date(profile.dateOfBirth).toLocaleDateString("vi-VN")}</p>{selectedProfileId === profile.id && <span className="absolute right-4 top-4 text-emerald-600">✓</span>}</button>)}
-                {!profiles.some((profile) => profileGroup === "self" ? profile.isMainProfile : !profile.isMainProfile) && <p className="col-span-full rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Chưa có hồ sơ phù hợp. Hãy tạo hồ sơ mới.</p>}
-              </div> : <div className="grid gap-4 rounded-2xl bg-slate-50 p-6 sm:grid-cols-2">
+            {step === 3 && <div className="mx-auto max-w-4xl">
+              <div className="mb-7 flex flex-col gap-4 border-b border-slate-100 pb-6 sm:flex-row sm:items-center sm:justify-between">
+                <div className="inline-flex w-full rounded-xl bg-slate-100 p-1 sm:w-auto">
+                  {([ ["self", "Hồ sơ của tôi"], ["relative", "Người thân"] ] as const).map(([id, title]) => <button key={id} type="button" onClick={() => { setProfileGroup(id); setSelectedProfileId(""); setShowNewProfile(false); setError("") }} className={`flex-1 rounded-lg px-5 py-2.5 text-sm font-bold transition sm:flex-none ${profileGroup === id ? "bg-white text-emerald-700 shadow-sm ring-1 ring-slate-200" : "text-slate-500 hover:text-slate-800"}`}>{title}</button>)}
+                </div>
+                {!showNewProfile && <button type="button" onClick={() => { setShowNewProfile(true); setSelectedProfileId(""); setNewProfile((value) => ({ ...value, relationshipToAccount: profileGroup === "self" ? "SELF" : "OTHER" })) }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 hover:shadow-md"><span className="text-xl font-light leading-none">+</span>Tạo hồ sơ mới</button>}
+              </div>
+              {pending && !profiles.length && !showNewProfile ? <div className="grid gap-4 sm:grid-cols-2">{[1, 2].map((item) => <div key={item} className="h-32 animate-pulse rounded-2xl bg-slate-100" />)}</div> : !showNewProfile ? <div>
+                <div className="mb-4 flex items-end justify-between gap-4"><div><h2 className="font-bold text-slate-900">{profileGroup === "self" ? "Hồ sơ cá nhân" : "Hồ sơ người thân"}</h2><p className="mt-1 text-sm text-slate-500">Chọn người bệnh sẽ đến khám</p></div><span className="text-xs font-semibold text-slate-400">{visibleProfiles.length} hồ sơ</span></div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                {visibleProfiles.map((profile) => {
+                  const selected = selectedProfileId === profile.id
+                  const initials = profile.fullName.trim().split(/\s+/).slice(-2).map((part) => part[0]).join("").toUpperCase()
+                  return <button key={profile.id} type="button" onClick={() => setSelectedProfileId(profile.id)} className={`group relative flex min-h-32 items-center gap-4 rounded-2xl border p-5 text-left transition-all ${selected ? "border-emerald-500 bg-emerald-50/70 shadow-[0_8px_24px_-16px_rgba(5,150,105,.8)] ring-2 ring-emerald-100" : "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md"}`}>
+                    <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-sm font-black ${selected ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 group-hover:bg-emerald-100 group-hover:text-emerald-700"}`}>{initials || "BN"}</span>
+                    <span className="min-w-0"><span className="block truncate font-bold text-slate-900">{profile.fullName}</span><span className="mt-1.5 block text-sm text-slate-500">Sinh ngày {new Date(profile.dateOfBirth).toLocaleDateString("vi-VN")}</span><span className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${selected ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{isSelfProfile(profile) ? "Hồ sơ chính" : "Người thân"}</span></span>
+                    <span className={`absolute right-4 top-4 grid h-6 w-6 place-items-center rounded-full border text-xs transition ${selected ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300 bg-white text-transparent"}`}>✓</span>
+                  </button>
+                })}
+                {!visibleProfiles.length && <div className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center"><span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-white text-slate-400 shadow-sm"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-6 w-6" stroke="currentColor" strokeWidth="1.8"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.1a7.5 7.5 0 0 1 15 0 17.9 17.9 0 0 1-15 0Z" /></svg></span><p className="mt-4 font-bold text-slate-700">Chưa có hồ sơ {profileGroup === "self" ? "cá nhân" : "người thân"}</p><p className="mt-1 text-sm text-slate-500">Tạo hồ sơ mới để tiếp tục đặt lịch khám.</p></div>}
+                </div>
+              </div> : <div className="grid gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-6 sm:grid-cols-2">
+                <div className="flex items-center justify-between sm:col-span-2"><div><p className="font-bold">Tạo {profileGroup === "self" ? "hồ sơ của tôi" : "hồ sơ người thân"}</p><p className="mt-1 text-xs text-slate-500">Quét mã hoặc nhập thông tin thủ công.</p></div><button type="button" onClick={() => setShowNewProfile(false)} className="rounded-lg px-3 py-2 text-sm font-bold text-slate-500 hover:bg-slate-200">Hủy</button></div>
+                <DocumentCodeScanner onScanned={(data) => setNewProfile((value) => ({ ...value, fullName: data.fullName || value.fullName, dateOfBirth: data.dateOfBirth || value.dateOfBirth, gender: data.gender || value.gender, nationalId: data.nationalId || value.nationalId, healthInsuranceNumber: data.healthInsuranceNumber || value.healthInsuranceNumber, address: data.address || value.address }))} />
                 <label className="space-y-2 text-sm font-bold">Họ và tên<input value={newProfile.fullName} onChange={(e) => setNewProfile((value) => ({ ...value, fullName: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal" /></label>
                 <label className="space-y-2 text-sm font-bold">Ngày sinh<input type="date" max={new Date().toISOString().slice(0, 10)} value={newProfile.dateOfBirth} onChange={(e) => setNewProfile((value) => ({ ...value, dateOfBirth: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal" /></label>
                 <label className="space-y-2 text-sm font-bold">Giới tính<select value={newProfile.gender} onChange={(e) => setNewProfile((value) => ({ ...value, gender: e.target.value as typeof value.gender }))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal"><option value="">Không cung cấp</option><option value="MALE">Nam</option><option value="FEMALE">Nữ</option><option value="OTHER">Khác</option></select></label>
-                <label className="space-y-2 text-sm font-bold">Mối quan hệ<select value={newProfile.relationshipToAccount} onChange={(e) => setNewProfile((value) => ({ ...value, relationshipToAccount: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal"><option value="SELF">Bản thân</option><option value="CHILD">Con</option><option value="PARENT">Cha / mẹ</option><option value="SPOUSE">Vợ / chồng</option><option value="OTHER">Người thân khác</option></select></label>
+                {profileGroup === "relative" && <label className="space-y-2 text-sm font-bold">Mối quan hệ<select value={newProfile.relationshipToAccount} onChange={(e) => setNewProfile((value) => ({ ...value, relationshipToAccount: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal"><option value="CHILD">Con</option><option value="PARENT">Cha / mẹ</option><option value="SPOUSE">Vợ / chồng</option><option value="OTHER">Người thân khác</option></select></label>}
+                <label className="space-y-2 text-sm font-bold">Số CCCD<input inputMode="numeric" maxLength={12} value={newProfile.nationalId} onChange={(e) => setNewProfile((value) => ({ ...value, nationalId: e.target.value.replace(/\D/g, "").slice(0, 12) }))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal" /></label>
+                <label className="space-y-2 text-sm font-bold">Mã BHYT / BHXH<input value={newProfile.healthInsuranceNumber} onChange={(e) => setNewProfile((value) => ({ ...value, healthInsuranceNumber: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15) }))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal" /></label>
+                <label className="space-y-2 text-sm font-bold sm:col-span-2">Địa chỉ<input value={newProfile.address} onChange={(e) => setNewProfile((value) => ({ ...value, address: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal" /></label>
                 <button type="button" disabled={pending} onClick={createProfile} className="rounded-xl bg-emerald-600 px-5 py-3 font-bold text-white disabled:opacity-60 sm:col-span-2 sm:justify-self-start">{pending ? "Đang tạo..." : "Lưu và chọn hồ sơ"}</button>
               </div>}
             </div>}
 
-            {step === 5 && doctor && <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 p-6 sm:p-8"><div className="flex items-center gap-4 border-b border-slate-100 pb-5"><div className="grid h-14 w-14 place-items-center rounded-xl bg-emerald-100 font-bold text-emerald-700">BS</div><div><p className="font-bold">BS. {doctor.displayName}</p><p className="text-sm text-emerald-700">{doctor.specialtyName}</p></div></div><dl className="mt-6 grid gap-5 sm:grid-cols-2"><div><dt className="text-xs font-bold uppercase text-slate-400">Thời gian</dt><dd className="mt-1 font-semibold">{time} · {formatDate(date, true)}</dd></div><div><dt className="text-xs font-bold uppercase text-slate-400">Phí khám</dt><dd className="mt-1 font-semibold">{money(doctor.consultationFee)}</dd></div><div><dt className="text-xs font-bold uppercase text-slate-400">Người bệnh</dt><dd className="mt-1 font-semibold">{profiles.find((profile) => profile.id === selectedProfileId)?.fullName || "—"}</dd><dd className="mt-1 text-sm text-slate-500">Liên hệ: {fullName} · {phone}</dd></div><div><dt className="text-xs font-bold uppercase text-slate-400">Ghi chú</dt><dd className="mt-1 text-sm text-slate-600">{note || "Không có"}</dd></div></dl></div>}
+            {step === 5 && doctor && <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-[1fr_320px]">
+              <section className="flex min-h-[430px] flex-col rounded-md border border-slate-200 bg-white p-7 sm:p-10">
+                <div className="flex-1"><h2 className="text-lg font-semibold text-slate-950">Chọn phương thức thanh toán</h2><p className="mt-1 text-sm text-slate-500">Bạn sẽ được chuyển đến cổng MoMo để hoàn tất giao dịch.</p><div className="mt-6 grid gap-3 sm:grid-cols-2">{([
+                  ["WALLET", "Ví MoMo", "Quét QR bằng ứng dụng MoMo", "MoMo"],
+                  ["ATM", "Thẻ ATM nội địa", "Thanh toán qua ngân hàng/Napas", "ATM"],
+                  ["CREDIT_CARD", "Visa/Mastercard/JCB", "Thanh toán bằng thẻ quốc tế", "CARD"],
+                ] as const).map(([value, label, description, badge]) => <button key={value} type="button" onClick={() => setPaymentMethod(value)} className={`flex min-h-24 items-center gap-3 rounded-md border p-4 text-left transition ${paymentMethod === value ? "border-pink-500 bg-pink-50/50 ring-1 ring-pink-500" : "border-slate-200 bg-white hover:border-slate-400"}`}><span className={`grid h-10 min-w-10 place-items-center rounded text-[10px] font-bold ${value === "WALLET" ? "bg-[#a50064] text-white" : value === "ATM" ? "bg-blue-50 text-blue-700" : "bg-slate-100 text-slate-700"}`}>{badge}</span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-slate-950">{label}</span><span className="mt-1 block text-xs leading-4 text-slate-500">{description}</span></span><span className={`h-5 w-5 rounded-full border-2 ${paymentMethod === value ? "border-pink-600 bg-pink-600 shadow-[inset_0_0_0_4px_white]" : "border-slate-400"}`} /></button>)}</div><div className="mt-7 w-full border border-slate-200 bg-slate-50 px-5 py-4 text-center"><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-400">Số tiền thanh toán</p><p className="mt-2 text-2xl font-semibold text-green-700">{money(doctor.consultationFee)}</p></div></div>
+                <p className="mt-7 border-t border-slate-100 pt-4 text-center text-xs text-slate-400">Lịch khám được giữ tối đa 10 phút sau khi tạo yêu cầu thanh toán.</p>
+              </section>
+              <aside className="space-y-4">
+                <section className="rounded-md border border-slate-200 bg-white p-5"><h2 className="border-b border-slate-200 pb-4 font-semibold text-slate-950">Chi tiết lịch hẹn</h2><dl className="mt-4 space-y-4 text-sm"><div className="flex justify-between gap-4"><dt className="text-slate-500">Bác sĩ</dt><dd className="max-w-[170px] text-right font-medium">BS. {doctor.displayName}</dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Thời gian</dt><dd className="text-right font-medium">{time}<span className="block text-xs font-normal text-slate-400">{formatDate(date)}</span></dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Người bệnh</dt><dd className="max-w-[170px] text-right font-medium">{selectedProfile?.fullName || "—"}</dd></div><div className="flex items-end justify-between border-t border-slate-200 pt-4"><dt className="font-semibold">Tổng cộng</dt><dd className="text-lg font-bold text-green-700">{money(doctor.consultationFee)}</dd></div></dl></section>
+                <section className="rounded-md border border-[#dce7cf] bg-[#f1f6eb] p-5"><h2 className="text-xs font-semibold uppercase tracking-wider text-green-800">Hướng dẫn thanh toán</h2><ol className="mt-3 list-inside list-decimal space-y-2 text-xs leading-5 text-slate-600"><li>Nhấn “Tiến hành thanh toán”.</li><li>Thanh toán trên cổng MoMo.</li><li>Chờ hệ thống xác nhận giao dịch.</li></ol></section>
+              </aside>
+            </div>}
 
-            {step === 6 && <section className="py-10 text-center"><div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-amber-100 text-4xl text-amber-700">⌛</div><h1 className="mt-6 text-3xl font-bold">Đang giữ chỗ thanh toán</h1><p className="mt-2 text-slate-500">Vị trí được giữ tối đa 10 phút. Lịch chỉ được xác nhận và sinh QR sau khi thanh toán thành công.</p><div className="mx-auto mt-7 max-w-lg rounded-2xl border border-amber-200 bg-amber-50 p-6"><p className="text-xs font-bold uppercase tracking-widest text-amber-700">Mã lịch tạm</p><p className="mt-2 break-all font-mono text-sm font-black">{ticket}</p></div><div className="mt-8 flex justify-center gap-3"><Link href="/" className="rounded-xl bg-slate-100 px-6 py-3 font-semibold">Trang chủ</Link><Link href="/profile" className="rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white">Theo dõi thanh toán</Link></div></section>}
+            {step === 6 && <section className="py-10 text-center"><div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-pink-100 text-2xl font-black text-[#a50064]">MoMo</div><h1 className="mt-6 text-3xl font-bold">Đang chuyển đến MoMo</h1><p className="mt-2 text-slate-500">Lịch được giữ tối đa 10 phút và chỉ xác nhận sau khi backend nhận kết quả từ MoMo.</p><div className="mx-auto mt-7 max-w-lg rounded-2xl border border-amber-200 bg-amber-50 p-6"><p className="text-xs font-bold uppercase tracking-widest text-amber-700">Mã lịch tạm</p><p className="mt-2 break-all font-mono text-sm font-black">{ticket}</p></div><div className="mt-8 flex justify-center gap-3"><Link href="/" className="rounded-xl bg-slate-100 px-6 py-3 font-semibold">Trang chủ</Link>{paymentId && <button type="button" disabled={pending} onClick={retryMomoPayment} className="rounded-xl bg-[#a50064] px-6 py-3 font-bold text-white disabled:opacity-60">{pending ? "Đang kết nối..." : "Thử lại thanh toán MoMo"}</button>}</div></section>}
           </div>
 
-          {step < 6 && <footer className="flex items-center justify-between border-t border-slate-100 px-6 py-5 sm:px-10"><button disabled={step === 1 || pending} onClick={() => { setError(""); setStep((value) => value - 1) }} className="rounded-xl px-5 py-3 font-semibold text-slate-600 disabled:invisible">Quay lại</button><div className="flex items-center gap-3">{step === 1 && !isAuthenticated && <Link href="/login?redirect=/dat-lich" className="text-sm font-semibold text-emerald-700">Chưa đăng nhập?</Link>}<button disabled={pending || (step === 4 && !selectedProfileId)} onClick={step === 5 ? submit : next} className="rounded-xl bg-emerald-600 px-7 py-3 font-bold text-white shadow-md transition hover:bg-emerald-700 disabled:opacity-60">{pending ? "Đang xử lý..." : step === 5 ? "Xác nhận đặt lịch" : "Tiếp tục"}</button></div></footer>}
+          {step < 6 && <footer className={`mt-5 flex items-center justify-between px-1 py-4 ${step <= 2 ? "" : "border-t border-slate-200 bg-white sm:px-9"}`}><button disabled={step === 1 || pending} onClick={() => { setError(""); setStep((value) => value - 1) }} className="rounded-md px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:invisible">← Quay lại</button><div className="flex items-center gap-3">{step === 1 && !isAuthenticated && <Link href="/login?redirect=/dat-lich" className="text-sm font-semibold text-green-700">Đăng nhập để tiếp tục</Link>}<button disabled={pending || (step === 3 && !selectedProfileId)} onClick={step === 5 ? submit : next} className="rounded-sm bg-green-600 px-7 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:opacity-60">{pending ? "Đang xử lý..." : step === 1 ? "Tiếp tục →" : step === 4 ? "Xác nhận & Thanh toán →" : step === 5 ? "Tiến hành thanh toán →" : "Tiếp tục →"}</button></div></footer>}
         </div>
       </div>
     </main>

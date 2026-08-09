@@ -5,14 +5,12 @@ import { motion } from "framer-motion";
 import { useAllPosts } from "@/modules/client/post/hooks/usePost";
 import { getThumbnailPath } from "@/utils/getThumbnailPath";
 import { ArrowRight, ArrowLeft, CalendarBlank } from "@phosphor-icons/react";
-import { LATEST_PROJECTS_MOCK } from "../../home/components/mockData";
 import type { Post } from "@/modules/client/post/models/post.model";
 
 const BaiVietTuyendung = () => {
   const { data: posts = [], isLoading } = useAllPosts(1, 12);
 
-  const useFallback = !isLoading && posts.length === 0;
-  const dataToRender = useFallback ? LATEST_PROJECTS_MOCK : posts;
+  if (!isLoading && posts.length === 0) return null;
 
   return (
     <section className="w-full py-20 lg:py-28 bg-cream-gradient">
@@ -37,7 +35,7 @@ const BaiVietTuyendung = () => {
         {isLoading ? (
           <CarouselSkeleton />
         ) : (
-          <Carousel items={dataToRender.slice(0, 8)} />
+          <Carousel items={posts.slice(0, 8)} />
         )}
 
         {/* Footer link */}

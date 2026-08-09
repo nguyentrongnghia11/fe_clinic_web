@@ -7,15 +7,6 @@ import TokenHandler from "@/common/components/TokenHandler";
 import BackToTop from "@/modules/client/common/components/BackToTop";
 import { Toaster } from "react-hot-toast";
 import { Suspense } from "react";
-// 1. Tích hợp Google Font Manrope chuẩn hóa tiếng Việt siêu đẹp
-import { Manrope } from "next/font/google";
-
-// Cấu hình font chữ Manrope
-const manrope = Manrope({
-  subsets: ["latin", "vietnamese"], // Bắt buộc phải có subset vietnamese
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-jakarta", // Giữ nguyên tên biến để không làm gãy các biến CSS hiện tại
-});
 
 export const metadata = {
   title: "MediLink Global - Đặt lịch khám trực tuyến",
@@ -91,9 +82,9 @@ export default function RootLayout({
       <head>
         <meta name="theme-color" content="#15803D" />
       </head>
-      {/* Áp dụng font và bật chế độ làm mịn nét chữ antialiased */}
       <body
-        className={`${manrope.className} antialiased text-gray-900 bg-white`}
+        className="font-sans antialiased text-gray-900 bg-white"
+        style={{ "--font-jakarta": "Manrope, Arial, sans-serif" } as React.CSSProperties}
         suppressHydrationWarning
       >
         <Suspense>

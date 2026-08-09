@@ -5,7 +5,6 @@ import type React from "react";
 import { loginAction } from "../common/actions/auth.actions";
 import { useAuth } from "@/context/AuthContext";
 import Link from "next/link";
-import toast from "react-hot-toast";
 import { motion } from "framer-motion";
 import { EnvelopeSimple, Lock, Eye, EyeSlash, GoogleLogo, FirstAid } from "@phosphor-icons/react";
 import { initiateGoogleLogin } from "../common/services/authService";
@@ -16,20 +15,28 @@ const LoginForm = () => {
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [formMessage, setFormMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
   const { login: authLogin } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoggingIn(true);
+    setFormMessage(null);
 
     try {
       const result = await loginAction({ email, password });
       if (!result.success) throw new Error(result.error);
-      authLogin(result.data.token);
-      toast.success("Đăng nhập thành công!");
+      await authLogin();
+      setFormMessage({ type: "success", text: "Đăng nhập thành công!" });
     } catch (error: unknown) {
       console.error("Lỗi đăng nhập:", error);
-      toast.error(error instanceof Error ? error.message : "Đăng nhập thất bại.");
+      setFormMessage({
+        type: "error",
+        text: error instanceof Error ? error.message : "Đăng nhập thất bại.",
+      });
     } finally {
       setIsLoggingIn(false);
     }
@@ -88,6 +95,20 @@ const LoginForm = () => {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              {formMessage && (
+                <div
+                  role={formMessage.type === "error" ? "alert" : "status"}
+                  aria-live="polite"
+                  className={`rounded-md border px-3 py-2 text-xs font-medium ${
+                    formMessage.type === "error"
+                      ? "border-red-200 bg-red-50 text-red-700"
+                      : "border-green-200 bg-green-50 text-green-700"
+                  }`}
+                >
+                  {formMessage.text}
+                </div>
+              )}
+
               {/* Email */}
               <div>
                 <label htmlFor="email" className="block text-[10px] font-bold text-neutral-400 uppercase tracking-wider mb-1">

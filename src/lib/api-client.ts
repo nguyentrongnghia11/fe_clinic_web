@@ -1,93 +1,52 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 
-const rawBaseUrl = (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')
-  .replace(/\/$/, '')
+const baseURL = (
+  process.env.API_BASE_URL ||
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  'http://localhost:5000/api/v1'
+)
+  .trim()
+  .replace(/\/+$/, '')
 
 export const apiClient = axios.create({
-  baseURL: rawBaseUrl.endsWith('/api/v1')
-    ? rawBaseUrl
-    : rawBaseUrl.endsWith('/api')
-      ? `${rawBaseUrl}/v1`
-      : `${rawBaseUrl}/api/v1`,
+  baseURL,
   timeout: 15_000,
   withCredentials: true,
   headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
 })
 
 type RetryableRequest = InternalAxiosRequestConfig & { _retry?: boolean }
-type RefreshResponse = {
-  token: string
-  refreshToken?: string
-  tokenExpires: number
+
+let refreshPromise: Promise<void> | null = null
+
+async function refreshSession(): Promise<void> {
+  await apiClient.post('/auth/refresh', {})
 }
-
-let refreshPromise: Promise<string> | null = null
-
-function isTokenExpiring(token: string, bufferSeconds = 30): boolean {
-  try {
-    const payloadPart = token.split('.')[1]
-    if (!payloadPart) return true
-    const normalized = payloadPart.replace(/-/g, '+').replace(/_/g, '/')
-    const payload = JSON.parse(window.atob(normalized)) as { exp?: number }
-    return !payload.exp || payload.exp <= Math.floor(Date.now() / 1000) + bufferSeconds
-  } catch {
-    return true
-  }
-}
-
-async function refreshAccessToken(): Promise<string> {
-  const response = await apiClient.post<NestResponse<RefreshResponse> | RefreshResponse>(
-    '/auth/refresh',
-    {},
-  )
-  const result = unwrapNestResponse(response.data)
-  if (!result.token) throw new Error('Backend không trả access token mới.')
-  window.localStorage.setItem('token', result.token)
-  return result.token
-}
-
-apiClient.interceptors.request.use(async (config) => {
-  if (typeof window !== 'undefined') {
-    let token = window.localStorage.getItem('token')
-    const isRefreshRequest = config.url?.includes('/auth/refresh')
-    if (token && !isRefreshRequest && isTokenExpiring(token)) {
-      refreshPromise ??= refreshAccessToken().finally(() => {
-        refreshPromise = null
-      })
-      token = await refreshPromise
-    }
-    if (token && !isRefreshRequest) config.headers.Authorization = `Bearer ${token}`
-  }
-  return config
-})
 
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const request = error.config as RetryableRequest | undefined
     const isBrowser = typeof window !== 'undefined'
-    const hasAccessToken = isBrowser && Boolean(window.localStorage.getItem('token'))
     const isRefreshRequest = request?.url?.includes('/auth/refresh')
+    const isStatusRequest = request?.url?.includes('/auth/status')
 
     if (
       isBrowser &&
       error.response?.status === 401 &&
       request &&
       !request._retry &&
-      !isRefreshRequest &&
-      hasAccessToken
+      !isRefreshRequest
     ) {
       request._retry = true
       try {
-        refreshPromise ??= refreshAccessToken().finally(() => {
+        refreshPromise ??= refreshSession().finally(() => {
           refreshPromise = null
         })
-        const newToken = await refreshPromise
-        request.headers.Authorization = `Bearer ${newToken}`
+        await refreshPromise
         return apiClient(request)
       } catch (refreshError) {
-        window.localStorage.removeItem('token')
-        if (window.location.pathname !== '/login') {
+        if (!isStatusRequest && window.location.pathname !== '/login') {
           const redirect = `${window.location.pathname}${window.location.search}`
           window.location.assign(`/login?redirect=${encodeURIComponent(redirect)}`)
         }

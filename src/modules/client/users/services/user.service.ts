@@ -4,21 +4,13 @@ import { IUser, IUserUpdate } from '../models/user.model';
 export class UserService {
   // Get current user profile
   static async getCurrentUser(): Promise<IUser> {
-    const response = await api.get('/auth/me', {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
-      },
-    });
+    const response = await api.get('/auth/me');
     return response.data;
   }
 
   // Update current user profile
   static async updateProfile(data: IUserUpdate): Promise<IUser> {
-    const response = await api.put('/users/me', data, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
-      },
-    }); 
+    const response = await api.put('/users/me', data); 
     return response.data;
   }
 
@@ -30,11 +22,7 @@ export class UserService {
 
   // Update user by ID (admin/manager only)
   static async updateUser(id: string, data: IUserUpdate): Promise<IUser> {
-    const response = await api.put(`/users/${id}`, data, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
-      },
-    });
+    const response = await api.put(`/users/${id}`, data);
     return response.data;
   }
 
@@ -46,7 +34,6 @@ export class UserService {
     const response = await api.post('/users/avatar', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
       },
     });
     
@@ -58,26 +45,17 @@ export class UserService {
     const response = await api.post('/auth/change-password', {
       currentPassword,
       newPassword,
-    }, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
-      },
     });
     return response.data;
   }
 
   // Get user transactions
-  static async getUserTransactions(params?: {
+  static async getUserTransactions<T>(params?: {
     page?: number;
     limit?: number;
     status?: string;
-  }): Promise<{ data: any[]; total: number; page: number; totalPages: number }> {
-    const response = await api.get('/transactions/my', {
-      params,
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
-      },
-    });
+  }): Promise<{ data: T[]; total: number; page: number; totalPages: number }> {
+    const response = await api.get('/transactions/my', { params });
     return response.data;
   }
 } 

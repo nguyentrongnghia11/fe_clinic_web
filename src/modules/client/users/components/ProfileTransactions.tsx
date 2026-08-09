@@ -183,7 +183,7 @@ export const ProfileTransactions: React.FC = () => {
       if (statusFilter !== "all") {
         params.status = statusFilter;
       }
-      const response = await UserService.getUserTransactions(params);
+      const response = await UserService.getUserTransactions<Transaction>(params);
       setTransactions(response.data || []);
     } catch (error) {
       console.error("Error fetching transactions:", error);

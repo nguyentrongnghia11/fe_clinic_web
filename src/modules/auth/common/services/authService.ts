@@ -62,14 +62,17 @@ export async function fetchUserByToken(token: string): Promise<AuthUser> {
   return unwrapNestResponse(response.data)
 }
 
-export async function logoutAPI(): Promise<void> {
-  await apiClient.post('/auth/logout')
+export async function logoutAPI(token?: string): Promise<void> {
+  await apiClient.post('/auth/logout', {}, token
+    ? { headers: { Authorization: `Bearer ${token}` } }
+    : undefined)
 }
 
 export async function requestPasswordResetAPI(
   email: string,
   _resetMethod: 'link' | 'otp',
 ): Promise<PasswordResetResponse> {
+  void _resetMethod
   await apiClient.post('/auth/forgot-password', { email })
   return { success: true, message: 'Email đặt lại mật khẩu đã được gửi.' }
 }
@@ -92,6 +95,9 @@ export async function resetPasswordWithOtpAPI(
   _otp: string,
   _newPassword: string,
 ): Promise<PasswordResetResponse> {
+  void _email
+  void _otp
+  void _newPassword
   throw new Error('Backend chưa hỗ trợ đặt lại mật khẩu bằng OTP.')
 }
 

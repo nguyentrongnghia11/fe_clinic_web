@@ -12,19 +12,9 @@ const handleResponse = async (response: Response) => {
   return response.json();
 };
 
-// 🛡️ Sinh header tại runtime, client-only
 function getAuthHeaders(): Record<string, string> {
-  // Nếu chạy trên server, chỉ trả Content-Type
-  if (typeof window === "undefined") {
-    return {
-      "Content-Type": "application/json",
-    };
-  }
-  // Trình duyệt rồi, thoải mái lấy token
-  const token = localStorage.getItem("token") || "";
   return {
     "Content-Type": "application/json",
-    Authorization: `Bearer ${token}`,
   };
 }
 
@@ -47,6 +37,7 @@ export const PostService = {
     const res = await fetch(url, {
       method: "GET",
       headers: getAuthHeaders(),
+      credentials: "include",
     });
     const result = await handleResponse(res);
 
@@ -70,6 +61,7 @@ export const PostService = {
     const res = await fetch(url, {
       method: "GET",
       headers: getAuthHeaders(),
+      credentials: "include",
     });
     const data = await handleResponse(res);
 

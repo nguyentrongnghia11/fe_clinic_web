@@ -60,7 +60,7 @@ export async function resendOtpAction(email: string): Promise<ActionResult> {
 
 export async function loginAction(
   payload: authService.LoginPayload,
-): Promise<ActionResult<authService.LoginResponse>> {
+): Promise<ActionResult<{ user: authService.AuthUser }>> {
   try {
     const result = await authService.login(payload)
     const cookieStore = await cookies()
@@ -77,8 +77,21 @@ export async function loginAction(
       secure: process.env.NODE_ENV === 'production',
       path: '/',
     })
-    return { success: true, data: result }
+    return { success: true, data: { user: result.user } }
   } catch (error) {
     return { success: false, error: errorMessage(error) }
+  }
+}
+
+export async function logoutAction(): Promise<void> {
+  const cookieStore = await cookies()
+  const accessToken = cookieStore.get('token')?.value
+  try {
+    if (accessToken) await authService.logoutAPI(accessToken)
+  } catch {
+    // Cookies must still be removed when the backend session already expired.
+  } finally {
+    cookieStore.delete('token')
+    cookieStore.delete('refreshToken')
   }
 }

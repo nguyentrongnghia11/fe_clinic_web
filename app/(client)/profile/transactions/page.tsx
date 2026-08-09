@@ -1,5 +1,5 @@
 import ClientLayout from "@/modules/client/common/layouts/ClientLayout";
-import ProfileTransactionsPage from "@/modules/client/users/components/ProfileTransactions";
+import { ProfileTransactions as ProfileTransactionsPage } from "@/modules/client/users/components/ProfileTransactions";
 
 export default function TransactionsApp() {
   return (

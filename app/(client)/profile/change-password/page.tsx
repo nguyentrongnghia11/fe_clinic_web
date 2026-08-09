@@ -1,5 +1,5 @@
 import ClientLayout from "@/modules/client/common/layouts/ClientLayout";
-import ChangePasswordPage from "@/modules/client/users/components/ChangePassword";
+import { ChangePassword as ChangePasswordPage } from "@/modules/client/users/components/ChangePassword";
 
 export default function ChangePasswordApp() {
   return (

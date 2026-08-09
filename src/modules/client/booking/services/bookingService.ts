@@ -20,11 +20,17 @@ export type TimeSlot = { id: string; startTime: string; endTime: string; capacit
 export type Availability = { doctorId: string; date: string; slots: TimeSlot[]; hasSchedule: boolean }
 export type BookingPayload = { patientProfileId: string; scheduleSlotId: string; note?: string }
 export type BookingResult = { appointmentId: string; invoiceId: string; paymentId: string; status: 'PENDING_PAYMENT'; holdStartedAt: string; holdExpiresAt: string }
+export type MomoPaymentMethod = 'WALLET' | 'ATM' | 'CREDIT_CARD'
+export type MomoPaymentResult = { paymentId: string; appointmentId: string; paymentMethod: MomoPaymentMethod; payUrl: string; deeplink?: string; qrCodeUrl?: string; holdExpiresAt: string }
+export type PaymentStatusResult = { appointmentId: string; status: string; holdExpiresAt: string | null; paymentStatus: string | null; hasQr: boolean }
 export type PatientProfile = {
   id: string
   fullName: string
   dateOfBirth: string
   gender?: 'MALE' | 'FEMALE' | 'OTHER'
+  nationalId?: string
+  healthInsuranceNumber?: string
+  address?: string
   relationshipToAccount: string
   isMainProfile: boolean
 }
@@ -32,19 +38,31 @@ export type CreatePatientProfilePayload = {
   fullName: string
   dateOfBirth: string
   gender?: 'MALE' | 'FEMALE' | 'OTHER'
+  nationalId?: string
+  healthInsuranceNumber?: string
+  address?: string
   relationshipToAccount: string
   isMainProfile?: boolean
+}
+
+type DoctorApiRow = {
+  id: string
+  fullName: string
+  consultationFee?: number | string
+  branchAssignments?: Array<{ branch?: { id?: string } }>
+  specialties?: Array<{ isPrimary?: boolean; specialty?: { id?: string | number; name?: string } }>
+  department?: { id?: string | number; name?: string }
 }
 
 const bearer = (token?: string) => token ? { headers: { Authorization: `Bearer ${token}` } } : undefined
 
 export async function getDoctors(): Promise<Doctor[]> {
   const response = await apiClient.get('/doctors')
-  const rows = unwrapNestResponse<Array<any>>(response.data)
+  const rows = unwrapNestResponse<DoctorApiRow[]>(response.data)
   return rows.flatMap((row) => {
     const branch = row.branchAssignments?.[0]?.branch
     if (!branch?.id) return []
-    const specialty = row.specialties?.find((item: any) => item.isPrimary)?.specialty ?? row.specialties?.[0]?.specialty
+    const specialty = row.specialties?.find((item) => item.isPrimary)?.specialty ?? row.specialties?.[0]?.specialty
     const names = String(row.fullName ?? '').trim().split(/\s+/)
     return [{
       id: row.id,
@@ -84,4 +102,17 @@ export async function createPatientProfile(payload: CreatePatientProfilePayload,
 export async function createBooking(payload: BookingPayload, token: string): Promise<BookingResult> {
   const response = await apiClient.post('/appointments/checkout', { patientProfileId: payload.patientProfileId, scheduleSlotId: payload.scheduleSlotId, symptomsDescription: payload.note }, bearer(token))
   return unwrapNestResponse<BookingResult>(response.data)
+}
+
+export async function createMomoPayment(paymentId: string, paymentMethod: MomoPaymentMethod, token: string): Promise<MomoPaymentResult> {
+  const response = await apiClient.post('/payments/momo/create', { paymentId, paymentMethod }, {
+    ...bearer(token),
+    timeout: 35_000,
+  })
+  return unwrapNestResponse<MomoPaymentResult>(response.data)
+}
+
+export async function getPaymentStatus(appointmentId: string, token: string): Promise<PaymentStatusResult> {
+  const response = await apiClient.get(`/appointments/${appointmentId}/payment-status`, bearer(token))
+  return unwrapNestResponse<PaymentStatusResult>(response.data)
 }

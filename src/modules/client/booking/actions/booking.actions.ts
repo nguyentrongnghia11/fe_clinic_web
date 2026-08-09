@@ -1,7 +1,7 @@
 'use server'
 
 import axios from 'axios'
-import { cookies } from 'next/headers'
+import { withServerAuth } from '@/lib/server-auth'
 import * as bookingService from '../services/bookingService'
 
 export type BookingActionResult<T> = { success: true; data: T } | { success: false; error: string }
@@ -15,10 +15,6 @@ function messageOf(error: unknown) {
   return error instanceof Error ? error.message : 'Không thể kết nối máy chủ.'
 }
 
-async function token() {
-  return (await cookies()).get('token')?.value ?? ''
-}
-
 export async function getDoctorsAction(): Promise<BookingActionResult<bookingService.Doctor[]>> {
   try { return { success: true, data: await bookingService.getDoctors() } }
   catch (error) { return { success: false, error: messageOf(error) } }
@@ -26,40 +22,42 @@ export async function getDoctorsAction(): Promise<BookingActionResult<bookingSer
 
 export async function getScheduleDatesAction(doctorId: string, branchId: string): Promise<BookingActionResult<string[]>> {
   try {
-    const accessToken = await token()
-    if (!accessToken) return { success: false, error: 'Vui lòng đăng nhập để xem lịch bác sĩ.' }
-    return { success: true, data: await bookingService.getScheduleDates(doctorId, branchId, accessToken) }
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.getScheduleDates(doctorId, branchId, accessToken)) }
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 
 export async function getAvailabilityAction(doctorId: string, branchId: string, date: string): Promise<BookingActionResult<bookingService.Availability>> {
   try {
-    const accessToken = await token()
-    if (!accessToken) return { success: false, error: 'Vui lòng đăng nhập để xem giờ trống.' }
-    return { success: true, data: await bookingService.getAvailability(doctorId, branchId, date, accessToken) }
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.getAvailability(doctorId, branchId, date, accessToken)) }
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 
 export async function getPatientProfilesAction(): Promise<BookingActionResult<bookingService.PatientProfile[]>> {
   try {
-    const accessToken = await token()
-    if (!accessToken) return { success: false, error: 'Phiên đăng nhập đã hết hạn.' }
-    return { success: true, data: await bookingService.getPatientProfiles(accessToken) }
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.getPatientProfiles(accessToken)) }
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 
 export async function createPatientProfileAction(payload: bookingService.CreatePatientProfilePayload): Promise<BookingActionResult<bookingService.PatientProfile>> {
   try {
-    const accessToken = await token()
-    if (!accessToken) return { success: false, error: 'Phiên đăng nhập đã hết hạn.' }
-    return { success: true, data: await bookingService.createPatientProfile(payload, accessToken) }
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.createPatientProfile(payload, accessToken)) }
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 
 export async function createBookingAction(payload: bookingService.BookingPayload): Promise<BookingActionResult<bookingService.BookingResult>> {
   try {
-    const accessToken = await token()
-    if (!accessToken) return { success: false, error: 'Phiên đăng nhập đã hết hạn.' }
-    return { success: true, data: await bookingService.createBooking(payload, accessToken) }
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.createBooking(payload, accessToken)) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
+export async function createMomoPaymentAction(paymentId: string, paymentMethod: bookingService.MomoPaymentMethod): Promise<BookingActionResult<bookingService.MomoPaymentResult>> {
+  try {
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.createMomoPayment(paymentId, paymentMethod, accessToken)) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
+export async function getPaymentStatusAction(appointmentId: string): Promise<BookingActionResult<bookingService.PaymentStatusResult>> {
+  try {
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.getPaymentStatus(appointmentId, accessToken)) }
   } catch (error) { return { success: false, error: messageOf(error) } }
 }

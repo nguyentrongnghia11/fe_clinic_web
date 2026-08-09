@@ -95,8 +95,13 @@ npm install
 **Bước 3: Cấu hình biến môi trường**
 Tạo file `.env.local` ở thư mục gốc và cấu hình đường dẫn API:
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:5000
+API_BASE_URL=http://localhost:8011/api/v1
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8011/api/v1
+NEXT_PUBLIC_API_URL=http://localhost:8011
 ```
+
+`API_BASE_URL` và `NEXT_PUBLIC_API_BASE_URL` là URL đầy đủ cho REST API.
+`NEXT_PUBLIC_API_URL` chỉ là origin dùng cho uploads và các endpoint legacy.
 
 **Bước 4: Khởi chạy môi trường phát triển (Development server)**
 ```bash
