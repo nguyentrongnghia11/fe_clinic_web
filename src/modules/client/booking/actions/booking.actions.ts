@@ -61,3 +61,9 @@ export async function getPaymentStatusAction(appointmentId: string): Promise<Boo
     return { success: true, data: await withServerAuth((accessToken) => bookingService.getPaymentStatus(appointmentId, accessToken)) }
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
+
+export async function getCheckInPassAction(appointmentId: string): Promise<BookingActionResult<bookingService.CheckInPass>> {
+  try {
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.getCheckInPass(appointmentId, accessToken)) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}

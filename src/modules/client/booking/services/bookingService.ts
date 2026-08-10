@@ -22,7 +22,9 @@ export type BookingPayload = { patientProfileId: string; scheduleSlotId: string;
 export type BookingResult = { appointmentId: string; invoiceId: string; paymentId: string; status: 'PENDING_PAYMENT'; holdStartedAt: string; holdExpiresAt: string }
 export type MomoPaymentMethod = 'WALLET' | 'ATM' | 'CREDIT_CARD'
 export type MomoPaymentResult = { paymentId: string; appointmentId: string; paymentMethod: MomoPaymentMethod; payUrl: string; deeplink?: string; qrCodeUrl?: string; holdExpiresAt: string }
-export type PaymentStatusResult = { appointmentId: string; status: string; holdExpiresAt: string | null; paymentStatus: string | null; hasQr: boolean }
+export type RoomSummary = { id: string; code: string; name: string }
+export type PaymentStatusResult = { appointmentId: string; status: string; holdExpiresAt: string | null; paymentStatus: string | null; hasQr: boolean; bookingCode?: string | null; estimatedQueueNumber?: number; room?: RoomSummary | null }
+export type CheckInPass = { appointmentId: string; bookingCode: string; qrPayload: string; expiresAt: string; status: string; queueNumber: number | null; estimatedQueueNumber: number; appointmentDate: string; startTime: string; endTime: string; room: RoomSummary; branch: { id: string; name: string; address?: string }; doctor: { id: string; fullName: string }; patient: { id: string; fullName: string } }
 export type PatientProfile = {
   id: string
   fullName: string
@@ -115,4 +117,9 @@ export async function createMomoPayment(paymentId: string, paymentMethod: MomoPa
 export async function getPaymentStatus(appointmentId: string, token: string): Promise<PaymentStatusResult> {
   const response = await apiClient.get(`/appointments/${appointmentId}/payment-status`, bearer(token))
   return unwrapNestResponse<PaymentStatusResult>(response.data)
+}
+
+export async function getCheckInPass(appointmentId: string, token: string): Promise<CheckInPass> {
+  const response = await apiClient.get(`/appointments/${appointmentId}/check-in-pass`, bearer(token))
+  return unwrapNestResponse<CheckInPass>(response.data)
 }
