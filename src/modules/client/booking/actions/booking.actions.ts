@@ -20,6 +20,11 @@ export async function getDoctorsAction(): Promise<BookingActionResult<bookingSer
   catch (error) { return { success: false, error: messageOf(error) } }
 }
 
+export async function getSpecialtyServicesAction(branchId: string, specialtyId: string): Promise<BookingActionResult<bookingService.SpecialtyService[]>> {
+  try { return { success: true, data: await bookingService.getSpecialtyServices(branchId, specialtyId) } }
+  catch (error) { return { success: false, error: messageOf(error) } }
+}
+
 export async function getScheduleDatesAction(doctorId: string, branchId: string): Promise<BookingActionResult<string[]>> {
   try {
     return { success: true, data: await withServerAuth((accessToken) => bookingService.getScheduleDates(doctorId, branchId, accessToken)) }

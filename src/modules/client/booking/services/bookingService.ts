@@ -18,7 +18,8 @@ export type Doctor = {
 }
 export type TimeSlot = { id: string; startTime: string; endTime: string; capacity: number; occupiedCount: number; remainingCapacity: number; isAvailable: boolean }
 export type Availability = { doctorId: string; date: string; slots: TimeSlot[]; hasSchedule: boolean }
-export type BookingPayload = { patientProfileId: string; scheduleSlotId: string; note?: string }
+export type SpecialtyService = { id: string; code: string; name: string; description?: string | null; price: number; durationMin: number; branchId: string; specialtyId: number }
+export type BookingPayload = { patientProfileId: string; scheduleSlotId: string; specialtyServiceId: string; note?: string }
 export type BookingResult = { appointmentId: string; invoiceId: string; paymentId: string; status: 'PENDING_PAYMENT'; holdStartedAt: string; holdExpiresAt: string }
 export type MomoPaymentMethod = 'WALLET' | 'ATM' | 'CREDIT_CARD'
 export type MomoPaymentResult = { paymentId: string; appointmentId: string; paymentMethod: MomoPaymentMethod; payUrl: string; deeplink?: string; qrCodeUrl?: string; holdExpiresAt: string }
@@ -80,6 +81,11 @@ export async function getDoctors(): Promise<Doctor[]> {
   })
 }
 
+export async function getSpecialtyServices(branchId: string, specialtyId: string): Promise<SpecialtyService[]> {
+  const response = await apiClient.get('/public/specialty-services', { params: { branchId, specialtyId } })
+  return unwrapNestResponse<SpecialtyService[]>(response.data).map((item) => ({ ...item, price: Number(item.price) }))
+}
+
 export async function getScheduleDates(doctorId: string, branchId: string, token: string): Promise<string[]> {
   const response = await apiClient.get(`/doctors/${doctorId}/available-dates`, { params: { branchId }, ...bearer(token) })
   return unwrapNestResponse<string[]>(response.data)
@@ -102,7 +108,7 @@ export async function createPatientProfile(payload: CreatePatientProfilePayload,
 }
 
 export async function createBooking(payload: BookingPayload, token: string): Promise<BookingResult> {
-  const response = await apiClient.post('/appointments/checkout', { patientProfileId: payload.patientProfileId, scheduleSlotId: payload.scheduleSlotId, symptomsDescription: payload.note }, bearer(token))
+  const response = await apiClient.post('/appointments/checkout', { patientProfileId: payload.patientProfileId, scheduleSlotId: payload.scheduleSlotId, specialtyServiceId: payload.specialtyServiceId, symptomsDescription: payload.note }, bearer(token))
   return unwrapNestResponse<BookingResult>(response.data)
 }
 

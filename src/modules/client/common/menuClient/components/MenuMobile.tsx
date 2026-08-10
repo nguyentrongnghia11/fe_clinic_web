@@ -6,7 +6,8 @@ import { HiBars3, HiChevronDown, HiChevronRight } from "react-icons/hi2";
 import { HiSearch, HiX } from "react-icons/hi";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
-import { NAV_LINKS } from "../constants";
+import { NAV_LINKS, SERVICE_GROUPS } from "../constants";
+import { getPublicNavigation, type NavigationData } from "../navigation-api";
 import {
   FaHome,
   FaBuilding,
@@ -27,12 +28,14 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const [expandedMenu, setExpandedMenu] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [mounted, setMounted] = useState(false);
+  const [navigation, setNavigation] = useState<NavigationData | null>(null);
   const { isAuthenticated, logout, user, hasAdminAccess } = useAuth();
   const router = useRouter();
   const displayName = user?.fullName || user?.email?.split("@")[0] || "Khách";
 
   useEffect(() => {
     setMounted(true);
+    getPublicNavigation().then(setNavigation).catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -236,6 +239,18 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               <FaHome className="mr-4 text-lg text-brand" />
               <span className="text-base font-semibold">Trang chủ</span>
             </Link>
+            <button onClick={() => setExpandedMenu(expandedMenu === 'services' ? null : 'services')} className="flex w-full items-center px-5 py-4 text-charcoal-800 hover:bg-emerald-50 border-b border-neutral-50">
+              <FaCog className="mr-4 text-lg text-brand" /><span className="flex-1 text-left text-base font-semibold">Dịch vụ hỗ trợ</span><HiChevronDown />
+            </button>
+            {expandedMenu === 'services' && <div className="bg-emerald-50/60 px-5 py-2">{SERVICE_GROUPS.map((group) => <div key={group.label} className="border-b border-emerald-100 py-3 pl-9"><p className="mb-1 text-sm font-bold text-charcoal-800">{group.number}. {group.label}</p>{group.items.map((item) => <Link key={item.label} href={item.href} onClick={toggleMenu} className="block py-1.5 pl-3 text-sm text-neutral-600 hover:text-brand">• {item.label}</Link>)}</div>)}</div>}
+            <button onClick={() => setExpandedMenu(expandedMenu === 'departments' ? null : 'departments')} className="flex w-full items-center px-5 py-4 text-charcoal-800 hover:bg-emerald-50 border-b border-neutral-50">
+              <FaBuilding className="mr-4 text-lg text-brand" /><span className="flex-1 text-left text-base font-semibold">Chuyên khoa</span><HiChevronDown />
+            </button>
+            {expandedMenu === 'departments' && <div className="max-h-72 overflow-y-auto bg-emerald-50/60 px-5 py-2">{navigation?.departments.map((department) => <div key={department.id} className="border-b border-emerald-100 py-3 pl-9"><Link href={`/bac-si?departmentId=${department.id}`} onClick={toggleMenu} className="font-semibold text-brand">{department.name}</Link><p className="mt-1 text-xs text-neutral-500">{department.specialties.map((item) => item.name).join(', ')}</p></div>)}</div>}
+            <button onClick={() => setExpandedMenu(expandedMenu === 'branches' ? null : 'branches')} className="flex w-full items-center px-5 py-4 text-charcoal-800 hover:bg-emerald-50 border-b border-neutral-50">
+              <FaHome className="mr-4 text-lg text-brand" /><span className="flex-1 text-left text-base font-semibold">Cơ sở y tế</span><HiChevronDown />
+            </button>
+            {expandedMenu === 'branches' && <div className="bg-emerald-50/60 px-5 py-2">{navigation?.branches.map((branch) => <Link key={branch.id} href={`/phong-kham?branchId=${branch.id}`} onClick={toggleMenu} className="block border-b border-emerald-100 py-3 pl-9"><span className="block text-sm font-semibold">{branch.name}</span><span className="line-clamp-1 text-xs text-neutral-500">{branch.address}</span></Link>)}</div>}
             {navItems.map((item) => (
               <Link
                 key={item.href}

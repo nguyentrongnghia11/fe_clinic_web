@@ -38,7 +38,7 @@ const Home = () => {
               </svg>
               <span className="text-[11px] font-bold tracking-wider uppercase">HỆ THỐNG Y TẾ ĐẠT CHUẨN QUỐC TẾ</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-charcoal-900 leading-tight">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-[-0.025em] text-charcoal-900 leading-[1.16]">
               Chăm sóc sức khỏe tận tâm, kết nối chuyên gia đầu ngành.
             </h1>
             <p className="text-lg text-neutral-600 max-w-xl">

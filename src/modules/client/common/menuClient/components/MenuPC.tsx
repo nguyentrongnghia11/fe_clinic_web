@@ -7,7 +7,8 @@ import { FaHome, FaUserCircle, FaSignOutAlt, FaChevronDown, FaHeart } from "reac
 import { useAuth } from "@/context/AuthContext";
 import NotificationDropdown from "./NotificationDropdown";
 import { Question } from "@phosphor-icons/react";
-import { NAV_LINKS } from "../constants";
+import { NAV_LINKS, SERVICE_GROUPS } from "../constants";
+import { getPublicNavigation, type NavigationData } from "../navigation-api";
 
 const specialties = [
   "Nội Tổng Quát",
@@ -26,6 +27,7 @@ const provinces = [
 const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [navigation, setNavigation] = useState<NavigationData | null>(null);
   const { isAuthenticated, logout, user, hasAdminAccess } = useAuth();
   const router = useRouter();
   const displayName =
@@ -37,6 +39,12 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
     };
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    getPublicNavigation().then((data) => active && setNavigation(data)).catch(() => undefined);
+    return () => { active = false; };
   }, []);
 
   const handleSearch = () => {
@@ -75,7 +83,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
           </Link>
 
           {/* Navigation */}
-          <nav className="hidden lg:flex items-center gap-2 flex-nowrap">
+          <nav className="hidden lg:flex items-center gap-0 flex-nowrap">
             <Link
               href="/"
               className={`nav-link flex items-center px-4 py-5 text-brand font-bold whitespace-nowrap shrink-0 ${
@@ -88,11 +96,49 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                 }`}
               />
             </Link>
-            {NAV_LINKS.map((link) => (
+            <div className="relative group/nav">
+              <Link href="/dat-lich" className="nav-link flex items-center gap-1 px-3 py-5 font-semibold whitespace-nowrap">
+                Dịch vụ hỗ trợ <HiChevronDown className="text-sm" />
+              </Link>
+              <div className="invisible absolute left-0 top-full w-[820px] translate-y-2 rounded-2xl border border-emerald-100 bg-white p-5 opacity-0 shadow-luxury transition-all group-hover/nav:visible group-hover/nav:translate-y-0 group-hover/nav:opacity-100">
+                <p className="mb-4 border-b border-neutral-100 pb-3 text-sm font-extrabold uppercase tracking-wide text-brand">Dịch vụ dành cho bệnh nhân</p>
+                <div className="grid grid-cols-3 gap-5">
+                  {SERVICE_GROUPS.map((group) => <section key={group.label} className="border-r border-neutral-100 pr-4 last:border-r-0">
+                    <p className="mb-2 font-bold text-charcoal-800">{group.number}. {group.label}</p>
+                    <div className="space-y-1">{group.items.map((item) => <Link key={item.label} href={item.href} className="flex items-start gap-2 rounded-lg px-2 py-2 text-sm text-neutral-600 hover:bg-emerald-50 hover:text-brand"><span className="mt-1 text-[8px]">●</span><span>{item.label}</span></Link>)}</div>
+                  </section>)}
+                </div>
+              </div>
+            </div>
+            <div className="relative group/nav">
+              <Link href="/dich-vu?view=chuyen-khoa" className="nav-link flex items-center gap-1 px-3 py-5 font-semibold whitespace-nowrap">
+                Chuyên khoa <HiChevronDown className="text-sm" />
+              </Link>
+              <div className="invisible absolute left-1/2 top-full w-[760px] -translate-x-1/2 translate-y-2 rounded-2xl border border-emerald-100 bg-white p-5 opacity-0 shadow-luxury transition-all group-hover/nav:visible group-hover/nav:translate-y-0 group-hover/nav:opacity-100">
+                <div className="grid grid-cols-3 gap-x-6 gap-y-5">
+                  {navigation?.departments.map((department) => <div key={department.id}>
+                    <Link href={`/bac-si?departmentId=${department.id}`} className="font-bold text-brand hover:underline">{department.name}</Link>
+                    <div className="mt-2 space-y-1.5">{department.specialties.slice(0, 5).map((specialty) => <Link key={specialty.id} href={`/bac-si?departmentId=${department.id}&specialtyId=${specialty.id}`} className="block text-sm text-neutral-600 hover:text-brand">{specialty.name}</Link>)}</div>
+                  </div>)}
+                </div>
+              </div>
+            </div>
+            <Link href="/bac-si" className="nav-link px-3 py-5 font-semibold whitespace-nowrap">Đội ngũ Bác sĩ</Link>
+            <div className="relative group/nav">
+              <Link href="/phong-kham" className="nav-link flex items-center gap-1 px-3 py-5 font-semibold whitespace-nowrap">
+                Cơ sở y tế <HiChevronDown className="text-sm" />
+              </Link>
+              <div className="invisible absolute right-0 top-full w-96 translate-y-2 rounded-2xl border border-emerald-100 bg-white p-3 opacity-0 shadow-luxury transition-all group-hover/nav:visible group-hover/nav:translate-y-0 group-hover/nav:opacity-100">
+                {navigation?.branches.map((branch) => <Link key={branch.id} href={`/phong-kham?branchId=${branch.id}`} className="block rounded-xl p-3 hover:bg-emerald-50">
+                  <p className="font-bold text-charcoal-800">{branch.name}</p><p className="mt-1 line-clamp-1 text-xs text-neutral-500">{branch.address || branch.phoneNumber || 'Xem thông tin cơ sở'}</p>
+                </Link>)}
+              </div>
+            </div>
+            {NAV_LINKS.filter((link) => link.href !== '/bac-si').map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="nav-link px-4 py-5 font-semibold whitespace-nowrap shrink-0"
+                className="nav-link px-3 py-5 font-semibold whitespace-nowrap shrink-0"
               >
                 {link.label}
               </Link>
@@ -102,7 +148,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
           {/* Right actions */}
           <div className="flex items-center gap-3">
             {/* Search Input Box */}
-            <div className="relative w-52 lg:w-72 shrink-0">
+            <div className="relative hidden w-52 shrink-0 2xl:block 2xl:w-72">
               <HiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-lg" />
               <input
                 type="text"

@@ -121,8 +121,8 @@ const config: Config = {
 
       /* ---------- TYPOGRAPHY ---------- */
       fontFamily: {
-        sans: ["var(--font-jakarta)", "Manrope", "sans-serif"],
-        jakarta: ["var(--font-jakarta)", "Manrope", "sans-serif"],
+        sans: ["var(--font-be-vietnam-pro)", "Arial", "sans-serif"],
+        jakarta: ["var(--font-be-vietnam-pro)", "Arial", "sans-serif"],
       },
       fontSize: {
         "2xs": ["0.625rem", { lineHeight: "0.875rem" }],

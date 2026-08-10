@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -15,6 +15,9 @@ import {
   ArrowRight,
   Headset
 } from "@phosphor-icons/react";
+import { apiClient, unwrapNestResponse } from "@/lib/api-client";
+
+type HealthPackage = { id: string; name: string; description?: string | null; price: number | string; items: Array<{ quantity: number; medicalService: { id: string; name: string } }>; schedules?: Array<{ id: string; examDate: string; capacity: number; room: { id: string; name: string } }> };
 
 const spritesheet1 = "https://lh3.googleusercontent.com/aida-public/AB6AXuAGBWO5vs9kC05LgO5mx9DmNJ5dUJKPciApgi58tJ_ssqYDfQnXtWFgZxTHKVOix0UScf6eD55RpjMK8MGObAgZi9q9tgECbTGVAAedCWsjIQudp_qo7iKOvRvimAfwqCqZ1o82qm5T33nISh5IdgIswxobyB2kFT-Tqy1uSfhxb0VPB5jP5aC8GP0k3Od-1LITOMjmERQcOU38D48r7-SOtZauJjfKtVgpsH9iwajK-LuWa_GzMRsKRpSQ-_BVDbasI4_xx790";
 const spritesheet2 = "https://lh3.googleusercontent.com/aida-public/AB6AXuDxfWLuv0tK1pvNZl-iFrzDdH9DrubSkeF-6vKgN73Jz88JZbj1Eud-oQvKn8CO6VpWVPBS1lLFmK9guUicNjlknSwQKF0iHkN_xjdXr3AxhjU3CoUWZv4EOlqM-0FzaKscnLDydNUR2gXCV65NEpIaJAza4PgW8H--JBc6FPqThVIDUXZAXjQVX9OAAMmYwZbXJGjbwaDdGWY4Ptyp55OKuu1bas83G9W3kEMt524qSauyXwzfDFltUdGVKBsmxgmsUZcEt5vc";
@@ -131,7 +134,7 @@ const servicesList = [
     },
   },
   {
-    title: "Đặt lịch tiêm chủng",
+    title: "Tư vấn khám bệnh",
     spritesheet: spritesheet2,
     style: {
       clipPath: "inset(0px 28.5% 0px 57.2%)",
@@ -162,7 +165,19 @@ const servicesList = [
   },
 ];
 
+const bookingTypes = [
+  { ...servicesList[1], href: '/dat-lich?type=specialty' },
+  { ...servicesList[9], href: '/dich-vu?view=health-packages#health-packages' },
+  { ...servicesList[11], href: '/dat-lich?type=consultation' },
+  { ...servicesList[4], href: '/dat-lich?type=after-hours' },
+];
+
 const ServicesClient = () => {
+  const [healthPackages, setHealthPackages] = useState<HealthPackage[]>([]);
+  useEffect(() => {
+    apiClient.get('/public/health-packages').then(({ data }) => setHealthPackages(unwrapNestResponse<HealthPackage[]>(data))).catch(() => setHealthPackages([]));
+  }, []);
+
   return (
     <div className="w-full bg-neutral-50 pt-[72px]">
       {/* Hero Section */}
@@ -210,12 +225,13 @@ const ServicesClient = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-4 lg:gap-5">
-          {servicesList.map((service, index) => (
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          {bookingTypes.map((service, index) => (
+            <Link href={service.href} key={service.title}>
             <motion.div
               key={index}
               whileHover={{ y: -4, boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.05)" }}
-              className="bg-white p-4 lg:p-5 rounded-2xl border border-neutral-200/60 shadow-sm flex flex-col items-center text-center group cursor-pointer hover:border-brand/30 transition-all duration-200"
+              className="group flex min-h-28 items-center gap-5 rounded-2xl border border-neutral-200/60 bg-white p-5 text-left shadow-sm transition-all duration-200 hover:border-brand/30"
             >
               <div className="w-16 h-16 mb-3 flex items-center justify-center overflow-hidden shrink-0">
                 <img
@@ -225,12 +241,16 @@ const ServicesClient = () => {
                   style={service.style}
                 />
               </div>
-              <span className="text-[11px] lg:text-xs font-bold text-neutral-700 group-hover:text-brand transition-colors line-clamp-2 leading-tight">
+              <span className="text-base font-bold text-neutral-700 transition-colors group-hover:text-brand">
                 {service.title}
               </span>
-            </motion.div>
+            </motion.div></Link>
           ))}
         </div>
+      </section>
+
+      <section id="health-packages" className="border-y border-emerald-100 bg-emerald-50/40 py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><div className="mb-9 flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-wider text-brand">Chăm sóc toàn diện</p><h2 className="mt-2 text-2xl font-bold text-neutral-800 lg:text-3xl">Gói khám sức khỏe</h2><p className="mt-2 text-sm text-neutral-500">Các gói đa dịch vụ được cấu hình trực tiếp từ hệ thống phòng khám.</p></div></div>{healthPackages.length ? <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{healthPackages.map((item) => <article key={item.id} className="flex flex-col rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm"><h3 className="text-lg font-bold text-neutral-800">{item.name}</h3><p className="mt-2 line-clamp-2 text-sm text-neutral-500">{item.description}</p><ul className="mt-4 flex-1 space-y-2 border-t border-neutral-100 pt-4">{item.items.slice(0,5).map(({ medicalService }) => <li key={medicalService.id} className="text-sm text-neutral-600">✓ {medicalService.name}</li>)}</ul><div className="mt-5 flex items-center justify-between"><strong className="text-xl text-brand">{Number(item.price).toLocaleString('vi-VN')}đ</strong><Link href="/dat-lich?type=health-package" className="rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white">Đăng ký</Link></div></article>)}</div> : <div className="rounded-xl border border-dashed border-emerald-200 bg-white p-8 text-center text-sm text-neutral-500">Chưa có gói khám đang áp dụng.</div>}</div>
       </section>
 
       {/* Why Choose MediLink */}

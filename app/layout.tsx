@@ -7,6 +7,14 @@ import TokenHandler from "@/common/components/TokenHandler";
 import BackToTop from "@/modules/client/common/components/BackToTop";
 import { Toaster } from "react-hot-toast";
 import { Suspense } from "react";
+import { Be_Vietnam_Pro } from "next/font/google";
+
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700", "800", "900"],
+  display: "swap",
+  variable: "--font-be-vietnam-pro",
+});
 
 export const metadata = {
   title: "MediLink Global - Đặt lịch khám trực tuyến",
@@ -78,13 +86,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="vi" className="scroll-smooth">
+    <html lang="vi" className={`${beVietnamPro.variable} scroll-smooth`}>
       <head>
         <meta name="theme-color" content="#15803D" />
       </head>
       <body
         className="font-sans antialiased text-gray-900 bg-white"
-        style={{ "--font-jakarta": "Manrope, Arial, sans-serif" } as React.CSSProperties}
         suppressHydrationWarning
       >
         <Suspense>
