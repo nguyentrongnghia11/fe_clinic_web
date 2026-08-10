@@ -7,7 +7,8 @@ import { HiSearch, HiX } from "react-icons/hi";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import { NAV_LINKS, SERVICE_GROUPS } from "../constants";
-import { getPublicNavigation, type NavigationData } from "../navigation-api";
+import { useHomepageQuery, useNavigationQuery } from "@/modules/client/directory/hooks/useDirectory";
+import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
 import {
   FaHome,
   FaBuilding,
@@ -28,14 +29,17 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const [expandedMenu, setExpandedMenu] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [mounted, setMounted] = useState(false);
-  const [navigation, setNavigation] = useState<NavigationData | null>(null);
+  const { data: navigation } = useNavigationQuery();
+  const selectedBranchId = useDirectoryStore((state) => state.selectedBranchId);
+  const { data: homepage } = useHomepageQuery(selectedBranchId);
+  const setDoctorSearch = useDirectoryStore((state) => state.setDoctorSearch);
+  const serviceGroups = homepage?.bookingMethods.length ? [{ number: 1, label: 'Hình thức đặt khám', items: homepage.bookingMethods.map((method) => ({ label: method.displayName, href: method.route || '/dat-lich' })) }, ...SERVICE_GROUPS.slice(1)] : SERVICE_GROUPS;
   const { isAuthenticated, logout, user, hasAdminAccess } = useAuth();
   const router = useRouter();
   const displayName = user?.fullName || user?.email?.split("@")[0] || "Khách";
 
   useEffect(() => {
     setMounted(true);
-    getPublicNavigation().then(setNavigation).catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -58,6 +62,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   };
 
   const handleSearch = () => {
+    setDoctorSearch(searchQuery);
     router.push(`/bac-si?q=${searchQuery}`);
     toggleSearch();
   };
@@ -242,7 +247,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
             <button onClick={() => setExpandedMenu(expandedMenu === 'services' ? null : 'services')} className="flex w-full items-center px-5 py-4 text-charcoal-800 hover:bg-emerald-50 border-b border-neutral-50">
               <FaCog className="mr-4 text-lg text-brand" /><span className="flex-1 text-left text-base font-semibold">Dịch vụ hỗ trợ</span><HiChevronDown />
             </button>
-            {expandedMenu === 'services' && <div className="bg-emerald-50/60 px-5 py-2">{SERVICE_GROUPS.map((group) => <div key={group.label} className="border-b border-emerald-100 py-3 pl-9"><p className="mb-1 text-sm font-bold text-charcoal-800">{group.number}. {group.label}</p>{group.items.map((item) => <Link key={item.label} href={item.href} onClick={toggleMenu} className="block py-1.5 pl-3 text-sm text-neutral-600 hover:text-brand">• {item.label}</Link>)}</div>)}</div>}
+            {expandedMenu === 'services' && <div className="bg-emerald-50/60 px-5 py-2">{serviceGroups.map((group) => <div key={group.label} className="border-b border-emerald-100 py-3 pl-9"><p className="mb-1 text-sm font-bold text-charcoal-800">{group.number}. {group.label}</p>{group.items.map((item) => <Link key={item.label} href={item.href} onClick={toggleMenu} className="block py-1.5 pl-3 text-sm text-neutral-600 hover:text-brand">• {item.label}</Link>)}</div>)}</div>}
             <button onClick={() => setExpandedMenu(expandedMenu === 'departments' ? null : 'departments')} className="flex w-full items-center px-5 py-4 text-charcoal-800 hover:bg-emerald-50 border-b border-neutral-50">
               <FaBuilding className="mr-4 text-lg text-brand" /><span className="flex-1 text-left text-base font-semibold">Chuyên khoa</span><HiChevronDown />
             </button>

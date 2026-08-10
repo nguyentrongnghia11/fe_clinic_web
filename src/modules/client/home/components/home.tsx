@@ -1,19 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useHomepageQuery } from "@/modules/client/directory/hooks/useDirectory";
+import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
 
 const Home = () => {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedLocation, setSelectedLocation] = useState("Hồ Chí Minh");
+  const selectedBranchId = useDirectoryStore((state) => state.selectedBranchId);
+  const setSelectedBranchId = useDirectoryStore((state) => state.setSelectedBranchId);
+  const setDoctorSearch = useDirectoryStore((state) => state.setDoctorSearch);
+  const { data: homepage, isLoading: loadingHomepage } = useHomepageQuery(selectedBranchId);
+  useEffect(() => { if (!selectedBranchId && homepage?.selectedBranch?.id) setSelectedBranchId(homepage.selectedBranch.id) }, [homepage?.selectedBranch?.id, selectedBranchId, setSelectedBranchId]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams();
     if (searchQuery) params.set("q", searchQuery);
-    params.set("province", selectedLocation);
+    if (selectedBranchId || homepage?.selectedBranch?.id) params.set("branchId", selectedBranchId || homepage?.selectedBranch?.id || '');
+    setDoctorSearch(searchQuery);
     router.push(`/bac-si?${params.toString()}`);
   };
 
@@ -69,12 +76,11 @@ const Home = () => {
                   <span className="text-[10px] font-bold text-neutral-400 uppercase">Vị Trí</span>
                   <select
                     className="bg-transparent border-none p-0 focus:ring-0 text-sm text-charcoal-800 w-full outline-none appearance-none cursor-pointer"
-                    value={selectedLocation}
-                    onChange={(e) => setSelectedLocation(e.target.value)}
+                    value={selectedBranchId || homepage?.selectedBranch?.id || ''}
+                    onChange={(e) => setSelectedBranchId(e.target.value)}
                   >
-                    <option value="TP. Hồ Chí Minh">Hồ Chí Minh</option>
-                    <option value="Hà Nội">Hà Nội</option>
-                    <option value="Đà Nẵng">Đà Nẵng</option>
+                    {loadingHomepage && <option value="">Đang tải cơ sở...</option>}
+                    {homepage?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
                   </select>
                 </div>
               </div>
@@ -104,45 +110,21 @@ const Home = () => {
           </Link>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {[
-            {
-              title: "Tim Mạch",
-              desc: "Chẩn đoán và điều trị các bệnh lý tim mạch bằng công nghệ can thiệp tiên tiến nhất.",
-              color: "bg-red-50 text-red-600",
-              icon: "M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z",
-            },
-            {
-              title: "Nhi Khoa",
-              desc: "Môi trường thân thiện và các bác sĩ tâm lý, chăm sóc toàn diện cho sự phát triển của bé.",
-              color: "bg-teal-50 text-teal-600",
-              icon: "M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
-            },
-            {
-              title: "Thần Kinh",
-              desc: "Điều trị chuyên sâu các bệnh lý về não bộ, cột sống và hệ thần kinh ngoại biên.",
-              color: "bg-blue-50 text-blue-600",
-              icon: "M9.663 17h4.673M12 3v1m6.364 .364l-.707.707M21 12h-1M4 12H3m.337-6.364l.707.707M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
-            },
-            {
-              title: "Tổng Quát",
-              desc: "Khám định kỳ và tư vấn sức khỏe chủ động để duy trì lối sống lành mạnh mỗi ngày.",
-              color: "bg-emerald-50 text-brand",
-              icon: "M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z",
-            },
-          ].map((service, index) => (
-            <div
-              key={index}
+          {(homepage?.departments.flatMap((department) => department.specialties.map((specialty) => ({ ...specialty, departmentId: department.id }))).slice(0, 4) ?? []).map((service) => (
+            <Link
+              href={`/bac-si?departmentId=${service.departmentId}&specialtyId=${service.id}${selectedBranchId ? `&branchId=${selectedBranchId}` : ''}`}
+              key={service.id}
               className="group bg-white p-8 rounded-2xl border border-neutral-200 hover:border-brand transition-all duration-300 hover:shadow-luxury hover:-translate-y-1"
             >
-              <div className={`w-14 h-14 ${service.color} rounded-xl flex items-center justify-center mb-6`}>
+              <div className="w-14 h-14 bg-emerald-50 text-brand rounded-xl flex items-center justify-center mb-6">
                 <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={service.icon} />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                 </svg>
               </div>
-              <h3 className="text-xl font-bold text-charcoal-900 mb-3">{service.title}</h3>
-              <p className="text-neutral-500 text-sm leading-relaxed mb-6">{service.desc}</p>
+              <h3 className="text-xl font-bold text-charcoal-900 mb-3">{service.name}</h3>
+              <p className="text-neutral-500 text-sm leading-relaxed mb-6">{service.description || 'Khám và điều trị cùng đội ngũ bác sĩ chuyên khoa tại MediLink.'}</p>
               <div className="h-1 w-12 bg-neutral-200 group-hover:w-full group-hover:bg-brand transition-all duration-500" />
-            </div>
+            </Link>
           ))}
         </div>
       </section>
@@ -160,7 +142,14 @@ const Home = () => {
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
+            {(homepage?.branches.length ? homepage.branches.map((branch) => ({
+              title: branch.name,
+              spec: branch.phoneNumber || 'Cơ sở khám chữa bệnh MediLink',
+              addr: branch.address || 'Đang cập nhật địa chỉ',
+              img: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAwSRuEHmP5_7dxESsC5DcruO9oJzoq7lyJfp7VMb4Jwq5GJiZmUKH6TcI_dgX-SDxZxZIWwBQXJs3da-8lDDetDcLkwMT_5CPFl7YbffwzoZiMXAtPSyKygxa0v8xAw0cAc5MmQZORzD-oeozviEnNTgo_jItKOgdJqyFjlCdgidGV9TW-DLiOhcGGJazaiU3UXMbdbYG2Ex4BLtlQln4MrsVbqXjiUGwjFfQFHun1k6hHJmcoF7BF4A6RoAeXfh0ho0UwjPir',
+              tag: branch.code,
+              rating: 'MediLink',
+            })) : [
               {
                 title: "Trung tâm Y khoa MedLink Q.1",
                 spec: "Sản-Nhi, Nội tổng quát, Răng hàm mặt.",
@@ -185,7 +174,7 @@ const Home = () => {
                 tag: "XÈT NGHIỆM NHANH",
                 rating: "5.0",
               },
-            ].map((facility, index) => (
+            ]).map((facility, index) => (
               <div key={index} className="bg-white rounded-2xl border border-neutral-200 overflow-hidden group hover:shadow-soft-lg transition-all duration-300">
                 <div className="h-48 overflow-hidden relative">
                   <img
@@ -225,38 +214,26 @@ const Home = () => {
         </div>
       </section>
 
+      {!!homepage?.featuredDoctors.length && <section className="bg-white py-20"><div className="container-luxury"><div className="mb-10 flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-brand">Chuyên gia MediLink</p><h2 className="mt-2 text-3xl font-black text-charcoal-900">Đội ngũ bác sĩ nổi bật</h2></div><Link href="/bac-si" className="font-bold text-brand hover:underline">Xem tất cả bác sĩ</Link></div><div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{homepage.featuredDoctors.map((doctor) => { const specialty = doctor.specialties.find((item) => item.isPrimary)?.specialty ?? doctor.specialties[0]?.specialty; return <article key={doctor.id} className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-soft"><div className="flex items-center gap-4"><div className="grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-xl font-black text-brand">{doctor.fullName.trim().split(/\s+/).at(-1)?.charAt(0)}</div><div><p className="text-xs font-bold uppercase text-brand">{specialty?.name ?? doctor.department?.name ?? 'Đa khoa'}</p><h3 className="mt-1 font-bold text-charcoal-900">{doctor.academicRank ? `${doctor.academicRank} ` : 'BS. '}{doctor.fullName}</h3><p className="mt-1 text-xs text-amber-500">★ {doctor.ratingAverage.toFixed(1)} · {doctor.experienceYears} năm kinh nghiệm</p></div></div><p className="mt-4 line-clamp-2 text-sm leading-6 text-neutral-500">{doctor.biography || 'Bác sĩ tận tâm trong thăm khám và điều trị.'}</p><Link href={`/dat-lich?doctor=${doctor.id}${selectedBranchId ? `&branchId=${selectedBranchId}` : ''}`} className="mt-5 inline-flex rounded-xl bg-brand px-5 py-2.5 text-xs font-bold text-white">Đặt lịch ngay</Link></article> })}</div></div></section>}
+
       {/* Comprehensive Healthcare */}
       <section className="py-24 bg-white">
         <div className="container-luxury">
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
-            <span className="text-brand font-bold tracking-widest text-xs uppercase">Giải pháp toàn diện</span>
-            <h2 className="text-3xl sm:text-4xl font-black text-charcoal-900">Chăm sóc sức khỏe toàn diện cho bạn và gia đình</h2>
+            <span className="text-brand font-bold tracking-widest text-xs uppercase">Đặt lịch thuận tiện</span>
+            <h2 className="text-3xl sm:text-4xl font-black text-charcoal-900">Hình thức đặt khám tại cơ sở</h2>
             <p className="text-neutral-500 text-base max-w-xl mx-auto">
-              Chúng tôi cung cấp các gói dịch vụ được thiết kế cá nhân hóa, từ phòng ngừa bệnh tật đến điều trị chuyên sâu và phục hồi chức năng.
+              Các hình thức dưới đây được cơ sở trực tiếp cấu hình và đang nhận đăng ký trên hệ thống.
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-            {[
-              {
-                title: "Khám sức khỏe tổng quát",
-                desc: "Kiểm tra định kỳ giúp phát hiện sớm các nguy cơ tiềm ẩn. Gói khám linh hoạt cho mọi độ tuổi và nhu cầu.",
-                icon: "M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z",
-                points: ["Tầm soát ung thư", "Kiểm tra chức năng gan thận", "Tư vấn dinh dưỡng"],
-              },
-              {
-                title: "Chăm sóc chuyên sâu",
-                desc: "Điều trị trực tiếp với đội ngũ giáo sư, bác sĩ đầu ngành tại các bệnh viện tuyến trung ương.",
-                icon: "M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86 .517l-.318.158a6 6 0 01-3.86.517L5.594 15.17a2 2 0 00-1.022.547l-.99.99a2 2 0 00-.582 1.414V20h16v-1.878a2 2 0 00-.582-1.414l-.99-.99z",
-                points: ["Hội chẩn chuyên gia", "Phẫu thuật công nghệ cao", "Theo dõi bệnh mãn tính"],
-                featured: true,
-              },
-              {
-                title: "Chương trình Sống khỏe",
-                desc: "Nâng cao chất lượng cuộc sống qua các chương trình chăm sóc tinh thần và thể chất chủ động.",
-                icon: "M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z",
-                points: ["Liệu pháp giảm căng thẳng", "Tập luyện phục hồi chức năng", "Detox và thanh lọc cơ thể"],
-              },
-            ].map((pkg, index) => (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+            {(homepage?.bookingMethods ?? []).map((item, index) => ({
+              title: item.displayName,
+              desc: item.description || 'Hình thức đặt khám đang được áp dụng tại cơ sở.',
+              icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
+              points: [`Áp dụng tại ${homepage?.selectedBranch?.name || 'MediLink'}`, 'Đăng ký trực tuyến trên website'],
+              featured: index === 0,
+            })).map((pkg, index) => (
               <div
                 key={index}
                 className={`p-8 rounded-3xl border border-neutral-200 space-y-6 relative overflow-hidden transition-all duration-300 hover:shadow-luxury ${
@@ -368,57 +345,34 @@ const Home = () => {
             <span className="text-brand font-bold tracking-widest text-xs uppercase">Gói khám sức khỏe tiêu biểu</span>
             <h2 className="text-3xl sm:text-4xl font-black text-charcoal-900">Lựa chọn giải pháp chăm sóc sức khỏe chủ động</h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              {
-                title: "Gói Khám Tổng Quát",
-                price: "1.200.000đ",
-                img: "https://lh3.googleusercontent.com/aida-public/AB6AXuAu2Ee0I3FKsPhlmjcCE75GapMeDf2RT3rwMHFR0TpBNljtzGD7u9YmKmvcJjAmVzF3U6Rql12KPWHvCuYT-DsZ-4omGc4NXUP6NiD3ihaFaXnkQuQr1JYxyYzXzk0UAvbZK5KMel2JU6K2sw_BdiJ2Gfx7dMC0X5b1pS0Ixk2bLlphp26JiOgTPFJF8TKy5TaqZbP7atecBBrXxrxpc5W7cH04o1dWBpmMoQSBmnq6pIUC7wi7FnA532pJO3BvAYyjctqDex0T",
-                points: ["Xét nghiệm huyết học, sinh hóa cơ bản", "Siêu âm bụng tổng quát, X-Quang phổi", "Tư vấn sức khỏe tổng thể với bác sĩ chuyên khoa"],
-              },
-              {
-                title: "Gói Tầm Soát Ung Thư",
-                price: "3.500.000đ",
-                img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDaZ4jNyUlZtYVEE8orou5npwt4c5doqVnhdYg_-JmgDwOFdFziJTNMp-wHLfwteOBrCzHQDwLXYqOC3Gavliuxvx5-aL_exquqLzDxdh99wok5qa_YQzrL_0vYGw8BhF-VXe_vLCUblYCYX-tyOLeqnlTWmVznzrXb_1X2yUdLuonozdYttUsy82krY1uY5lhksY7xFKyExD1OlyqhX1xYlawHn-UvmV8gUzxkGUdPHNH90nIS4N5aZSHGUsKRtfUTdMZ-2BSf",
-                points: ["Xét nghiệm các chỉ số dấu ấn ung thư", "Chụp CT/MRI vùng bụng, ngực theo chỉ định", "Tư vấn trực tiếp với Giáo sư, chuyên gia Ung bướu"],
-              },
-              {
-                title: "Gói VIP Executive",
-                price: "7.500.000đ",
-                img: "https://lh3.googleusercontent.com/aida-public/AB6AXuC40fF0ZreVVKTUflrGQLYAaZ2CXHTaLB-EEjKTHEuXrybQSK6XcieCkOCzBPIk1gGas1WpsUdzF-98fHSkKLthSKFYGuOG_3tbkFc1sE6FhbEpTvfYKA1fiyrCJ8OsKvOzp9xpPL66o6n6eRBXyaCFT8olvhL8-80oLeb9gkK9gSBAUlrouTi8DR25B9PK73MINVJVDPW99jhnK7qW49pmsAgR1Buqp5R5wlHC1Gzs5hhcPUxSoH3dAfDxQbDmS72ZhMqO7I3q",
-                points: ["Khám lâm sàng toàn diện 15 chuyên khoa", "Hệ thống xét nghiệm Gen giải mã bệnh lý sớm", "Dịch vụ phòng chờ VIP & ăn trưa dinh dưỡng"],
-              },
-            ].map((pkg, index) => (
-              <div key={index} className="bg-white rounded-2xl border border-neutral-200 overflow-hidden flex flex-col hover:shadow-luxury transition-all duration-300 group">
-                <div className="h-56 overflow-hidden">
-                  <img
-                    alt={pkg.title}
-                    className="w-full h-full object-cover transition-transform group-hover:scale-105 duration-500"
-                    src={pkg.img}
-                  />
+          {loadingHomepage ? <div className="grid grid-cols-1 gap-8 md:grid-cols-3">{[1,2,3].map((item) => <div key={item} className="h-[460px] animate-pulse rounded-2xl bg-neutral-100" />)}</div> : homepage?.healthPackages.length ? <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {homepage.healthPackages.map((pkg, index) => (
+              <div key={pkg.id} className="bg-white rounded-2xl border border-neutral-200 overflow-hidden flex flex-col hover:shadow-luxury transition-all duration-300 group">
+                <div className={`grid h-56 place-items-center bg-gradient-to-br ${index % 3 === 0 ? 'from-emerald-50 to-teal-100' : index % 3 === 1 ? 'from-cyan-50 to-emerald-100' : 'from-slate-50 to-teal-100'}`}>
+                  <div className="grid h-24 w-24 place-items-center rounded-full border border-white/80 bg-white/60 text-4xl text-brand shadow-sm">✚</div>
                 </div>
                 <div className="p-8 flex-1 flex flex-col space-y-6">
                   <h3 className="text-2xl font-bold text-charcoal-900 group-hover:text-brand transition-colors">
-                    {pkg.title}
+                    {pkg.name}
                   </h3>
-                  <p className="text-brand font-black text-2xl">{pkg.price}</p>
+                  <p className="text-brand font-black text-2xl">{Number(pkg.price).toLocaleString('vi-VN')}đ</p>
                   <ul className="space-y-3 flex-1">
-                    {pkg.points.map((pt, pIdx) => (
-                      <li key={pIdx} className="flex items-start gap-2 text-sm text-neutral-500">
+                    {pkg.items.slice(0, 5).map(({ medicalService }) => (
+                      <li key={medicalService.id} className="flex items-start gap-2 text-sm text-neutral-500">
                         <svg className="w-4 h-4 text-brand shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                           <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                         </svg>
-                        <span>{pt}</span>
+                        <span>{medicalService.name}</span>
                       </li>
                     ))}
                   </ul>
-                  <Link href="/dat-lich" className="w-full text-center bg-brand text-white py-3 rounded-xl font-bold hover:bg-emerald-700 transition-colors shadow-md">
+                  <Link href={`/dat-lich?type=health-package&branchId=${pkg.branchId}&packageId=${pkg.id}`} className="w-full text-center bg-brand text-white py-3 rounded-xl font-bold hover:bg-emerald-700 transition-colors shadow-md">
                     Đăng ký khám ngay
                   </Link>
                 </div>
               </div>
             ))}
-          </div>
+          </div> : <div className="rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 p-12 text-center text-sm text-neutral-500">Cơ sở này chưa có gói khám sức khỏe đang áp dụng.</div>}
         </div>
       </section>
 
@@ -426,35 +380,13 @@ const Home = () => {
       <section className="py-20 bg-neutral-50">
         <div className="container-luxury">
           <div className="mb-12">
-            <h2 className="text-3xl font-black text-charcoal-900">Bệnh Viện Đối Tác Hàng Đầu</h2>
-            <p className="text-neutral-500 mt-2">Kết nối với các trung tâm y tế uy tín và cơ sở hạ tầng hiện đại nhất.</p>
+            <h2 className="text-3xl font-black text-charcoal-900">Cơ sở thuộc hệ thống MediLink</h2>
+            <p className="text-neutral-500 mt-2">Thông tin cơ sở đang hoạt động được cập nhật trực tiếp từ hệ thống.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              {
-                title: "BV Quốc tế Vinmec",
-                loc: "Bình Thạnh, TP. Hồ Chí Minh",
-                img: "https://lh3.googleusercontent.com/aida-public/AB6AXuAwSRuEHmP5_7dxESsC5DcruO9oJzoq7lyJfp7VMb4Jwq5GJiZmUKH6TcI_dgX-SDxZxZIWwBQXJs3da-8lDDetDcLkwMT_5CPFl7YbffwzoZiMXAtPSyKygxa0v8xAw0cAc5MmQZORzD-oeozviEnNTgo_jItKOgdJqyFjlCdgidGV9TW-DLiOhcGGJazaiU3UXMbdbYG2Ex4BLtlQln4MrsVbqXjiUGwjFfQFHun1k6hHJmcoF7BF4A6RoAeXfh0ho0UwjPir",
-                tag: "JCI ACCREDITED",
-                spec: "Sản-Nhi, Tim Mạch",
-              },
-              {
-                title: "BV Đại học Y Dược",
-                loc: "Quận 5, TP. Hồ Chí Minh",
-                img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBbTGRMM7tnfHHE8hX6c4pXRqkPSgP2Y_lMaja8jX1BM6vNGWk1yboX7BxPlX4UhlRQhXsZjd7Bqm28eE8BPS5JHx-02VNZKxmvwppG9a7INO_v7HHJpdJH0Sd519nqm_Tnrxhgd-PfhULgDZLPgPgk3e4JGimJXwmqrFZRgR7Rm7umQSoTgfOXCqartz8TH_CSl4gKZ5pA_uLsjEK5G84Y5xqwecqkmQ7JlXSf3CIsVFdB5ajfJcVWyDbMc0mVhEc4vRFAYNcC",
-                tag: "TOP 1 CHUYÊN MÔN",
-                spec: "Gan Mật, Thần Kinh",
-              },
-              {
-                title: "BV Pháp Việt (FV)",
-                loc: "Quận 7, TP. Hồ Chí Minh",
-                img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBP_8GToL8EqfWjZrJRJcPrw1XhCgBSiYOBpX45zo0MELwM7S_5wZnTx0n4sDtaaS3R-jCSqY3xs7YZfVP3kK4mg808AeTXU3o2yclw-4jydco4ihwEMOyxIO34WI9pQy_PlMy_yTfP_ASm3ElEkSxcfoKuYMw4HpfYE0TxwHfuSoOtW5Ad68bsDnM7m2z2aIi2N5F5f9BE9LAPOCnSaS-_GxOoCz0l7QjPMr2f-NlNqSLPEkI7Zw3iyfZsgl9OkgPecoY_nWF1",
-                tag: "INTERNATIONAL",
-                spec: "Ung Bướu, Chỉnh Hình",
-              },
-            ].map((hosp, index) => (
-              <div key={index} className="bg-white rounded-2xl overflow-hidden border border-neutral-200 hover:shadow-soft-lg transition-transform hover:-translate-y-0.5 duration-300">
-                <div className="h-56 bg-cover bg-center" style={{ backgroundImage: `url('${hosp.img}')` }} />
+            {(homepage?.branches ?? []).map((branch) => ({ title: branch.name, loc: branch.address || 'Đang cập nhật địa chỉ', tag: branch.code, spec: branch.phoneNumber || 'Cơ sở khám chữa bệnh MediLink', id: branch.id })).map((hosp) => (
+              <div key={hosp.id} className="bg-white rounded-2xl overflow-hidden border border-neutral-200 hover:shadow-soft-lg transition-transform hover:-translate-y-0.5 duration-300">
+                <div className="grid h-56 place-items-center bg-gradient-to-br from-emerald-50 to-teal-100"><span className="grid h-24 w-24 place-items-center rounded-full bg-white/70 text-4xl text-brand shadow-sm">✚</span></div>
                 <div className="p-6 space-y-4">
                   <div className="flex justify-between items-start">
                     <div>
@@ -475,7 +407,7 @@ const Home = () => {
                       <span className="text-[10px] uppercase font-bold text-neutral-400">Chuyên khoa nổi bật</span>
                       <p className="text-sm font-semibold text-charcoal-800">{hosp.spec}</p>
                     </div>
-                    <Link href="/dat-lich" className="bg-neutral-100 hover:bg-brand hover:text-white text-neutral-600 transition-colors p-2 rounded-xl">
+                    <Link href={`/dat-lich?branchId=${hosp.id}`} className="bg-neutral-100 hover:bg-brand hover:text-white text-neutral-600 transition-colors p-2 rounded-xl">
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                       </svg>
@@ -492,20 +424,20 @@ const Home = () => {
       <section className="py-16 bg-brand text-white">
         <div className="container-luxury grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
           <div className="space-y-1">
-            <span className="text-3xl sm:text-4xl md:text-5xl font-black block">500+</span>
+            <span className="text-3xl sm:text-4xl md:text-5xl font-black block">{homepage?.stats.doctorCount ?? 0}</span>
             <span className="text-[10px] tracking-widest font-bold uppercase opacity-85">Bác Sĩ Chuyên Khoa</span>
           </div>
           <div className="space-y-1">
-            <span className="text-3xl sm:text-4xl md:text-5xl font-black block">150k+</span>
-            <span className="text-[10px] tracking-widest font-bold uppercase opacity-85">Bệnh Nhân Tin Tưởng</span>
+            <span className="text-3xl sm:text-4xl md:text-5xl font-black block">{homepage?.stats.specialtyCount ?? 0}</span>
+            <span className="text-[10px] tracking-widest font-bold uppercase opacity-85">Chuyên Khoa</span>
           </div>
           <div className="space-y-1">
-            <span className="text-3xl sm:text-4xl md:text-5xl font-black block">30+</span>
-            <span className="text-[10px] tracking-widest font-bold uppercase opacity-85">Bệnh Viện Đối Tác</span>
+            <span className="text-3xl sm:text-4xl md:text-5xl font-black block">{homepage?.stats.branchCount ?? 0}</span>
+            <span className="text-[10px] tracking-widest font-bold uppercase opacity-85">Cơ Sở Hoạt Động</span>
           </div>
           <div className="space-y-1">
-            <span className="text-3xl sm:text-4xl md:text-5xl font-black block">99%</span>
-            <span className="text-[10px] tracking-widest font-bold uppercase opacity-85">Tỉ Lệ Hài Lòng</span>
+            <span className="text-3xl sm:text-4xl md:text-5xl font-black block">{homepage?.stats.averageRating ? homepage.stats.averageRating.toFixed(1) : '0.0'}</span>
+            <span className="text-[10px] tracking-widest font-bold uppercase opacity-85">Đánh Giá Trung Bình</span>
           </div>
         </div>
       </section>
