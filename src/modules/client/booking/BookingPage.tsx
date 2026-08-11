@@ -15,18 +15,21 @@ import {
   getSpecialtyServicesAction,
   getPatientProfilesAction,
   getScheduleDatesAction,
+  getSpecialtyScheduleDatesAction,
+  getSpecialtyAvailabilityAction,
 } from "./actions/booking.actions"
 import type { Doctor, MomoPaymentMethod, PatientProfile, SpecialtyService, TimeSlot } from "./services/bookingService"
 import DocumentCodeScanner from "./components/DocumentCodeScanner"
 
-type BookingFlow = "specialty" | "health-package" | "online-consultation" | "doctor" | "after-hours"
+type BookingFlow = "specialty" | "facility" | "health-package" | "online-consultation" | "doctor" | "after-hours"
 
 const BOOKING_FLOWS: Array<{ id: BookingFlow; title: string; description: string; backendCode?: string }> = [
-  { id: "specialty", title: "Khám theo chuyên khoa", description: "Chọn chuyên khoa và gói khám; hệ thống phân công bác sĩ phù hợp.", backendCode: "SPECIALTY_EXAM" },
-  { id: "health-package", title: "Gói khám sức khỏe", description: "Chọn gói khám và lịch của cơ sở, không cần chọn chuyên khoa." },
+  { id: "specialty", title: "Khám theo chuyên khoa", description: "Chọn chuyên khoa, cơ sở và gói khám phù hợp.", backendCode: "SPECIALTY_EXAM" },
   { id: "online-consultation", title: "Tư vấn online", description: "Chọn bác sĩ để tư vấn trực tuyến theo khung giờ phù hợp.", backendCode: "CONSULTATION" },
-  { id: "doctor", title: "Khám với bác sĩ", description: "Chủ động chọn bác sĩ, dịch vụ và thời gian khám.", backendCode: "SPECIALTY_EXAM" },
   { id: "after-hours", title: "Khám ngoài giờ", description: "Chọn chuyên khoa và khung giờ ngoài giờ hành chính.", backendCode: "AFTER_HOURS" },
+  { id: "doctor", title: "Khám với bác sĩ", description: "Chủ động chọn bác sĩ, dịch vụ và thời gian khám.", backendCode: "SPECIALTY_EXAM" },
+  { id: "facility", title: "Đặt khám tại cơ sở", description: "Chọn cơ sở y tế, sau đó chọn chuyên khoa và gói khám.", backendCode: "SPECIALTY_EXAM" },
+  { id: "health-package", title: "Gói khám sức khỏe", description: "Chọn gói khám sức khỏe và lịch tiếp nhận của cơ sở." },
 ]
 
 const parseBookingFlow = (value: string | null): BookingFlow => {
@@ -49,13 +52,16 @@ const formatTime = (value: string) => value.includes("T") ? value.slice(11, 16) 
 const isSelfProfile = (profile: PatientProfile) => profile.isMainProfile || profile.relationshipToAccount === "SELF"
 const isAuthenticationError = (message: string) =>
   /token|jwt|phiên đăng nhập|unauthorized|auth_required/i.test(message)
+const receptionPlaceholder = (branchId: string, specialtyID: string, specialtyName: string): Doctor => ({ id: "", branchId, displayName: "Tiếp nhận chuyên khoa", firstName: "", lastName: "", email: "", bio: "", specialtyID, specialtyName, experienceYears: null, consultationFee: 0, avatarUrl: "" })
 
 export default function BookingPage() {
   const searchParams = useSearchParams()
   const bookingFlow = searchParams.get("doctor") && !searchParams.get("type") ? "doctor" : parseBookingFlow(searchParams.get("type"))
   const flowConfig = BOOKING_FLOWS.find((item) => item.id === bookingFlow) ?? BOOKING_FLOWS[0]
   const choosesDoctor = bookingFlow === "online-consultation" || bookingFlow === "doctor"
-  const steps = [bookingFlow === "health-package" ? "Gói & cơ sở" : choosesDoctor ? "Bác sĩ & dịch vụ" : "Chuyên khoa & gói khám", "Thời gian", "Hồ sơ", "Xác thực", "Thanh toán"]
+  const showsDoctorPicker = choosesDoctor
+  const usesDoctorSidebar = bookingFlow === "online-consultation"
+  const steps = [bookingFlow === "health-package" ? "Gói khám" : bookingFlow === "facility" ? "Cơ sở & chuyên khoa" : showsDoctorPicker ? "Bác sĩ & dịch vụ" : "Chuyên khoa & cơ sở", "Thời gian", "Hồ sơ", "Xác thực", "Thanh toán"]
   const isHealthPackage = bookingFlow === "health-package"
   const { data: healthPackages = [] } = useHealthPackagesQuery("")
   const { data: directory } = useHomepageQuery("")
@@ -67,6 +73,9 @@ export default function BookingPage() {
   const [specialtyServices, setSpecialtyServices] = useState<SpecialtyService[]>([])
   const [specialtyService, setSpecialtyService] = useState<SpecialtyService | null>(null)
   const [specialty, setSpecialty] = useState("")
+  const [selectedSpecialtyId, setSelectedSpecialtyId] = useState("")
+  const [selectedDepartmentId, setSelectedDepartmentId] = useState("")
+  const [selectedBranchId, setSelectedBranchId] = useState("")
   const [dates, setDates] = useState<string[]>([])
   const [date, setDate] = useState("")
   const [slots, setSlots] = useState<TimeSlot[]>([])
@@ -84,6 +93,7 @@ export default function BookingPage() {
   const [paymentMethod, setPaymentMethod] = useState<MomoPaymentMethod>("WALLET")
   const [healthPackageCode, setHealthPackageCode] = useState("")
   const [healthPackage, setHealthPackage] = useState<HealthPackage | null>(null)
+  const [healthPackageBranchId, setHealthPackageBranchId] = useState("")
   const [healthPackageScheduleId, setHealthPackageScheduleId] = useState("")
 
   useEffect(() => {
@@ -96,47 +106,92 @@ export default function BookingPage() {
       setLoadingDoctors(false)
       if (!result.success) return setError(result.error)
       setDoctors(result.data)
+      const requestedSpecialtyId = searchParams.get("specialtyId")
+      const requestedServiceId = searchParams.get("serviceId")
+      const requestedBranchId = searchParams.get("branchId")
+      if (bookingFlow === "specialty" && requestedSpecialtyId) {
+        const assignedDoctor = result.data.find((item) => item.specialtyID === requestedSpecialtyId && (!requestedBranchId || item.branchId === requestedBranchId))
+          ?? result.data.find((item) => item.specialtyID === requestedSpecialtyId)
+        if (assignedDoctor) {
+          setSpecialty(assignedDoctor.specialtyName)
+          setSelectedSpecialtyId(assignedDoctor.specialtyID)
+          setSelectedBranchId(assignedDoctor.branchId)
+          setDoctor(assignedDoctor)
+          const servicesResult = await getSpecialtyServicesAction(assignedDoctor.branchId, requestedSpecialtyId)
+          if (servicesResult.success) {
+            setSpecialtyServices(servicesResult.data)
+            const selectedService = servicesResult.data.find((item) => item.id === requestedServiceId) ?? null
+            setSpecialtyService(selectedService)
+            if (selectedService) setDoctor({ ...assignedDoctor, consultationFee: selectedService.price })
+          }
+          return
+        }
+      }
+      if (bookingFlow === "facility" && requestedBranchId) setSelectedBranchId(requestedBranchId)
       const requestedId = searchParams.get("doctor")
       const requested = requestedId ? result.data.find((item) => item.id === requestedId) : undefined
       if (requested && choosesDoctor) {
         setDoctor(requested)
         setSpecialty(requested.specialtyName)
-        const servicesResult = await getSpecialtyServicesAction(requested.branchId, requested.specialtyID)
-        if (servicesResult.success) setSpecialtyServices(servicesResult.data)
-      } else if (result.data[0]) {
-        const initialDoctor = result.data[0]
-        setSpecialty(initialDoctor.specialtyName)
-        if (!choosesDoctor) {
-          setDoctor(initialDoctor)
-          const servicesResult = await getSpecialtyServicesAction(initialDoctor.branchId, initialDoctor.specialtyID)
+        setSelectedSpecialtyId(requested.specialtyID)
+        setSelectedBranchId(requested.branchId)
+        if (bookingFlow !== "doctor") {
+          const servicesResult = await getSpecialtyServicesAction(requested.branchId, requested.specialtyID)
           if (servicesResult.success) setSpecialtyServices(servicesResult.data)
         }
+      } else if (bookingFlow === "doctor" && result.data[0]) {
+        const initialDoctor = result.data[0]
+        setDoctor(initialDoctor)
+        setSpecialty(initialDoctor.specialtyName)
+        setSelectedSpecialtyId(initialDoctor.specialtyID)
+        setSelectedBranchId(initialDoctor.branchId)
+      } else if (showsDoctorPicker && result.data[0]) {
+        const initialDoctor = result.data[0]
+        setSpecialty(initialDoctor.specialtyName)
+        setSelectedSpecialtyId(initialDoctor.specialtyID)
       }
     })
-  }, [searchParams, choosesDoctor, isHealthPackage])
+  }, [searchParams, bookingFlow, choosesDoctor, showsDoctorPicker, isHealthPackage])
 
   useEffect(() => {
-    if (!isHealthPackage || !healthPackages.length || healthPackageCode) return
+    if (!isHealthPackage || !healthPackages.length || healthPackage || healthPackageBranchId) return
     const requestedId = searchParams.get("packageId")
     const requestedBranchId = searchParams.get("branchId")
-    const requested = healthPackages.find((item) => item.id === requestedId)
-      ?? healthPackages.find((item) => item.branchId === requestedBranchId)
-      ?? healthPackages[0]
-    setHealthPackageCode(requested.code)
-    setHealthPackage(requested)
-    if (requestedId) setStep(2)
-  }, [healthPackageCode, healthPackages, isHealthPackage, searchParams])
+    const requested = requestedId ? healthPackages.find((item) => item.id === requestedId) : undefined
+    const initialBranchId = requested?.branchId
+      ?? (requestedBranchId && healthPackages.some((item) => item.branchId === requestedBranchId) ? requestedBranchId : "")
+    if (initialBranchId) setHealthPackageBranchId(initialBranchId)
+    if (requested) {
+      setHealthPackageCode(requested.code)
+      setHealthPackage(requested)
+      setStep(2)
+    }
+  }, [healthPackage, healthPackageBranchId, healthPackages, isHealthPackage, searchParams])
 
-  const specialties = useMemo(
-    () => [...new Set(doctors.map((item) => item.specialtyName).filter(Boolean))],
-    [doctors],
-  )
-  const filteredDoctors = doctors.filter((item) => item.specialtyName === specialty)
+  useEffect(() => {
+    if (!selectedSpecialtyId || selectedDepartmentId || !directory?.departments.length) return
+    const department = directory.departments.find((item) => item.specialties.some((entry) => String(entry.id) === selectedSpecialtyId))
+    if (department) setSelectedDepartmentId(String(department.id))
+  }, [directory, selectedDepartmentId, selectedSpecialtyId])
+
+  const isFacilityFirst = bookingFlow === "facility"
+  const specialtyGroups = (directory?.departments ?? []).map((department) => ({
+    ...department,
+    specialties: department.specialties.filter((item) => !isFacilityFirst || !selectedBranchId || item.branches?.some((entry) => entry.branchId === selectedBranchId)),
+  })).filter((department) => department.specialties.length > 0)
+  const selectedDepartment = specialtyGroups.find((department) => String(department.id) === selectedDepartmentId)
+  const selectedSpecialty = directory?.departments.flatMap((department) => department.specialties).find((item) => String(item.id) === selectedSpecialtyId)
+  const appointmentBranches = (directory?.branches ?? []).filter((branch) => selectedSpecialtyId
+    ? selectedSpecialty?.branches?.some((entry) => entry.branchId === branch.id)
+    : !isFacilityFirst || doctors.some((item) => item.branchId === branch.id))
+  const filteredDoctors = doctors.filter((item) => item.specialtyID === selectedSpecialtyId)
   const visibleSpecialtyServices = specialtyServices.filter((item) => !flowConfig.backendCode || !item.bookingMethod?.code || item.bookingMethod.code === flowConfig.backendCode)
   const visibleProfiles = profiles.filter((profile) =>
     profileGroup === "self" ? isSelfProfile(profile) : !isSelfProfile(profile),
   )
   const selectedProfile = profiles.find((profile) => profile.id === selectedProfileId)
+  const facilityBranches = (directory?.branches ?? []).filter((branch) => healthPackages.some((item) => item.branchId === branch.id))
+  const facilityPackages = healthPackageBranchId ? healthPackages.filter((item) => item.branchId === healthPackageBranchId) : []
   const healthPackageBranches = healthPackages.filter((item) => item.code === healthPackageCode)
   const healthPackageSchedule = healthPackage?.schedules.find((item) => item.slots.some((slot) => slot.id === healthPackageScheduleId))
   const healthPackageSlot = healthPackageSchedule?.slots.find((slot) => slot.id === healthPackageScheduleId)
@@ -155,12 +210,16 @@ export default function BookingPage() {
 
   const chooseDoctor = (item: Doctor) => {
     setDoctor(item)
+    setSpecialty(item.specialtyName)
+    setSelectedBranchId(item.branchId)
+    setSelectedSpecialtyId(item.specialtyID)
     setDates([])
     setDate("")
     setTime("")
     setError("")
     setSpecialtyServices([])
     setSpecialtyService(null)
+    if (bookingFlow === "doctor") return
     startTransition(async () => {
       const result = await getSpecialtyServicesAction(item.branchId, item.specialtyID)
       if (!result.success) return setError(result.error)
@@ -168,40 +227,72 @@ export default function BookingPage() {
     })
   }
 
-  const chooseSpecialty = (value: string) => {
-    const assignedDoctor = doctors.find((item) => item.specialtyName === value) ?? null
-    setSpecialty(value)
-    setDoctor(choosesDoctor ? null : assignedDoctor)
+  const chooseSpecialty = (specialtyId: string, specialtyName: string) => {
+    const assignedDoctor = doctors.find((item) => item.specialtyID === specialtyId && (!isFacilityFirst || item.branchId === selectedBranchId)) ?? null
+    setSpecialty(specialtyName)
+    setSelectedSpecialtyId(specialtyId)
+    const department = directory?.departments.find((item) => item.specialties.some((entry) => String(entry.id) === specialtyId))
+    if (department) setSelectedDepartmentId(String(department.id))
+    if (!isFacilityFirst) setSelectedBranchId(bookingFlow === "doctor" ? assignedDoctor?.branchId ?? "" : "")
+    setDoctor(showsDoctorPicker ? null : assignedDoctor ?? receptionPlaceholder(selectedBranchId, specialtyId, specialtyName))
     setSpecialtyService(null)
     setSpecialtyServices([])
     setDates([])
     setDate("")
     setTime("")
     setError("")
-    if (!choosesDoctor && assignedDoctor) {
+    if (!showsDoctorPicker) {
       startTransition(async () => {
-        const result = await getSpecialtyServicesAction(assignedDoctor.branchId, assignedDoctor.specialtyID)
+        const result = await getSpecialtyServicesAction(bookingFlow === "doctor" ? assignedDoctor?.branchId : isFacilityFirst ? selectedBranchId : undefined, specialtyId)
         if (!result.success) return setError(result.error)
         setSpecialtyServices(result.data)
       })
     }
   }
 
+  const chooseBranch = (branchId: string) => {
+    setSelectedBranchId(branchId)
+    setSpecialtyService(null)
+    setSpecialtyServices([])
+    setDates([])
+    setDate("")
+    setTime("")
+    setError("")
+    if (isFacilityFirst) {
+      setSpecialty("")
+      setSelectedSpecialtyId("")
+      setSelectedDepartmentId("")
+      setDoctor(null)
+      return
+    }
+    const assignedDoctor = doctors.find((item) => item.branchId === branchId && item.specialtyID === selectedSpecialtyId) ?? null
+    setDoctor(assignedDoctor ?? receptionPlaceholder(branchId, selectedSpecialtyId, specialty))
+    startTransition(async () => {
+      const result = await getSpecialtyServicesAction(branchId, selectedSpecialtyId)
+      if (!result.success) return setError(result.error)
+      setSpecialtyServices(result.data)
+    })
+  }
+
   const goToSchedule = () => {
     if (isHealthPackage) {
-      if (!healthPackage) return setError("Vui lòng chọn cơ sở áp dụng gói khám.")
+      if (!healthPackageBranchId) return setError("Vui lòng chọn cơ sở y tế.")
+      if (!healthPackage) return setError("Vui lòng chọn gói khám tại cơ sở.")
       setError("")
       setStep(2)
       return
     }
-    if (!doctor) return setError(choosesDoctor ? "Vui lòng chọn bác sĩ." : "Chuyên khoa này chưa có bác sĩ để hệ thống phân công.")
-    if (!specialtyService) return setError("Vui lòng chọn dịch vụ khám.")
+    if (choosesDoctor && !doctor) return setError("Vui lòng chọn bác sĩ.")
+    if (!choosesDoctor && (!selectedBranchId || !selectedSpecialtyId)) return setError("Vui lòng chọn chuyên khoa và cơ sở.")
+    if (bookingFlow !== "doctor" && !specialtyService) return setError("Vui lòng chọn dịch vụ khám.")
     if (!isAuthenticated) return setError("Vui lòng đăng nhập trước khi chọn lịch khám.")
     setError("")
     setStep(2)
     setLoadingSlots(true)
     startTransition(async () => {
-      const result = await getScheduleDatesAction(doctor.id, doctor.branchId)
+      const result = bookingFlow === "doctor" && doctor
+        ? await getScheduleDatesAction(doctor.id, doctor.branchId)
+        : await getSpecialtyScheduleDatesAction(specialtyService!.id)
       setLoadingSlots(false)
       if (!result.success) return handleActionError(result.error)
       setDates(result.data)
@@ -210,18 +301,35 @@ export default function BookingPage() {
   }
 
   const chooseDate = (value: string) => {
-    if (!doctor) return
+    if (choosesDoctor && !doctor) return
     setDate(value)
     setTime("")
     setSlots([])
     setError("")
     setLoadingSlots(true)
     startTransition(async () => {
-      const result = await getAvailabilityAction(doctor.id, doctor.branchId, value)
+      if (bookingFlow === "doctor" && doctor) {
+        const doctorResult = await getAvailabilityAction(doctor.id, doctor.branchId, value)
+        setLoadingSlots(false)
+        if (!doctorResult.success) return handleActionError(doctorResult.error)
+        setSlots(doctorResult.data.slots)
+        if (!doctorResult.data.slots.length) setError("Ngày này đã hết khung giờ trống.")
+        return
+      }
+      const result = await getSpecialtyAvailabilityAction(specialtyService!.id, value)
       setLoadingSlots(false)
       if (!result.success) return handleActionError(result.error)
-      setSlots(result.data.slots)
-      if (!result.data.slots.length) setError("Ngày này đã hết khung giờ trống.")
+      let availableSlots = result.data.slots
+      if (choosesDoctor && doctor) {
+        const doctorResult = await getAvailabilityAction(doctor.id, doctor.branchId, value)
+        if (!doctorResult.success) return handleActionError(doctorResult.error)
+        availableSlots = availableSlots.flatMap((packageSlot) => {
+          const doctorSlot = doctorResult.data.slots.find((item) => formatTime(item.startTime) === formatTime(packageSlot.startTime))
+          return doctorSlot ? [{ ...packageSlot, doctorSlotId: doctorSlot.id }] : []
+        })
+      }
+      setSlots(availableSlots)
+      if (!availableSlots.length) setError("Ngày này đã hết khung giờ trống.")
     })
   }
 
@@ -273,14 +381,15 @@ export default function BookingPage() {
       if (!selectedProfileId) return setError("Hồ sơ người bệnh chưa được chọn.")
       const result = isHealthPackage
         ? healthPackage && healthPackageSlot
-          ? await createBookingAction({ bookingType: "HEALTH_PACKAGE", patientProfileId: selectedProfileId, healthPackageId: healthPackage.id, healthPackageScheduleSlotId: healthPackageSlot.id })
+          ? await createBookingAction({ bookingType: "SERVICE_PACKAGE", patientProfileId: selectedProfileId, servicePackageId: healthPackage.id, servicePackageScheduleSlotId: healthPackageSlot.id })
           : null
         : await (async () => {
             if (!doctor) return null
             const selectedSlot = slots.find((slot) => slot.startTime === time)
             if (!selectedSlot) return null
+            if (bookingFlow === "doctor") return createBookingAction({ bookingType: "DOCTOR", patientProfileId: selectedProfileId, scheduleSlotId: selectedSlot.id })
             if (!specialtyService) return null
-            return createBookingAction({ bookingType: "SPECIALTY_SERVICE", patientProfileId: selectedProfileId, scheduleSlotId: selectedSlot.id, specialtyServiceId: specialtyService.id })
+            return createBookingAction({ bookingType: "SERVICE_PACKAGE", patientProfileId: selectedProfileId, servicePackageId: specialtyService.id, servicePackageScheduleSlotId: selectedSlot.id, ...(selectedSlot.doctorSlotId ? { scheduleSlotId: selectedSlot.doctorSlotId } : {}) })
           })()
       if (!result) return setError("Thông tin gói, dịch vụ hoặc khung giờ đã chọn không còn hợp lệ.")
       if (!result.success) return handleActionError(result.error)
@@ -334,39 +443,47 @@ export default function BookingPage() {
             {error && !isAuthenticationError(error) && <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</div>}
 
             {step === 1 && <div className="space-y-7">
-              <nav aria-label="Chọn loại dịch vụ" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                {BOOKING_FLOWS.map((item) => <Link key={item.id} href={item.id === "health-package" ? "/dich-vu?view=health-packages#health-packages" : `/dat-lich?type=${item.id}`} className={`rounded-xl border p-4 transition ${bookingFlow === item.id ? "border-green-600 bg-green-50 ring-1 ring-green-600" : "border-slate-200 bg-white hover:border-green-400"}`}><span className="block text-sm font-semibold text-slate-950">{item.title}</span><span className="mt-1 block text-xs leading-5 text-slate-500">{item.description}</span></Link>)}
-              </nav>
-
-              {bookingFlow === "health-package" ? <section className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center"><h2 className="font-semibold text-slate-950">Vui lòng chọn một gói khám sức khỏe</h2><p className="mt-2 text-sm text-slate-500">Khi chọn gói từ trang chủ hoặc trang dịch vụ, hệ thống sẽ chuyển thẳng đến bước chọn cơ sở và thời gian.</p><Link href="/dich-vu?view=health-packages#health-packages" className="mt-5 inline-flex rounded-lg bg-emerald-600 px-5 py-3 text-sm font-bold text-white">Xem gói khám →</Link></section> : <div className="grid gap-7 lg:grid-cols-[250px_1fr]">
+              {bookingFlow === "health-package" ? <div className="grid gap-7 lg:grid-cols-[300px_1fr]">
+                <aside className="h-fit border border-slate-200 bg-white p-5">
+                  <h2 className="font-semibold text-slate-950">1. Chọn cơ sở y tế</h2>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">Chỉ hiển thị cơ sở đang có gói khám nhận đặt lịch.</p>
+                  <div className="mt-5 space-y-2">{facilityBranches.map((branch) => <button type="button" key={branch.id} onClick={() => { setHealthPackageBranchId(branch.id); setHealthPackage(null); setHealthPackageCode(""); setDate(""); setTime(""); setHealthPackageScheduleId(""); setError("") }} className={`w-full border px-4 py-3 text-left transition ${healthPackageBranchId === branch.id ? "border-green-700 bg-green-50 text-green-800" : "border-slate-200 hover:border-green-500"}`}><span className="block text-sm font-semibold">{branch.name}</span><span className="mt-1 block text-xs text-slate-500">{branch.address || "Địa chỉ đang cập nhật"}</span></button>)}</div>
+                  {!facilityBranches.length && <p className="mt-5 border border-dashed border-slate-300 p-5 text-sm text-slate-500">Chưa có cơ sở được cấu hình gói khám.</p>}
+                </aside>
+                <section className="border border-slate-200 bg-white p-5">
+                  <div className="mb-5"><h2 className="font-semibold text-slate-950">2. Chọn gói khám</h2><p className="mt-1 text-xs text-slate-500">{healthPackageBranchId ? `Các gói đang áp dụng tại ${branchName(healthPackageBranchId)}.` : "Vui lòng chọn cơ sở trước để xem các gói phù hợp."}</p></div>
+                  {healthPackageBranchId ? facilityPackages.length ? <div className="grid gap-3 md:grid-cols-2">{facilityPackages.map((item) => <button type="button" key={item.id} onClick={() => { setHealthPackage(item); setHealthPackageCode(item.code); setDate(""); setTime(""); setHealthPackageScheduleId(""); setError("") }} className={`min-h-36 border p-5 text-left transition ${healthPackage?.id === item.id ? "border-green-700 bg-green-50 ring-1 ring-green-700" : "border-slate-200 hover:border-green-500"}`}><span className="block font-semibold text-slate-950">{item.name}</span><span className="mt-2 line-clamp-2 block text-xs leading-5 text-slate-500">{item.description || item.items.slice(0, 3).map((entry) => entry.medicalService.name).join(" · ")}</span><span className="mt-4 block font-bold text-green-700">{money(Number(item.price))}</span></button>)}</div> : <p className="border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Cơ sở này chưa có gói khám đang hoạt động.</p> : <div className="border border-dashed border-slate-300 bg-slate-50 p-10 text-center text-sm text-slate-500">Danh sách gói khám sẽ hiển thị sau khi bạn chọn cơ sở.</div>}
+                </section>
+              </div> : <div className={`grid gap-7 ${usesDoctorSidebar ? "lg:grid-cols-[280px_1fr]" : "grid-cols-1"}`}>
               <aside className="h-fit rounded-md border border-slate-200 bg-white p-5">
-                <p className="mb-4 text-base font-semibold text-slate-900">Bộ lọc</p>
-                <div className="mb-5 flex items-center rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-400">⌕&nbsp; Tìm theo chuyên khoa</div>
-                <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Chuyên khoa</p>
-                <div className="flex gap-2 overflow-x-auto pb-2 lg:flex-col">
-                  {specialties.map((item) => <button type="button" key={item} onClick={() => chooseSpecialty(item)} className={`whitespace-nowrap rounded-md border px-3 py-2 text-left text-sm font-medium transition ${specialty === item ? "border-green-600 bg-green-50 text-green-800" : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-green-700"}`}><span className={`mr-2 inline-block h-3.5 w-3.5 rounded-sm border align-[-2px] ${specialty === item ? "border-green-600 bg-green-600" : "border-slate-300"}`} />{item}</button>)}
-                </div>
+                <p className="mb-4 text-base font-semibold text-slate-900">Chọn thông tin khám</p>
+                {isFacilityFirst && <><p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">1. Cơ sở y tế</p><div className="mb-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{appointmentBranches.map((branch) => <button type="button" key={branch.id} onClick={() => chooseBranch(branch.id)} className={`border px-3 py-2 text-left text-sm font-medium ${selectedBranchId === branch.id ? "border-green-600 bg-green-50 text-green-800" : "border-slate-200 text-slate-600 hover:border-green-400"}`}>{branch.name}</button>)}</div></>}
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">{isFacilityFirst ? "2. Khoa và chuyên khoa" : "1. Khoa và chuyên khoa"}</p>
+                {(!isFacilityFirst || selectedBranchId) && <><div className="flex flex-wrap gap-2">{specialtyGroups.map((department) => <button type="button" key={department.id} onClick={() => { setSelectedDepartmentId(String(department.id)); setSpecialty(""); setSelectedSpecialtyId(""); setDoctor(null); setSpecialtyService(null); setSpecialtyServices([]); setSelectedBranchId(isFacilityFirst ? selectedBranchId : "") }} className={`border px-3 py-2 text-sm font-semibold transition ${selectedDepartmentId === String(department.id) ? "border-green-700 bg-green-700 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-green-500"}`}>{department.name}</button>)}</div><div className="mt-4">{selectedDepartment ? <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{selectedDepartment.specialties.map((item) => { const id = String(item.id); return <button type="button" key={item.id} onClick={() => chooseSpecialty(id, item.name)} className={`border px-4 py-3 text-left text-sm font-medium transition ${selectedSpecialtyId === id ? "border-green-600 bg-green-50 text-green-800" : "border-slate-200 text-slate-600 hover:border-green-400"}`}>{item.name}</button> })}</div> : <p className="border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-500">Chọn khoa chính để xem danh sách chuyên khoa.</p>}</div></>}
+                {isFacilityFirst && !selectedBranchId && <p className="mb-4 text-xs text-slate-400">Chọn cơ sở trước để xem chuyên khoa.</p>}
+                {!isFacilityFirst && !showsDoctorPicker && selectedSpecialtyId && <><p className="mb-2 mt-6 text-[10px] font-bold uppercase tracking-wider text-slate-500">2. Cơ sở y tế</p><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{appointmentBranches.map((branch) => <button type="button" key={branch.id} onClick={() => chooseBranch(branch.id)} className={`border px-3 py-2 text-left text-sm font-medium ${selectedBranchId === branch.id ? "border-green-600 bg-green-50 text-green-800" : "border-slate-200 text-slate-600 hover:border-green-400"}`}>{branch.name}</button>)}</div></>}
               </aside>
               <section>
-                <div className="mb-4 flex items-center justify-between"><div><p className="text-sm font-semibold text-slate-950">{choosesDoctor ? `${filteredDoctors.length} bác sĩ phù hợp` : "Chọn gói khám theo chuyên khoa"}</p><p className="mt-1 text-xs text-slate-500">{choosesDoctor ? "Chỉ hai loại hình tư vấn online và khám với bác sĩ cần bước này." : "Bác sĩ sẽ được hệ thống phân công theo chuyên khoa và lịch trống."}</p></div>{choosesDoctor && <span className="rounded-md border border-slate-200 px-3 py-2 text-xs text-slate-500">Sắp xếp: Đề xuất</span>}</div>
-                {choosesDoctor && (loadingDoctors || pending && !doctors.length ? <div className="grid gap-4 md:grid-cols-2">{[1, 2].map((i) => <div key={i} className="h-36 animate-pulse rounded-2xl bg-slate-100" />)}</div> :
+                <div className="mb-4 flex items-center justify-between"><div><p className="text-sm font-semibold text-slate-950">{showsDoctorPicker ? `${filteredDoctors.length} bác sĩ phù hợp` : "Chọn gói khám theo chuyên khoa"}</p><p className="mt-1 text-xs text-slate-500">{bookingFlow === "doctor" ? "Chọn bác sĩ để đặt lịch trực tiếp, không cần chọn gói dịch vụ." : showsDoctorPicker ? "Chọn bác sĩ tư vấn phù hợp trước khi chọn gói dịch vụ." : "Phòng tiếp nhận được xác nhận khi người bệnh check-in tại cơ sở."}</p></div>{showsDoctorPicker && <span className="rounded-md border border-slate-200 px-3 py-2 text-xs text-slate-500">Sắp xếp: Đề xuất</span>}</div>
+                {showsDoctorPicker && (loadingDoctors || pending && !doctors.length ? <div className="grid gap-4 md:grid-cols-2">{[1, 2].map((i) => <div key={i} className="h-36 animate-pulse rounded-2xl bg-slate-100" />)}</div> :
                   filteredDoctors.length ? <div className="grid gap-4 md:grid-cols-2">{filteredDoctors.map((item) => <button key={`${item.id}-${item.branchId}`} onClick={() => chooseDoctor(item)} className={`relative flex min-h-52 flex-col rounded-md border bg-white p-5 text-left transition hover:border-green-500 ${doctor?.id === item.id ? "border-green-600 ring-1 ring-green-600" : "border-slate-200"}`}>
                     <span className="flex gap-4">
                     <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-green-100 text-xl font-bold text-green-700">{item.avatarUrl ? <img src={item.avatarUrl} alt="" className="h-full w-full object-cover" /> : item.firstName?.[0] || "BS"}</div>
-                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-slate-950">BS. {item.displayName}</span><span className="mt-1 block text-sm font-medium text-green-700">{item.specialtyName}</span>{item.experienceYears !== null && <span className="mt-2 block text-xs text-slate-500">{item.experienceYears} năm kinh nghiệm</span>}<span className="mt-3 block text-xs text-slate-500">Cơ sở theo phân công bác sĩ</span><span className="mt-1 block text-xs text-slate-400">Giá được xác định theo dịch vụ khám</span></span>
+                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-slate-950">BS. {item.displayName}</span><span className="mt-1 block text-sm font-medium text-green-700">{item.specialtyName}</span>{item.experienceYears !== null && <span className="mt-2 block text-xs text-slate-500">{item.experienceYears} năm kinh nghiệm</span>}<span className="mt-3 block text-xs text-slate-500">{branchName(item.branchId)}</span><span className="mt-1 block text-xs text-slate-400">{bookingFlow === "doctor" ? `Phí khám ${money(item.consultationFee)}` : "Giá được xác định theo dịch vụ khám"}</span></span>
                     </span>
                     <span className={`mt-5 block w-full rounded-sm border px-4 py-2.5 text-center text-xs font-semibold ${doctor?.id === item.id ? "border-green-600 bg-green-600 text-white" : "border-green-600 text-green-700"}`}>{doctor?.id === item.id ? "Đã chọn" : "Chọn Bác sĩ"} →</span>
                     {doctor?.id === item.id && <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-emerald-600 text-xs text-white">✓</span>}
                   </button>)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center text-slate-500">Chưa có bác sĩ khả dụng cho chuyên khoa này.</div>)}
-                {doctor && <div className={choosesDoctor ? "mt-6 rounded-xl border border-slate-200 bg-white p-5" : "rounded-xl border border-slate-200 bg-white p-5"}><div className="mb-4"><h2 className="font-semibold text-slate-950">Chọn dịch vụ khám <span className="text-red-500">*</span></h2><p className="mt-1 text-xs text-slate-500">Dịch vụ quyết định mức phí và thời lượng của lịch khám.</p></div>{pending && !specialtyServices.length ? <p className="text-sm text-slate-500">Đang tải dịch vụ...</p> : <div className="grid gap-3 md:grid-cols-2">{visibleSpecialtyServices.map((service) => <button type="button" key={service.id} onClick={() => { setSpecialtyService(service); setDoctor((current) => current ? { ...current, consultationFee: service.price } : current) }} className={`rounded-lg border p-4 text-left transition ${specialtyService?.id === service.id ? 'border-green-600 bg-green-50 ring-1 ring-green-600' : 'border-slate-200 hover:border-green-400'}`}><span className="block font-semibold text-slate-900">{service.name}</span><span className="mt-1 block text-xs text-slate-500">Thời lượng dự kiến: {service.durationMin} phút</span><span className="mt-2 block font-bold text-orange-500">{money(service.price)}</span></button>)}</div>}{!pending && !visibleSpecialtyServices.length && <p className="text-sm text-amber-700">Chuyên khoa này chưa có gói phù hợp với loại hình đã chọn.</p>}</div>}
+                {bookingFlow === "doctor" && doctor && <div className="mt-6 border border-slate-200 bg-white p-5"><h2 className="font-semibold text-slate-950">Thông tin chuyên khoa</h2><div className="mt-4 grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-3"><div><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Chuyên khoa</p><p className="mt-1 font-semibold text-emerald-700">{doctor.specialtyName}</p></div><div><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Cơ sở</p><p className="mt-1 font-medium text-slate-800">{branchName(doctor.branchId)}</p></div><div><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Phí khám</p><p className="mt-1 font-semibold text-slate-950">{money(doctor.consultationFee)}</p></div></div></div>}
+                {bookingFlow !== "doctor" && (doctor || (!showsDoctorPicker && selectedBranchId && selectedSpecialtyId)) && <div className={showsDoctorPicker ? "mt-6 rounded-xl border border-slate-200 bg-white p-5" : "rounded-xl border border-slate-200 bg-white p-5"}><div className="mb-4"><h2 className="font-semibold text-slate-950">Chọn dịch vụ khám <span className="text-red-500">*</span></h2><p className="mt-1 text-xs text-slate-500">Dịch vụ quyết định mức phí và thời lượng của lịch khám.</p></div>{pending && !specialtyServices.length ? <p className="text-sm text-slate-500">Đang tải dịch vụ...</p> : <div className="grid gap-3 md:grid-cols-2">{visibleSpecialtyServices.map((service) => <button type="button" key={service.id} onClick={() => { setSpecialtyService(service); setDoctor((current) => current ? { ...current, consultationFee: service.price } : current) }} className={`rounded-lg border p-4 text-left transition ${specialtyService?.id === service.id ? 'border-green-600 bg-green-50 ring-1 ring-green-600' : 'border-slate-200 hover:border-green-400'}`}><span className="block font-semibold text-slate-900">{service.name}</span><span className="mt-1 block text-xs text-slate-500">Thời lượng dự kiến: {service.durationMin} phút</span><span className="mt-2 block font-bold text-orange-500">{money(service.price)}</span></button>)}</div>}{!pending && !visibleSpecialtyServices.length && <p className="text-sm text-amber-700">Chuyên khoa này chưa có gói phù hợp với loại hình đã chọn.</p>}{!showsDoctorPicker && !doctor && !pending && <p className="mt-3 text-xs text-amber-700">Cơ sở chưa mở lịch tiếp nhận cho chuyên khoa này.</p>}</div>}
               </section>
             </div>}
             </div>}
 
             {step === 2 && isHealthPackage && healthPackage && <div className="grid gap-5 lg:grid-cols-[285px_1fr]"><aside className="h-fit rounded-md border border-[#dce7cf] bg-[#f4f8ed] p-5"><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500">Gói khám đã chọn</p><div className="mt-4 flex items-center gap-3"><div className="grid h-14 w-14 place-items-center rounded-full bg-white font-bold text-green-700">GK</div><div className="min-w-0"><p className="font-semibold">{healthPackage.name}</p><p className="mt-0.5 text-xs text-green-700">{branchName(healthPackage.branchId)}</p></div></div><dl className="mt-5 space-y-3 border-t border-[#dce7cf] pt-4 text-sm"><div><dt className="text-[10px] uppercase tracking-wider text-slate-400">Cơ sở</dt><dd className="mt-1 font-medium">{branchName(healthPackage.branchId)}</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">Phí khám</dt><dd className="font-semibold">{money(Number(healthPackage.price))}</dd></div></dl><p className="mt-5 border-t border-[#dce7cf] pt-4 text-xs leading-5 text-slate-500">Thời gian hiển thị theo giờ địa phương. Vui lòng đến sớm 15 phút.</p></aside><section className="overflow-hidden rounded-md border border-slate-200 bg-white"><div className="border-b border-slate-200 px-5 py-4"><p className="font-semibold text-slate-950">Chọn ngày khám</p>{healthPackageBranches.length > 1 && <div className="mt-4"><p className="mb-2 text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">Cơ sở áp dụng</p><div className="flex flex-wrap gap-2">{healthPackageBranches.map((item) => <button type="button" key={item.id} onClick={() => { setHealthPackage(item); setHealthPackageScheduleId(""); setDate(""); setTime("") }} className={`rounded-sm border px-3 py-2 text-xs font-semibold ${healthPackage.id === item.id ? "border-green-700 bg-[#edf5e7] text-green-800" : "border-slate-200 bg-white hover:border-green-500"}`}>{branchName(item.branchId)}</button>)}</div></div>}<div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">{healthPackageDates.map((item) => <button key={item} onClick={() => { setDate(item); setTime(""); setHealthPackageScheduleId("") }} className={`rounded-sm border px-2 py-3 text-xs font-semibold transition ${date === item ? "border-green-700 bg-[#edf5e7] text-green-800" : "border-slate-200 bg-white hover:border-green-500"}`}>{formatDate(item)}</button>)}</div></div><div className="min-h-64 bg-slate-50/50 p-5">{!date ? <p className="text-sm text-slate-500">Chọn một ngày để xem giờ khám.</p> : <div className="space-y-6">{([["Buổi sáng", healthPackageSlotsForDate.filter((item) => Number(formatTime(item.startTime).slice(0, 2)) < 12)],["Buổi chiều", healthPackageSlotsForDate.filter((item) => Number(formatTime(item.startTime).slice(0, 2)) >= 12)]] as const).map(([label, periodSchedules]) => periodSchedules.length > 0 && <div key={label}><p className="mb-3 text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">{label}</p><div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{periodSchedules.map((schedule) => <button key={schedule.id} onClick={() => { setHealthPackageScheduleId(schedule.id); setTime(formatTime(schedule.startTime)) }} className={`rounded-sm border px-3 py-3 text-sm font-semibold ${healthPackageScheduleId === schedule.id ? "border-green-700 bg-green-600 text-white" : "border-slate-200 bg-white hover:border-green-500"}`}><span>{formatTime(schedule.startTime)}–{formatTime(schedule.endTime)}</span><span className="mt-1 block text-[10px] font-normal opacity-70">Còn {Math.max(0, schedule.capacity - schedule.occupiedCount)} chỗ</span></button>)}</div></div>)}</div>}</div></section></div>}
 
-            {step === 2 && !isHealthPackage && doctor && <div className="grid gap-5 lg:grid-cols-[285px_1fr]">
-              <aside className="h-fit rounded-md border border-[#dce7cf] bg-[#f4f8ed] p-5"><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500">Bác sĩ đã chọn</p><div className="mt-4 flex items-center gap-3"><div className="grid h-14 w-14 place-items-center rounded-full bg-white font-bold text-green-700">{doctor.firstName?.[0] || "BS"}</div><div className="min-w-0"><p className="truncate font-semibold">BS. {doctor.displayName}</p><p className="mt-0.5 text-xs text-green-700">{doctor.specialtyName}</p></div></div><dl className="mt-5 space-y-3 border-t border-[#dce7cf] pt-4 text-sm"><div><dt className="text-[10px] uppercase tracking-wider text-slate-400">Cơ sở</dt><dd className="mt-1 font-medium">Theo phân công bác sĩ</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">Phí khám</dt><dd className="font-semibold">{money(doctor.consultationFee)}</dd></div></dl><p className="mt-5 border-t border-[#dce7cf] pt-4 text-xs leading-5 text-slate-500">Thời gian hiển thị theo giờ địa phương. Vui lòng đến sớm 15 phút.</p></aside>
+            {step === 2 && !isHealthPackage && (doctor || specialtyService) && <div className="grid gap-5 lg:grid-cols-[285px_1fr]">
+              <aside className="h-fit rounded-md border border-[#dce7cf] bg-[#f4f8ed] p-5"><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500">{choosesDoctor ? "Bác sĩ đã chọn" : "Dịch vụ đã chọn"}</p><div className="mt-4 flex items-center gap-3"><div className="grid h-14 w-14 place-items-center rounded-full bg-white font-bold text-green-700">{choosesDoctor ? doctor?.firstName?.[0] || "BS" : "DV"}</div><div className="min-w-0"><p className="truncate font-semibold">{choosesDoctor ? `BS. ${doctor?.displayName}` : specialtyService?.name}</p><p className="mt-0.5 text-xs text-green-700">{doctor?.specialtyName || specialty}</p></div></div><dl className="mt-5 space-y-3 border-t border-[#dce7cf] pt-4 text-sm"><div><dt className="text-[10px] uppercase tracking-wider text-slate-400">Cơ sở</dt><dd className="mt-1 font-medium">{branchName(doctor?.branchId || selectedBranchId)}</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">Phí khám</dt><dd className="font-semibold">{money(specialtyService?.price ?? doctor?.consultationFee ?? 0)}</dd></div></dl><p className="mt-5 border-t border-[#dce7cf] pt-4 text-xs leading-5 text-slate-500">{choosesDoctor ? "Thời gian hiển thị theo giờ địa phương. Vui lòng đến sớm 15 phút." : "Phòng tiếp nhận được xác nhận khi người bệnh check-in tại cơ sở."}</p></aside>
               <section className="overflow-hidden rounded-md border border-slate-200 bg-white"><div className="border-b border-slate-200 px-5 py-4"><p className="font-semibold text-slate-950">Chọn ngày khám</p><div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">{dates.map((item) => <button key={item} onClick={() => chooseDate(item)} className={`rounded-sm border px-2 py-3 text-xs font-semibold transition ${date === item ? "border-green-700 bg-[#edf5e7] text-green-800" : "border-slate-200 bg-white hover:border-green-500"}`}>{formatDate(item)}</button>)}</div>{loadingSlots && !date && <p className="mt-4 text-sm text-slate-500">Đang tải lịch làm việc...</p>}</div><div className="min-h-64 bg-slate-50/50 p-5">{!date ? <p className="text-sm text-slate-500">Chọn một ngày để xem giờ khám.</p> : loadingSlots ? <p className="text-sm text-slate-500">Đang kiểm tra giờ trống...</p> : <div className="space-y-6">{([['Buổi sáng', slots.filter((slot) => Number(slot.startTime.slice(0, 2)) < 12)], ['Buổi chiều', slots.filter((slot) => Number(slot.startTime.slice(0, 2)) >= 12)]] as const).map(([label, periodSlots]) => periodSlots.length > 0 && <div key={label}><p className="mb-3 text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">{label}</p><div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{periodSlots.map((item) => <button key={item.id} onClick={() => setTime(item.startTime)} className={`rounded-sm border px-3 py-3 text-sm font-semibold ${time === item.startTime ? "border-green-700 bg-green-600 text-white" : "border-slate-200 bg-white hover:border-green-500"}`}><span>{item.startTime}–{item.endTime}</span><span className="mt-1 block text-[10px] font-normal opacity-70">Còn {item.remainingCapacity} chỗ</span></button>)}</div></div>)}</div>}</div></section>
             </div>}
 
@@ -377,7 +494,7 @@ export default function BookingPage() {
                 <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
                   <header className="flex items-center gap-2 border-b border-slate-200 px-5 py-4"><h2 className="font-semibold text-slate-950">Chi tiết lịch hẹn</h2></header>
                   <div className="grid gap-5 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(250px,.9fr)] sm:p-6">
-                    <div className="flex items-start gap-4"><div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-green-100 font-bold text-green-700">BS</div><div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Bác sĩ chuyên khoa</p><p className="mt-1 truncate font-semibold text-slate-950">BS. {doctor.displayName}</p><p className="mt-1 text-xs font-medium text-green-700">Khoa {doctor.specialtyName}</p></div></div>
+                    <div className="flex items-start gap-4"><div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-green-100 font-bold text-green-700">{choosesDoctor ? "BS" : "DV"}</div><div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{choosesDoctor ? "Bác sĩ chuyên khoa" : "Dịch vụ chuyên khoa"}</p><p className="mt-1 truncate font-semibold text-slate-950">{choosesDoctor ? `BS. ${doctor.displayName}` : specialtyService?.name}</p><p className="mt-1 text-xs font-medium text-green-700">Khoa {doctor.specialtyName}</p></div></div>
                     <dl className="space-y-4 border-l-2 border-green-600 bg-[#f1f6eb] p-4 text-sm"><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Thời gian</dt><dd className="mt-1"><strong>{time}{slots.find((slot) => slot.startTime === time)?.endTime ? ` – ${slots.find((slot) => slot.startTime === time)?.endTime}` : ""}</strong><span className="mt-0.5 block text-xs text-slate-500">{formatDate(date, true)}</span></dd></div><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Cơ sở</dt><dd className="mt-1 font-medium">Theo cơ sở bác sĩ đang làm việc</dd></div></dl>
                   </div>
                 </section>
@@ -438,7 +555,7 @@ export default function BookingPage() {
                 <p className="mt-7 border-t border-slate-100 pt-4 text-center text-xs text-slate-400">Lịch khám được giữ tối đa 10 phút sau khi tạo yêu cầu thanh toán.</p>
               </section>
               <aside className="space-y-4">
-                <section className="rounded-md border border-slate-200 bg-white p-5"><h2 className="border-b border-slate-200 pb-4 font-semibold text-slate-950">Chi tiết lịch hẹn</h2><dl className="mt-4 space-y-4 text-sm"><div className="flex justify-between gap-4"><dt className="text-slate-500">Bác sĩ</dt><dd className="max-w-[170px] text-right font-medium">BS. {doctor.displayName}</dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Thời gian</dt><dd className="text-right font-medium">{time}<span className="block text-xs font-normal text-slate-400">{formatDate(date)}</span></dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Người bệnh</dt><dd className="max-w-[170px] text-right font-medium">{selectedProfile?.fullName || "—"}</dd></div><div className="flex items-end justify-between border-t border-slate-200 pt-4"><dt className="font-semibold">Tổng cộng</dt><dd className="text-lg font-bold text-green-700">{money(doctor.consultationFee)}</dd></div></dl></section>
+                <section className="rounded-md border border-slate-200 bg-white p-5"><h2 className="border-b border-slate-200 pb-4 font-semibold text-slate-950">Chi tiết lịch hẹn</h2><dl className="mt-4 space-y-4 text-sm"><div className="flex justify-between gap-4"><dt className="text-slate-500">{choosesDoctor ? "Bác sĩ" : "Dịch vụ"}</dt><dd className="max-w-[170px] text-right font-medium">{choosesDoctor ? `BS. ${doctor.displayName}` : specialtyService?.name}</dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Thời gian</dt><dd className="text-right font-medium">{time}<span className="block text-xs font-normal text-slate-400">{formatDate(date)}</span></dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Người bệnh</dt><dd className="max-w-[170px] text-right font-medium">{selectedProfile?.fullName || "—"}</dd></div><div className="flex items-end justify-between border-t border-slate-200 pt-4"><dt className="font-semibold">Tổng cộng</dt><dd className="text-lg font-bold text-green-700">{money(doctor.consultationFee)}</dd></div></dl></section>
                 <section className="rounded-md border border-[#dce7cf] bg-[#f1f6eb] p-5"><h2 className="text-xs font-semibold uppercase tracking-wider text-green-800">Hướng dẫn thanh toán</h2><ol className="mt-3 list-inside list-decimal space-y-2 text-xs leading-5 text-slate-600"><li>Nhấn “Tiến hành thanh toán”.</li><li>Thanh toán trên cổng MoMo.</li><li>Chờ hệ thống xác nhận giao dịch.</li></ol></section>
               </aside>
             </div>}

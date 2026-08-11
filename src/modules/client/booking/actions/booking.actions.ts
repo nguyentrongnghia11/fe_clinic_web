@@ -20,7 +20,7 @@ export async function getDoctorsAction(): Promise<BookingActionResult<bookingSer
   catch (error) { return { success: false, error: messageOf(error) } }
 }
 
-export async function getSpecialtyServicesAction(branchId: string, specialtyId: string): Promise<BookingActionResult<bookingService.SpecialtyService[]>> {
+export async function getSpecialtyServicesAction(branchId: string | undefined, specialtyId: string): Promise<BookingActionResult<bookingService.SpecialtyService[]>> {
   try { return { success: true, data: await bookingService.getSpecialtyServices(branchId, specialtyId) } }
   catch (error) { return { success: false, error: messageOf(error) } }
 }
@@ -35,6 +35,16 @@ export async function getAvailabilityAction(doctorId: string, branchId: string, 
   try {
     return { success: true, data: await withServerAuth((accessToken) => bookingService.getAvailability(doctorId, branchId, date, accessToken)) }
   } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
+export async function getSpecialtyScheduleDatesAction(packageId: string): Promise<BookingActionResult<string[]>> {
+  try { return { success: true, data: await bookingService.getSpecialtyScheduleDates(packageId) } }
+  catch (error) { return { success: false, error: messageOf(error) } }
+}
+
+export async function getSpecialtyAvailabilityAction(packageId: string, date: string): Promise<BookingActionResult<bookingService.Availability>> {
+  try { return { success: true, data: await bookingService.getSpecialtyAvailability(packageId, date) } }
+  catch (error) { return { success: false, error: messageOf(error) } }
 }
 
 export async function getPatientProfilesAction(): Promise<BookingActionResult<bookingService.PatientProfile[]>> {
