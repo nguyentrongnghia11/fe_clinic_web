@@ -1,8 +1,8 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { HiSearch, HiChevronDown, HiX, HiChevronRight, HiPlus } from "react-icons/hi";
+import { HiSearch, HiChevronDown } from "react-icons/hi";
 import { FaHome, FaUserCircle, FaSignOutAlt, FaChevronDown, FaHeart } from "react-icons/fa";
 import { useAuth } from "@/context/AuthContext";
 import NotificationDropdown from "./NotificationDropdown";
@@ -41,38 +41,29 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
 
   return (
     <div
-      className={`hidden md:block w-full transition-all duration-300 ${
+      className={`hidden w-full transition-all duration-300 xl:block ${
         isScrolled ? 'shadow-soft-lg' : ''
       } ${isTransparent ? 'header-transparent' : ''}`}
     >
-      <div className="w-full">
-        <div className="mx-2 flex items-center justify-between h-18">
+      <div className="mx-auto w-full max-w-[1920px] px-4 lg:px-5 2xl:px-7">
+        <div className="flex h-[72px] min-w-0 items-center gap-3 xl:gap-4">
           {/* Logo */}
-          <Link href="/" className="shrink-0 flex items-center gap-2">
-            <svg
-              className={`w-8 h-8 ${isTransparent ? 'text-white' : 'text-brand'}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M19 14l-7 7m0 0l-7-7m7 7V3"
-              />
-            </svg>
-            <span className={`text-xl font-extrabold tracking-tight ${isTransparent ? 'text-white' : 'text-brand'}`}>
-              MediLink Global
+          <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="MediLink Global - Trang chủ">
+            <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${isTransparent ? 'bg-white/15 text-white' : 'bg-brand text-white'}`}>
+              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 5v14M5 12h14" />
+              </svg>
+            </span>
+            <span className={`whitespace-nowrap text-lg font-extrabold tracking-tight 2xl:text-xl ${isTransparent ? 'text-white' : 'text-brand'}`}>
+              MediLink <span className="hidden min-[1500px]:inline">Global</span>
             </span>
           </Link>
 
           {/* Navigation */}
-          <nav className="hidden lg:flex items-center gap-0 flex-nowrap">
+          <nav className="hidden min-w-0 flex-1 items-center justify-center xl:flex">
             <Link
               href="/"
-              className={`nav-link flex items-center px-4 py-5 text-brand font-bold whitespace-nowrap shrink-0 ${
+              className={`nav-link flex shrink-0 items-center px-2 py-5 font-bold text-brand 2xl:px-3 ${
                 isTransparent ? "hover:!text-white" : "hover:text-brand"
               }`}
             >
@@ -83,7 +74,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               />
             </Link>
             <div className="relative group/nav">
-              <Link href="/dat-lich" className="nav-link flex items-center gap-1 px-3 py-5 font-semibold whitespace-nowrap">
+              <Link href="/dat-lich" className="nav-link flex items-center gap-1 whitespace-nowrap px-2 py-5 text-sm font-semibold 2xl:px-3 2xl:text-base">
                 Dịch vụ hỗ trợ <HiChevronDown className="text-sm" />
               </Link>
               <div className="invisible absolute left-0 top-full w-[820px] translate-y-2 rounded-2xl border border-emerald-100 bg-white p-5 opacity-0 shadow-luxury transition-all group-hover/nav:visible group-hover/nav:translate-y-0 group-hover/nav:opacity-100">
@@ -97,7 +88,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               </div>
             </div>
             <div className="relative group/nav">
-              <Link href="/chuyen-khoa" className="nav-link flex items-center gap-1 px-3 py-5 font-semibold whitespace-nowrap">
+              <Link href="/chuyen-khoa" className="nav-link flex items-center gap-1 whitespace-nowrap px-2 py-5 text-sm font-semibold 2xl:px-3 2xl:text-base">
                 Chuyên khoa <HiChevronDown className="text-sm" />
               </Link>
               <div className="invisible absolute left-1/2 top-full w-[760px] -translate-x-1/2 translate-y-2 rounded-2xl border border-emerald-100 bg-white p-5 opacity-0 shadow-luxury transition-all group-hover/nav:visible group-hover/nav:translate-y-0 group-hover/nav:opacity-100">
@@ -109,9 +100,9 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                 </div>
               </div>
             </div>
-            <Link href="/bac-si" className="nav-link px-3 py-5 font-semibold whitespace-nowrap">Đội ngũ Bác sĩ</Link>
+            <Link href="/bac-si" className="nav-link whitespace-nowrap px-2 py-5 text-sm font-semibold 2xl:px-3 2xl:text-base">Đội ngũ Bác sĩ</Link>
             <div className="relative group/nav">
-              <Link href="/phong-kham" className="nav-link flex items-center gap-1 px-3 py-5 font-semibold whitespace-nowrap">
+              <Link href="/phong-kham" className="nav-link flex items-center gap-1 whitespace-nowrap px-2 py-5 text-sm font-semibold 2xl:px-3 2xl:text-base">
                 Cơ sở y tế <HiChevronDown className="text-sm" />
               </Link>
               <div className="invisible absolute right-0 top-full w-96 translate-y-2 rounded-2xl border border-emerald-100 bg-white p-3 opacity-0 shadow-luxury transition-all group-hover/nav:visible group-hover/nav:translate-y-0 group-hover/nav:opacity-100">
@@ -124,7 +115,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               <Link
                 key={link.href}
                 href={link.href}
-                className="nav-link px-3 py-5 font-semibold whitespace-nowrap shrink-0"
+                className="nav-link shrink-0 whitespace-nowrap px-2 py-5 text-sm font-semibold 2xl:px-3 2xl:text-base"
               >
                 {link.label}
               </Link>
@@ -132,9 +123,9 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
           </nav>
 
           {/* Right actions */}
-          <div className="flex items-center gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-1 xl:gap-2">
             {/* Search Input Box */}
-            <div className="relative hidden w-52 shrink-0 2xl:block 2xl:w-72">
+            <div className="relative hidden w-44 shrink-0 min-[1450px]:block min-[1800px]:w-60">
               <HiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-lg" />
               <input
                 type="text"
@@ -162,9 +153,9 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
 
             {/* User / Account */}
             {isAuthenticated ? (
-              <div className="relative group ml-2">
+              <div className="group relative ml-1">
                 <button
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-colors ${
+                  className={`flex max-w-[190px] items-center gap-2 rounded-xl px-2 py-2 transition-colors 2xl:px-3 ${
                     isTransparent
                       ? 'text-white hover:bg-white/15'
                       : 'hover:bg-cream-50'
@@ -174,7 +165,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                     {displayName.charAt(0).toUpperCase()}
                   </div>
                   <span
-                    className={`text-sm font-semibold hidden xl:block ${
+                    className={`hidden max-w-24 truncate text-sm font-semibold min-[1500px]:block min-[1800px]:max-w-32 ${
                       isTransparent ? 'text-white' : 'text-charcoal-800'
                     }`}
                   >
@@ -233,10 +224,10 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                 </div>
               </div>
             ) : (
-              <div className="flex items-center gap-2 ml-2">
+              <div className="ml-1 flex items-center gap-2">
                 <Link
                   href="/login"
-                  className={`flex items-center gap-2 text-sm font-semibold transition-all px-4 py-2 rounded-md ${
+                  className={`flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-semibold transition-all 2xl:px-4 ${
                     isTransparent
                       ? 'text-white hover:text-white/80 underline-offset-4 hover:underline'
                       : 'bg-brand text-white hover:bg-primary-700 shadow-sm'

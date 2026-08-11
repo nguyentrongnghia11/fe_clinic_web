@@ -95,12 +95,13 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Services Section */}
-      <section className="py-20 container-luxury">
+      {/* Specialties from public homepage API */}
+      <section className="bg-sky-50/70 py-16">
+        <div className="container-luxury">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-4">
           <div className="space-y-2">
-            <span className="text-brand font-bold tracking-widest text-xs uppercase">Dịch vụ của chúng tôi</span>
-            <h2 className="text-3xl font-black text-charcoal-900">Chăm sóc chuyên sâu cho mọi nhu cầu</h2>
+            <span className="text-brand font-bold tracking-widest text-xs uppercase">Danh mục khám bệnh</span>
+            <h2 className="text-3xl font-black uppercase text-charcoal-900">Chuyên khoa</h2>
           </div>
           <Link href="/bac-si" className="text-brand font-bold flex items-center gap-2 hover:underline">
             Xem tất cả chuyên khoa
@@ -109,23 +110,45 @@ const Home = () => {
             </svg>
           </Link>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {(homepage?.departments.flatMap((department) => department.specialties.map((specialty) => ({ ...specialty, departmentId: department.id }))).slice(0, 4) ?? []).map((service) => (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
+          {(homepage?.departments.flatMap((department) => department.specialties.map((specialty) => ({ ...specialty, departmentId: department.id }))) ?? []).map((service) => (
             <Link
               href={`/bac-si?departmentId=${service.departmentId}&specialtyId=${service.id}${selectedBranchId ? `&branchId=${selectedBranchId}` : ''}`}
               key={service.id}
-              className="group bg-white p-8 rounded-2xl border border-neutral-200 hover:border-brand transition-all duration-300 hover:shadow-luxury hover:-translate-y-1"
+              className="group flex min-h-40 flex-col items-center justify-center rounded-2xl border border-sky-100 bg-white p-4 text-center transition-all duration-300 hover:-translate-y-1 hover:border-sky-400 hover:shadow-luxury"
             >
-              <div className="w-14 h-14 bg-emerald-50 text-brand rounded-xl flex items-center justify-center mb-6">
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-sky-50 text-sky-500">
                 <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                 </svg>
               </div>
-              <h3 className="text-xl font-bold text-charcoal-900 mb-3">{service.name}</h3>
-              <p className="text-neutral-500 text-sm leading-relaxed mb-6">{service.description || 'Khám và điều trị cùng đội ngũ bác sĩ chuyên khoa tại MediLink.'}</p>
-              <div className="h-1 w-12 bg-neutral-200 group-hover:w-full group-hover:bg-brand transition-all duration-500" />
+              <h3 className="text-sm font-bold text-charcoal-900 group-hover:text-sky-600">{service.name}</h3>
             </Link>
           ))}
+        </div>
+        </div>
+      </section>
+
+      {/* Health packages from public homepage API */}
+      <section className="bg-white py-16">
+        <div className="container-luxury">
+          <div className="mb-10 text-center"><p className="text-xs font-bold uppercase tracking-widest text-brand">Sức khỏe · Xét nghiệm · Tầm soát</p><h2 className="mt-2 text-3xl font-black uppercase text-charcoal-900">Chăm sóc sức khỏe toàn diện</h2></div>
+          {loadingHomepage ? <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">{[1,2,3,4].map((item) => <div key={item} className="h-80 animate-pulse rounded-2xl bg-neutral-100" />)}</div> : homepage?.healthPackages.length ? <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">{homepage.healthPackages.map((pkg, index) => <article key={pkg.id} className="flex min-h-80 flex-col overflow-hidden rounded-2xl border border-sky-100 bg-white shadow-soft transition hover:-translate-y-1 hover:shadow-luxury"><div className={`grid h-32 place-items-center bg-gradient-to-br ${index % 2 ? 'from-cyan-50 to-sky-100' : 'from-emerald-50 to-cyan-100'}`}><span className="grid h-16 w-16 place-items-center rounded-full bg-white/80 text-3xl text-sky-500">✚</span></div><div className="flex flex-1 flex-col p-5"><h3 className="font-bold text-charcoal-900">{pkg.name}</h3><p className="mt-2 line-clamp-2 text-xs leading-5 text-neutral-500">{pkg.description || pkg.items.slice(0, 3).map((item) => item.medicalService.name).join(' · ')}</p><p className="mt-4 text-lg font-black text-amber-500">{Number(pkg.price).toLocaleString('vi-VN')}đ</p><Link href={`/dat-lich?type=health-package&branchId=${pkg.branchId}&packageId=${pkg.id}`} className="mt-auto block rounded-lg bg-sky-500 px-4 py-2.5 text-center text-sm font-bold text-white hover:bg-sky-600">Đặt khám ngay</Link></div></article>)}</div> : <p className="rounded-2xl border border-dashed p-10 text-center text-sm text-neutral-500">Cơ sở chưa cấu hình gói khám sức khỏe.</p>}
+        </div>
+      </section>
+
+      {/* Online consultation doctors from public homepage API */}
+      <section className="bg-sky-50/70 py-16">
+        <div className="container-luxury">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-sky-600">Tư vấn trực tuyến</p><h2 className="mt-2 text-3xl font-black uppercase text-charcoal-900">Bác sĩ tư vấn khám bệnh qua video</h2></div><Link href="/bac-si" className="font-bold text-sky-600 hover:underline">Xem tất cả bác sĩ →</Link></div>
+          {loadingHomepage ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{[1,2,3,4].map((item) => <div key={item} className="h-80 animate-pulse rounded-2xl bg-white" />)}</div> : homepage?.featuredDoctors.length ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{homepage.featuredDoctors.map((doctor) => { const specialty = doctor.specialties.find((item) => item.isPrimary)?.specialty ?? doctor.specialties[0]?.specialty; return <article key={doctor.id} className="flex min-h-80 flex-col overflow-hidden rounded-2xl border border-sky-100 bg-white shadow-soft"><div className="grid h-36 place-items-center bg-white"><span className="grid h-24 w-24 place-items-center rounded-full bg-sky-50 text-3xl font-black text-sky-600">{doctor.fullName.trim().split(/\s+/).at(-1)?.charAt(0)}</span></div><div className="border-y border-sky-100 bg-sky-50 px-4 py-2 text-xs"><span className="text-amber-500">★ {doctor.ratingAverage.toFixed(1)}</span><span className="float-right text-neutral-500">{doctor.experienceYears} năm KN</span></div><div className="flex flex-1 flex-col p-4"><h3 className="font-bold text-charcoal-900">{doctor.academicRank ? `${doctor.academicRank} ` : 'BS. '}{doctor.fullName}</h3><p className="mt-2 text-sm text-sky-700">{specialty?.name ?? doctor.department?.name ?? 'Đa khoa'}</p><p className="mt-2 text-sm text-neutral-500">{Number(doctor.consultationFee).toLocaleString('vi-VN')}đ</p><Link href={`/dat-lich?type=online-consultation&doctor=${doctor.id}${selectedBranchId ? `&branchId=${selectedBranchId}` : ''}`} className="mt-auto block rounded-lg bg-sky-500 px-4 py-2.5 text-center text-sm font-bold text-white hover:bg-sky-600">Tư vấn ngay</Link></div></article> })}</div> : <p className="rounded-2xl border border-dashed bg-white p-10 text-center text-sm text-neutral-500">Cơ sở chưa có bác sĩ tư vấn.</p>}
+        </div>
+      </section>
+
+      {/* Booking methods moved up and presented as supporting services */}
+      <section className="bg-white py-16">
+        <div className="container-luxury"><div className="mb-10 text-center"><p className="text-xs font-bold uppercase tracking-widest text-brand">Tiện ích đặt khám</p><h2 className="mt-2 text-3xl font-black uppercase text-charcoal-900">Các dịch vụ hỗ trợ</h2><p className="mx-auto mt-3 max-w-2xl text-sm text-neutral-500">Dịch vụ đang được cơ sở cấu hình và nhận đăng ký trực tuyến.</p></div>
+          {loadingHomepage ? <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">{[1,2,3,4].map((item) => <div key={item} className="h-72 animate-pulse rounded-3xl bg-neutral-100" />)}</div> : homepage?.bookingMethods.length ? <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">{homepage.bookingMethods.map((method, index) => <Link href={method.route || '/dat-lich'} key={method.id} className={`relative flex min-h-72 flex-col rounded-3xl border p-8 transition hover:-translate-y-1 hover:shadow-luxury ${index === 0 ? 'border-brand/40 bg-emerald-50/40' : 'border-neutral-200 bg-white'}`}>{index === 0 && <span className="absolute right-0 top-0 rounded-bl-xl rounded-tr-3xl bg-brand px-4 py-1.5 text-[10px] font-bold uppercase text-white">Phổ biến</span>}<span className="grid h-16 w-16 place-items-center rounded-full bg-brand/10 text-3xl text-brand">✓</span><h3 className="mt-7 text-2xl font-bold text-charcoal-900">{method.displayName}</h3><p className="mt-3 text-sm leading-6 text-neutral-500">{method.description || 'Dịch vụ hỗ trợ đang được áp dụng tại cơ sở.'}</p><span className="mt-auto pt-5 text-sm font-bold text-brand">Sử dụng dịch vụ →</span></Link>)}</div> : <p className="rounded-2xl border border-dashed p-10 text-center text-sm text-neutral-500">Cơ sở chưa bật dịch vụ hỗ trợ.</p>}
         </div>
       </section>
 
@@ -217,7 +240,7 @@ const Home = () => {
       {!!homepage?.featuredDoctors.length && <section className="bg-white py-20"><div className="container-luxury"><div className="mb-10 flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-brand">Chuyên gia MediLink</p><h2 className="mt-2 text-3xl font-black text-charcoal-900">Đội ngũ bác sĩ nổi bật</h2></div><Link href="/bac-si" className="font-bold text-brand hover:underline">Xem tất cả bác sĩ</Link></div><div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{homepage.featuredDoctors.map((doctor) => { const specialty = doctor.specialties.find((item) => item.isPrimary)?.specialty ?? doctor.specialties[0]?.specialty; return <article key={doctor.id} className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-soft"><div className="flex items-center gap-4"><div className="grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-xl font-black text-brand">{doctor.fullName.trim().split(/\s+/).at(-1)?.charAt(0)}</div><div><p className="text-xs font-bold uppercase text-brand">{specialty?.name ?? doctor.department?.name ?? 'Đa khoa'}</p><h3 className="mt-1 font-bold text-charcoal-900">{doctor.academicRank ? `${doctor.academicRank} ` : 'BS. '}{doctor.fullName}</h3><p className="mt-1 text-xs text-amber-500">★ {doctor.ratingAverage.toFixed(1)} · {doctor.experienceYears} năm kinh nghiệm</p></div></div><p className="mt-4 line-clamp-2 text-sm leading-6 text-neutral-500">{doctor.biography || 'Bác sĩ tận tâm trong thăm khám và điều trị.'}</p><Link href={`/dat-lich?doctor=${doctor.id}${selectedBranchId ? `&branchId=${selectedBranchId}` : ''}`} className="mt-5 inline-flex rounded-xl bg-brand px-5 py-2.5 text-xs font-bold text-white">Đặt lịch ngay</Link></article> })}</div></div></section>}
 
       {/* Comprehensive Healthcare */}
-      <section className="py-24 bg-white">
+      <section className="hidden py-24 bg-white">
         <div className="container-luxury">
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
             <span className="text-brand font-bold tracking-widest text-xs uppercase">Đặt lịch thuận tiện</span>
@@ -269,7 +292,7 @@ const Home = () => {
       </section>
 
       {/* Video Consultation */}
-      <section className="py-20 bg-neutral-50">
+      <section className="hidden py-20 bg-neutral-50">
         <div className="container-luxury">
           <div className="bg-brand rounded-3xl overflow-hidden relative shadow-2xl">
             <div className="absolute inset-0 opacity-10">
@@ -339,7 +362,7 @@ const Home = () => {
       </section>
 
       {/* Featured Checkup Packages */}
-      <section id="packages" className="py-24 bg-white">
+      <section id="packages" className="hidden py-24 bg-white">
         <div className="container-luxury">
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
             <span className="text-brand font-bold tracking-widest text-xs uppercase">Gói khám sức khỏe tiêu biểu</span>

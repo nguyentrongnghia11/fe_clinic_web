@@ -101,7 +101,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
     <>
       {/* Header mobile */}
       <div
-        className={`md:hidden flex items-center justify-between px-4 py-3 transition-colors ${
+        className={`flex items-center justify-between px-4 py-3 transition-colors xl:hidden ${
           isTransparent ? 'text-white' : 'bg-white border-b border-neutral-100'
         }`}
       >

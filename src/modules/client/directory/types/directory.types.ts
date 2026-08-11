@@ -16,7 +16,7 @@ export type Doctor = {
   branchAssignments: Array<{ isPrimary: boolean; branch: Branch }>
 }
 export type BookingMethod = { id: string; branchId: string; bookingMethodId: string; type: string; code: string; displayName: string; description?: string | null; route?: string | null; sortOrder: number }
-export type HealthPackage = { id: string; branchId: string; code: string; name: string; description?: string | null; price: number | string; items: Array<{ quantity: number; medicalService: { id: string; code: string; name: string; category: string } }>; schedules: Array<{ id: string; examDate: string; capacity: number; room: { id: string; code: string; name: string } }> }
+export type HealthPackage = { id: string; branchId: string; code: string; name: string; description?: string | null; price: number | string; items: Array<{ quantity: number; medicalService: { id: string; code: string; name: string; category: string } }>; schedules: Array<{ id: string; examDate: string; room: { id: string; code: string; name: string }; slots: Array<{ id: string; startTime: string; endTime: string; capacity: number; occupiedCount: number }> }> }
 export type NavigationData = { departments: Department[]; branches: Branch[] }
 export type HomepageData = NavigationData & { selectedBranch: Branch | null; featuredDoctors: Doctor[]; healthPackages: HealthPackage[]; bookingMethods: BookingMethod[]; stats: { doctorCount: number; branchCount: number; specialtyCount: number; reviewCount: number; averageRating: number } }
 export type DoctorFilters = { branchId?: string; departmentId?: number | null; specialtyId?: number | null; q?: string }

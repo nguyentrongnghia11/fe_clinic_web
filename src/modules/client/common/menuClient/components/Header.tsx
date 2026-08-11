@@ -36,7 +36,7 @@ const Header = () => {
       <div className={containerClass}>
         <MenuPC isTransparent={isTransparent} />
       </div>
-      <div className={`md:hidden ${containerClass}`}>
+      <div className={`xl:hidden ${containerClass}`}>
         <MenuMobile isTransparent={isTransparent} />
       </div>
     </header>
