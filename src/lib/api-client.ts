@@ -1,12 +1,10 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 
-const baseURL = (
-  process.env.API_BASE_URL ||
-  process.env.NEXT_PUBLIC_API_BASE_URL ||
-  'http://localhost:5000/api/v1'
-)
-  .trim()
-  .replace(/\/+$/, '')
+const baseURL = ((
+  typeof window === 'undefined'
+    ? process.env.API_BASE_URL || process.env.NEXT_PUBLIC_API_BASE_URL
+    : process.env.NEXT_PUBLIC_API_BASE_URL
+) || 'http://localhost:8011/api/v1').trim().replace(/\/+$/, '')
 
 export const apiClient = axios.create({
   baseURL,

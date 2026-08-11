@@ -67,6 +67,12 @@ export async function getPaymentStatusAction(appointmentId: string): Promise<Boo
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 
+export async function getMyAppointmentsAction(): Promise<BookingActionResult<bookingService.MyAppointment[]>> {
+  try {
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.getMyAppointments(accessToken)) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
 export async function getCheckInPassAction(appointmentId: string): Promise<BookingActionResult<bookingService.CheckInPass>> {
   try {
     return { success: true, data: await withServerAuth((accessToken) => bookingService.getCheckInPass(appointmentId, accessToken)) }

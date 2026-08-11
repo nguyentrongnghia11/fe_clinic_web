@@ -1,11 +1,12 @@
 import api from '@/common/utils/api';
+import { unwrapNestResponse } from '@/lib/api-client';
 import { IUser, IUserUpdate } from '../models/user.model';
 
 export class UserService {
   // Get current user profile
   static async getCurrentUser(): Promise<IUser> {
-    const response = await api.get('/auth/me');
-    return response.data;
+    const response = await api.get('/auth/status');
+    return unwrapNestResponse<IUser>(response.data);
   }
 
   // Update current user profile

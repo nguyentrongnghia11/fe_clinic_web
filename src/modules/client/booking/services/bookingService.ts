@@ -19,13 +19,23 @@ export type Doctor = {
 export type TimeSlot = { id: string; startTime: string; endTime: string; capacity: number; occupiedCount: number; remainingCapacity: number; isAvailable: boolean }
 export type Availability = { doctorId: string; date: string; slots: TimeSlot[]; hasSchedule: boolean }
 export type SpecialtyService = { id: string; code: string; name: string; description?: string | null; price: number; durationMin: number; branchId: string; specialtyId: number; bookingMethod?: { id: string; code: string; name: string } }
-export type BookingPayload = { patientProfileId: string; scheduleSlotId: string; specialtyServiceId: string; note?: string }
+export type BookingPayload =
+  | { bookingType?: 'SPECIALTY_SERVICE'; patientProfileId: string; scheduleSlotId: string; specialtyServiceId: string; note?: string }
+  | { bookingType: 'HEALTH_PACKAGE'; patientProfileId: string; healthPackageId: string; healthPackageScheduleSlotId: string; note?: string }
 export type BookingResult = { appointmentId: string; invoiceId: string; paymentId: string; status: 'PENDING_PAYMENT'; holdStartedAt: string; holdExpiresAt: string }
 export type MomoPaymentMethod = 'WALLET' | 'ATM' | 'CREDIT_CARD'
 export type MomoPaymentResult = { paymentId: string; appointmentId: string; paymentMethod: MomoPaymentMethod; payUrl: string; deeplink?: string; qrCodeUrl?: string; holdExpiresAt: string }
 export type RoomSummary = { id: string; code: string; name: string }
 export type PaymentStatusResult = { appointmentId: string; status: string; holdExpiresAt: string | null; paymentStatus: string | null; hasQr: boolean; bookingCode?: string | null; estimatedQueueNumber?: number; room?: RoomSummary | null }
-export type CheckInPass = { appointmentId: string; bookingCode: string; qrPayload: string; expiresAt: string; status: string; queueNumber: number | null; estimatedQueueNumber: number; appointmentDate: string; startTime: string; endTime: string; room: RoomSummary; branch: { id: string; name: string; address?: string }; doctor: { id: string; fullName: string }; patient: { id: string; fullName: string } }
+export type CheckInPass = { appointmentId: string; bookingCode: string; qrPayload: string; expiresAt: string; status: string; queueNumber: number | null; estimatedQueueNumber: number | null; appointmentDate: string; startTime: string; endTime: string; room: RoomSummary; branch: { id: string; name: string; address?: string }; doctor: { id: string; fullName: string } | null; healthPackage?: { id: string; name: string } | null; patient: { id: string; fullName: string } }
+export type MyAppointment = {
+  id: string; bookingCode: string | null; status: string; holdExpiresAt: string | null; createdAt: string
+  appointmentDate: string | null; startTime: string | null; endTime: string | null
+  patient: { id: string; fullName: string }; doctor: { id: string; fullName: string } | null
+  service: { id: string; name: string } | null; healthPackage: { id: string; name: string } | null
+  branch: { id: string; name: string; address?: string } | null; room: RoomSummary | null
+  totalAmount: number; invoiceStatus: string | null; paymentStatus: string | null
+}
 export type PatientProfile = {
   id: string
   fullName: string
@@ -108,7 +118,9 @@ export async function createPatientProfile(payload: CreatePatientProfilePayload,
 }
 
 export async function createBooking(payload: BookingPayload, token: string): Promise<BookingResult> {
-  const response = await apiClient.post('/appointments/checkout', { patientProfileId: payload.patientProfileId, scheduleSlotId: payload.scheduleSlotId, specialtyServiceId: payload.specialtyServiceId, symptomsDescription: payload.note }, bearer(token))
+  const response = await apiClient.post('/appointments/checkout', payload.bookingType === 'HEALTH_PACKAGE'
+    ? { bookingType: payload.bookingType, patientProfileId: payload.patientProfileId, healthPackageId: payload.healthPackageId, healthPackageScheduleSlotId: payload.healthPackageScheduleSlotId, symptomsDescription: payload.note }
+    : { bookingType: 'SPECIALTY_SERVICE', patientProfileId: payload.patientProfileId, scheduleSlotId: payload.scheduleSlotId, specialtyServiceId: payload.specialtyServiceId, symptomsDescription: payload.note }, bearer(token))
   return unwrapNestResponse<BookingResult>(response.data)
 }
 
@@ -123,6 +135,12 @@ export async function createMomoPayment(paymentId: string, paymentMethod: MomoPa
 export async function getPaymentStatus(appointmentId: string, token: string): Promise<PaymentStatusResult> {
   const response = await apiClient.get(`/appointments/${appointmentId}/payment-status`, bearer(token))
   return unwrapNestResponse<PaymentStatusResult>(response.data)
+}
+
+export async function getMyAppointments(token: string): Promise<MyAppointment[]> {
+  const response = await apiClient.get('/appointments/my-bookings', bearer(token))
+  const payload = unwrapNestResponse<MyAppointment[] | { appointments?: MyAppointment[] }>(response.data)
+  return Array.isArray(payload) ? payload : Array.isArray(payload?.appointments) ? payload.appointments : []
 }
 
 export async function getCheckInPass(appointmentId: string, token: string): Promise<CheckInPass> {

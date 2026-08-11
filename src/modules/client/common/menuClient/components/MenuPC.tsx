@@ -55,7 +55,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               </svg>
             </span>
             <span className={`whitespace-nowrap text-lg font-extrabold tracking-tight 2xl:text-xl ${isTransparent ? 'text-white' : 'text-brand'}`}>
-              MediLink <span className="hidden min-[1500px]:inline">Global</span>
+              MediLink <span className="hidden min-[1800px]:inline">Global</span>
             </span>
           </Link>
 
@@ -74,7 +74,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               />
             </Link>
             <div className="relative group/nav">
-              <Link href="/dat-lich" className="nav-link flex items-center gap-1 whitespace-nowrap px-2 py-5 text-sm font-semibold 2xl:px-3 2xl:text-base">
+              <Link href="/dat-lich" className="nav-link flex items-center gap-1 whitespace-nowrap px-2 py-5 text-sm font-semibold min-[1800px]:px-3 min-[1800px]:text-base">
                 Dịch vụ hỗ trợ <HiChevronDown className="text-sm" />
               </Link>
               <div className="invisible absolute left-0 top-full w-[820px] translate-y-2 rounded-2xl border border-emerald-100 bg-white p-5 opacity-0 shadow-luxury transition-all group-hover/nav:visible group-hover/nav:translate-y-0 group-hover/nav:opacity-100">
@@ -88,7 +88,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               </div>
             </div>
             <div className="relative group/nav">
-              <Link href="/chuyen-khoa" className="nav-link flex items-center gap-1 whitespace-nowrap px-2 py-5 text-sm font-semibold 2xl:px-3 2xl:text-base">
+              <Link href="/chuyen-khoa" className="nav-link flex items-center gap-1 whitespace-nowrap px-2 py-5 text-sm font-semibold min-[1800px]:px-3 min-[1800px]:text-base">
                 Chuyên khoa <HiChevronDown className="text-sm" />
               </Link>
               <div className="invisible absolute left-1/2 top-full w-[760px] -translate-x-1/2 translate-y-2 rounded-2xl border border-emerald-100 bg-white p-5 opacity-0 shadow-luxury transition-all group-hover/nav:visible group-hover/nav:translate-y-0 group-hover/nav:opacity-100">
@@ -100,9 +100,9 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                 </div>
               </div>
             </div>
-            <Link href="/bac-si" className="nav-link whitespace-nowrap px-2 py-5 text-sm font-semibold 2xl:px-3 2xl:text-base">Đội ngũ Bác sĩ</Link>
+            <Link href="/bac-si" className="nav-link whitespace-nowrap px-2 py-5 text-sm font-semibold min-[1800px]:px-3 min-[1800px]:text-base">Đội ngũ Bác sĩ</Link>
             <div className="relative group/nav">
-              <Link href="/phong-kham" className="nav-link flex items-center gap-1 whitespace-nowrap px-2 py-5 text-sm font-semibold 2xl:px-3 2xl:text-base">
+              <Link href="/phong-kham" className="nav-link flex items-center gap-1 whitespace-nowrap px-2 py-5 text-sm font-semibold min-[1800px]:px-3 min-[1800px]:text-base">
                 Cơ sở y tế <HiChevronDown className="text-sm" />
               </Link>
               <div className="invisible absolute right-0 top-full w-96 translate-y-2 rounded-2xl border border-emerald-100 bg-white p-3 opacity-0 shadow-luxury transition-all group-hover/nav:visible group-hover/nav:translate-y-0 group-hover/nav:opacity-100">
@@ -115,7 +115,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               <Link
                 key={link.href}
                 href={link.href}
-                className="nav-link shrink-0 whitespace-nowrap px-2 py-5 text-sm font-semibold 2xl:px-3 2xl:text-base"
+                className="nav-link shrink-0 whitespace-nowrap px-2 py-5 text-sm font-semibold min-[1800px]:px-3 min-[1800px]:text-base"
               >
                 {link.label}
               </Link>
@@ -125,7 +125,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
           {/* Right actions */}
           <div className="ml-auto flex shrink-0 items-center gap-1 xl:gap-2">
             {/* Search Input Box */}
-            <div className="relative hidden w-44 shrink-0 min-[1450px]:block min-[1800px]:w-60">
+            <div className="relative hidden w-44 shrink-0 min-[1800px]:block min-[1900px]:w-52">
               <HiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-lg" />
               <input
                 type="text"
@@ -191,15 +191,6 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                   >
                     <FaHeart className="text-base text-red-500" />
                     Yêu thích
-                  </Link>
-                  <Link
-                    href="/post-property"
-                    className="flex items-center gap-3 px-4 py-3.5 text-charcoal-800 hover:bg-cream-50 transition-colors text-sm"
-                  >
-                    <svg className="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                    </svg>
-                    Quản lý tin đăng
                   </Link>
                   {hasAdminAccess() && (
                     <Link

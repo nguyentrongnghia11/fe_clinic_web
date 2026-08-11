@@ -1,15 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { usePathname } from "next/navigation";
-import ApplyNowModal from "./ApplyNowModal";
 import ScrollToTop from "./ScrollToTop";
 import SocialFloatingButtons from "./SocialFloatingButtons";
 import ChatbotWidget from "./chatbot/ChatbotWidget";
-import { UserPlus } from "@phosphor-icons/react";
 
 const ApplyNowButton = () => {
-  const [openApply, setOpenApply] = useState(false);
   const pathname = usePathname();
   const isAdmin = pathname?.startsWith("/admin");
 
@@ -33,23 +29,7 @@ const ApplyNowButton = () => {
           <ScrollToTop />
         </div>
 
-        <div className="relative pointer-events-auto">
-          <button
-            type="button"
-            onClick={() => setOpenApply((prev) => !prev)}
-            aria-label="Ứng tuyển ngay"
-            title="Ứng tuyển ngay"
-            className="relative flex items-center gap-1.5 sm:gap-2 px-4 sm:px-6 h-10 sm:h-12 rounded-full bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-600 hover:to-gold-700 text-white shadow-lg shadow-gold-500/25 hover:shadow-xl hover:shadow-gold-500/35 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 border border-gold-400/20 z-10"
-          >
-            <UserPlus weight="bold" size={16} className="text-white shrink-0" />
-            <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider whitespace-nowrap">
-              Ứng tuyển<span className="hidden sm:inline"> ngay</span>
-            </span>
-          </button>
-        </div>
       </div>
-
-      <ApplyNowModal open={openApply} onClose={() => setOpenApply(false)} />
     </>
   );
 };

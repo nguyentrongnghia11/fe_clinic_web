@@ -1,5 +1,4 @@
-import { useState, useEffect } from 'react';
-import { useAuth } from '@/common/hooks/useAuth';
+import { useState, useEffect, useRef } from 'react';
 import { UserService } from '../services/user.service';
 import { IUser, IUserUpdate } from '../models/user.model';
 import { toast } from 'react-hot-toast';
@@ -8,9 +7,12 @@ export const useProfile = () => {
   const [user, setUser] = useState<IUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
+  const requested = useRef(false);
 
   useEffect(() => {
-    fetchUserProfile();
+    if (requested.current) return;
+    requested.current = true;
+    void fetchUserProfile();
   }, []);
 
   const fetchUserProfile = async () => {
@@ -67,4 +69,4 @@ export const useProfile = () => {
     updateAvatar,
     refreshProfile: fetchUserProfile,
   };
-}; 
+};

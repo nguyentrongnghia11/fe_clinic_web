@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const serverUrl = process.env.NEXT_PUBLIC_API_URL;
-
 if (!serverUrl?.startsWith("http")) {
   console.warn("Lưu ý: NEXT_PUBLIC_API_URL nên bắt đầu bằng http:// hoặc https://");
 }

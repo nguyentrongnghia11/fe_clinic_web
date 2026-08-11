@@ -268,15 +268,21 @@ export default function BookingPage() {
   }
 
   const submit = () => {
-    if (isHealthPackage) return setError("Backend chưa có checkout cho lịch gói sức khỏe; chưa thể tạo thanh toán an toàn.")
-    if (!doctor) return
     setError("")
     startTransition(async () => {
-      const selectedSlot = slots.find((slot) => slot.startTime === time)
-      if (!selectedSlot) return setError("Khung giờ đã chọn không còn hợp lệ.")
       if (!selectedProfileId) return setError("Hồ sơ người bệnh chưa được chọn.")
-      if (!specialtyService) return setError("Dịch vụ khám chưa được chọn.")
-      const result = await createBookingAction({ patientProfileId: selectedProfileId, scheduleSlotId: selectedSlot.id, specialtyServiceId: specialtyService.id })
+      const result = isHealthPackage
+        ? healthPackage && healthPackageSlot
+          ? await createBookingAction({ bookingType: "HEALTH_PACKAGE", patientProfileId: selectedProfileId, healthPackageId: healthPackage.id, healthPackageScheduleSlotId: healthPackageSlot.id })
+          : null
+        : await (async () => {
+            if (!doctor) return null
+            const selectedSlot = slots.find((slot) => slot.startTime === time)
+            if (!selectedSlot) return null
+            if (!specialtyService) return null
+            return createBookingAction({ bookingType: "SPECIALTY_SERVICE", patientProfileId: selectedProfileId, scheduleSlotId: selectedSlot.id, specialtyServiceId: specialtyService.id })
+          })()
+      if (!result) return setError("Thông tin gói, dịch vụ hoặc khung giờ đã chọn không còn hợp lệ.")
       if (!result.success) return handleActionError(result.error)
       setTicket(result.data.appointmentId)
       setPaymentId(result.data.paymentId)
