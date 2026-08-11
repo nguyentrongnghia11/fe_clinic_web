@@ -16,7 +16,7 @@ export type Doctor = {
   avatarUrl: string
   rating?: number
 }
-export type TimeSlot = { id: string; doctorSlotId?: string; startTime: string; endTime: string; capacity: number; occupiedCount: number; remainingCapacity: number; isAvailable: boolean }
+export type TimeSlot = { id: string; doctorSlotId?: string; startTime: string; endTime: string; capacity: number; occupiedCount: number; remainingCapacity: number; isAvailable: boolean; room?: RoomSummary & { branch?: { id: string; name: string; address?: string } } }
 export type Availability = { doctorId: string; date: string; slots: TimeSlot[]; hasSchedule: boolean }
 export type SpecialtyService = { id: string; code: string; name: string; description?: string | null; price: number; durationMin: number; branchId: string; specialtyId: number; bookingMethod?: { id: string; code: string; name: string } }
 export type BookingPayload =

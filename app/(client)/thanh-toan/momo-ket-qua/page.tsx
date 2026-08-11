@@ -95,7 +95,8 @@ export default function MomoPaymentResultPage() {
 
 function CheckInQr({ value }: { value: string }) {
   const matrix = new QRCodeWriter().encode(value, BarcodeFormat.QR_CODE, 33, 33, new Map())
+  const quietZone = 4
   const cells: React.ReactNode[] = []
   for (let y = 0; y < matrix.getHeight(); y += 1) for (let x = 0; x < matrix.getWidth(); x += 1) if (matrix.get(x, y)) cells.push(<rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" />)
-  return <svg aria-label="Mã QR check-in" role="img" viewBox={`0 0 ${matrix.getWidth()} ${matrix.getHeight()}`} className="aspect-square w-full bg-white text-slate-950" shapeRendering="crispEdges"><rect width="100%" height="100%" fill="white" /> <g fill="currentColor">{cells}</g></svg>
+  return <svg aria-label="Mã QR check-in" role="img" viewBox={`${-quietZone} ${-quietZone} ${matrix.getWidth() + quietZone * 2} ${matrix.getHeight() + quietZone * 2}`} className="aspect-square w-full bg-white text-slate-950" shapeRendering="crispEdges"><rect x={-quietZone} y={-quietZone} width={matrix.getWidth() + quietZone * 2} height={matrix.getHeight() + quietZone * 2} fill="white" /> <g fill="currentColor">{cells}</g></svg>
 }
