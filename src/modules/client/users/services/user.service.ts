@@ -59,4 +59,16 @@ export class UserService {
     const response = await api.get('/transactions/my', { params });
     return response.data;
   }
-} 
+
+  // Get patient profiles of logged-in user
+  static async getPatientProfiles(): Promise<any[]> {
+    const response = await api.get('/patient-profiles');
+    return unwrapNestResponse<any[]>(response.data);
+  }
+
+  // Get medical record details for a specific patient profile
+  static async getMedicalRecord(patientProfileId: string): Promise<any> {
+    const response = await api.get(`/medical-records/${patientProfileId}`);
+    return unwrapNestResponse<any>(response.data);
+  }
+}

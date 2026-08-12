@@ -39,12 +39,14 @@ export default function Profile() {
 
     <section className="border border-slate-200 bg-white">
       <div className="border-b border-slate-200 px-6 py-4 sm:px-8"><h2 className="font-semibold text-slate-950">Tiện ích bệnh nhân</h2></div>
-      <div className="grid sm:grid-cols-3">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4">
         <Action href="/profile/appointments" title="Quản lý lịch khám" description="Xem lịch hẹn và mã QR check-in"/>
+        <Action href="/profile/records" title="Hồ sơ bệnh án" description="Xem lịch sử khám và chẩn đoán"/>
         <Action href="/profile/edit" title="Chỉnh sửa thông tin" description="Cập nhật hồ sơ cá nhân"/>
         <Action href="/profile/change-password" title="Đổi mật khẩu" description="Bảo mật tài khoản"/>
       </div>
     </section>
+
   </div>;
 }
 

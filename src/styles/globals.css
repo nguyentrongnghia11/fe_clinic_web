@@ -312,12 +312,12 @@
 
   /* ── NAVIGATION ── */
   .nav-link {
-    @apply relative text-sm font-medium text-neutral-600 py-2 hover:text-charcoal-800 transition-colors duration-200;
+    @apply relative flex items-center h-full text-sm font-semibold text-slate-700 hover:text-emerald-700 transition-colors duration-200;
   }
 
   .nav-link::after {
     content: '';
-    @apply absolute bottom-0 left-0 w-0 h-0.5 bg-gold-500 rounded-full transition-all duration-300;
+    @apply absolute bottom-0 left-0 w-0 h-[2.5px] bg-emerald-600 rounded-full transition-all duration-300;
   }
 
   .nav-link:hover::after,
@@ -326,7 +326,7 @@
   }
 
   .nav-link.active {
-    @apply text-charcoal-800 font-semibold;
+    @apply text-emerald-800 font-extrabold;
   }
 
   /* Khi header trong suốt (đè lên ảnh hero): chữ sáng hơn để nổi trên nền tối */

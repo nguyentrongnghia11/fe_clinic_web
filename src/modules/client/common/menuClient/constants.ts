@@ -1,7 +1,7 @@
 export const NAV_LINKS = [
   { label: "Đội ngũ Bác sĩ", href: "/bac-si" },
   { label: "Quy trình & Hướng dẫn", href: "/huong-dan" },
-  { label: "Tin tức & Y học", href: "/tin-tuc" },
+  { label: "Tin tức", href: "/tin-tuc" },
 ];
 
 export const SERVICE_GROUPS = [
