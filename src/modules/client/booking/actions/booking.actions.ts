@@ -88,3 +88,9 @@ export async function getCheckInPassAction(appointmentId: string): Promise<Booki
     return { success: true, data: await withServerAuth((accessToken) => bookingService.getCheckInPass(appointmentId, accessToken)) }
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
+
+export async function getMyClinicalOrderPassAction(appointmentId: string): Promise<BookingActionResult<bookingService.ClinicalOrderPass>> {
+  try {
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.getMyClinicalOrderPass(appointmentId, accessToken)) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
