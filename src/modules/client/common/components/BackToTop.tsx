@@ -12,25 +12,22 @@ const ApplyNowButton = () => {
   if (isAdmin) return null;
 
   return (
-    <>
-      {/* Cụm công cụ bên trái - Nâng cao lên ngang hàng với chatbot bên phải */}
-      <div className="fixed bottom-[72px] left-3 sm:bottom-[82px] sm:left-6 z-[9980] pointer-events-auto">
+    <div className="fixed bottom-4 right-6 sm:bottom-6 sm:right-9 z-[9980] flex flex-col items-center gap-3.5 pointer-events-none">
+      {/* 1. Trợ lý ảo Chatbot thông minh */}
+      <div className="pointer-events-auto flex items-center justify-center mb-4">
+        <ChatbotWidget />
+      </div>
+
+      {/* 2. Sticky Tư Vấn (bên dưới chatbot, bung ngang sang trái, xoay 360° & rung) */}
+      <div className="pointer-events-auto flex items-center justify-center">
         <SocialFloatingButtons />
       </div>
 
-      {/* Cụm công cụ bên phải - xếp dọc để tránh lệch khoảng trống khi ẩn/hiện nút Cuộn Lên */}
-      <div className="fixed bottom-4 right-3 sm:bottom-6 sm:right-6 z-[9980] flex flex-col items-end gap-3 pointer-events-none">
-        {/* Trợ lý ảo Chatbot thông minh - chuyển lên trên cùng */}
-        <div className="pointer-events-auto">
-          <ChatbotWidget />
-        </div>
-
-        <div className="pointer-events-auto mr-7">
-          <ScrollToTop />
-        </div>
-
+      {/* 3. Nút Cuộn lên đầu trang */}
+      <div className="pointer-events-auto flex items-center justify-center">
+        <ScrollToTop />
       </div>
-    </>
+    </div>
   );
 };
 

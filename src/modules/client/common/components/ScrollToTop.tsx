@@ -22,7 +22,7 @@ const ScrollToTop = () => {
       onClick={handleClick}
       aria-label="Về đầu trang"
       title="Về đầu trang"
-      className={`flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-cream-500 text-charcoal-900 border-2 border-gold-500/40 shadow-lg shadow-gold-500/20 hover:bg-cream-400 hover:shadow-xl hover:shadow-gold-500/30 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 ${
+      className={`flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-amber-500 text-slate-900 border-2 border-amber-400/60 shadow-lg shadow-amber-500/20 hover:bg-amber-400 hover:shadow-xl hover:shadow-amber-500/30 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 ${
         visible
           ? "opacity-100 pointer-events-auto scale-100"
           : "opacity-0 pointer-events-none scale-75"

@@ -76,44 +76,24 @@ function HeroSection({ searchQuery, setSearchQuery, handleSearchSubmit, selected
           <p className="text-lg text-neutral-600 max-w-xl">
             MediLink giúp bạn tiếp cận dễ dàng với đội ngũ bác sĩ giỏi nhất, trang thiết bị hiện đại và dịch vụ y tế chuẩn 5 sao ngay tại Việt Nam.
           </p>
-          <form onSubmit={handleSearchSubmit} className="glass-panel p-4 rounded-2xl shadow-luxury border border-white/50 max-w-2xl flex flex-col md:flex-row gap-4">
-            <div className="flex-1 flex items-center gap-3 px-4 py-3 bg-white rounded-xl border border-neutral-200">
-              <svg className="w-5 h-5 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
-              <div className="flex flex-col w-full">
-                <span className="text-[10px] font-bold text-neutral-400 uppercase">Bác Sĩ</span>
-                <input
-                  className="bg-transparent border-none p-0 focus:ring-0 text-sm text-charcoal-800 w-full outline-none"
-                  placeholder="Tìm tên hoặc chuyên khoa..."
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="flex-1 flex items-center gap-3 px-4 py-3 bg-white rounded-xl border border-neutral-200">
-              <svg className="w-5 h-5 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-              <div className="flex flex-col w-full">
-                <span className="text-[10px] font-bold text-neutral-400 uppercase">Vị Trí</span>
-                <select
-                  className="bg-transparent border-none p-0 focus:ring-0 text-sm text-charcoal-800 w-full outline-none appearance-none cursor-pointer"
-                  value={selectedBranchId || homepage?.selectedBranch?.id || ''}
-                  onChange={(e) => setSelectedBranchId(e.target.value)}
-                >
-                  {loadingHomepage && <option value="">Đang tải cơ sở...</option>}
-                  {homepage?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-                </select>
-              </div>
-            </div>
-            <button type="submit" className="bg-brand text-white px-8 py-3 rounded-xl font-bold hover:bg-emerald-700 hover:shadow-lg transition-all flex items-center justify-center gap-2">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <form onSubmit={handleSearchSubmit} className="w-full max-w-xl bg-white rounded-full shadow-md border border-slate-200/90 p-1.5 flex items-center gap-2 focus-within:ring-2 focus-within:ring-emerald-500/40 focus-within:border-emerald-500 transition-all">
+            <div className="flex-1 flex items-center gap-2.5 pl-3.5">
+              <svg className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
-              Tìm Kiếm
+              <input
+                className="w-full bg-transparent border-none p-0 focus:ring-0 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 outline-none font-normal"
+                placeholder="Tìm tên bác sĩ, chuyên khoa, dịch vụ khám..."
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+            <button type="submit" className="bg-emerald-600 text-white px-5 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold hover:bg-emerald-700 transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-xs">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <span>Tìm Kiếm</span>
             </button>
           </form>
         </div>
@@ -133,14 +113,14 @@ function SpecialtiesSection({ homepage, selectedBranchId }: Pick<SectionDataProp
       <div className="container-luxury">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-3">
           <div>
-            <span className="text-emerald-800 font-extrabold tracking-wider text-xs uppercase">
+            <span className="text-emerald-800 font-bold tracking-wider text-xs uppercase">
               Danh mục khám bệnh
             </span>
-            <h2 className="text-2xl font-extrabold uppercase text-slate-900 mt-1">
+            <h2 className="text-xl sm:text-2xl font-bold uppercase text-teal-900 mt-1 tracking-wide">
               Chuyên khoa nổi bật
             </h2>
           </div>
-          <Link href="/bac-si" className="text-emerald-800 text-xs font-extrabold flex items-center gap-1 hover:underline">
+          <Link href="/bac-si" className="text-emerald-800 text-xs font-bold flex items-center gap-1 hover:underline">
             Xem tất cả chuyên khoa ({allSpecialties.length}) →
           </Link>
         </div>
@@ -177,8 +157,8 @@ function SpecialtyPackagesSection({ homepage, loadingHomepage }: Pick<SectionDat
         <div className="mb-8 flex flex-col justify-between gap-3 md:flex-row md:items-end">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Đặt khám theo chuyên khoa</p>
-            <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold uppercase text-slate-900">Gói khám theo chuyên khoa</h2>
-            <p className="mt-1.5 text-xs text-slate-500">Chọn gói có sẵn, hệ thống tự xác định chuyên khoa và phân công bác sĩ phù hợp.</p>
+            <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">Gói khám theo chuyên khoa</h2>
+            <p className="mt-1 text-xs text-slate-500">Chọn gói có sẵn, hệ thống tự xác định chuyên khoa và phân công bác sĩ phù hợp.</p>
           </div>
           <Link href="/dat-lich?type=specialty" className="text-xs font-bold text-emerald-700 hover:underline">
             Xem tất cả gói →
@@ -221,7 +201,7 @@ function HealthPackagesSection({ homepage, loadingHomepage }: Pick<SectionDataPr
       <div className="container-luxury">
         <div className="mb-8 text-center">
           <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Sức khỏe · Xét nghiệm · Tầm soát</p>
-          <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold uppercase text-slate-900">Chăm sóc sức khỏe toàn diện</h2>
+          <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">Chăm sóc sức khỏe toàn diện</h2>
         </div>
         {loadingHomepage ? (
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
@@ -274,7 +254,7 @@ function OnlineConsultationSection({ homepage, loadingHomepage, selectedBranchId
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Tư vấn trực tuyến</p>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-bold uppercase text-slate-900">Bác sĩ tư vấn khám bệnh qua video</h2>
+            <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">Bác sĩ tư vấn khám bệnh qua video</h2>
           </div>
           <Link href="/bac-si" className="font-bold text-xs text-emerald-700 hover:underline">
             Xem tất cả bác sĩ →
@@ -430,7 +410,7 @@ function SupportServicesSection({ homepage, loadingHomepage }: Pick<SectionDataP
           <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
             Tiện ích đặt khám
           </span>
-          <h2 className="mt-2 text-2xl font-bold uppercase text-slate-900 sm:text-3xl">
+          <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">
             Các dịch vụ hỗ trợ đặt khám
           </h2>
           <p className="mx-auto mt-2 max-w-2xl text-sm text-slate-600">
@@ -493,7 +473,7 @@ function FacilitiesSection({ homepage }: Pick<SectionDataProps, "homepage">) {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 gap-4">
           <div>
             <span className="text-emerald-700 font-bold tracking-wider text-xs uppercase">Mạng lưới tin cậy</span>
-            <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold uppercase text-slate-900">Cơ sở y tế nổi bật</h2>
+            <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">Cơ sở y tế nổi bật</h2>
           </div>
           <Link href="/phong-kham" className="border border-emerald-700 text-emerald-700 px-5 py-2 rounded-lg text-xs font-bold hover:bg-emerald-700 hover:text-white transition-colors">
             Xem danh sách cơ sở →
@@ -633,7 +613,7 @@ function MedicalNewsSection() {
   return (
     <section className="py-12 container-luxury">
       <div className="text-center mb-10 max-w-2xl mx-auto space-y-2">
-        <h2 className="text-2xl sm:text-3xl font-black text-slate-900 uppercase">Kiến Thức Y Khoa Mới Nhất</h2>
+        <h2 className="text-xl sm:text-2xl font-bold text-teal-900 uppercase tracking-wide">Kiến Thức Y Khoa Mới Nhất</h2>
         <p className="text-neutral-500 text-xs sm:text-sm">Cập nhật những thông tin y tế hữu ích từ các chuyên gia hàng đầu để bảo vệ sức khỏe gia đình bạn.</p>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -726,7 +706,7 @@ function FeaturedDoctorsSection({ homepage, selectedBranchId }: Pick<SectionData
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Chuyên gia MediLink</p>
-            <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold uppercase text-slate-900">Đội ngũ bác sĩ nổi bật</h2>
+            <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">Đội ngũ bác sĩ nổi bật</h2>
           </div>
           <Link href="/bac-si" className="font-bold text-xs text-emerald-700 hover:underline">
             Xem tất cả bác sĩ →

@@ -721,3 +721,19 @@
 .se-wrapper u {
   text-decoration: underline;
 }
+
+/* Vibrating / Shaking animation for idle Sticky button */
+@keyframes shake-wiggle {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  10% { transform: rotate(-12deg) scale(1.08); }
+  20% { transform: rotate(12deg) scale(1.08); }
+  30% { transform: rotate(-10deg) scale(1.08); }
+  40% { transform: rotate(10deg) scale(1.08); }
+  50% { transform: rotate(-6deg) scale(1.04); }
+  60% { transform: rotate(6deg) scale(1.04); }
+  70% { transform: rotate(0deg) scale(1); }
+}
+
+.animate-shake-wiggle {
+  animation: shake-wiggle 2.2s infinite ease-in-out;
+}
