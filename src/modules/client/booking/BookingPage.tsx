@@ -20,6 +20,8 @@ import {
 } from "./actions/booking.actions"
 import type { Doctor, MomoPaymentMethod, PatientProfile, SpecialtyService, TimeSlot } from "./services/bookingService"
 import DocumentCodeScanner from "./components/DocumentCodeScanner"
+import { getProvinces, getWards, parseAndMatchVietnamAddress } from "./utils/vietnamAddressParser"
+import type { ScannedDocument } from "./utils/documentQrParser"
 import {
   Stethoscope,
   Eye,
@@ -262,73 +264,51 @@ export default function BookingPage() {
     guardianPhone: "",
     guardianRelationship: "",
   })
-  const [provincesList, setProvincesList] = useState<Array<{ code: string; name: string }>>([])
-  const [districtsList, setDistrictsList] = useState<Array<{ code: string; name: string }>>([])
+  const provincesList = useMemo(() => getProvinces(), [])
   const [wardsList, setWardsList] = useState<Array<{ code: string; name: string }>>([])
 
-  useEffect(() => {
-    if (showNewProfile && provincesList.length === 0) {
-      void (async () => {
-        try {
-          const res = await fetch("https://provinces.open-api.vn/api/p/");
-          if (res.ok) {
-            const data = await res.json();
-            setProvincesList(data.map((p: any) => ({ code: String(p.code), name: p.name })));
-          }
-        } catch (e) {
-          console.error("Failed to fetch provinces", e);
-        }
-      })();
-    }
-  }, [showNewProfile, provincesList.length]);
+  const handleProvinceChange = (provinceCode: string) => {
+    const provinceName = provincesList.find((p) => p.code === provinceCode)?.name || ""
+    const nextWards = getWards(provinceCode)
+    setWardsList(nextWards)
+    setNewProfile((val) => ({ ...val, provinceCode, provinceName, districtCode: "", districtName: "", wardCode: "", wardName: "" }))
+  }
 
-  useEffect(() => {
-    if (newProfile.provinceCode) {
-      setDistrictsList([]);
-      setWardsList([]);
-      setNewProfile((val) => ({ ...val, provinceName: provincesList.find(p => p.code === val.provinceCode)?.name || "", districtCode: "", districtName: "", wardCode: "", wardName: "" }));
-      void (async () => {
-        try {
-          const res = await fetch(`https://provinces.open-api.vn/api/p/${newProfile.provinceCode}?depth=2`);
-          if (res.ok) {
-            const data = await res.json();
-            setDistrictsList((data.districts || []).map((d: any) => ({ code: String(d.code), name: d.name })));
-          }
-        } catch (e) {
-          console.error("Failed to fetch districts", e);
-        }
-      })();
-    } else {
-      setDistrictsList([]);
-      setWardsList([]);
-    }
-  }, [newProfile.provinceCode, provincesList]);
+  const handleWardChange = (wardCode: string) => {
+    const wardName = wardsList.find((w) => w.code === wardCode)?.name || ""
+    setNewProfile((val) => ({ ...val, wardCode, wardName }))
+  }
 
-  useEffect(() => {
-    if (newProfile.districtCode) {
-      setWardsList([]);
-      setNewProfile((val) => ({ ...val, districtName: districtsList.find(d => d.code === val.districtCode)?.name || "", wardCode: "", wardName: "" }));
-      void (async () => {
-        try {
-          const res = await fetch(`https://provinces.open-api.vn/api/d/${newProfile.districtCode}?depth=2`);
-          if (res.ok) {
-            const data = await res.json();
-            setWardsList((data.wards || []).map((w: any) => ({ code: String(w.code), name: w.name })));
-          }
-        } catch (e) {
-          console.error("Failed to fetch wards", e);
-        }
-      })();
-    } else {
-      setWardsList([]);
-    }
-  }, [newProfile.districtCode, districtsList]);
+  const handleScannedDocument = (data: ScannedDocument) => {
+    setNewProfile((value) => ({
+      ...value,
+      fullName: data.fullName || value.fullName,
+      dateOfBirth: data.dateOfBirth || value.dateOfBirth,
+      gender: data.gender || value.gender,
+      nationalId: data.nationalId || value.nationalId,
+      healthInsuranceNumber: data.healthInsuranceNumber || value.healthInsuranceNumber,
+      streetAddress: data.address || value.streetAddress,
+    }))
 
-  useEffect(() => {
-    if (newProfile.wardCode) {
-      setNewProfile((val) => ({ ...val, wardName: wardsList.find(w => w.code === val.wardCode)?.name || "" }));
+    if (data.address) {
+      try {
+        const matchResult = parseAndMatchVietnamAddress(data.address)
+        if (matchResult.wardsList && matchResult.wardsList.length > 0) {
+          setWardsList(matchResult.wardsList)
+        }
+        setNewProfile((value) => ({
+          ...value,
+          provinceCode: matchResult.provinceCode || value.provinceCode,
+          provinceName: matchResult.provinceName || value.provinceName,
+          wardCode: matchResult.wardCode || value.wardCode,
+          wardName: matchResult.wardName || value.wardName,
+          streetAddress: matchResult.streetAddress || data.address || value.streetAddress,
+        }))
+      } catch (err) {
+        console.error("Failed to parse and match address from CCCD", err)
+      }
     }
-  }, [newProfile.wardCode, wardsList]);
+  }
 
   const isMinor = useMemo(() => {
     if (!newProfile.dateOfBirth) return false;
@@ -760,8 +740,8 @@ export default function BookingPage() {
   const createProfile = () => {
     if (!newProfile.fullName.trim() || !newProfile.dateOfBirth) return setError("Vui lòng nhập họ tên và ngày sinh người bệnh.")
     if (!newProfile.phoneNumber?.trim()) return setError("Vui lòng nhập số điện thoại liên hệ.")
-    if (!newProfile.provinceCode || !newProfile.districtCode || !newProfile.wardCode || !newProfile.streetAddress.trim()) {
-      return setError("Vui lòng điền đầy đủ địa chỉ 3 cấp và địa chỉ chi tiết.")
+    if (!newProfile.provinceCode || !newProfile.wardCode || !newProfile.streetAddress.trim()) {
+      return setError("Vui lòng điền đầy đủ Tỉnh/Thành phố, Phường/Xã và địa chỉ chi tiết.")
     }
     if (isMinor) {
       if (!newProfile.guardianName.trim() || !newProfile.guardianPhone.trim() || !newProfile.guardianRelationship.trim()) {
@@ -2085,7 +2065,7 @@ export default function BookingPage() {
                       {/* Create profile form */}
                       {showNewProfile && (
                         <div className="grid gap-4 sm:grid-cols-2">
-                          <DocumentCodeScanner onScanned={(data) => setNewProfile((value) => ({ ...value, fullName: data.fullName || value.fullName, dateOfBirth: data.dateOfBirth || value.dateOfBirth, gender: data.gender || value.gender, nationalId: data.nationalId || value.nationalId, healthInsuranceNumber: data.healthInsuranceNumber || value.healthInsuranceNumber }))} />
+                          <DocumentCodeScanner onScanned={handleScannedDocument} />
 
                           {/* 1. Họ tên & SĐT */}
                           <label className="space-y-2 text-sm font-semibold text-slate-700">Họ và tên <span className="text-red-500">*</span><input value={newProfile.fullName} onChange={(e) => setNewProfile((value) => ({ ...value, fullName: e.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition" placeholder="Họ và tên đầy đủ" /></label>
@@ -2107,22 +2087,16 @@ export default function BookingPage() {
                           <label className="space-y-2 text-sm font-semibold text-slate-700">Số CCCD / Hộ chiếu<input inputMode="numeric" maxLength={12} value={newProfile.nationalId} onChange={(e) => setNewProfile((value) => ({ ...value, nationalId: e.target.value.replace(/\D/g, "").slice(0, 12) }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition" placeholder="12 số" /></label>
                           <label className="space-y-2 text-sm font-semibold text-slate-700">Mã BHYT / BHXH<input value={newProfile.healthInsuranceNumber} onChange={(e) => setNewProfile((value) => ({ ...value, healthInsuranceNumber: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15) }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition" placeholder="15 ký tự" /></label>
 
-                          {/* 6. Địa chỉ 3 cấp */}
-                          <div className="sm:col-span-2 grid gap-3 sm:grid-cols-3 border-t border-slate-100 pt-4 mt-2">
+                          {/* 6. Địa chỉ 2 cấp */}
+                          <div className="sm:col-span-2 grid gap-3 sm:grid-cols-2 border-t border-slate-100 pt-4 mt-2">
                             <label className="space-y-2 text-sm font-semibold text-slate-700">Tỉnh / Thành phố <span className="text-red-500">*</span>
-                              <select value={newProfile.provinceCode} onChange={(e) => setNewProfile((value) => ({ ...value, provinceCode: e.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition">
+                              <select value={newProfile.provinceCode} onChange={(e) => handleProvinceChange(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition">
                                 <option value="">Chọn Tỉnh/Thành</option>
                                 {provincesList.map(p => <option key={p.code} value={p.code}>{p.name}</option>)}
                               </select>
                             </label>
-                            <label className="space-y-2 text-sm font-semibold text-slate-700">Quận / Huyện <span className="text-red-500">*</span>
-                              <select value={newProfile.districtCode} disabled={!newProfile.provinceCode} onChange={(e) => setNewProfile((value) => ({ ...value, districtCode: e.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition disabled:bg-slate-50 disabled:cursor-not-allowed">
-                                <option value="">Chọn Quận/Huyện</option>
-                                {districtsList.map(d => <option key={d.code} value={d.code}>{d.name}</option>)}
-                              </select>
-                            </label>
                             <label className="space-y-2 text-sm font-semibold text-slate-700">Phường / Xã <span className="text-red-500">*</span>
-                              <select value={newProfile.wardCode} disabled={!newProfile.districtCode} onChange={(e) => setNewProfile((value) => ({ ...value, wardCode: e.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition disabled:bg-slate-50 disabled:cursor-not-allowed">
+                              <select value={newProfile.wardCode} disabled={!newProfile.provinceCode} onChange={(e) => handleWardChange(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition disabled:bg-slate-50 disabled:cursor-not-allowed">
                                 <option value="">Chọn Phường/Xã</option>
                                 {wardsList.map(w => <option key={w.code} value={w.code}>{w.name}</option>)}
                               </select>
