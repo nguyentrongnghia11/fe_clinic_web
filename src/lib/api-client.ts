@@ -45,10 +45,6 @@ apiClient.interceptors.response.use(
         await refreshPromise
         return apiClient(request)
       } catch (refreshError) {
-        if (!isStatusRequest && window.location.pathname !== '/login') {
-          const redirect = `${window.location.pathname}${window.location.search}`
-          window.location.assign(`/login?redirect=${encodeURIComponent(redirect)}`)
-        }
         return Promise.reject(refreshError)
       }
     }
