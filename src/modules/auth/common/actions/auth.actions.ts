@@ -64,18 +64,21 @@ export async function loginAction(
   try {
     const result = await authService.login(payload)
     const cookieStore = await cookies()
+    const isProduction = process.env.NODE_ENV === 'production'
+
     cookieStore.set('token', result.token, {
       httpOnly: true,
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
+      secure: isProduction,
       path: '/',
-      expires: new Date(result.tokenExpires),
+      maxAge: 24 * 60 * 60, // 24 giờ
     })
     cookieStore.set('refreshToken', result.refreshToken, {
       httpOnly: true,
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
+      secure: isProduction,
       path: '/',
+      maxAge: 7 * 24 * 60 * 60, // 7 ngày
     })
     return { success: true, data: { user: result.user } }
   } catch (error) {
