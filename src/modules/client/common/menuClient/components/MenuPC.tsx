@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { HiSearch, HiChevronDown } from "react-icons/hi";
-import { FaHome, FaChevronDown } from "react-icons/fa";
+import { FaChevronDown } from "react-icons/fa";
 import {
   User,
   Calendar,
@@ -97,10 +97,10 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
         isScrolled ? "shadow-soft-lg" : ""
       } ${isTransparent ? "header-transparent" : ""}`}
     >
-      <div className="mx-auto w-full max-w-[1920px] px-4 lg:px-5 2xl:px-7">
-        <div className="flex h-[72px] min-w-0 items-center gap-3 xl:gap-4">
+      <div className="mx-auto w-full max-w-[1720px] px-6 lg:px-8 xl:px-12 2xl:px-16">
+        <div className="flex h-[72px] min-w-0 items-center gap-3 xl:gap-6">
           {/* Logo */}
-          <Link href="/" className="flex shrink-0 items-center py-1" aria-label="VitaCare - Trang chủ">
+          <Link href="/" className="flex shrink-0 items-center py-1 pl-2 xl:pl-6 2xl:pl-8" aria-label="VitaCare - Trang chủ">
             <img
               src="/imgs/logo/logo2.png"
               alt="VitaCare Logo"
@@ -110,14 +110,6 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
 
           {/* Navigation */}
           <nav className="hidden min-w-0 flex-1 items-center justify-center xl:flex h-full">
-            <Link
-              href="/"
-              className={`nav-link flex shrink-0 items-center px-2.5 2xl:px-3.5 ${
-                isActive('/') ? 'active' : ''
-              }`}
-            >
-              <FaHome className="text-lg" />
-            </Link>
             <div className="relative group/nav h-full flex items-center">
               <Link
                 href="/dat-lich"
@@ -256,7 +248,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                   </span>
                   <FaChevronDown
                     className={`text-xs shrink-0 ${
-                      isTransparent ? "text-white/80" : "text-neutral-400"
+                      isTransparent ? "text-white/80" : "text-charcoal-800"
                     }`}
                   />
                 </button>

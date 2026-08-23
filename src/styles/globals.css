@@ -312,7 +312,7 @@
 
   /* ── NAVIGATION ── */
   .nav-link {
-    @apply relative flex items-center h-full text-sm font-semibold text-slate-700 hover:text-emerald-700 transition-colors duration-200;
+    @apply relative flex items-center h-full text-sm font-semibold text-charcoal-800 hover:text-emerald-700 transition-colors duration-200;
   }
 
   .nav-link::after {

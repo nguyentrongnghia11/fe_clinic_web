@@ -64,7 +64,7 @@ const NotificationDropdown = ({ isTransparent = false }: { isTransparent?: boole
         className={`relative p-2 rounded-full transition-colors ${
           isTransparent
             ? 'text-white/90 hover:text-white hover:bg-white/15'
-            : 'text-gray-500 hover:bg-gray-100'
+            : 'text-charcoal-800 hover:bg-neutral-100'
         }`}
         title="Thông báo"
       >

@@ -6,11 +6,8 @@ if (!serverUrl?.startsWith("http")) {
 }
 
 const nextConfig: NextConfig = {
-  // BẮT BUỘC: Build ở chế độ standalone để tối ưu Docker size
-  output: "standalone", 
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
+  // Chỉ bật standalone khi chạy Docker (Vercel tự tối ưu Serverless)
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined, 
   typescript: {
     ignoreBuildErrors: true,
   },
