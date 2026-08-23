@@ -30,9 +30,7 @@ const LoginForm = () => {
       const result = await loginAction({ email, password });
       if (!result.success) throw new Error(result.error);
       setFormMessage({ type: "success", text: "Đăng nhập thành công! Đang chuyển hướng..." });
-      const userRole = String(result.data?.user?.role || '').toLowerCase();
-      const targetUrl = ["admin", "branch_manager"].includes(userRole) ? "/admin" : "/";
-      window.location.assign(targetUrl);
+      await authLogin(result.data?.user as any);
     } catch (error: unknown) {
       console.error("Lỗi đăng nhập:", error);
       setFormMessage({

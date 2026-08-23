@@ -42,7 +42,7 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isInitializing: boolean;
-  login: () => Promise<void>;
+  login: (loggedInUser?: Partial<User>) => Promise<void>;
   logout: () => Promise<void>;
   hasAdminAccess: () => boolean;
   hasPermission: (resource: string, action: string) => boolean;
@@ -103,17 +103,39 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     void verifyToken().finally(() => setIsInitializing(false));
   }, [verifyToken]);
 
-  const login = useCallback(async (): Promise<void> => {
-    setIsInitializing(true);
-    try {
-      const account = await verifyToken();
-      if (account) {
-        router.replace(["admin", "branch_manager"].includes(account.role) ? "/admin" : "/");
+  const login = useCallback(
+    async (loggedInUser?: Partial<User>): Promise<void> => {
+      setIsInitializing(true);
+      try {
+        let account: User | null = null;
+        if (loggedInUser && loggedInUser.id && loggedInUser.role) {
+          account = {
+            id: loggedInUser.id,
+            email: loggedInUser.email || "",
+            role: loggedInUser.role as UserRole,
+            fullName: loggedInUser.fullName,
+            avatar: loggedInUser.avatar,
+            permissions: [],
+          };
+          setUser(account);
+          // Tải permissions ngầm không chặn UI
+          void fetchUserPermissions().then((permissions) => {
+            setUser((prev) => (prev ? { ...prev, permissions } : prev));
+          });
+        } else {
+          account = await verifyToken();
+        }
+
+        if (account) {
+          const userRole = String(account.role || '').toLowerCase();
+          router.replace(["admin", "branch_manager"].includes(userRole) ? "/admin" : "/");
+        }
+      } finally {
+        setIsInitializing(false);
       }
-    } finally {
-      setIsInitializing(false);
-    }
-  }, [router, verifyToken]);
+    },
+    [router, verifyToken, fetchUserPermissions],
+  );
 
   const logout = useCallback(async (): Promise<void> => {
     try {

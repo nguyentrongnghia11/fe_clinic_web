@@ -108,10 +108,10 @@ export async function getCurrentPermissionsAction(): Promise<{ id: string; resou
     const response = await authService.fetchPermissionsAPI(token)
     return Array.isArray(response)
       ? response.map((p) => ({
-          id: p.id || '',
-          resource: p.resource || '',
-          action: p.action || '',
-        }))
+        id: p.id || '',
+        resource: p.resource || '',
+        action: p.action || '',
+      }))
       : []
   } catch {
     return []
