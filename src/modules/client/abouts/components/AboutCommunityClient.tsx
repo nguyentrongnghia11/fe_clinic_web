@@ -95,8 +95,8 @@ const AboutCommunityClient = () => {
             <div className="absolute inset-0 bg-gradient-to-t from-charcoal-900/90 via-charcoal-900/50 to-transparent" />
             <div className="absolute top-4 left-4 flex items-center gap-3">
               <img
-                src="/imgs/logo/Logo-full.png"
-                alt="Bất động sản sổ đỏ"
+                src="/imgs/logo/logo2.png"
+                alt="VitaCare"
                 className="h-10 object-contain drop-shadow-lg"
               />
             </div>

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { motion, Variants } from "framer-motion";
@@ -125,8 +125,8 @@ const AboutUsClient = () => {
             >
               <div className="absolute -inset-4 bg-gold-500/10 rounded-3xl blur-xl" />
               <img
-                src="/imgs/logo/Logo-full.png"
-                alt="Bất động sản sổ đỏ"
+                src="/imgs/logo/logo2.png"
+                alt="VitaCare"
                 className="relative w-44 md:w-56 h-auto object-contain mx-auto"
               />
             </motion.div>
@@ -189,8 +189,8 @@ const AboutUsClient = () => {
                       Công ty CP Môi giới
                     </p>
                     <img
-                      src="/imgs/logo/Logo-full.png"
-                      alt="Bất động sản sổ đỏ"
+                      src="/imgs/logo/logo2.png"
+                      alt="VitaCare"
                       className="h-6 object-contain"
                     />
                   </div>

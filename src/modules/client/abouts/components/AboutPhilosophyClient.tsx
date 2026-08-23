@@ -60,8 +60,8 @@ const AboutPhilosophyClient = () => {
                     <Monitor weight="fill" className="text-2xl text-gold-400" />
                   </div>
                   <img
-                    src="/imgs/logo/Logo-full.png"
-                    alt="Automation Land"
+                    src="/imgs/logo/logo2.png"
+                    alt="VitaCare"
                     className="h-7 object-contain"
                   />
                 </div>
@@ -115,8 +115,8 @@ const AboutPhilosophyClient = () => {
                     <UsersThree weight="fill" className="text-2xl text-gold-400" />
                   </div>
                   <img
-                    src="/imgs/logo/Logo-full.png"
-                    alt="Bất động sản sổ đỏ"
+                    src="/imgs/logo/logo2.png"
+                    alt="VitaCare"
                     className="h-7 object-contain"
                   />
                 </div>
@@ -165,14 +165,14 @@ const AboutPhilosophyClient = () => {
         >
           <div className="inline-flex items-center gap-4 bg-charcoal-700/30 backdrop-blur-sm border border-white/10 rounded-2xl px-8 py-5">
             <img
-              src="/imgs/logo/Logo-full.png"
-              alt="Bất động sản sổ đỏ"
+              src="/imgs/logo/logo2.png"
+              alt="VitaCare"
               className="h-6 object-contain"
             />
             <span className="text-white/20 text-2xl font-light">+</span>
             <img
-              src="/imgs/logo/Logo-full.png"
-              alt="Bất động sản sổ đỏ"
+              src="/imgs/logo/logo2.png"
+              alt="VitaCare"
               className="h-6 object-contain"
             />
             <span className="hidden md:inline text-white/40 mx-2">—</span>

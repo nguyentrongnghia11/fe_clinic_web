@@ -56,7 +56,7 @@ const SOCIAL_LINKS = [
   },
   {
     id: "tiktok",
-    label: "TikTok MediLink",
+    label: "TikTok VitaCare",
     href: "https://www.tiktok.com/@your-account",
     bgClass: "bg-neutral-900 shadow-black/40 hover:bg-black",
     pingClass: "bg-neutral-700",

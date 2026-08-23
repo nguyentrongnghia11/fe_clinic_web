@@ -20,6 +20,34 @@ import {
 } from "./actions/booking.actions"
 import type { Doctor, MomoPaymentMethod, PatientProfile, SpecialtyService, TimeSlot } from "./services/bookingService"
 import DocumentCodeScanner from "./components/DocumentCodeScanner"
+import {
+  Stethoscope,
+  Eye,
+  Heart,
+  Activity,
+  Zap,
+  Sparkles,
+  Baby,
+  Wind,
+  MapPin,
+  Phone,
+  Check,
+  Building2,
+  Building,
+  Shield,
+  FileText,
+  Clock,
+  Plus,
+  Pill,
+  Brain,
+  User,
+  ChevronDown,
+  BriefcaseMedical,
+  ChevronLeft,
+  ChevronRight,
+  Calendar,
+  Info,
+} from "lucide-react"
 
 type BookingFlow = "specialty" | "facility" | "health-package" | "online-consultation" | "doctor" | "after-hours"
 
@@ -53,6 +81,132 @@ const isSelfProfile = (profile: PatientProfile) => profile.isMainProfile || prof
 const isAuthenticationError = (message: string) =>
   /token|jwt|phiên đăng nhập|unauthorized|auth_required/i.test(message)
 const receptionPlaceholder = (branchId: string, specialtyID: string, specialtyName: string): Doctor => ({ id: "", branchId, displayName: "Tiếp nhận chuyên khoa", firstName: "", lastName: "", email: "", bio: "", specialtyID, specialtyName, experienceYears: null, consultationFee: 0, avatarUrl: "" })
+const getDoctorName = (doc?: Doctor | null) => {
+  if (!doc) return ""
+  return doc.displayName.startsWith("BS") || doc.displayName.startsWith("Bác sĩ") ? doc.displayName : `BS. ${doc.displayName}`
+}
+const getDetailedDate = (value: string) => {
+  const dateOnly = value.slice(0, 10)
+  const parsed = new Date(`${dateOnly}T00:00:00`)
+  if (Number.isNaN(parsed.getTime())) return { weekday: "—", day: "—", month: "—" }
+  const weekdays = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"]
+  const shortWeekdays = ["CN", "T. Hai", "T. Ba", "T. Tư", "T. Năm", "T. Sáu", "T. Bảy"]
+  const day = parsed.getDate().toString().padStart(2, "0")
+  const month = (parsed.getMonth() + 1).toString().padStart(2, "0")
+  return {
+    weekday: shortWeekdays[parsed.getDay()],
+    fullWeekday: weekdays[parsed.getDay()],
+    day,
+    month
+  }
+}
+
+
+const getSpecialtyConfig = (name: string) => {
+  const lower = (name || "").toLowerCase()
+  if (lower.includes("tim")) {
+    return {
+      icon: Heart,
+      color: "text-rose-600 bg-rose-50 border-rose-100",
+      activeBg: "bg-rose-600 text-white",
+      desc: "Khám & điều trị các bệnh lý tim mạch, huyết áp",
+    }
+  }
+  if (lower.includes("da liễu")) {
+    return {
+      icon: Sparkles,
+      color: "text-purple-600 bg-purple-50 border-purple-100",
+      activeBg: "bg-purple-600 text-white",
+      desc: "Điều trị mụn, sẹo, bệnh ngoài da & thẩm mỹ da liễu",
+    }
+  }
+  if (lower.includes("hô hấp")) {
+    return {
+      icon: Wind,
+      color: "text-sky-600 bg-sky-50 border-sky-100",
+      activeBg: "bg-sky-600 text-white",
+      desc: "Khám bệnh phổi, phế quản, hen suyễn & hô hấp",
+    }
+  }
+  if (lower.includes("mắt")) {
+    return {
+      icon: Eye,
+      color: "text-teal-600 bg-teal-50 border-teal-100",
+      activeBg: "bg-teal-600 text-white",
+      desc: "Đo khúc xạ, khám điều trị tật mắt & bệnh lý về mắt",
+    }
+  }
+  if (lower.includes("chấn thương") || lower.includes("chỉnh hình")) {
+    return {
+      icon: Activity,
+      color: "text-amber-600 bg-amber-50 border-amber-100",
+      activeBg: "bg-amber-600 text-white",
+      desc: "Điều trị chấn thương xương khớp, cơ gân, cột sống",
+    }
+  }
+  if (lower.includes("nhi")) {
+    return {
+      icon: Baby,
+      color: "text-pink-600 bg-pink-50 border-pink-100",
+      activeBg: "bg-pink-600 text-white",
+      desc: "Chăm sóc sức khỏe, tiêm ngừa & điều trị cho trẻ nhỏ",
+    }
+  }
+  if (lower.includes("nội tiết") || lower.includes("đái tháo")) {
+    return {
+      icon: Pill,
+      color: "text-orange-600 bg-orange-50 border-orange-100",
+      activeBg: "bg-orange-600 text-white",
+      desc: "Khám bệnh đái tháo đường, tuyến giáp & tuyến nội tiết",
+    }
+  }
+  if (lower.includes("răng") || lower.includes("hàm") || lower.includes("mặt")) {
+    return {
+      icon: Sparkles,
+      color: "text-yellow-600 bg-yellow-50 border-yellow-100",
+      activeBg: "bg-yellow-600 text-white",
+      desc: "Nha khoa thẩm mỹ, nhổ răng, lấy cao răng & chăm sóc",
+    }
+  }
+  if (lower.includes("sản") || lower.includes("phụ")) {
+    return {
+      icon: Heart,
+      color: "text-rose-600 bg-rose-50 border-rose-100",
+      activeBg: "bg-rose-600 text-white",
+      desc: "Theo dõi thai sản, khám và tầm soát phụ khoa định kỳ",
+    }
+  }
+  if (lower.includes("tai") || lower.includes("mũi") || lower.includes("họng")) {
+    return {
+      icon: Activity,
+      color: "text-teal-600 bg-teal-50 border-teal-100",
+      activeBg: "bg-teal-600 text-white",
+      desc: "Điều trị viêm xoang, viêm họng, viêm amidan & tai",
+    }
+  }
+  if (lower.includes("thần kinh")) {
+    return {
+      icon: Brain,
+      color: "text-indigo-600 bg-indigo-50 border-indigo-100",
+      activeBg: "bg-indigo-600 text-white",
+      desc: "Khám rối loạn tiền đình, đau đầu, cột sống & tiền đình",
+    }
+  }
+  if (lower.includes("tiêu hóa") || lower.includes("gan") || lower.includes("mật")) {
+    return {
+      icon: Stethoscope,
+      color: "text-emerald-600 bg-emerald-50 border-emerald-100",
+      activeBg: "bg-emerald-600 text-white",
+      desc: "Khám dạ dày, tá tràng, đại tràng & các bệnh gan mật",
+    }
+  }
+  return {
+    icon: Stethoscope,
+    color: "text-emerald-600 bg-emerald-50 border-emerald-100",
+    activeBg: "bg-emerald-600 text-white",
+    desc: "Tư vấn khám và điều trị cùng bác sĩ chuyên khoa",
+  }
+}
 
 export default function BookingPage() {
   const searchParams = useSearchParams()
@@ -63,6 +217,7 @@ export default function BookingPage() {
   const usesDoctorSidebar = bookingFlow === "online-consultation"
   const steps = [bookingFlow === "health-package" ? "Gói khám" : bookingFlow === "facility" ? "Cơ sở & chuyên khoa" : showsDoctorPicker ? "Bác sĩ & dịch vụ" : "Chuyên khoa & cơ sở", "Thời gian", "Hồ sơ", "Xác thực", "Thanh toán"]
   const isHealthPackage = bookingFlow === "health-package"
+  const hasDoctorStep = !choosesDoctor && !isHealthPackage
   const { data: healthPackages = [] } = useHealthPackagesQuery("")
   const { data: directory } = useHomepageQuery("")
   const { isAuthenticated, logout } = useAuth()
@@ -84,17 +239,128 @@ export default function BookingPage() {
   const [selectedProfileId, setSelectedProfileId] = useState("")
   const [profileGroup, setProfileGroup] = useState<"self" | "relative">("self")
   const [showNewProfile, setShowNewProfile] = useState(false)
-  const [newProfile, setNewProfile] = useState({ fullName: "", dateOfBirth: "", gender: "" as "" | "MALE" | "FEMALE" | "OTHER", relationshipToAccount: "OTHER", nationalId: "", healthInsuranceNumber: "", address: "" })
+  const [newProfile, setNewProfile] = useState({
+    fullName: "",
+    dateOfBirth: "",
+    gender: "" as "" | "MALE" | "FEMALE" | "OTHER",
+    relationshipToAccount: "OTHER",
+    phoneNumber: "",
+    nationalId: "",
+    healthInsuranceNumber: "",
+    provinceCode: "",
+    provinceName: "",
+    districtCode: "",
+    districtName: "",
+    wardCode: "",
+    wardName: "",
+    streetAddress: "",
+    address: "",
+    ethnicity: "",
+    nationality: "Việt Nam",
+    occupation: "",
+    guardianName: "",
+    guardianPhone: "",
+    guardianRelationship: "",
+  })
+  const [provincesList, setProvincesList] = useState<Array<{ code: string; name: string }>>([])
+  const [districtsList, setDistrictsList] = useState<Array<{ code: string; name: string }>>([])
+  const [wardsList, setWardsList] = useState<Array<{ code: string; name: string }>>([])
+
+  useEffect(() => {
+    if (showNewProfile && provincesList.length === 0) {
+      void (async () => {
+        try {
+          const res = await fetch("https://provinces.open-api.vn/api/p/");
+          if (res.ok) {
+            const data = await res.json();
+            setProvincesList(data.map((p: any) => ({ code: String(p.code), name: p.name })));
+          }
+        } catch (e) {
+          console.error("Failed to fetch provinces", e);
+        }
+      })();
+    }
+  }, [showNewProfile, provincesList.length]);
+
+  useEffect(() => {
+    if (newProfile.provinceCode) {
+      setDistrictsList([]);
+      setWardsList([]);
+      setNewProfile((val) => ({ ...val, provinceName: provincesList.find(p => p.code === val.provinceCode)?.name || "", districtCode: "", districtName: "", wardCode: "", wardName: "" }));
+      void (async () => {
+        try {
+          const res = await fetch(`https://provinces.open-api.vn/api/p/${newProfile.provinceCode}?depth=2`);
+          if (res.ok) {
+            const data = await res.json();
+            setDistrictsList((data.districts || []).map((d: any) => ({ code: String(d.code), name: d.name })));
+          }
+        } catch (e) {
+          console.error("Failed to fetch districts", e);
+        }
+      })();
+    } else {
+      setDistrictsList([]);
+      setWardsList([]);
+    }
+  }, [newProfile.provinceCode, provincesList]);
+
+  useEffect(() => {
+    if (newProfile.districtCode) {
+      setWardsList([]);
+      setNewProfile((val) => ({ ...val, districtName: districtsList.find(d => d.code === val.districtCode)?.name || "", wardCode: "", wardName: "" }));
+      void (async () => {
+        try {
+          const res = await fetch(`https://provinces.open-api.vn/api/d/${newProfile.districtCode}?depth=2`);
+          if (res.ok) {
+            const data = await res.json();
+            setWardsList((data.wards || []).map((w: any) => ({ code: String(w.code), name: w.name })));
+          }
+        } catch (e) {
+          console.error("Failed to fetch wards", e);
+        }
+      })();
+    } else {
+      setWardsList([]);
+    }
+  }, [newProfile.districtCode, districtsList]);
+
+  useEffect(() => {
+    if (newProfile.wardCode) {
+      setNewProfile((val) => ({ ...val, wardName: wardsList.find(w => w.code === val.wardCode)?.name || "" }));
+    }
+  }, [newProfile.wardCode, wardsList]);
+
+  const isMinor = useMemo(() => {
+    if (!newProfile.dateOfBirth) return false;
+    const dob = new Date(newProfile.dateOfBirth);
+    if (isNaN(dob.getTime())) return false;
+    const ageDiffMs = Date.now() - dob.getTime();
+    const ageDate = new Date(ageDiffMs);
+    const age = Math.abs(ageDate.getUTCFullYear() - 1970);
+    return age < 15;
+  }, [newProfile.dateOfBirth]);
+
   const [error, setError] = useState("")
   const [loadingDoctors, setLoadingDoctors] = useState(true)
   const [loadingSlots, setLoadingSlots] = useState(false)
   const [ticket, setTicket] = useState("")
   const [paymentId, setPaymentId] = useState("")
   const [paymentMethod, setPaymentMethod] = useState<MomoPaymentMethod>("WALLET")
+  const [availableDoctors, setAvailableDoctors] = useState<Array<{ doctor: Doctor; slotId: string }>>([])
+  const [loadingAvailableDoctors, setLoadingAvailableDoctors] = useState(false)
+  const [selectedDoctorSlotId, setSelectedDoctorSlotId] = useState("")
+  const [openTimeDropdown, setOpenTimeDropdown] = useState(false)
+  const [openDoctorDropdown, setOpenDoctorDropdown] = useState(false)
   const [healthPackageCode, setHealthPackageCode] = useState("")
   const [healthPackage, setHealthPackage] = useState<HealthPackage | null>(null)
   const [healthPackageBranchId, setHealthPackageBranchId] = useState("")
   const [healthPackageScheduleId, setHealthPackageScheduleId] = useState("")
+
+  const [monthIndex, setMonthIndex] = useState(0)
+  const [hpMonthIndex, setHpMonthIndex] = useState(0)
+
+
+
 
   useEffect(() => {
     if (isHealthPackage) {
@@ -187,7 +453,124 @@ export default function BookingPage() {
   const healthPackageSlot = healthPackageSchedule?.slots.find((slot) => slot.id === healthPackageScheduleId)
   const healthPackageDates = [...new Set((healthPackage?.schedules ?? []).map((item) => item.examDate.slice(0, 10)))]
   const healthPackageSlotsForDate = (healthPackage?.schedules ?? []).filter((item) => item.examDate.slice(0, 10) === date).flatMap((schedule) => schedule.slots.map((slot) => ({ ...slot, schedule })))
-  const branchName = (branchId: string) => directory?.branches.find((item) => item.id === branchId)?.name || "Cơ sở MediLink"
+  const branchName = (branchId: string) => directory?.branches.find((item) => item.id === branchId)?.name || "Cơ sở VitaCare"
+
+  const availableMonths = useMemo(() => {
+    if (!dates.length) return [];
+    const monthsMap = new Map<string, { year: number; month: number; label: string }>();
+    dates.forEach((dStr) => {
+      const dPart = dStr.slice(0, 10);
+      const parsed = new Date(`${dPart}T00:00:00`);
+      if (!isNaN(parsed.getTime())) {
+        const y = parsed.getFullYear();
+        const m = parsed.getMonth();
+        const key = `${y}-${m}`;
+        if (!monthsMap.has(key)) {
+          monthsMap.set(key, {
+            year: y,
+            month: m,
+            label: `Tháng ${m + 1}, ${y}`
+          });
+        }
+      }
+    });
+    return Array.from(monthsMap.values()).sort((a, b) => {
+      if (a.year !== b.year) return a.year - b.year;
+      return a.month - b.month;
+    });
+  }, [dates]);
+
+  const activeMonth = availableMonths[monthIndex];
+
+  const calendarGrid = useMemo(() => {
+    if (!activeMonth) return [];
+    const { year, month } = activeMonth;
+    const firstDay = new Date(year, month, 1);
+    let startDayOfWeek = firstDay.getDay();
+    startDayOfWeek = startDayOfWeek === 0 ? 6 : startDayOfWeek - 1;
+    const numDays = new Date(year, month + 1, 0).getDate();
+    const cells: Array<{ dateStr: string; dayNum: number; isCurrentMonth: boolean } | null> = [];
+    for (let i = 0; i < startDayOfWeek; i++) {
+      cells.push(null);
+    }
+    for (let day = 1; day <= numDays; day++) {
+      const mStr = String(month + 1).padStart(2, "0");
+      const dStr = String(day).padStart(2, "0");
+      cells.push({
+        dateStr: `${year}-${mStr}-${dStr}`,
+        dayNum: day,
+        isCurrentMonth: true
+      });
+    }
+    return cells;
+  }, [activeMonth]);
+
+  const hpAvailableMonths = useMemo(() => {
+    if (!healthPackageDates.length) return [];
+    const monthsMap = new Map<string, { year: number; month: number; label: string }>();
+    healthPackageDates.forEach((dStr) => {
+      const dPart = dStr.slice(0, 10);
+      const parsed = new Date(`${dPart}T00:00:00`);
+      if (!isNaN(parsed.getTime())) {
+        const y = parsed.getFullYear();
+        const m = parsed.getMonth();
+        const key = `${y}-${m}`;
+        if (!monthsMap.has(key)) {
+          monthsMap.set(key, {
+            year: y,
+            month: m,
+            label: `Tháng ${m + 1}, ${y}`
+          });
+        }
+      }
+    });
+    return Array.from(monthsMap.values()).sort((a, b) => {
+      if (a.year !== b.year) return a.year - b.year;
+      return a.month - b.month;
+    });
+  }, [healthPackageDates]);
+
+  const hpActiveMonth = hpAvailableMonths[hpMonthIndex];
+
+  const hpCalendarGrid = useMemo(() => {
+    if (!hpActiveMonth) return [];
+    const { year, month } = hpActiveMonth;
+    const firstDay = new Date(year, month, 1);
+    let startDayOfWeek = firstDay.getDay();
+    startDayOfWeek = startDayOfWeek === 0 ? 6 : startDayOfWeek - 1;
+    const numDays = new Date(year, month + 1, 0).getDate();
+    const cells: Array<{ dateStr: string; dayNum: number; isCurrentMonth: boolean } | null> = [];
+    for (let i = 0; i < startDayOfWeek; i++) {
+      cells.push(null);
+    }
+    for (let day = 1; day <= numDays; day++) {
+      const mStr = String(month + 1).padStart(2, "0");
+      const dStr = String(day).padStart(2, "0");
+      cells.push({
+        dateStr: `${year}-${mStr}-${dStr}`,
+        dayNum: day,
+        isCurrentMonth: true
+      });
+    }
+    return cells;
+  }, [hpActiveMonth]);
+
+  const todayStr = useMemo(() => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }, []);
+
+  useEffect(() => {
+    setMonthIndex(0);
+  }, [dates]);
+
+  useEffect(() => {
+    setHpMonthIndex(0);
+  }, [healthPackageDates]);
+
 
   const handleActionError = (message: string) => {
     if (isAuthenticationError(message)) {
@@ -276,6 +659,8 @@ export default function BookingPage() {
     if (bookingFlow !== "doctor" && !specialtyService) return setError("Vui lòng chọn dịch vụ khám.")
     if (!isAuthenticated) return setError("Vui lòng đăng nhập trước khi chọn lịch khám.")
     setError("")
+    setSelectedDoctorSlotId("")
+    setAvailableDoctors([])
     setStep(2)
     setLoadingSlots(true)
     startTransition(async () => {
@@ -293,6 +678,10 @@ export default function BookingPage() {
     if (choosesDoctor && !doctor) return
     setDate(value)
     setTime("")
+    setSelectedDoctorSlotId("")
+    setAvailableDoctors([])
+    setOpenTimeDropdown(false)
+    setOpenDoctorDropdown(false)
     setSlots([])
     setError("")
     setLoadingSlots(true)
@@ -321,11 +710,37 @@ export default function BookingPage() {
       if (!availableSlots.length) setError("Ngày này đã hết khung giờ trống.")
     })
   }
-
+  const selectTimeSlot = (timeString: string) => {
+    setTime(timeString)
+    setSelectedDoctorSlotId("")
+    setOpenTimeDropdown(false)
+    if (hasDoctorStep) {
+      setOpenDoctorDropdown(true)
+      setLoadingAvailableDoctors(true)
+      startTransition(async () => {
+        const branchDoctors = doctors.filter((item) => item.branchId === selectedBranchId && item.specialtyID === selectedSpecialtyId)
+        const results = await Promise.all(
+          branchDoctors.map(async (doc) => {
+            const res = await getAvailabilityAction(doc.id, doc.branchId, date)
+            if (res.success) {
+              const slot = res.data.slots.find((s) => formatTime(s.startTime) === formatTime(timeString))
+              if (slot && slot.remainingCapacity > 0) {
+                return { doctor: doc, slotId: slot.id }
+              }
+            }
+            return null
+          })
+        )
+        setAvailableDoctors(results.filter((r): r is NonNullable<typeof r> => r !== null))
+        setLoadingAvailableDoctors(false)
+      })
+    }
+  }
   const next = () => {
     setError("")
     if (step === 1) return goToSchedule()
     if (step === 2 && (isHealthPackage ? !healthPackageSlot : (!date || !time))) return setError("Vui lòng chọn ngày và giờ khám.")
+    if (step === 2 && hasDoctorStep && !selectedDoctorSlotId) return setError("Vui lòng chọn bác sĩ khám.")
     if (step === 2) {
       setStep(3)
       startTransition(async () => {
@@ -344,16 +759,38 @@ export default function BookingPage() {
 
   const createProfile = () => {
     if (!newProfile.fullName.trim() || !newProfile.dateOfBirth) return setError("Vui lòng nhập họ tên và ngày sinh người bệnh.")
+    if (!newProfile.phoneNumber?.trim()) return setError("Vui lòng nhập số điện thoại liên hệ.")
+    if (!newProfile.provinceCode || !newProfile.districtCode || !newProfile.wardCode || !newProfile.streetAddress.trim()) {
+      return setError("Vui lòng điền đầy đủ địa chỉ 3 cấp và địa chỉ chi tiết.")
+    }
+    if (isMinor) {
+      if (!newProfile.guardianName.trim() || !newProfile.guardianPhone.trim() || !newProfile.guardianRelationship.trim()) {
+        return setError("Hồ sơ trẻ em dưới 15 tuổi yêu cầu nhập đầy đủ thông tin người giám hộ.")
+      }
+    }
     setError("")
     startTransition(async () => {
       const result = await createPatientProfileAction({
         fullName: newProfile.fullName.trim(),
         dateOfBirth: newProfile.dateOfBirth,
         gender: newProfile.gender || undefined,
+        phoneNumber: newProfile.phoneNumber.trim(),
         relationshipToAccount: profileGroup === "self" ? "SELF" : newProfile.relationshipToAccount,
         nationalId: newProfile.nationalId || undefined,
         healthInsuranceNumber: newProfile.healthInsuranceNumber || undefined,
-        address: newProfile.address || undefined,
+        provinceCode: newProfile.provinceCode,
+        provinceName: newProfile.provinceName,
+        districtCode: newProfile.districtCode,
+        districtName: newProfile.districtName,
+        wardCode: newProfile.wardCode,
+        wardName: newProfile.wardName,
+        streetAddress: newProfile.streetAddress.trim(),
+        ethnicity: newProfile.ethnicity || undefined,
+        nationality: newProfile.nationality || undefined,
+        occupation: newProfile.occupation || undefined,
+        guardianName: isMinor ? newProfile.guardianName.trim() : undefined,
+        guardianPhone: isMinor ? newProfile.guardianPhone.trim() : undefined,
+        guardianRelationship: isMinor ? newProfile.guardianRelationship.trim() : undefined,
         isMainProfile: profileGroup === "self",
       })
       if (!result.success) return handleActionError(result.error)
@@ -373,13 +810,13 @@ export default function BookingPage() {
           ? await createBookingAction({ bookingType: "SERVICE_PACKAGE", patientProfileId: selectedProfileId, servicePackageId: healthPackage.id, servicePackageScheduleSlotId: healthPackageSlot.id })
           : null
         : await (async () => {
-            if (!doctor) return null
-            const selectedSlot = slots.find((slot) => slot.startTime === time)
-            if (!selectedSlot) return null
-            if (bookingFlow === "doctor") return createBookingAction({ bookingType: "DOCTOR", patientProfileId: selectedProfileId, scheduleSlotId: selectedSlot.id })
-            if (!specialtyService) return null
-            return createBookingAction({ bookingType: "SERVICE_PACKAGE", patientProfileId: selectedProfileId, servicePackageId: specialtyService.id, servicePackageScheduleSlotId: selectedSlot.id, ...(selectedSlot.doctorSlotId ? { scheduleSlotId: selectedSlot.doctorSlotId } : {}) })
-          })()
+          if (!doctor) return null
+          const selectedSlot = slots.find((slot) => slot.startTime === time)
+          if (!selectedSlot) return null
+          if (bookingFlow === "doctor") return createBookingAction({ bookingType: "DOCTOR", patientProfileId: selectedProfileId, scheduleSlotId: selectedSlot.id })
+          if (!specialtyService) return null
+          return createBookingAction({ bookingType: "SERVICE_PACKAGE", patientProfileId: selectedProfileId, servicePackageId: specialtyService.id, servicePackageScheduleSlotId: selectedSlot.id, ...(selectedDoctorSlotId ? { scheduleSlotId: selectedDoctorSlotId } : selectedSlot.doctorSlotId ? { scheduleSlotId: selectedSlot.doctorSlotId } : {}) })
+        })()
       if (!result) return setError("Thông tin gói, dịch vụ hoặc khung giờ đã chọn không còn hợp lệ.")
       if (!result.success) return handleActionError(result.error)
       setTicket(result.data.appointmentId)
@@ -402,7 +839,7 @@ export default function BookingPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f6f8f7] px-4 pb-20 pt-8 text-slate-900 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#f6f8f7] px-4 pb-20 pt-8 text-slate-900 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-[1220px]">
         {step < 6 && (
           <div className={`mx-auto mb-9 px-2 py-2 sm:px-8 ${step === 1 ? "max-w-3xl" : "max-w-[1220px]"}`}>
@@ -427,112 +864,1368 @@ export default function BookingPage() {
           </div>
         )}
 
-        <div className={step <= 2 ? "overflow-hidden" : "overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_12px_35px_-28px_rgba(15,23,42,.45)]"}>
-          <div className={step <= 2 ? "min-h-[440px]" : "min-h-[440px] p-5 sm:p-7 lg:p-9"}>
+        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+          <div className="min-h-[440px] p-5 sm:p-7 lg:p-9">
             {error && !isAuthenticationError(error) && <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</div>}
 
             {step === 1 && <div className="space-y-7">
               {bookingFlow === "health-package" ? <div className="grid gap-7 lg:grid-cols-[300px_1fr]">
-                <aside className="h-fit border border-slate-200 bg-white p-5">
-                  <h2 className="font-semibold text-slate-950">1. Chọn cơ sở y tế</h2>
-                  <p className="mt-1 text-xs leading-5 text-slate-500">Chỉ hiển thị cơ sở đang có gói khám nhận đặt lịch.</p>
-                  <div className="mt-5 space-y-2">{facilityBranches.map((branch) => <button type="button" key={branch.id} onClick={() => { setHealthPackageBranchId(branch.id); setHealthPackage(null); setHealthPackageCode(""); setDate(""); setTime(""); setHealthPackageScheduleId(""); setError("") }} className={`w-full border px-4 py-3 text-left transition ${healthPackageBranchId === branch.id ? "border-green-700 bg-green-50 text-green-800" : "border-slate-200 hover:border-green-500"}`}><span className="block text-sm font-semibold">{branch.name}</span><span className="mt-1 block text-xs text-slate-500">{branch.address || "Địa chỉ đang cập nhật"}</span></button>)}</div>
-                  {!facilityBranches.length && <p className="mt-5 border border-dashed border-slate-300 p-5 text-sm text-slate-500">Chưa có cơ sở được cấu hình gói khám.</p>}
+                <aside className="h-fit rounded-2xl border border-slate-200/80 bg-white p-6 shadow-soft">
+                  <div className="border-b border-slate-100 pb-4 mb-4">
+                    <h2 className="font-bold text-slate-900 flex items-center gap-2">
+                      <MapPin className="h-5 w-5 text-emerald-600 shrink-0" />
+                      1. Chọn cơ sở y tế
+                    </h2>
+                    <p className="mt-1 text-xs text-slate-500">Chỉ hiển thị cơ sở đang có gói khám nhận đặt lịch.</p>
+                  </div>
+                  <div className="space-y-3">
+                    {facilityBranches.map((branch) => {
+                      const isSelected = healthPackageBranchId === branch.id;
+                      return (
+                        <button
+                          type="button"
+                          key={branch.id}
+                          onClick={() => {
+                            setHealthPackageBranchId(branch.id);
+                            setHealthPackage(null);
+                            setHealthPackageCode("");
+                            setDate("");
+                            setTime("");
+                            setHealthPackageScheduleId("");
+                            setError("");
+                          }}
+                          className={`w-full relative flex items-start gap-3 p-4 text-left transition-all duration-300 rounded-xl border ${isSelected
+                            ? "border-emerald-600 bg-emerald-50/30 ring-2 ring-emerald-600/30 shadow-sm shadow-emerald-50"
+                            : "border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50/30"
+                            }`}
+                        >
+                          <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-all duration-300 ${isSelected ? "bg-emerald-600 text-white" : "bg-slate-50 text-slate-500 border border-slate-100"
+                            }`}>
+                            <Building2 className="h-4.5 w-4.5 shrink-0" />
+                          </div>
+                          <div className="flex-1 min-w-0 pr-5">
+                            <span className={`block text-xs font-bold transition-colors ${isSelected ? "text-emerald-950" : "text-slate-900"
+                              }`}>
+                              {branch.name}
+                            </span>
+                            <span className={`mt-1 block text-[10px] leading-relaxed transition-colors line-clamp-2 ${isSelected ? "text-emerald-800/80" : "text-slate-500"
+                              }`}>
+                              {branch.address || "Địa chỉ đang cập nhật"}
+                            </span>
+                          </div>
+                          {isSelected && (
+                            <span className="absolute right-3 top-3 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm">
+                              <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {!facilityBranches.length && (
+                    <div className="border border-dashed border-slate-200 rounded-xl p-6 text-center text-xs text-slate-500 bg-slate-50/50">
+                      Chưa có cơ sở được cấu hình gói khám.
+                    </div>
+                  )}
                 </aside>
                 <section className="border border-slate-200 bg-white p-5">
                   <div className="mb-5"><h2 className="font-semibold text-slate-950">2. Chọn gói khám</h2><p className="mt-1 text-xs text-slate-500">{healthPackageBranchId ? `Các gói đang áp dụng tại ${branchName(healthPackageBranchId)}.` : "Vui lòng chọn cơ sở trước để xem các gói phù hợp."}</p></div>
-                  {healthPackageBranchId ? facilityPackages.length ? <div className="grid gap-3 md:grid-cols-2">{facilityPackages.map((item) => <button type="button" key={item.id} onClick={() => { setHealthPackage(item); setHealthPackageCode(item.code); setDate(""); setTime(""); setHealthPackageScheduleId(""); setError("") }} className={`min-h-36 border p-5 text-left transition ${healthPackage?.id === item.id ? "border-green-700 bg-green-50 ring-1 ring-green-700" : "border-slate-200 hover:border-green-500"}`}><span className="block font-semibold text-slate-950">{item.name}</span><span className="mt-2 line-clamp-2 block text-xs leading-5 text-slate-500">{item.description || item.items.slice(0, 3).map((entry) => entry.medicalService.name).join(" · ")}</span><span className="mt-4 block font-bold text-green-700">{money(Number(item.price))}</span></button>)}</div> : <p className="border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Cơ sở này chưa có gói khám đang hoạt động.</p> : <div className="border border-dashed border-slate-300 bg-slate-50 p-10 text-center text-sm text-slate-500">Danh sách gói khám sẽ hiển thị sau khi bạn chọn cơ sở.</div>}
+                  {healthPackageBranchId ? facilityPackages.length ? <div className="grid gap-3 md:grid-cols-2">{facilityPackages.map((item) => <button type="button" key={item.id} onClick={() => { setHealthPackage(item); setHealthPackageCode(item.code); setDate(""); setTime(""); setHealthPackageScheduleId(""); setError("") }} className={`min-h-36 border p-5 text-left transition-all duration-200 rounded-xl ${healthPackage?.id === item.id ? "border-slate-900 bg-slate-50/50 ring-1 ring-slate-900 shadow-sm text-slate-950 font-semibold" : "border-slate-200 bg-white hover:border-slate-350 hover:bg-slate-50/30"}`}><span className="block font-semibold text-slate-950">{item.name}</span><span className="mt-2 line-clamp-2 block text-xs leading-5 text-slate-500">{item.description || item.items.slice(0, 3).map((entry) => entry.medicalService.name).join(" · ")}</span><span className="mt-4 block font-bold text-green-700">{money(Number(item.price))}</span></button>)}</div> : <p className="border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Cơ sở này chưa có gói khám đang hoạt động.</p> : <div className="border border-dashed border-slate-300 bg-slate-50 p-10 text-center text-sm text-slate-500">Danh sách gói khám sẽ hiển thị sau khi bạn chọn cơ sở.</div>}
                 </section>
               </div> : <div className={`grid gap-7 ${usesDoctorSidebar ? "lg:grid-cols-[280px_1fr]" : "grid-cols-1"}`}>
-              <aside className="h-fit rounded-md border border-slate-200 bg-white p-5">
-                <p className="mb-4 text-base font-semibold text-slate-900">Chọn thông tin khám</p>
-                {isFacilityFirst && <><p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">1. Cơ sở y tế</p><div className="mb-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{appointmentBranches.map((branch) => <button type="button" key={branch.id} onClick={() => chooseBranch(branch.id)} className={`border px-3 py-2 text-left text-sm font-medium ${selectedBranchId === branch.id ? "border-green-600 bg-green-50 text-green-800" : "border-slate-200 text-slate-600 hover:border-green-400"}`}>{branch.name}</button>)}</div></>}
-                <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">{isFacilityFirst ? "2. Chuyên khoa khám" : "1. Chuyên khoa khám"}</p>
-                {(!isFacilityFirst || selectedBranchId) && <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{specialtyList.map((item) => { const id = String(item.id); return <button type="button" key={item.id} onClick={() => chooseSpecialty(id, item.name)} className={`border px-3 py-2.5 text-left text-sm font-medium transition rounded-md ${selectedSpecialtyId === id ? "border-green-600 bg-green-50 text-green-800 font-semibold" : "border-slate-200 text-slate-600 hover:border-green-400"}`}>{item.name}</button> })}</div>}
-                {isFacilityFirst && !selectedBranchId && <p className="mb-4 text-xs text-slate-400">Chọn cơ sở trước để xem chuyên khoa.</p>}
-                {!isFacilityFirst && !showsDoctorPicker && selectedSpecialtyId && <><p className="mb-2 mt-6 text-[10px] font-bold uppercase tracking-wider text-slate-500">2. Cơ sở y tế</p><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{appointmentBranches.map((branch) => <button type="button" key={branch.id} onClick={() => chooseBranch(branch.id)} className={`border px-3 py-2 text-left text-sm font-medium ${selectedBranchId === branch.id ? "border-green-600 bg-green-50 text-green-800" : "border-slate-200 text-slate-600 hover:border-green-400"}`}>{branch.name}</button>)}</div></>}
-              </aside>
-              <section>
-                <div className="mb-4 flex items-center justify-between"><div><p className="text-sm font-semibold text-slate-950">{showsDoctorPicker ? `${filteredDoctors.length} bác sĩ phù hợp` : "Chọn gói khám theo chuyên khoa"}</p><p className="mt-1 text-xs text-slate-500">{bookingFlow === "doctor" ? "Chọn bác sĩ để đặt lịch trực tiếp, không cần chọn gói dịch vụ." : showsDoctorPicker ? "Chọn bác sĩ tư vấn phù hợp trước khi chọn gói dịch vụ." : "Phòng tiếp nhận được xác nhận khi người bệnh check-in tại cơ sở."}</p></div>{showsDoctorPicker && <span className="rounded-md border border-slate-200 px-3 py-2 text-xs text-slate-500">Sắp xếp: Đề xuất</span>}</div>
-                {showsDoctorPicker && (loadingDoctors || pending && !doctors.length ? <div className="grid gap-4 md:grid-cols-2">{[1, 2].map((i) => <div key={i} className="h-36 animate-pulse rounded-2xl bg-slate-100" />)}</div> :
-                  filteredDoctors.length ? <div className="grid gap-4 md:grid-cols-2">{filteredDoctors.map((item) => <button key={`${item.id}-${item.branchId}`} onClick={() => chooseDoctor(item)} className={`relative flex min-h-52 flex-col rounded-md border bg-white p-5 text-left transition hover:border-green-500 ${doctor?.id === item.id ? "border-green-600 ring-1 ring-green-600" : "border-slate-200"}`}>
-                    <span className="flex gap-4">
-                    <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-green-100 text-xl font-bold text-green-700">{item.avatarUrl ? <img src={item.avatarUrl} alt="" className="h-full w-full object-cover" /> : item.firstName?.[0] || "BS"}</div>
-                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-slate-950">BS. {item.displayName}</span><span className="mt-1 block text-sm font-medium text-green-700">{item.specialtyName}</span>{item.experienceYears !== null && <span className="mt-2 block text-xs text-slate-500">{item.experienceYears} năm kinh nghiệm</span>}<span className="mt-3 block text-xs text-slate-500">{branchName(item.branchId)}</span><span className="mt-1 block text-xs text-slate-400">{bookingFlow === "doctor" ? `Phí khám ${money(item.consultationFee)}` : "Giá được xác định theo dịch vụ khám"}</span></span>
-                    </span>
-                    <span className={`mt-5 block w-full rounded-sm border px-4 py-2.5 text-center text-xs font-semibold ${doctor?.id === item.id ? "border-green-600 bg-green-600 text-white" : "border-green-600 text-green-700"}`}>{doctor?.id === item.id ? "Đã chọn" : "Chọn Bác sĩ"} →</span>
-                    {doctor?.id === item.id && <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-emerald-600 text-xs text-white">✓</span>}
-                  </button>)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center text-slate-500">Chưa có bác sĩ khả dụng cho chuyên khoa này.</div>)}
-                {bookingFlow === "doctor" && doctor && <div className="mt-6 border border-slate-200 bg-white p-5"><h2 className="font-semibold text-slate-950">Thông tin chuyên khoa</h2><div className="mt-4 grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-3"><div><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Chuyên khoa</p><p className="mt-1 font-semibold text-emerald-700">{doctor.specialtyName}</p></div><div><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Cơ sở</p><p className="mt-1 font-medium text-slate-800">{branchName(doctor.branchId)}</p></div><div><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Phí khám</p><p className="mt-1 font-semibold text-slate-950">{money(doctor.consultationFee)}</p></div></div></div>}
-                {bookingFlow !== "doctor" && (doctor || (!showsDoctorPicker && selectedBranchId && selectedSpecialtyId)) && <div className={showsDoctorPicker ? "mt-6 rounded-xl border border-slate-200 bg-white p-5" : "rounded-xl border border-slate-200 bg-white p-5"}><div className="mb-4"><h2 className="font-semibold text-slate-950">Chọn dịch vụ khám <span className="text-red-500">*</span></h2><p className="mt-1 text-xs text-slate-500">Dịch vụ quyết định mức phí và thời lượng của lịch khám.</p></div>{pending && !specialtyServices.length ? <p className="text-sm text-slate-500">Đang tải dịch vụ...</p> : <div className="grid gap-3 md:grid-cols-2">{visibleSpecialtyServices.map((service) => <button type="button" key={service.id} onClick={() => { setSpecialtyService(service); setDoctor((current) => current ? { ...current, consultationFee: service.price } : current) }} className={`rounded-lg border p-4 text-left transition ${specialtyService?.id === service.id ? 'border-green-600 bg-green-50 ring-1 ring-green-600' : 'border-slate-200 hover:border-green-400'}`}><span className="block font-semibold text-slate-900">{service.name}</span><span className="mt-1 block text-xs text-slate-500">Thời lượng dự kiến: {service.durationMin} phút</span><span className="mt-2 block font-bold text-orange-500">{money(service.price)}</span></button>)}</div>}{!pending && !visibleSpecialtyServices.length && <p className="text-sm text-amber-700">Chuyên khoa này chưa có gói phù hợp với loại hình đã chọn.</p>}{!showsDoctorPicker && !doctor && !pending && <p className="mt-3 text-xs text-amber-700">Cơ sở chưa mở lịch tiếp nhận cho chuyên khoa này.</p>}</div>}
-              </section>
-            </div>}
-            </div>}
-
-            {step === 2 && isHealthPackage && healthPackage && <div className="grid gap-5 lg:grid-cols-[285px_1fr]"><aside className="h-fit rounded-md border border-[#dce7cf] bg-[#f4f8ed] p-5"><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500">Gói khám đã chọn</p><div className="mt-4 flex items-center gap-3"><div className="grid h-14 w-14 place-items-center rounded-full bg-white font-bold text-green-700">GK</div><div className="min-w-0"><p className="font-semibold">{healthPackage.name}</p><p className="mt-0.5 text-xs text-green-700">{branchName(healthPackage.branchId)}</p></div></div><dl className="mt-5 space-y-3 border-t border-[#dce7cf] pt-4 text-sm"><div><dt className="text-[10px] uppercase tracking-wider text-slate-400">Cơ sở</dt><dd className="mt-1 font-medium">{branchName(healthPackage.branchId)}</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">Phí khám</dt><dd className="font-semibold">{money(Number(healthPackage.price))}</dd></div></dl><p className="mt-5 border-t border-[#dce7cf] pt-4 text-xs leading-5 text-slate-500">Thời gian hiển thị theo giờ địa phương. Vui lòng đến sớm 15 phút.</p></aside><section className="overflow-hidden rounded-md border border-slate-200 bg-white"><div className="border-b border-slate-200 px-5 py-4"><p className="font-semibold text-slate-950">Chọn ngày khám</p>{healthPackageBranches.length > 1 && <div className="mt-4"><p className="mb-2 text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">Cơ sở áp dụng</p><div className="flex flex-wrap gap-2">{healthPackageBranches.map((item) => <button type="button" key={item.id} onClick={() => { setHealthPackage(item); setHealthPackageScheduleId(""); setDate(""); setTime("") }} className={`rounded-sm border px-3 py-2 text-xs font-semibold ${healthPackage.id === item.id ? "border-green-700 bg-[#edf5e7] text-green-800" : "border-slate-200 bg-white hover:border-green-500"}`}>{branchName(item.branchId)}</button>)}</div></div>}<div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">{healthPackageDates.map((item) => <button key={item} onClick={() => { setDate(item); setTime(""); setHealthPackageScheduleId("") }} className={`rounded-sm border px-2 py-3 text-xs font-semibold transition ${date === item ? "border-green-700 bg-[#edf5e7] text-green-800" : "border-slate-200 bg-white hover:border-green-500"}`}>{formatDate(item)}</button>)}</div></div><div className="min-h-64 bg-slate-50/50 p-5">{!date ? <p className="text-sm text-slate-500">Chọn một ngày để xem giờ khám.</p> : <div className="space-y-6">{([["Buổi sáng", healthPackageSlotsForDate.filter((item) => Number(formatTime(item.startTime).slice(0, 2)) < 12)],["Buổi chiều", healthPackageSlotsForDate.filter((item) => Number(formatTime(item.startTime).slice(0, 2)) >= 12)]] as const).map(([label, periodSchedules]) => periodSchedules.length > 0 && <div key={label}><p className="mb-3 text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">{label}</p><div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{periodSchedules.map((schedule) => <button key={schedule.id} onClick={() => { setHealthPackageScheduleId(schedule.id); setTime(formatTime(schedule.startTime)) }} className={`rounded-sm border px-3 py-3 text-sm font-semibold ${healthPackageScheduleId === schedule.id ? "border-green-700 bg-green-600 text-white" : "border-slate-200 bg-white hover:border-green-500"}`}><span>{formatTime(schedule.startTime)}–{formatTime(schedule.endTime)}</span><span className="mt-1 block text-[10px] font-normal opacity-70">Còn {Math.max(0, schedule.capacity - schedule.occupiedCount)} chỗ</span></button>)}</div></div>)}</div>}</div></section></div>}
-
-            {step === 2 && !isHealthPackage && (doctor || specialtyService) && <div className="grid gap-5 lg:grid-cols-[285px_1fr]">
-              <aside className="h-fit rounded-md border border-[#dce7cf] bg-[#f4f8ed] p-5"><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500">{choosesDoctor ? "Bác sĩ đã chọn" : "Dịch vụ đã chọn"}</p><div className="mt-4 flex items-center gap-3"><div className="grid h-14 w-14 place-items-center rounded-full bg-white font-bold text-green-700">{choosesDoctor ? doctor?.firstName?.[0] || "BS" : "DV"}</div><div className="min-w-0"><p className="truncate font-semibold">{choosesDoctor ? `BS. ${doctor?.displayName}` : specialtyService?.name}</p><p className="mt-0.5 text-xs text-green-700">{doctor?.specialtyName || specialty}</p></div></div><dl className="mt-5 space-y-3 border-t border-[#dce7cf] pt-4 text-sm"><div><dt className="text-[10px] uppercase tracking-wider text-slate-400">Cơ sở</dt><dd className="mt-1 font-medium">{branchName(doctor?.branchId || selectedBranchId)}</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">Phí khám</dt><dd className="font-semibold">{money(specialtyService?.price ?? doctor?.consultationFee ?? 0)}</dd></div></dl><p className="mt-5 border-t border-[#dce7cf] pt-4 text-xs leading-5 text-slate-500">{choosesDoctor ? "Thời gian hiển thị theo giờ địa phương. Vui lòng đến sớm 15 phút." : "Phòng tiếp nhận được xác nhận khi người bệnh check-in tại cơ sở."}</p></aside>
-              <section className="overflow-hidden rounded-md border border-slate-200 bg-white"><div className="border-b border-slate-200 px-5 py-4"><p className="font-semibold text-slate-950">Chọn ngày khám</p><div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">{dates.map((item) => <button key={item} onClick={() => chooseDate(item)} className={`rounded-sm border px-2 py-3 text-xs font-semibold transition ${date === item ? "border-green-700 bg-[#edf5e7] text-green-800" : "border-slate-200 bg-white hover:border-green-500"}`}>{formatDate(item)}</button>)}</div>{loadingSlots && !date && <p className="mt-4 text-sm text-slate-500">Đang tải lịch làm việc...</p>}</div><div className="min-h-64 bg-slate-50/50 p-5">{!date ? <p className="text-sm text-slate-500">Chọn một ngày để xem giờ khám.</p> : loadingSlots ? <p className="text-sm text-slate-500">Đang kiểm tra giờ trống...</p> : <div className="space-y-6">{([['Buổi sáng', slots.filter((slot) => Number(slot.startTime.slice(0, 2)) < 12)], ['Buổi chiều', slots.filter((slot) => Number(slot.startTime.slice(0, 2)) >= 12)]] as const).map(([label, periodSlots]) => periodSlots.length > 0 && <div key={label}><p className="mb-3 text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">{label}</p><div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{periodSlots.map((item) => <button key={item.id} onClick={() => setTime(item.startTime)} className={`rounded-sm border px-3 py-3 text-sm font-semibold ${time === item.startTime ? "border-green-700 bg-green-600 text-white" : "border-slate-200 bg-white hover:border-green-500"}`}><span>{item.startTime}–{item.endTime}</span><span className="mt-1 block text-[10px] font-normal opacity-70">Còn {item.remainingCapacity} chỗ{item.room?.name ? ` · ${item.room.name}` : ""}</span></button>)}</div></div>)}</div>}</div></section>
-            </div>}
-
-            {step === 4 && isHealthPackage && healthPackage && healthPackageSchedule && healthPackageSlot && selectedProfile && <div className="grid gap-6 lg:grid-cols-[1fr_330px]"><div className="space-y-5"><section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"><header className="flex items-center gap-2 border-b border-slate-200 px-5 py-4"><h2 className="font-semibold text-slate-950">Chi tiết lịch hẹn</h2></header><div className="grid gap-5 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(250px,.9fr)] sm:p-6"><div className="flex items-start gap-4"><div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-green-100 font-bold text-green-700">GK</div><div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Gói khám sức khỏe</p><p className="mt-1 font-semibold text-slate-950">{healthPackage.name}</p><p className="mt-1 text-xs font-medium text-green-700">{healthPackageSchedule.room.name}</p></div></div><dl className="space-y-4 border-l-2 border-green-600 bg-[#f1f6eb] p-4 text-sm"><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Thời gian</dt><dd className="mt-1"><strong>{formatTime(healthPackageSlot.startTime)} – {formatTime(healthPackageSlot.endTime)}</strong><span className="mt-0.5 block text-xs text-slate-500">{formatDate(healthPackageSchedule.examDate, true)}</span></dd></div><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Cơ sở</dt><dd className="mt-1 font-medium">{branchName(healthPackage.branchId)}</dd></div></dl></div></section><section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"><header className="flex items-center justify-between border-b border-slate-200 px-5 py-4"><h2 className="font-semibold text-slate-950">Hồ sơ Bệnh nhân</h2><button type="button" onClick={() => setStep(3)} className="text-xs font-semibold text-blue-600 hover:underline">Sửa</button></header><div className="p-5 sm:p-6"><p className="text-lg font-semibold text-slate-950">{selectedProfile.fullName}</p><dl className="mt-5 grid gap-x-8 gap-y-5 text-sm sm:grid-cols-2"><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Ngày sinh</dt><dd className="mt-1 font-medium text-slate-800">{new Date(selectedProfile.dateOfBirth).toLocaleDateString("vi-VN")}</dd></div><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Giới tính</dt><dd className="mt-1 font-medium text-slate-800">{selectedProfile.gender === "MALE" ? "Nam" : selectedProfile.gender === "FEMALE" ? "Nữ" : selectedProfile.gender === "OTHER" ? "Khác" : "Chưa cung cấp"}</dd></div><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Số điện thoại / CCCD</dt><dd className="mt-1 font-medium text-slate-800">{selectedProfile.nationalId || "Chưa cung cấp"}</dd></div><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Mã BHYT / BHXH</dt><dd className="mt-1 font-medium text-slate-800">{selectedProfile.healthInsuranceNumber || "Chưa cung cấp"}</dd></div>{selectedProfile.address && <div className="sm:col-span-2"><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Địa chỉ</dt><dd className="mt-1 font-medium text-slate-800">{selectedProfile.address}</dd></div>}</dl></div></section></div><aside className="h-fit rounded-lg border border-slate-200 bg-white p-5 sm:p-6"><h2 className="border-b border-slate-200 pb-4 font-semibold text-slate-950">Chi phí Dự kiến</h2><dl className="mt-5 space-y-4 text-sm"><div className="flex justify-between gap-4"><dt className="text-slate-500">Phí gói khám</dt><dd className="font-medium">{money(Number(healthPackage.price))}</dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Phí dịch vụ</dt><dd className="font-medium">{money(0)}</dd></div><div className="flex items-end justify-between gap-4 border-t border-slate-200 pt-5"><dt className="font-semibold text-slate-950">Tổng cộng</dt><dd className="text-xl font-bold text-green-700">{money(Number(healthPackage.price))}</dd></div></dl><p className="mt-2 text-right text-[10px] text-slate-400">Đã bao gồm VAT nếu có</p><p className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-400">Thanh toán an toàn và bảo mật</p></aside></div>}
-
-            {step === 4 && !isHealthPackage && doctor && selectedProfile && <div className="grid gap-6 lg:grid-cols-[1fr_330px]">
-              <div className="space-y-5">
-                <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-                  <header className="flex items-center gap-2 border-b border-slate-200 px-5 py-4"><h2 className="font-semibold text-slate-950">Chi tiết lịch hẹn</h2></header>
-                  <div className="grid gap-5 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(250px,.9fr)] sm:p-6">
-                    <div className="flex items-start gap-4"><div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-green-100 font-bold text-green-700">{choosesDoctor ? "BS" : "DV"}</div><div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{choosesDoctor ? "Bác sĩ chuyên khoa" : "Dịch vụ chuyên khoa"}</p><p className="mt-1 truncate font-semibold text-slate-950">{choosesDoctor ? `BS. ${doctor.displayName}` : specialtyService?.name}</p><p className="mt-1 text-xs font-medium text-green-700">Khoa {doctor.specialtyName}</p></div></div>
-                    <dl className="space-y-4 border-l-2 border-green-600 bg-[#f1f6eb] p-4 text-sm"><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Thời gian</dt><dd className="mt-1"><strong>{time}{slots.find((slot) => slot.startTime === time)?.endTime ? ` – ${slots.find((slot) => slot.startTime === time)?.endTime}` : ""}</strong><span className="mt-0.5 block text-xs text-slate-500">{formatDate(date, true)}</span></dd></div><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Cơ sở</dt><dd className="mt-1 font-medium">{branchName(doctor.branchId)}</dd></div><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Phòng dự kiến</dt><dd className="mt-1 font-medium">{slots.find((slot) => slot.startTime === time)?.room?.name || "Chưa phân phòng"}</dd></div></dl>
+                <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-soft">
+                  <div className="border-b border-slate-100 pb-4 mb-6">
+                    <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                      <Building2 className="h-5 w-5 text-emerald-600 shrink-0" />
+                      Chọn thông tin đặt lịch
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-1">Vui lòng điền đầy đủ các thông tin chuyên khoa và cơ sở thăm khám dưới đây.</p>
                   </div>
+
+                  {isFacilityFirst && (
+                    <div className="mb-8">
+                      <div className="flex items-center gap-2 mb-4">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">1</span>
+                        <span className="text-sm font-bold uppercase tracking-wider text-slate-700">Cơ sở y tế thăm khám</span>
+                      </div>
+                      <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
+                        {appointmentBranches.map((branch) => {
+                          const isSelected = selectedBranchId === branch.id;
+                          return (
+                            <button
+                              type="button"
+                              key={branch.id}
+                              onClick={() => chooseBranch(branch.id)}
+                              className={`group relative flex items-start gap-4 p-5 rounded-2xl border text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${isSelected
+                                ? "border-emerald-600 bg-emerald-50/30 ring-2 ring-emerald-600/30 shadow-md shadow-emerald-50"
+                                : "border-slate-200/80 bg-white hover:border-slate-350 hover:bg-slate-50/30"
+                                }`}
+                            >
+                              <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-all duration-300 ${isSelected ? "bg-emerald-600 text-white" : "bg-slate-50 text-slate-500 border border-slate-100 group-hover:bg-emerald-50 group-hover:text-emerald-600"
+                                }`}>
+                                <MapPin className="h-5.5 w-5.5 shrink-0" />
+                              </div>
+                              <div className="flex-1 min-w-0 pr-6">
+                                <span className={`block text-sm font-bold transition-colors ${isSelected ? "text-emerald-950" : "text-slate-900"
+                                  }`}>
+                                  {branch.name}
+                                </span>
+                                {branch.address && (
+                                  <span className={`mt-1.5 block text-xs transition-colors line-clamp-2 ${isSelected ? "text-emerald-800/80" : "text-slate-500"
+                                    }`}>
+                                    {branch.address}
+                                  </span>
+                                )}
+                                {branch.phoneNumber && (
+                                  <span className={`mt-2 flex items-center gap-1.5 text-[11px] transition-colors ${isSelected ? "text-emerald-800/60" : "text-slate-400"
+                                    }`}>
+                                    <Phone className="h-3 w-3 shrink-0" />
+                                    {branch.phoneNumber}
+                                  </span>
+                                )}
+                              </div>
+                              {isSelected && (
+                                <span className="absolute right-4 top-4 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm">
+                                  <Check className="h-3 w-3" strokeWidth={3} />
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {(!isFacilityFirst || selectedBranchId) && (
+                    <div className={isFacilityFirst ? "mt-8 pt-6 border-t border-slate-100" : ""}>
+                      <div className="flex items-center gap-2 mb-4">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">
+                          {isFacilityFirst ? 2 : 1}
+                        </span>
+                        <span className="text-sm font-bold uppercase tracking-wider text-slate-700">Chuyên khoa khám bệnh</span>
+                      </div>
+                      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+                        {specialtyList.map((item) => {
+                          const id = String(item.id);
+                          const isSelected = selectedSpecialtyId === id;
+                          const config = getSpecialtyConfig(item.name);
+                          return (
+                            <button
+                              type="button"
+                              key={item.id}
+                              onClick={() => chooseSpecialty(id, item.name)}
+                              className={`group relative flex flex-col items-start p-5 rounded-2xl border text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${isSelected
+                                ? "border-emerald-600 bg-emerald-50/30 ring-2 ring-emerald-600/30 shadow-md shadow-emerald-50"
+                                : "border-slate-200/80 bg-white hover:border-slate-350 hover:bg-slate-50/30"
+                                }`}
+                            >
+                              <div className="pr-6">
+                                <span className={`block text-sm font-bold transition-colors ${isSelected ? "text-emerald-955" : "text-slate-900"
+                                  }`}>
+                                  {item.name}
+                                </span>
+                                <span className={`mt-1.5 block text-[11px] leading-relaxed transition-colors line-clamp-2 ${isSelected ? "text-emerald-800/80" : "text-slate-500"
+                                  }`}>
+                                  {config.desc}
+                                </span>
+                              </div>
+                              {isSelected && (
+                                <span className="absolute right-4 top-4 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm">
+                                  <Check className="h-3 w-3" strokeWidth={3} />
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {isFacilityFirst && !selectedBranchId && (
+                    <div className="mt-8 pt-6 border-t border-slate-100 flex flex-col items-center justify-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                      <MapPin className="h-8 w-8 text-slate-400 animate-pulse mb-2" />
+                      <p className="text-sm font-medium text-slate-500">Vui lòng chọn cơ sở y tế ở bước 1 để hiển thị danh sách chuyên khoa.</p>
+                    </div>
+                  )}
+
+                  {!isFacilityFirst && !showsDoctorPicker && selectedSpecialtyId && (
+                    <div className="mt-8 pt-6 border-t border-slate-100">
+                      <div className="flex items-center gap-2 mb-4">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">2</span>
+                        <span className="text-sm font-bold uppercase tracking-wider text-slate-700">Cơ sở y tế thăm khám</span>
+                      </div>
+                      <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
+                        {appointmentBranches.map((branch) => {
+                          const isSelected = selectedBranchId === branch.id;
+                          return (
+                            <button
+                              type="button"
+                              key={branch.id}
+                              onClick={() => chooseBranch(branch.id)}
+                              className={`group relative flex items-start gap-4 p-5 rounded-2xl border text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${isSelected
+                                ? "border-emerald-600 bg-emerald-50/30 ring-2 ring-emerald-600/30 shadow-md shadow-emerald-50"
+                                : "border-slate-200/80 bg-white hover:border-slate-350 hover:bg-slate-50/30"
+                                }`}
+                            >
+                              <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-all duration-300 ${isSelected ? "bg-emerald-600 text-white" : "bg-slate-50 text-slate-500 border border-slate-100 group-hover:bg-emerald-50 group-hover:text-emerald-600"
+                                }`}>
+                                <MapPin className="h-5.5 w-5.5 shrink-0" />
+                              </div>
+                              <div className="flex-1 min-w-0 pr-6">
+                                <span className={`block text-sm font-bold transition-colors ${isSelected ? "text-emerald-950" : "text-slate-900"
+                                  }`}>
+                                  {branch.name}
+                                </span>
+                                {branch.address && (
+                                  <span className={`mt-1.5 block text-xs transition-colors line-clamp-2 ${isSelected ? "text-emerald-800/80" : "text-slate-500"
+                                    }`}>
+                                    {branch.address}
+                                  </span>
+                                )}
+                                {branch.phoneNumber && (
+                                  <span className={`mt-2 flex items-center gap-1.5 text-[11px] transition-colors ${isSelected ? "text-emerald-800/60" : "text-slate-400"
+                                    }`}>
+                                    <Phone className="h-3 w-3 shrink-0" />
+                                    {branch.phoneNumber}
+                                  </span>
+                                )}
+                              </div>
+                              {isSelected && (
+                                <span className="absolute right-4 top-4 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm">
+                                  <Check className="h-3 w-3" strokeWidth={3} />
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </aside>
+                <section>
+                  <div className="mb-4 flex items-center justify-between"><div><p className="text-sm font-semibold text-slate-950">{showsDoctorPicker ? `${filteredDoctors.length} bác sĩ phù hợp` : "Chọn gói khám theo chuyên khoa"}</p><p className="mt-1 text-xs text-slate-500">{bookingFlow === "doctor" ? "Chọn bác sĩ để đặt lịch trực tiếp, không cần chọn gói dịch vụ." : showsDoctorPicker ? "Chọn bác sĩ tư vấn phù hợp trước khi chọn gói dịch vụ." : "Phòng tiếp nhận được xác nhận khi người bệnh check-in tại cơ sở."}</p></div>{showsDoctorPicker && <span className="rounded-md border border-slate-200 px-3 py-2 text-xs text-slate-500">Sắp xếp: Đề xuất</span>}</div>
+                  {showsDoctorPicker && (loadingDoctors || pending && !doctors.length ? <div className="grid gap-4 md:grid-cols-2">{[1, 2].map((i) => <div key={i} className="h-36 animate-pulse rounded-2xl bg-slate-100" />)}</div> :
+                    filteredDoctors.length ? (
+                      <div className="grid gap-4 md:grid-cols-2">
+                        {filteredDoctors.map((item) => {
+                          const isSelected = doctor?.id === item.id;
+                          const initials = item.displayName.trim().split(" ").slice(-1)[0]?.[0] ?? "BS";
+                          return (
+                            <button
+                              key={`${item.id}-${item.branchId}`}
+                              type="button"
+                              onClick={() => chooseDoctor(item)}
+                              className={`relative flex flex-col gap-4 rounded-xl border p-5 text-left transition-all duration-200 ${isSelected
+                                ? "border-emerald-500 bg-emerald-50/40 ring-1 ring-emerald-500/10 shadow-sm"
+                                : "border-slate-200 bg-white hover:border-emerald-300 hover:shadow-sm"
+                                }`}
+                            >
+                              {/* Selection Indicator */}
+                              <span className={`absolute right-4 top-4 flex h-5 w-5 items-center justify-center rounded-full border-2 transition-all ${isSelected ? "border-emerald-500 bg-emerald-500 text-white" : "border-slate-300 bg-white"
+                                }`}>
+                                {isSelected && <Check className="h-3 w-3" strokeWidth={3} />}
+                              </span>
+
+                              {/* Main Info Row */}
+                              <div className="flex gap-4">
+                                {/* Avatar */}
+                                <div className={`grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full font-bold shadow-sm ${isSelected ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-650"
+                                  }`}>
+                                  {item.avatarUrl ? (
+                                    <img src={item.avatarUrl} alt="" className="h-full w-full object-cover" />
+                                  ) : (
+                                    initials
+                                  )}
+                                </div>
+
+                                {/* Names & Specialty */}
+                                <div className="min-w-0 flex-1 pr-6">
+                                  <h3 className="truncate text-sm font-bold text-slate-900">
+                                    BS. {item.displayName}
+                                  </h3>
+                                  <p className="mt-1 inline-flex items-center rounded bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+                                    {item.specialtyName}
+                                  </p>
+                                  {item.experienceYears !== null && (
+                                    <p className="mt-2.5 flex items-center gap-1.5 text-xs text-slate-505">
+                                      <BriefcaseMedical className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                                      <span>{item.experienceYears} năm kinh nghiệm</span>
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Footer Details */}
+                              <div className="mt-auto border-t border-slate-150 pt-3 flex flex-col gap-1.5 text-xs text-slate-500">
+                                <p className="flex items-center gap-1.5">
+                                  <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                                  <span className="truncate">{branchName(item.branchId)}</span>
+                                </p>
+                                <p className="flex items-center gap-1.5 font-medium">
+                                  <svg viewBox="0 0 20 20" fill="none" className="h-3.5 w-3.5 text-slate-400 shrink-0" stroke="currentColor" strokeWidth="1.8">
+                                    <rect x="2" y="5" width="16" height="11" rx="2" />
+                                    <path d="M5 9h4M5 12h7" strokeLinecap="round" />
+                                  </svg>
+                                  <span className={bookingFlow === "doctor" ? "text-orange-600 font-bold" : "text-slate-400 font-normal"}>
+                                    {bookingFlow === "doctor" ? `Phí khám: ${money(item.consultationFee)}` : "Giá được xác định theo dịch vụ khám"}
+                                  </span>
+                                </p>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center text-slate-500">Chưa có bác sĩ khả dụng cho chuyên khoa này.</div>)}
+                  {bookingFlow === "doctor" && doctor && <div className="mt-6 border border-slate-200 bg-white p-5"><h2 className="font-semibold text-slate-950">Thông tin chuyên khoa</h2><div className="mt-4 grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-3"><div><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Chuyên khoa</p><p className="mt-1 font-semibold text-emerald-700">{doctor.specialtyName}</p></div><div><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Cơ sở</p><p className="mt-1 font-medium text-slate-800">{branchName(doctor.branchId)}</p></div><div><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Phí khám</p><p className="mt-1 font-semibold text-slate-950">{money(doctor.consultationFee)}</p></div></div></div>}
+                  {bookingFlow !== "doctor" && selectedBranchId && selectedSpecialtyId && <div className={showsDoctorPicker ? "mt-6 rounded-xl border border-slate-200 bg-white p-5" : "rounded-xl border border-slate-200 bg-white p-5"}><div className="mb-4"><h2 className="font-semibold text-slate-950">Chọn dịch vụ khám <span className="text-red-500">*</span></h2><p className="mt-1 text-xs text-slate-500">Dịch vụ quyết định mức phí và thời lượng của lịch khám.</p></div>{pending && !specialtyServices.length ? <p className="text-sm text-slate-500">Đang tải dịch vụ...</p> : <div className="grid gap-3 md:grid-cols-2">{visibleSpecialtyServices.map((service) => <button type="button" key={service.id} onClick={() => { setSpecialtyService(service); setDoctor((current) => current ? { ...current, consultationFee: service.price } : current) }} className={`rounded-xl border p-4 text-left transition-all duration-200 ${specialtyService?.id === service.id ? 'border-slate-950 bg-slate-50 ring-1 ring-slate-900 text-slate-900 font-semibold shadow-sm' : 'border-slate-200 bg-white hover:border-slate-350 hover:bg-slate-50/50 hover:text-slate-900'}`}><span className="block font-semibold text-slate-900">{service.name}</span><span className="mt-1 block text-xs text-slate-500">Thời lượng dự kiến: {service.durationMin} phút</span><span className="mt-2 block font-bold text-orange-500">{money(service.price)}</span></button>)}</div>}{!pending && !visibleSpecialtyServices.length && <p className="text-sm text-amber-700">Chuyên khoa này chưa có gói phù hợp với loại hình đã chọn.</p>}{!showsDoctorPicker && !doctor && !pending && <p className="mt-3 text-xs text-amber-700">Cơ sở chưa mở lịch tiếp nhận cho chuyên khoa này.</p>}</div>}
                 </section>
-
-                <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-                  <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4"><h2 className="font-semibold text-slate-950">Hồ sơ Bệnh nhân</h2><button type="button" onClick={() => setStep(3)} className="text-xs font-semibold text-blue-600 hover:underline">Sửa</button></header>
-                  <div className="p-5 sm:p-6"><p className="text-lg font-semibold text-slate-950">{selectedProfile.fullName}</p><dl className="mt-5 grid gap-x-8 gap-y-5 text-sm sm:grid-cols-2"><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Ngày sinh</dt><dd className="mt-1 font-medium text-slate-800">{new Date(selectedProfile.dateOfBirth).toLocaleDateString("vi-VN")}</dd></div><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Giới tính</dt><dd className="mt-1 font-medium text-slate-800">{selectedProfile.gender === "MALE" ? "Nam" : selectedProfile.gender === "FEMALE" ? "Nữ" : selectedProfile.gender === "OTHER" ? "Khác" : "Chưa cung cấp"}</dd></div><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Số điện thoại / CCCD</dt><dd className="mt-1 font-medium text-slate-800">{selectedProfile.nationalId || "Chưa cung cấp"}</dd></div><div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Mã BHYT / BHXH</dt><dd className="mt-1 font-medium text-slate-800">{selectedProfile.healthInsuranceNumber || "Chưa cung cấp"}</dd></div>{selectedProfile.address && <div className="sm:col-span-2"><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Địa chỉ</dt><dd className="mt-1 font-medium text-slate-800">{selectedProfile.address}</dd></div>}</dl></div>
-                </section>
-              </div>
-
-              <aside className="h-fit rounded-lg border border-slate-200 bg-white p-5 sm:p-6"><h2 className="border-b border-slate-200 pb-4 font-semibold text-slate-950">Chi phí Dự kiến</h2><dl className="mt-5 space-y-4 text-sm"><div className="flex justify-between gap-4"><dt className="text-slate-500">Phí khám chuyên khoa</dt><dd className="font-medium">{money(doctor.consultationFee)}</dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Phí dịch vụ</dt><dd className="font-medium">{money(0)}</dd></div><div className="flex items-end justify-between gap-4 border-t border-slate-200 pt-5"><dt className="font-semibold text-slate-950">Tổng cộng</dt><dd className="text-xl font-bold text-green-700">{money(doctor.consultationFee)}</dd></div></dl><p className="mt-2 text-right text-[10px] text-slate-400">Đã bao gồm VAT nếu có</p><p className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-400">Thanh toán an toàn và bảo mật</p></aside>
-            </div>}
-
-            {step === 3 && <div className="mx-auto max-w-4xl">
-              <div className="mb-7 flex flex-col gap-4 border-b border-slate-100 pb-6 sm:flex-row sm:items-center sm:justify-between">
-                <div className="inline-flex w-full rounded-xl bg-slate-100 p-1 sm:w-auto">
-                  {([ ["self", "Hồ sơ của tôi"], ["relative", "Người thân"] ] as const).map(([id, title]) => <button key={id} type="button" onClick={() => { setProfileGroup(id); setSelectedProfileId(""); setShowNewProfile(false); setError("") }} className={`flex-1 rounded-lg px-5 py-2.5 text-sm font-bold transition sm:flex-none ${profileGroup === id ? "bg-white text-emerald-700 shadow-sm ring-1 ring-slate-200" : "text-slate-500 hover:text-slate-800"}`}>{title}</button>)}
-                </div>
-                {!showNewProfile && <button type="button" onClick={() => { setShowNewProfile(true); setSelectedProfileId(""); setNewProfile((value) => ({ ...value, relationshipToAccount: profileGroup === "self" ? "SELF" : "OTHER" })) }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 hover:shadow-md"><span className="text-xl font-light leading-none">+</span>Tạo hồ sơ mới</button>}
-              </div>
-              {pending && !profiles.length && !showNewProfile ? <div className="grid gap-4 sm:grid-cols-2">{[1, 2].map((item) => <div key={item} className="h-32 animate-pulse rounded-2xl bg-slate-100" />)}</div> : !showNewProfile ? <div>
-                <div className="mb-4 flex items-end justify-between gap-4"><div><h2 className="font-bold text-slate-900">{profileGroup === "self" ? "Hồ sơ cá nhân" : "Hồ sơ người thân"}</h2><p className="mt-1 text-sm text-slate-500">Chọn người bệnh sẽ đến khám</p></div><span className="text-xs font-semibold text-slate-400">{visibleProfiles.length} hồ sơ</span></div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                {visibleProfiles.map((profile) => {
-                  const selected = selectedProfileId === profile.id
-                  const initials = profile.fullName.trim().split(/\s+/).slice(-2).map((part) => part[0]).join("").toUpperCase()
-                  return <button key={profile.id} type="button" onClick={() => setSelectedProfileId(profile.id)} className={`group relative flex min-h-32 items-center gap-4 rounded-2xl border p-5 text-left transition-all ${selected ? "border-emerald-500 bg-emerald-50/70 shadow-[0_8px_24px_-16px_rgba(5,150,105,.8)] ring-2 ring-emerald-100" : "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md"}`}>
-                    <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-sm font-black ${selected ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 group-hover:bg-emerald-100 group-hover:text-emerald-700"}`}>{initials || "BN"}</span>
-                    <span className="min-w-0"><span className="block truncate font-bold text-slate-900">{profile.fullName}</span><span className="mt-1.5 block text-sm text-slate-500">Sinh ngày {new Date(profile.dateOfBirth).toLocaleDateString("vi-VN")}</span><span className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${selected ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{isSelfProfile(profile) ? "Hồ sơ chính" : "Người thân"}</span></span>
-                    <span className={`absolute right-4 top-4 grid h-6 w-6 place-items-center rounded-full border text-xs transition ${selected ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300 bg-white text-transparent"}`}>✓</span>
-                  </button>
-                })}
-                {!visibleProfiles.length && <div className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center"><span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-white text-slate-400 shadow-sm"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-6 w-6" stroke="currentColor" strokeWidth="1.8"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.1a7.5 7.5 0 0 1 15 0 17.9 17.9 0 0 1-15 0Z" /></svg></span><p className="mt-4 font-bold text-slate-700">Chưa có hồ sơ {profileGroup === "self" ? "cá nhân" : "người thân"}</p><p className="mt-1 text-sm text-slate-500">Tạo hồ sơ mới để tiếp tục đặt lịch khám.</p></div>}
-                </div>
-              </div> : <div className="grid gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-6 sm:grid-cols-2">
-                <div className="flex items-center justify-between sm:col-span-2"><div><p className="font-bold">Tạo {profileGroup === "self" ? "hồ sơ của tôi" : "hồ sơ người thân"}</p><p className="mt-1 text-xs text-slate-500">Quét mã hoặc nhập thông tin thủ công.</p></div><button type="button" onClick={() => setShowNewProfile(false)} className="rounded-lg px-3 py-2 text-sm font-bold text-slate-500 hover:bg-slate-200">Hủy</button></div>
-                <DocumentCodeScanner onScanned={(data) => setNewProfile((value) => ({ ...value, fullName: data.fullName || value.fullName, dateOfBirth: data.dateOfBirth || value.dateOfBirth, gender: data.gender || value.gender, nationalId: data.nationalId || value.nationalId, healthInsuranceNumber: data.healthInsuranceNumber || value.healthInsuranceNumber, address: data.address || value.address }))} />
-                <label className="space-y-2 text-sm font-bold">Họ và tên<input value={newProfile.fullName} onChange={(e) => setNewProfile((value) => ({ ...value, fullName: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal" /></label>
-                <label className="space-y-2 text-sm font-bold">Ngày sinh<input type="date" max={new Date().toISOString().slice(0, 10)} value={newProfile.dateOfBirth} onChange={(e) => setNewProfile((value) => ({ ...value, dateOfBirth: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal" /></label>
-                <label className="space-y-2 text-sm font-bold">Giới tính<select value={newProfile.gender} onChange={(e) => setNewProfile((value) => ({ ...value, gender: e.target.value as typeof value.gender }))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal"><option value="">Không cung cấp</option><option value="MALE">Nam</option><option value="FEMALE">Nữ</option><option value="OTHER">Khác</option></select></label>
-                {profileGroup === "relative" && <label className="space-y-2 text-sm font-bold">Mối quan hệ<select value={newProfile.relationshipToAccount} onChange={(e) => setNewProfile((value) => ({ ...value, relationshipToAccount: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal"><option value="CHILD">Con</option><option value="PARENT">Cha / mẹ</option><option value="SPOUSE">Vợ / chồng</option><option value="OTHER">Người thân khác</option></select></label>}
-                <label className="space-y-2 text-sm font-bold">Số CCCD<input inputMode="numeric" maxLength={12} value={newProfile.nationalId} onChange={(e) => setNewProfile((value) => ({ ...value, nationalId: e.target.value.replace(/\D/g, "").slice(0, 12) }))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal" /></label>
-                <label className="space-y-2 text-sm font-bold">Mã BHYT / BHXH<input value={newProfile.healthInsuranceNumber} onChange={(e) => setNewProfile((value) => ({ ...value, healthInsuranceNumber: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15) }))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal" /></label>
-                <label className="space-y-2 text-sm font-bold sm:col-span-2">Địa chỉ<input value={newProfile.address} onChange={(e) => setNewProfile((value) => ({ ...value, address: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal" /></label>
-                <button type="button" disabled={pending} onClick={createProfile} className="rounded-xl bg-emerald-600 px-5 py-3 font-bold text-white disabled:opacity-60 sm:col-span-2 sm:justify-self-start">{pending ? "Đang tạo..." : "Lưu và chọn hồ sơ"}</button>
               </div>}
             </div>}
 
-            {step === 5 && isHealthPackage && healthPackage && <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-[1fr_320px]"><section className="flex min-h-[430px] flex-col rounded-md border border-slate-200 bg-white p-7 sm:p-10"><div className="flex-1"><h2 className="text-lg font-semibold text-slate-950">Chọn phương thức thanh toán</h2><p className="mt-1 text-sm text-slate-500">Bạn sẽ được chuyển đến cổng MoMo để hoàn tất giao dịch.</p><div className="mt-6 grid gap-3 sm:grid-cols-2">{([["WALLET","Ví MoMo","Quét QR bằng ứng dụng MoMo","MoMo"],["ATM","Thẻ ATM nội địa","Thanh toán qua ngân hàng/Napas","ATM"],["CREDIT_CARD","Visa/Mastercard/JCB","Thanh toán bằng thẻ quốc tế","CARD"]] as const).map(([value,label,description,badge]) => <button key={value} type="button" onClick={() => setPaymentMethod(value)} className={`flex min-h-24 items-center gap-3 rounded-md border p-4 text-left transition ${paymentMethod === value ? "border-pink-500 bg-pink-50/50 ring-1 ring-pink-500" : "border-slate-200 bg-white hover:border-slate-400"}`}><span className={`grid h-10 min-w-10 place-items-center rounded text-[10px] font-bold ${value === "WALLET" ? "bg-[#a50064] text-white" : value === "ATM" ? "bg-blue-50 text-blue-700" : "bg-slate-100 text-slate-700"}`}>{badge}</span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-slate-950">{label}</span><span className="mt-1 block text-xs leading-4 text-slate-500">{description}</span></span><span className={`h-5 w-5 rounded-full border-2 ${paymentMethod === value ? "border-pink-600 bg-pink-600 shadow-[inset_0_0_0_4px_white]" : "border-slate-400"}`} /></button>)}</div><div className="mt-7 w-full border border-slate-200 bg-slate-50 px-5 py-4 text-center"><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-400">Số tiền thanh toán</p><p className="mt-2 text-2xl font-semibold text-green-700">{money(Number(healthPackage.price))}</p></div></div><p className="mt-7 border-t border-slate-100 pt-4 text-center text-xs text-slate-400">Lịch khám được giữ tối đa 10 phút sau khi tạo yêu cầu thanh toán.</p></section><aside className="space-y-4"><section className="rounded-md border border-slate-200 bg-white p-5"><h2 className="border-b border-slate-200 pb-4 font-semibold text-slate-950">Chi tiết lịch hẹn</h2><dl className="mt-4 space-y-4 text-sm"><div className="flex justify-between gap-4"><dt className="text-slate-500">Gói khám</dt><dd className="max-w-[170px] text-right font-medium">{healthPackage.name}</dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Thời gian</dt><dd className="text-right font-medium">{healthPackageSchedule && healthPackageSlot ? `${formatTime(healthPackageSlot.startTime)} – ${formatTime(healthPackageSlot!.endTime)}` : "—"}<span className="block text-xs font-normal text-slate-400">{healthPackageSchedule ? formatDate(healthPackageSchedule.examDate) : "—"}</span></dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Người bệnh</dt><dd className="max-w-[170px] text-right font-medium">{selectedProfile?.fullName || "—"}</dd></div><div className="flex items-end justify-between border-t border-slate-200 pt-4"><dt className="font-semibold">Tổng cộng</dt><dd className="text-lg font-bold text-green-700">{money(Number(healthPackage.price))}</dd></div></dl></section><section className="rounded-md border border-[#dce7cf] bg-[#f1f6eb] p-5"><h2 className="text-xs font-semibold uppercase tracking-wider text-green-800">Hướng dẫn thanh toán</h2><ol className="mt-3 list-inside list-decimal space-y-2 text-xs leading-5 text-slate-600"><li>Nhấn “Tiến hành thanh toán”.</li><li>Thanh toán trên cổng MoMo.</li><li>Chờ hệ thống xác nhận giao dịch.</li></ol></section></aside></div>}
+            {step === 2 && isHealthPackage && healthPackage && (
+              <div className="grid gap-6 lg:grid-cols-[1fr_320px] items-stretch">
+                {/* LEFT: Sub-container for Time Selection */}
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-6 flex flex-col justify-between">
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900">Chọn thời gian khám</h2>
+                    <p className="mt-0.5 text-xs text-slate-500 font-medium">Vui lòng chọn ngày và khung giờ nhận khám gói dịch vụ.</p>
+                  </div>
+
+                  {/* Branch selector if applicable */}
+                  {healthPackageBranches.length > 1 && (
+                    <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50/60 p-4">
+                      <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Cơ sở áp dụng</p>
+                      <div className="flex flex-wrap gap-2">
+                        {healthPackageBranches.map((item) => (
+                          <button
+                            type="button"
+                            key={item.id}
+                            onClick={() => {
+                              setHealthPackage(item);
+                              setHealthPackageScheduleId("");
+                              setDate("");
+                              setTime("");
+                            }}
+                            className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all duration-200 ${healthPackage.id === item.id
+                                ? "border-emerald-600 bg-emerald-50 text-emerald-750 shadow-sm"
+                                : "border-slate-200 bg-white text-slate-655 hover:border-slate-355 hover:bg-slate-50/50 hover:text-slate-900"
+                              }`}
+                          >
+                            {branchName(item.branchId)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Calendar & Time Slots Side-by-side */}
+                  <div className="mt-6 grid gap-6 lg:grid-cols-[330px_1fr] flex-1">
+                    {/* Calendar Column */}
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">1. Chọn ngày khám</span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={hpMonthIndex === 0}
+                            onClick={() => setHpMonthIndex((idx) => idx - 1)}
+                            className="p-1 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-30 disabled:pointer-events-none transition-all"
+                          >
+                            <ChevronLeft className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="text-xs font-bold text-slate-800 px-2">
+                            {hpActiveMonth?.label || "Chọn ngày"}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={hpMonthIndex === hpAvailableMonths.length - 1}
+                            onClick={() => setHpMonthIndex((idx) => idx + 1)}
+                            className="p-1 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-30 disabled:pointer-events-none transition-all"
+                          >
+                            <ChevronRight className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="rounded-2xl border border-slate-100 bg-slate-50/40 p-3">
+                        {/* Days of Week */}
+                        <div className="grid grid-cols-7 gap-1 text-center mb-2">
+                          {["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((dayName) => (
+                            <span key={dayName} className="text-[10px] font-bold text-slate-400 uppercase tracking-wider py-1">
+                              {dayName}
+                            </span>
+                          ))}
+                        </div>
+
+                        {/* Calendar Grid */}
+                        <div className="grid grid-cols-7 gap-1">
+                          {hpCalendarGrid.map((cell, idx) => {
+                            if (!cell) {
+                              return <div key={`empty-${idx}`} className="aspect-square" />;
+                            }
+
+                            const { dateStr, dayNum } = cell;
+                            const hasSchedule = healthPackageDates.some((d) => d.slice(0, 10) === dateStr);
+                            const isSelected = date === dateStr;
+                            const isToday = dateStr === todayStr;
+
+                            return (
+                              <button
+                                key={dateStr}
+                                type="button"
+                                disabled={!hasSchedule}
+                                onClick={() => {
+                                  setDate(dateStr);
+                                  setTime("");
+                                  setHealthPackageScheduleId("");
+                                }}
+                                className={`aspect-square relative flex flex-col items-center justify-center rounded-xl text-xs font-semibold transition-all ${isSelected
+                                    ? "bg-emerald-600 text-white font-bold shadow-[0_4px_12px_rgba(5,150,105,0.25)] border-transparent"
+                                    : hasSchedule
+                                      ? isToday
+                                        ? "bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 font-bold"
+                                        : "bg-white hover:bg-emerald-50 text-slate-700 border border-slate-200/80"
+                                      : "bg-transparent text-slate-300 pointer-events-none border border-transparent"
+                                  }`}
+                              >
+                                <span>{dayNum}</span>
+                                {hasSchedule && !isSelected && (
+                                  <span className={`absolute bottom-1 h-1 w-1 rounded-full ${isToday ? 'bg-emerald-600' : 'bg-emerald-500'}`} />
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Time Slots Column */}
+                    <div className="border-l border-slate-100 pl-0 lg:pl-6 flex flex-col justify-start">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-3">2. Chọn khung giờ khám</p>
+
+                      {!date ? (
+                        <div className="flex-1 min-h-[220px] flex flex-col items-center justify-center text-center p-6 border border-dashed border-slate-200 rounded-2xl bg-slate-50/40">
+                          <Calendar className="h-8 w-8 text-slate-400 mb-3 animate-pulse" />
+                          <p className="text-sm font-bold text-slate-700">Chọn ngày khám trên lịch</p>
+                          <p className="mt-1 text-xs text-slate-500">Các khung giờ nhận khám còn trống sẽ hiển thị tại đây.</p>
+                        </div>
+                      ) : (
+                        <div className="space-y-6">
+                          {([
+                            ["Buổi sáng", healthPackageSlotsForDate.filter((item) => Number(formatTime(item.startTime).slice(0, 2)) < 12)],
+                            ["Buổi chiều", healthPackageSlotsForDate.filter((item) => Number(formatTime(item.startTime).slice(0, 2)) >= 12)]
+                          ] as const).map(([label, periodSchedules]) => periodSchedules.length > 0 && (
+                            <div key={label}>
+                              <div className="flex items-center gap-1.5 mb-2.5">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                                {periodSchedules.map((schedule) => {
+                                  const isSelected = healthPackageScheduleId === schedule.id;
+                                  const remaining = Math.max(0, schedule.capacity - schedule.occupiedCount);
+                                  return (
+                                    <button
+                                      key={schedule.id}
+                                      onClick={() => {
+                                        setHealthPackageScheduleId(schedule.id);
+                                        setTime(formatTime(schedule.startTime));
+                                      }}
+                                      className={`rounded-xl border p-3 text-center transition-all duration-200 ${isSelected
+                                          ? "border-emerald-600 bg-emerald-600 text-white shadow-[0_4px_14px_rgba(5,150,105,0.25)]"
+                                          : "border-slate-200 bg-slate-50/60 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/20 hover:text-emerald-800"
+                                        }`}
+                                    >
+                                      <span className="block text-xs font-bold">
+                                        {formatTime(schedule.startTime)}–{formatTime(schedule.endTime)}
+                                      </span>
+                                      <span className={`mt-0.5 block text-[9px] ${isSelected ? "text-emerald-100" : "text-slate-400"}`}>
+                                        Còn {remaining} chỗ
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* RIGHT: Sage Green Aside sidebar */}
+                <aside className="h-full rounded-2xl border border-[#dce7cf] border-l-4 border-l-emerald-600 bg-[#f4f8ed] p-6 shadow-sm flex flex-col justify-between">
+                  <div className="space-y-4 text-sm">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Gói khám</p>
+                      <p className="mt-1 text-base font-bold text-slate-900 leading-snug">
+                        {healthPackage.name}
+                      </p>
+                    </div>
+
+                    <div className="pt-2 border-t border-[#dce7cf]/70">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Cơ sở</p>
+                      <p className="mt-1 font-semibold text-slate-800">
+                        {branchName(healthPackage.branchId)}
+                      </p>
+                    </div>
+
+                    {(date || time) && (
+                      <div className="pt-2 border-t border-[#dce7cf]/70">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Thời gian</p>
+                        <p className="mt-1 font-bold text-slate-900">
+                          {time || "Chưa chọn giờ"}
+                        </p>
+                        {date && (
+                          <p className="text-xs text-slate-600 mt-0.5 font-medium">
+                            {formatDate(date, true)}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="pt-3 border-t border-[#dce7cf] flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-600">Phí khám</span>
+                      <span className="text-lg font-black text-emerald-700">
+                        {money(Number(healthPackage.price))}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-auto pt-5">
+                    <div className="rounded-xl bg-white/70 p-3.5 border border-[#dce7cf] text-[11px] leading-relaxed text-slate-600 flex gap-2">
+                      <Info className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span>Thời gian hiển thị theo giờ địa phương. Vui lòng đến sớm 15 phút.</span>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            )}
+
+            {step === 2 && !isHealthPackage && (doctor || specialtyService) && (
+              <div className="grid gap-6 lg:grid-cols-[1fr_320px] items-stretch">
+                {/* LEFT: Sub-container for Time Selection */}
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-6 flex flex-col justify-between">
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900">Chọn thời gian khám</h2>
+                    <p className="mt-0.5 text-xs text-slate-500 font-medium">Vui lòng chọn ngày và khung giờ khám phù hợp.</p>
+                  </div>
+
+                  <div className="mt-6 grid gap-6 lg:grid-cols-[330px_1fr] flex-1">
+                    {/* Calendar Column */}
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">1. Chọn ngày khám</span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={monthIndex === 0}
+                            onClick={() => setMonthIndex((idx) => idx - 1)}
+                            className="p-1 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-30 disabled:pointer-events-none transition-all"
+                          >
+                            <ChevronLeft className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="text-xs font-bold text-slate-800 px-2">
+                            {activeMonth?.label || "Chọn ngày"}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={monthIndex === availableMonths.length - 1}
+                            onClick={() => setMonthIndex((idx) => idx + 1)}
+                            className="p-1 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-30 disabled:pointer-events-none transition-all"
+                          >
+                            <ChevronRight className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="rounded-2xl border border-slate-100 bg-slate-50/40 p-3">
+                        {/* Days of Week */}
+                        <div className="grid grid-cols-7 gap-1 text-center mb-2">
+                          {["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((dayName) => (
+                            <span key={dayName} className="text-[10px] font-bold text-slate-400 uppercase tracking-wider py-1">
+                              {dayName}
+                            </span>
+                          ))}
+                        </div>
+
+                        {/* Calendar Grid */}
+                        <div className="grid grid-cols-7 gap-1">
+                          {calendarGrid.map((cell, idx) => {
+                            if (!cell) {
+                              return <div key={`empty-${idx}`} className="aspect-square" />;
+                            }
+
+                            const { dateStr, dayNum } = cell;
+                            const hasSchedule = dates.some((d) => d.slice(0, 10) === dateStr);
+                            const isSelected = date === dateStr;
+                            const isToday = dateStr === todayStr;
+
+                            return (
+                              <button
+                                key={dateStr}
+                                type="button"
+                                disabled={!hasSchedule}
+                                onClick={() => chooseDate(dateStr)}
+                                className={`aspect-square relative flex flex-col items-center justify-center rounded-xl text-xs font-semibold transition-all ${isSelected
+                                    ? "bg-emerald-600 text-white font-bold shadow-[0_4px_12px_rgba(5,150,105,0.25)] border-transparent"
+                                    : hasSchedule
+                                      ? isToday
+                                        ? "bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 font-bold"
+                                        : "bg-white hover:bg-emerald-50 text-slate-700 border border-slate-200/80"
+                                      : "bg-transparent text-slate-300 pointer-events-none border border-transparent"
+                                  }`}
+                              >
+                                <span>{dayNum}</span>
+                                {hasSchedule && !isSelected && (
+                                  <span className={`absolute bottom-1 h-1 w-1 rounded-full ${isToday ? 'bg-emerald-600' : 'bg-emerald-500'}`} />
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Time / Doctor Pickers Column */}
+                    <div className="border-l border-slate-100 pl-0 lg:pl-6 flex flex-col justify-start">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-3">2. Chọn giờ & bác sĩ</p>
+
+                      {!date ? (
+                        <div className="flex-1 min-h-[220px] flex flex-col items-center justify-center text-center p-6 border border-dashed border-slate-200 rounded-2xl bg-slate-50/40">
+                          <Calendar className="h-8 w-8 text-slate-400 mb-3 animate-pulse" />
+                          <p className="text-sm font-bold text-slate-700">Vui lòng chọn ngày khám trước</p>
+                          <p className="mt-1 text-xs text-slate-500">Sau khi chọn ngày trên lịch, các khung giờ khám trống sẽ được hiển thị.</p>
+                        </div>
+                      ) : loadingSlots ? (
+                        <div className="flex-1 min-h-[220px] flex flex-col items-center justify-center text-center">
+                          <svg className="animate-spin h-8 w-8 text-emerald-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                          </svg>
+                          <p className="mt-3 text-xs font-bold text-slate-400">Đang tìm khung giờ trống...</p>
+                        </div>
+                      ) : (
+                        <div className="space-y-5">
+                          {/* Selector 1: Khung giờ khám */}
+                          <div className="relative">
+                            <label className="block text-[10px] font-extrabold uppercase tracking-widest text-slate-400 mb-2">Khung giờ khám</label>
+                            <button
+                              type="button"
+                              disabled={!date}
+                              onClick={() => {
+                                setOpenTimeDropdown(!openTimeDropdown);
+                                setOpenDoctorDropdown(false);
+                              }}
+                              className={`w-full flex items-center justify-between p-3 bg-slate-50/50 border rounded-2xl text-left transition-all hover:bg-white disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed ${openTimeDropdown
+                                  ? "border-emerald-500 ring-4 ring-emerald-100/50 bg-white"
+                                  : "border-slate-100 hover:border-emerald-350"
+                                }`}
+                            >
+                              <span className="flex items-center gap-3 min-w-0">
+                                <span className={`p-2.5 rounded-full shrink-0 flex items-center justify-center ${!date ? 'bg-slate-100 text-slate-400' : 'bg-emerald-50 text-emerald-600 shadow-sm'}`}>
+                                  <Clock className="h-4.5 w-4.5" />
+                                </span>
+                                <span className="min-w-0">
+                                  <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-455 leading-none">Khung giờ</span>
+                                  <span className="block text-xs font-extrabold text-slate-800 mt-1 truncate">
+                                    {time ? `${time}–${slots.find((s) => s.startTime === time)?.endTime || ""}` : "Chọn khung giờ"}
+                                  </span>
+                                </span>
+                              </span>
+                              <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-250 shrink-0 ${openTimeDropdown ? "rotate-180 text-emerald-600" : ""}`} />
+                            </button>
+
+                            {openTimeDropdown && (
+                              <>
+                                <div className="fixed inset-0 z-20" onClick={() => setOpenTimeDropdown(false)} />
+                                <div className="absolute left-0 right-0 mt-2 bg-white border border-slate-100 rounded-2xl shadow-[0_15px_50px_-15px_rgba(0,0,0,0.12)] z-30 max-h-72 overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-200 p-3">
+                                  {([
+                                    ['Buổi sáng', slots.filter((slot) => Number(slot.startTime.slice(0, 2)) < 12)],
+                                    ['Buổi chiều', slots.filter((slot) => Number(slot.startTime.slice(0, 2)) >= 12)]
+                                  ] as const).map(([label, periodSlots]) => periodSlots.length > 0 && (
+                                    <div key={label} className="mb-4 last:mb-0">
+                                      <div className="flex items-center gap-1.5 mb-2.5 px-2.5">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                        <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">{label}</p>
+                                      </div>
+                                      <div className="grid grid-cols-3 gap-2">
+                                        {periodSlots.map((item) => {
+                                          const isSelected = time === item.startTime;
+                                          return (
+                                            <button
+                                              type="button"
+                                              key={item.id}
+                                              onClick={() => selectTimeSlot(item.startTime)}
+                                              className={`rounded-xl py-2 px-1 text-center transition-all text-xs font-bold border ${isSelected
+                                                  ? "bg-emerald-600 text-white border-transparent shadow-[0_4px_12px_rgba(5,150,105,0.2)] scale-[1.02]"
+                                                  : "bg-slate-50 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-100 border-transparent"
+                                                }`}
+                                            >
+                                              <span>{item.startTime}</span>
+                                              <span className={`block text-[8px] font-normal mt-0.5 ${isSelected ? "text-emerald-100" : "text-slate-400"}`}>
+                                                {item.remainingCapacity} chỗ
+                                              </span>
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+                                  ))}
+                                  {slots.length === 0 && (
+                                    <div className="p-6 text-center text-xs text-slate-400 font-medium">Không có khung giờ trống nào trong ngày này.</div>
+                                  )}
+                                </div>
+                              </>
+                            )}
+                          </div>
+
+                          {/* Selector 2: Bác sĩ khám */}
+                          {hasDoctorStep && (
+                            <div className="relative">
+                              <label className="block text-[10px] font-extrabold uppercase tracking-widest text-slate-400 mb-2">Bác sĩ khám</label>
+                              <button
+                                type="button"
+                                disabled={!time}
+                                onClick={() => {
+                                  setOpenDoctorDropdown(!openDoctorDropdown);
+                                  setOpenTimeDropdown(false);
+                                }}
+                                className={`w-full flex items-center justify-between p-3 bg-slate-50/50 border rounded-2xl text-left transition-all hover:bg-white disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed ${openDoctorDropdown
+                                    ? "border-emerald-500 ring-4 ring-emerald-100/50 bg-white"
+                                    : "border-slate-100 hover:border-emerald-350"
+                                  }`}
+                              >
+                                <span className="flex items-center gap-3 min-w-0">
+                                  <span className={`p-2.5 rounded-full shrink-0 flex items-center justify-center ${!time ? 'bg-slate-100 text-slate-400' : 'bg-emerald-50 text-emerald-600 shadow-sm'}`}>
+                                    <User className="h-4.5 w-4.5" />
+                                  </span>
+                                  <span className="min-w-0">
+                                    <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-455 leading-none">Bác sĩ khám</span>
+                                    <span className="block text-xs font-extrabold text-slate-800 mt-1 truncate">
+                                      {!time
+                                        ? "Chọn khung giờ trước"
+                                        : selectedDoctorSlotId && doctor
+                                          ? getDoctorName(doctor)
+                                          : "Chọn bác sĩ khám"
+                                      }
+                                    </span>
+                                  </span>
+                                </span>
+                                <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-255 shrink-0 ${openDoctorDropdown ? "rotate-180 text-emerald-600" : ""}`} />
+                              </button>
+
+                              {openDoctorDropdown && time && (
+                                <>
+                                  <div className="fixed inset-0 z-20" onClick={() => setOpenDoctorDropdown(false)} />
+                                  <div className="absolute left-0 right-0 mt-2 bg-white border border-slate-100 rounded-2xl shadow-[0_15px_50px_-15px_rgba(0,0,0,0.12)] z-30 max-h-72 overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-200 p-2">
+                                    {loadingAvailableDoctors ? (
+                                      <div className="p-5 flex flex-col items-center justify-center gap-3 text-slate-455 text-xs font-semibold">
+                                        <svg className="animate-spin h-6 w-6 text-emerald-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                        <span>Đang kiểm tra danh sách bác sĩ...</span>
+                                      </div>
+                                    ) : availableDoctors.length > 0 ? (
+                                      <div className="p-1.5 space-y-1.5">
+                                        {availableDoctors.map(({ doctor: item, slotId }) => {
+                                          const isSelected = selectedDoctorSlotId === slotId;
+                                          return (
+                                            <button
+                                              type="button"
+                                              key={item.id}
+                                              onClick={() => {
+                                                setDoctor({ ...item, consultationFee: specialtyService?.price ?? item.consultationFee });
+                                                setSelectedDoctorSlotId(slotId);
+                                                setOpenDoctorDropdown(false);
+                                                setError("");
+                                              }}
+                                              className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-all border ${isSelected
+                                                  ? "bg-emerald-600 text-white font-semibold shadow-[0_4px_12px_rgba(5,150,105,0.2)] border-transparent"
+                                                  : "bg-white text-slate-705 hover:bg-slate-50 border-slate-100 hover:border-emerald-100/50"
+                                                }`}
+                                            >
+                                              <div className={`grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-xl font-bold text-xs ring-2 ${isSelected ? "bg-emerald-450/30 ring-white/20 text-white" : "bg-emerald-50 ring-emerald-500/10 text-emerald-700"
+                                                }`}>
+                                                {item.avatarUrl ? (
+                                                  <img src={item.avatarUrl} alt="" className="h-full w-full object-cover" />
+                                                ) : (
+                                                  item.firstName?.[0] || "BS"
+                                                )}
+                                              </div>
+                                              <div className="min-w-0 flex-1 leading-tight">
+                                                <span className={`block font-extrabold text-xs truncate ${isSelected ? "text-white" : "text-slate-900"}`}>
+                                                  {getDoctorName(item)}
+                                                </span>
+                                                <span className={`mt-1 block text-[10px] font-bold tracking-wide ${isSelected ? "text-emerald-100" : "text-emerald-600"}`}>
+                                                  {item.experienceYears !== null ? `${item.experienceYears} năm kinh nghiệm` : "Bác sĩ chuyên khoa"}
+                                                </span>
+                                              </div>
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    ) : (
+                                      <div className="p-6 text-center text-xs text-slate-400 font-medium">Không có bác sĩ trống lịch vào khung giờ này.</div>
+                                    )}
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* RIGHT: Sage Green Aside sidebar */}
+                <aside className="h-full rounded-2xl border border-[#dce7cf] border-l-4 border-l-emerald-600 bg-[#f4f8ed] p-6 shadow-sm flex flex-col justify-between">
+                  <div className="space-y-4 text-sm">
+                    {/* Doctor / Specialty */}
+                    {doctor && (
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          {choosesDoctor ? "Bác sĩ" : "Dịch vụ"}
+                        </p>
+                        <p className="mt-1 text-base font-bold text-slate-900 leading-snug">
+                          {choosesDoctor ? getDoctorName(doctor) : specialtyService?.name || getDoctorName(doctor)}
+                        </p>
+                        <p className="mt-0.5 text-xs font-semibold text-emerald-700">{specialty}</p>
+                      </div>
+                    )}
+
+                    {/* Branch */}
+                    {selectedBranchId && directory?.branches && (() => {
+                      const branch = directory.branches.find((b: any) => b.id === selectedBranchId)
+                      return branch ? (
+                        <div className="pt-2 border-t border-[#dce7cf]/70">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Cơ sở</p>
+                          <p className="mt-1 font-semibold text-slate-800 leading-snug">{branch.name}</p>
+                          {branch.address && <p className="mt-1 text-xs text-slate-500 leading-relaxed">{branch.address}</p>}
+                        </div>
+                      ) : null
+                    })()}
+
+                    {/* Date & Time */}
+                    {(date || time) && (
+                      <div className="pt-2 border-t border-[#dce7cf]/70">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Thời gian</p>
+                        <p className="mt-1 font-bold text-slate-900">
+                          {time ? `${time}${slots.find((s) => s.startTime === time)?.endTime ? ` – ${slots.find((s) => s.startTime === time)?.endTime}` : ""}` : ""}
+                        </p>
+                        {date && (
+                          <p className="text-xs text-slate-600 mt-0.5 font-medium">{formatDate(date, true)}</p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Estimated Room */}
+                    {slots.find((s) => s.startTime === time)?.room?.name && (
+                      <div className="pt-2 border-t border-[#dce7cf]/70">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Phòng dự kiến</p>
+                        <p className="mt-1 font-semibold text-slate-800">
+                          {slots.find((s) => s.startTime === time)?.room?.name}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Fee */}
+                    <div className="pt-3 border-t border-[#dce7cf] flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-600">Phí khám</span>
+                      <span className="text-lg font-black text-emerald-700">
+                        {money(specialtyService?.price ?? doctor?.consultationFee ?? 0)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-auto pt-5">
+                    <div className="rounded-xl bg-white/70 p-3.5 border border-[#dce7cf] text-[11px] leading-relaxed text-slate-600 flex gap-2">
+                      <Info className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span>
+                        {choosesDoctor
+                          ? "Vui lòng đến trước giờ hẹn 15 phút để làm thủ tục check-in."
+                          : "Phòng tiếp nhận sẽ được xác nhận khi check-in tại quầy cơ sở y tế."
+                        }
+                      </span>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            )}
+
+            {step === 4 && isHealthPackage && healthPackage && healthPackageSchedule && healthPackageSlot && selectedProfile && (
+              <div className="grid gap-6 lg:grid-cols-[1fr_330px]">
+                <div className="space-y-5">
+                  <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+                    <header className="flex items-center gap-2 border-b border-slate-200 px-5 py-4">
+                      <h2 className="font-semibold text-slate-950">Chi tiết lịch hẹn</h2>
+                    </header>
+                    <div className="grid gap-5 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(250px,.9fr)] sm:p-6">
+                      <div className="flex items-start gap-4">
+                        <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-green-100 font-bold text-green-700">GK</div>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Gói khám sức khỏe</p>
+                          <p className="mt-1 font-semibold text-slate-950">{healthPackage.name}</p>
+                          <p className="mt-1 text-xs font-medium text-green-700">{healthPackageSchedule.room.name}</p>
+                        </div>
+                      </div>
+                      <dl className="space-y-4 border-l-2 border-green-600 bg-[#f1f6eb] p-4 text-sm">
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Thời gian</dt>
+                          <dd className="mt-1">
+                            <strong>{formatTime(healthPackageSlot.startTime)} – {formatTime(healthPackageSlot.endTime)}</strong>
+                            <span className="mt-0.5 block text-xs text-slate-500">{formatDate(healthPackageSchedule.examDate, true)}</span>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Cơ sở</dt>
+                          <dd className="mt-1 font-medium">{branchName(healthPackage.branchId)}</dd>
+                        </div>
+                      </dl>
+                    </div>
+                  </section>
+
+                  <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+                    <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+                      <h2 className="font-semibold text-slate-950">Hồ sơ Bệnh nhân</h2>
+                      <button type="button" onClick={() => setStep(3)} className="text-xs font-semibold text-blue-600 hover:underline">Sửa</button>
+                    </header>
+                    <div className="p-5 sm:p-6">
+                      <p className="text-lg font-semibold text-slate-950">{selectedProfile.fullName}</p>
+                      <dl className="mt-5 grid gap-x-8 gap-y-5 text-sm sm:grid-cols-2">
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Ngày sinh</dt>
+                          <dd className="mt-1 font-medium text-slate-800">{new Date(selectedProfile.dateOfBirth).toLocaleDateString("vi-VN")}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Giới tính</dt>
+                          <dd className="mt-1 font-medium text-slate-800">{selectedProfile.gender === "MALE" ? "Nam" : selectedProfile.gender === "FEMALE" ? "Nữ" : selectedProfile.gender === "OTHER" ? "Khác" : "Chưa cung cấp"}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Số điện thoại / CCCD</dt>
+                          <dd className="mt-1 font-medium text-slate-800">{selectedProfile.nationalId || "Chưa cung cấp"}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Mã BHYT / BHXH</dt>
+                          <dd className="mt-1 font-medium text-slate-800">{selectedProfile.healthInsuranceNumber || "Chưa cung cấp"}</dd>
+                        </div>
+                        {selectedProfile.address && (
+                          <div className="sm:col-span-2">
+                            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Địa chỉ</dt>
+                            <dd className="mt-1 font-medium text-slate-800">{selectedProfile.address}</dd>
+                          </div>
+                        )}
+                      </dl>
+                    </div>
+                  </section>
+                </div>
+                <aside className="h-fit rounded-lg border border-slate-200 bg-white p-5 sm:p-6">
+                  <h2 className="border-b border-slate-200 pb-4 font-semibold text-slate-950">Chi phí Dự kiến</h2>
+                  <dl className="mt-5 space-y-4 text-sm">
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-slate-500">Phí gói khám</dt>
+                      <dd className="font-medium">{money(Number(healthPackage.price))}</dd>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-slate-500">Phí dịch vụ</dt>
+                      <dd className="font-medium">{money(0)}</dd>
+                    </div>
+                    <div className="flex items-end justify-between gap-4 border-t border-slate-200 pt-5">
+                      <dt className="font-semibold text-slate-950">Tổng cộng</dt>
+                      <dd className="text-xl font-bold text-green-700">{money(Number(healthPackage.price))}</dd>
+                    </div>
+                  </dl>
+                  <p className="mt-2 text-right text-[10px] text-slate-400">Đã bao gồm VAT nếu có</p>
+                  <p className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-400">Thanh toán an toàn và bảo mật</p>
+                </aside>
+              </div>
+            )}
+
+            {step === 4 && !isHealthPackage && doctor && selectedProfile && (
+              <div className="grid gap-6 lg:grid-cols-[1fr_330px]">
+                <div className="space-y-5">
+                  <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+                    <header className="flex items-center gap-2 border-b border-slate-200 px-5 py-4">
+                      <h2 className="font-semibold text-slate-950">Chi tiết lịch hẹn</h2>
+                    </header>
+                    <div className="grid gap-5 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(250px,.9fr)] sm:p-6">
+                      <div className="flex items-start gap-4">
+                        <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-green-100 font-bold text-green-700">{choosesDoctor ? "BS" : "DV"}</div>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{choosesDoctor ? "Bác sĩ chuyên khoa" : "Dịch vụ chuyên khoa"}</p>
+                          <p className="mt-1 truncate font-semibold text-slate-950">{choosesDoctor ? getDoctorName(doctor) : specialtyService?.name}</p>
+                          {doctor && !choosesDoctor && doctor.id && (
+                            <p className="mt-1 text-xs text-slate-600 font-medium">Bác sĩ khám: {getDoctorName(doctor)}</p>
+                          )}
+                          <p className="mt-1 text-xs font-medium text-green-700">Khoa {doctor.specialtyName}</p>
+                        </div>
+                      </div>
+                      <dl className="space-y-4 border-l-2 border-green-600 bg-[#f1f6eb] p-4 text-sm">
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Thời gian</dt>
+                          <dd className="mt-1">
+                            <strong>{time}{slots.find((slot) => slot.startTime === time)?.endTime ? ` – ${slots.find((slot) => slot.startTime === time)?.endTime}` : ""}</strong>
+                            <span className="mt-0.5 block text-xs text-slate-500">{formatDate(date, true)}</span>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Cơ sở</dt>
+                          <dd className="mt-1 font-medium">{branchName(doctor.branchId)}</dd>
+                        </div>
+                        {doctor && !choosesDoctor && doctor.id && (
+                          <div>
+                            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Bác sĩ</dt>
+                            <dd className="mt-1 font-medium">{getDoctorName(doctor)}</dd>
+                          </div>
+                        )}
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Phòng dự kiến</dt>
+                          <dd className="mt-1 font-medium">{slots.find((slot) => slot.startTime === time)?.room?.name || "Chưa phân phòng"}</dd>
+                        </div>
+                      </dl>
+                    </div>
+                  </section>
+
+                  <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+                    <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+                      <h2 className="font-semibold text-slate-950">Hồ sơ Bệnh nhân</h2>
+                      <button type="button" onClick={() => setStep(3)} className="text-xs font-semibold text-blue-600 hover:underline">Sửa</button>
+                    </header>
+                    <div className="p-5 sm:p-6">
+                      <p className="text-lg font-semibold text-slate-950">{selectedProfile.fullName}</p>
+                      <dl className="mt-5 grid gap-x-8 gap-y-5 text-sm sm:grid-cols-2">
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Ngày sinh</dt>
+                          <dd className="mt-1 font-medium text-slate-800">{new Date(selectedProfile.dateOfBirth).toLocaleDateString("vi-VN")}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Giới tính</dt>
+                          <dd className="mt-1 font-medium text-slate-800">{selectedProfile.gender === "MALE" ? "Nam" : selectedProfile.gender === "FEMALE" ? "Nữ" : selectedProfile.gender === "OTHER" ? "Khác" : "Chưa cung cấp"}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Số điện thoại / CCCD</dt>
+                          <dd className="mt-1 font-medium text-slate-800">{selectedProfile.nationalId || "Chưa cung cấp"}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Mã BHYT / BHXH</dt>
+                          <dd className="mt-1 font-medium text-slate-800">{selectedProfile.healthInsuranceNumber || "Chưa cung cấp"}</dd>
+                        </div>
+                        {selectedProfile.address && (
+                          <div className="sm:col-span-2">
+                            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Địa chỉ</dt>
+                            <dd className="mt-1 font-medium text-slate-800">{selectedProfile.address}</dd>
+                          </div>
+                        )}
+                      </dl>
+                    </div>
+                  </section>
+                </div>
+
+                <aside className="h-fit rounded-lg border border-slate-200 bg-white p-5 sm:p-6">
+                  <h2 className="border-b border-slate-200 pb-4 font-semibold text-slate-950">Chi phí Dự kiến</h2>
+                  <dl className="mt-5 space-y-4 text-sm">
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-slate-500">Phí khám chuyên khoa</dt>
+                      <dd className="font-medium">{money(doctor.consultationFee)}</dd>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-slate-500">Phí dịch vụ</dt>
+                      <dd className="font-medium">{money(0)}</dd>
+                    </div>
+                    <div className="flex items-end justify-between gap-4 border-t border-slate-200 pt-5">
+                      <dt className="font-semibold text-slate-950">Tổng cộng</dt>
+                      <dd className="text-xl font-bold text-green-700">{money(doctor.consultationFee)}</dd>
+                    </div>
+                  </dl>
+                  <p className="mt-2 text-right text-[10px] text-slate-400">Đã bao gồm VAT nếu có</p>
+                  <p className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-400">Thanh toán an toàn và bảo mật</p>
+                </aside>
+              </div>
+            )}
+
+
+            {step === 3 && (
+              <div className="grid gap-6 lg:grid-cols-[1fr_320px] items-stretch">
+                {/* LEFT: Profile selection sub-card */}
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-6 flex flex-col justify-between">
+                  <div>
+                    {/* Header */}
+                    <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+                      {showNewProfile ? (
+                        <div>
+                          <h2 className="text-base font-bold text-slate-900">Thêm hồ sơ mới</h2>
+                          <p className="mt-0.5 text-xs text-slate-500 font-medium">Nhập thông tin hành chính theo chuẩn Bộ Y tế.</p>
+                        </div>
+                      ) : (
+                        <div>
+                          <h2 className="text-base font-bold text-slate-900">Chọn hồ sơ khám bệnh</h2>
+                          <p className="mt-0.5 text-xs text-slate-500 font-medium">Vui lòng chọn hồ sơ bệnh nhân cho lịch hẹn này.</p>
+                        </div>
+                      )}
+                      {showNewProfile && (
+                        <button
+                          type="button"
+                          onClick={() => setShowNewProfile(false)}
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition"
+                        >
+                          Hủy quay lại
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Content */}
+                    <div className="pt-6 flex-1">
+                      {/* Loading skeleton */}
+                      {pending && !profiles.length && !showNewProfile && (
+                        <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+                          {[1, 2, 3].map((i) => (
+                            <div key={i} className="h-36 animate-pulse rounded-xl bg-slate-100" />
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Profile grid + add card */}
+                      {!pending && !showNewProfile && (
+                        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+                          {profiles.map((profile) => {
+                            const selected = selectedProfileId === profile.id
+                            const initials = profile.fullName.trim().split(/\s+/).slice(-2).map((p) => p[0]).join("").toUpperCase()
+                            const age = profile.dateOfBirth
+                              ? Math.floor((Date.now() - new Date(profile.dateOfBirth).getTime()) / (365.25 * 24 * 60 * 60 * 1000))
+                              : null
+                            const dob = profile.dateOfBirth
+                              ? new Date(profile.dateOfBirth).toLocaleDateString("vi-VN")
+                              : "—"
+                            const relationLabel = isSelfProfile(profile)
+                              ? "Bản thân"
+                              : profile.relationshipToAccount === "CHILD" ? "Con"
+                                : profile.relationshipToAccount === "PARENT" ? "Cha/Mẹ"
+                                  : profile.relationshipToAccount === "SPOUSE" ? "Vợ/Chồng"
+                                    : "Người thân"
+                            return (
+                              <button
+                                key={profile.id}
+                                type="button"
+                                onClick={() => setSelectedProfileId(profile.id)}
+                                className={`relative flex flex-col gap-2.5 rounded-xl border p-4 text-left transition-all duration-150 ${selected
+                                  ? "border-emerald-500 bg-emerald-50/50 shadow-sm ring-1 ring-emerald-500/10"
+                                  : "border-slate-200 bg-white hover:border-emerald-300 hover:shadow-sm"
+                                  }`}
+                              >
+                                {/* Select indicator */}
+                                <span className={`absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full border-2 transition-all ${selected ? "border-emerald-500 bg-emerald-500 text-white" : "border-slate-300 bg-white"
+                                  }`}>
+                                  {selected && (
+                                    <svg viewBox="0 0 12 12" fill="none" className="h-3 w-3">
+                                      <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                    </svg>
+                                  )}
+                                </span>
+
+                                {/* Avatar + name row */}
+                                <div className="flex items-center gap-2.5">
+                                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold ${isSelfProfile(profile) ? "bg-emerald-500 text-white" : "bg-sky-400 text-white"
+                                    }`}>
+                                    {initials || "BN"}
+                                  </span>
+                                  <div className="min-w-0">
+                                    <p className="truncate text-sm font-semibold text-slate-900 leading-none">{profile.fullName}</p>
+                                    <span className={`inline-block rounded px-1.5 py-0.5 text-[9px] font-semibold mt-1.5 ${isSelfProfile(profile) ? "bg-emerald-100 text-emerald-700" : "bg-sky-100 text-sky-700"
+                                      }`}>
+                                      {relationLabel}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {/* Details */}
+                                <div className="space-y-1.5 mt-2.5 pl-0.5">
+                                  <p className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+                                    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4 shrink-0 text-slate-400" stroke="currentColor" strokeWidth="1.5">
+                                      <rect x="3" y="4" width="14" height="13" rx="2" />
+                                      <path d="M7 2v2M13 2v2M3 8h14" strokeLinecap="round" />
+                                    </svg>
+                                    {dob}{age !== null ? ` (${age} tuổi)` : ""}
+                                  </p>
+                                  {(profile.healthInsuranceNumber || profile.nationalId) && (
+                                    <p className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+                                      <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4 shrink-0 text-slate-400" stroke="currentColor" strokeWidth="1.5">
+                                        <rect x="2" y="5" width="16" height="11" rx="2" />
+                                        <path d="M5 9h4M5 12h7" strokeLinecap="round" />
+                                      </svg>
+                                      {profile.healthInsuranceNumber ? `${profile.healthInsuranceNumber}` : profile.nationalId}
+                                    </p>
+                                  )}
+                                </div>
+                              </button>
+                            )
+                          })}
+
+                          {/* Add new profile card */}
+                          <button
+                            type="button"
+                            onClick={() => { setShowNewProfile(true); setNewProfile((v) => ({ ...v, relationshipToAccount: "OTHER" })) }}
+                            className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white p-4 text-center transition hover:border-emerald-400 hover:bg-emerald-50/30"
+                          >
+                            <span className="grid h-10 w-10 place-items-center rounded-full bg-emerald-50 text-emerald-500">
+                              <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" stroke="currentColor" strokeWidth="1.8">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM3 20a6 6 0 0 1 12 0v1H3v-1Z" />
+                              </svg>
+                            </span>
+                            <div>
+                              <p className="text-sm font-semibold text-emerald-600">Thêm hồ sơ mới</p>
+                              <p className="mt-0.5 text-xs text-slate-400">Đăng ký người thân</p>
+                            </div>
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Create profile form */}
+                      {showNewProfile && (
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <DocumentCodeScanner onScanned={(data) => setNewProfile((value) => ({ ...value, fullName: data.fullName || value.fullName, dateOfBirth: data.dateOfBirth || value.dateOfBirth, gender: data.gender || value.gender, nationalId: data.nationalId || value.nationalId, healthInsuranceNumber: data.healthInsuranceNumber || value.healthInsuranceNumber }))} />
+
+                          {/* 1. Họ tên & SĐT */}
+                          <label className="space-y-2 text-sm font-semibold text-slate-700">Họ và tên <span className="text-red-500">*</span><input value={newProfile.fullName} onChange={(e) => setNewProfile((value) => ({ ...value, fullName: e.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition" placeholder="Họ và tên đầy đủ" /></label>
+                          <label className="space-y-2 text-sm font-semibold text-slate-700">Số điện thoại <span className="text-red-500">*</span><input type="tel" value={newProfile.phoneNumber} onChange={(e) => setNewProfile((value) => ({ ...value, phoneNumber: e.target.value.replace(/\D/g, "").slice(0, 11) }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition" placeholder="Nhập số điện thoại" /></label>
+
+                          {/* 2. Ngày sinh & Giới tính */}
+                          <label className="space-y-2 text-sm font-semibold text-slate-700">Ngày sinh <span className="text-red-500">*</span><input type="date" max={new Date().toISOString().slice(0, 10)} value={newProfile.dateOfBirth} onChange={(e) => setNewProfile((value) => ({ ...value, dateOfBirth: e.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition" /></label>
+                          <label className="space-y-2 text-sm font-semibold text-slate-700">Giới tính <span className="text-red-500">*</span><select value={newProfile.gender} onChange={(e) => setNewProfile((value) => ({ ...value, gender: e.target.value as typeof value.gender }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition"><option value="">Chọn giới tính</option><option value="MALE">Nam</option><option value="FEMALE">Nữ</option><option value="OTHER">Khác</option></select></label>
+
+                          {/* 3. Mối quan hệ & Nghề nghiệp */}
+                          <label className="space-y-2 text-sm font-semibold text-slate-700">Mối quan hệ <span className="text-red-500">*</span><select value={newProfile.relationshipToAccount} onChange={(e) => setNewProfile((value) => ({ ...value, relationshipToAccount: e.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition"><option value="SELF">Bản thân</option><option value="CHILD">Con</option><option value="PARENT">Cha / mẹ</option><option value="SPOUSE">Vợ / chồng</option><option value="OTHER">Người thân khác</option></select></label>
+                          <label className="space-y-2 text-sm font-semibold text-slate-700">Nghề nghiệp<input value={newProfile.occupation} onChange={(e) => setNewProfile((value) => ({ ...value, occupation: e.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition" placeholder="Nhân viên văn phòng, Học sinh..." /></label>
+
+                          {/* 4. Dân tộc & Quốc tịch */}
+                          <label className="space-y-2 text-sm font-semibold text-slate-700">Dân tộc<input value={newProfile.ethnicity} onChange={(e) => setNewProfile((value) => ({ ...value, ethnicity: e.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition" placeholder="Kinh, Tày, Thái..." /></label>
+                          <label className="space-y-2 text-sm font-semibold text-slate-700">Quốc tịch<input value={newProfile.nationality} onChange={(e) => setNewProfile((value) => ({ ...value, nationality: e.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition" placeholder="Việt Nam" /></label>
+
+                          {/* 5. CCCD & BHYT */}
+                          <label className="space-y-2 text-sm font-semibold text-slate-700">Số CCCD / Hộ chiếu<input inputMode="numeric" maxLength={12} value={newProfile.nationalId} onChange={(e) => setNewProfile((value) => ({ ...value, nationalId: e.target.value.replace(/\D/g, "").slice(0, 12) }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition" placeholder="12 số" /></label>
+                          <label className="space-y-2 text-sm font-semibold text-slate-700">Mã BHYT / BHXH<input value={newProfile.healthInsuranceNumber} onChange={(e) => setNewProfile((value) => ({ ...value, healthInsuranceNumber: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15) }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition" placeholder="15 ký tự" /></label>
+
+                          {/* 6. Địa chỉ 3 cấp */}
+                          <div className="sm:col-span-2 grid gap-3 sm:grid-cols-3 border-t border-slate-100 pt-4 mt-2">
+                            <label className="space-y-2 text-sm font-semibold text-slate-700">Tỉnh / Thành phố <span className="text-red-500">*</span>
+                              <select value={newProfile.provinceCode} onChange={(e) => setNewProfile((value) => ({ ...value, provinceCode: e.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition">
+                                <option value="">Chọn Tỉnh/Thành</option>
+                                {provincesList.map(p => <option key={p.code} value={p.code}>{p.name}</option>)}
+                              </select>
+                            </label>
+                            <label className="space-y-2 text-sm font-semibold text-slate-700">Quận / Huyện <span className="text-red-500">*</span>
+                              <select value={newProfile.districtCode} disabled={!newProfile.provinceCode} onChange={(e) => setNewProfile((value) => ({ ...value, districtCode: e.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition disabled:bg-slate-50 disabled:cursor-not-allowed">
+                                <option value="">Chọn Quận/Huyện</option>
+                                {districtsList.map(d => <option key={d.code} value={d.code}>{d.name}</option>)}
+                              </select>
+                            </label>
+                            <label className="space-y-2 text-sm font-semibold text-slate-700">Phường / Xã <span className="text-red-500">*</span>
+                              <select value={newProfile.wardCode} disabled={!newProfile.districtCode} onChange={(e) => setNewProfile((value) => ({ ...value, wardCode: e.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition disabled:bg-slate-50 disabled:cursor-not-allowed">
+                                <option value="">Chọn Phường/Xã</option>
+                                {wardsList.map(w => <option key={w.code} value={w.code}>{w.name}</option>)}
+                              </select>
+                            </label>
+                          </div>
+
+                          {/* 7. Địa chỉ cụ thể */}
+                          <label className="space-y-2 text-sm font-semibold text-slate-700 sm:col-span-2">Địa chỉ cụ thể <span className="text-red-500">*</span><input value={newProfile.streetAddress} onChange={(e) => setNewProfile((value) => ({ ...value, streetAddress: e.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition" placeholder="Số nhà, đường, thôn/xóm..." /></label>
+
+                          {/* 8. Giám hộ nếu dưới 15 tuổi */}
+                          {isMinor && (
+                            <div className="sm:col-span-2 grid gap-3 sm:grid-cols-3 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/30 p-4 mt-2">
+                              <div className="sm:col-span-3">
+                                <p className="text-sm font-semibold text-emerald-800">Thông tin người giám hộ</p>
+                                <p className="text-xs text-slate-500 mt-0.5 font-medium">Bắt buộc cho trẻ dưới 15 tuổi.</p>
+                              </div>
+                              <label className="space-y-2 text-sm font-semibold text-slate-700">Họ tên người giám hộ <span className="text-red-500">*</span><input value={newProfile.guardianName} onChange={(e) => setNewProfile((value) => ({ ...value, guardianName: e.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition" placeholder="Họ tên người giám hộ" /></label>
+                              <label className="space-y-2 text-sm font-semibold text-slate-700">SĐT người giám hộ <span className="text-red-500">*</span><input type="tel" value={newProfile.guardianPhone} onChange={(e) => setNewProfile((value) => ({ ...value, guardianPhone: e.target.value.replace(/\D/g, "").slice(0, 11) }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition" placeholder="SĐT" /></label>
+                              <label className="space-y-2 text-sm font-semibold text-slate-700">Quan hệ <span className="text-red-500">*</span><select value={newProfile.guardianRelationship} onChange={(e) => setNewProfile((value) => ({ ...value, guardianRelationship: e.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 font-normal text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition"><option value="">Chọn quan hệ</option><option value="FATHER">Cha (Bố)</option><option value="MOTHER">Mẹ</option><option value="GRANDPARENT">Ông / bà</option><option value="SIBLING">Anh / chị / em</option><option value="OTHER">Khác</option></select></label>
+                            </div>
+                          )}
+
+                          <button type="button" disabled={pending} onClick={createProfile} className="rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60 sm:col-span-2 sm:justify-self-start shadow-sm hover:shadow active:scale-98">
+                            {pending ? "Đang tạo..." : "Lưu hồ sơ"}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>{/* end LEFT */}
+
+                {/* RIGHT: Sage Green Aside sidebar */}
+                <aside className="h-full rounded-2xl border border-[#dce7cf] border-l-4 border-l-emerald-600 bg-[#f4f8ed] p-6 shadow-sm flex flex-col justify-between">
+                  <div className="space-y-4 text-sm">
+                    {/* Doctor / Specialty */}
+                    {doctor && (
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          {choosesDoctor ? "Bác sĩ" : "Dịch vụ"}
+                        </p>
+                        <p className="mt-1 text-base font-bold text-slate-900 leading-snug">
+                          {choosesDoctor ? getDoctorName(doctor) : specialtyService?.name || getDoctorName(doctor)}
+                        </p>
+                        <p className="mt-0.5 text-xs font-semibold text-emerald-700">{specialty}</p>
+                      </div>
+                    )}
+
+                    {/* Health package */}
+                    {isHealthPackage && healthPackage && (
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Gói khám</p>
+                        <p className="mt-1 text-base font-bold text-slate-900 leading-snug">{healthPackage.name}</p>
+                      </div>
+                    )}
+
+                    {/* Branch */}
+                    {selectedBranchId && directory?.branches && (() => {
+                      const branch = directory.branches.find((b: any) => b.id === selectedBranchId)
+                      return branch ? (
+                        <div className="pt-2 border-t border-[#dce7cf]/70">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Cơ sở</p>
+                          <p className="mt-1 font-semibold text-slate-800 leading-snug">{branch.name}</p>
+                          {branch.address && <p className="mt-1 text-xs text-slate-500 leading-relaxed">{branch.address}</p>}
+                        </div>
+                      ) : null
+                    })()}
+
+                    {/* Date & Time */}
+                    {(date || time) && (
+                      <div className="pt-2 border-t border-[#dce7cf]/70">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Thời gian</p>
+                        <p className="mt-1 font-bold text-slate-900">
+                          {time ? `${time}${slots.find((s) => s.startTime === time)?.endTime ? ` – ${slots.find((s) => s.startTime === time)?.endTime}` : ""}` : ""}
+                        </p>
+                        {date && (
+                          <p className="text-xs text-slate-600 mt-0.5 font-medium">{formatDate(date, true)}</p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Estimated Room (if any) */}
+                    {slots.find((s) => s.startTime === time)?.room?.name && (
+                      <div className="pt-2 border-t border-[#dce7cf]/70">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Phòng dự kiến</p>
+                        <p className="mt-1 font-semibold text-slate-800">
+                          {slots.find((s) => s.startTime === time)?.room?.name}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Fee */}
+                    <div className="pt-3 border-t border-[#dce7cf] flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-600">Phí khám</span>
+                      <span className="text-lg font-black text-emerald-700">
+                        {money(isHealthPackage ? Number(healthPackage?.price || 0) : specialtyService?.price ?? doctor?.consultationFee ?? 0)}
+                      </span>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            )}
+
+            {step === 5 && isHealthPackage && healthPackage && <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-[1fr_320px]"><section className="flex min-h-[430px] flex-col rounded-md border border-slate-200 bg-white p-7 sm:p-10"><div className="flex-1"><h2 className="text-lg font-semibold text-slate-950">Chọn phương thức thanh toán</h2><p className="mt-1 text-sm text-slate-500">Bạn sẽ được chuyển đến cổng MoMo để hoàn tất giao dịch.</p><div className="mt-6 grid gap-3 sm:grid-cols-2">{([["WALLET", "Ví MoMo", "Quét QR bằng ứng dụng MoMo", "MoMo"], ["ATM", "Thẻ ATM nội địa", "Thanh toán qua ngân hàng/Napas", "ATM"], ["CREDIT_CARD", "Visa/Mastercard/JCB", "Thanh toán bằng thẻ quốc tế", "CARD"]] as const).map(([value, label, description, badge]) => <button key={value} type="button" onClick={() => setPaymentMethod(value)} className={`flex min-h-24 items-center gap-3 rounded-md border p-4 text-left transition ${paymentMethod === value ? "border-pink-500 bg-pink-50/50 ring-1 ring-pink-500" : "border-slate-200 bg-white hover:border-slate-400"}`}><span className={`grid h-10 min-w-10 place-items-center rounded text-[10px] font-bold ${value === "WALLET" ? "bg-[#a50064] text-white" : value === "ATM" ? "bg-blue-50 text-blue-700" : "bg-slate-100 text-slate-700"}`}>{badge}</span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-slate-950">{label}</span><span className="mt-1 block text-xs leading-4 text-slate-500">{description}</span></span><span className={`h-5 w-5 rounded-full border-2 ${paymentMethod === value ? "border-pink-600 bg-pink-600 shadow-[inset_0_0_0_4px_white]" : "border-slate-400"}`} /></button>)}</div><div className="mt-7 w-full border border-slate-200 bg-slate-50 px-5 py-4 text-center"><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-400">Số tiền thanh toán</p><p className="mt-2 text-2xl font-semibold text-green-700">{money(Number(healthPackage.price))}</p></div></div><p className="mt-7 border-t border-slate-100 pt-4 text-center text-xs text-slate-400">Lịch khám được giữ tối đa 10 phút sau khi tạo yêu cầu thanh toán.</p></section><aside className="space-y-4"><section className="rounded-md border border-slate-200 bg-white p-5"><h2 className="border-b border-slate-200 pb-4 font-semibold text-slate-950">Chi tiết lịch hẹn</h2><dl className="mt-4 space-y-4 text-sm"><div className="flex justify-between gap-4"><dt className="text-slate-500">Gói khám</dt><dd className="max-w-[170px] text-right font-medium">{healthPackage.name}</dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Thời gian</dt><dd className="text-right font-medium">{healthPackageSchedule && healthPackageSlot ? `${formatTime(healthPackageSlot.startTime)} – ${formatTime(healthPackageSlot!.endTime)}` : "—"}<span className="block text-xs font-normal text-slate-400">{healthPackageSchedule ? formatDate(healthPackageSchedule.examDate) : "—"}</span></dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Người bệnh</dt><dd className="max-w-[170px] text-right font-medium">{selectedProfile?.fullName || "—"}</dd></div><div className="flex items-end justify-between border-t border-slate-200 pt-4"><dt className="font-semibold">Tổng cộng</dt><dd className="text-lg font-bold text-green-700">{money(Number(healthPackage.price))}</dd></div></dl></section><section className="rounded-md border border-[#dce7cf] bg-[#f1f6eb] p-5"><h2 className="text-xs font-semibold uppercase tracking-wider text-green-800">Hướng dẫn thanh toán</h2><ol className="mt-3 list-inside list-decimal space-y-2 text-xs leading-5 text-slate-600"><li>Nhấn “Tiến hành thanh toán”.</li><li>Thanh toán trên cổng MoMo.</li><li>Chờ hệ thống xác nhận giao dịch.</li></ol></section></aside></div>}
 
             {step === 5 && !isHealthPackage && doctor && <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-[1fr_320px]">
               <section className="flex min-h-[430px] flex-col rounded-md border border-slate-200 bg-white p-7 sm:p-10">
@@ -544,7 +2237,7 @@ export default function BookingPage() {
                 <p className="mt-7 border-t border-slate-100 pt-4 text-center text-xs text-slate-400">Lịch khám được giữ tối đa 10 phút sau khi tạo yêu cầu thanh toán.</p>
               </section>
               <aside className="space-y-4">
-                <section className="rounded-md border border-slate-200 bg-white p-5"><h2 className="border-b border-slate-200 pb-4 font-semibold text-slate-950">Chi tiết lịch hẹn</h2><dl className="mt-4 space-y-4 text-sm"><div className="flex justify-between gap-4"><dt className="text-slate-500">{choosesDoctor ? "Bác sĩ" : "Dịch vụ"}</dt><dd className="max-w-[170px] text-right font-medium">{choosesDoctor ? `BS. ${doctor.displayName}` : specialtyService?.name}</dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Thời gian</dt><dd className="text-right font-medium">{time}<span className="block text-xs font-normal text-slate-400">{formatDate(date)}</span></dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Người bệnh</dt><dd className="max-w-[170px] text-right font-medium">{selectedProfile?.fullName || "—"}</dd></div><div className="flex items-end justify-between border-t border-slate-200 pt-4"><dt className="font-semibold">Tổng cộng</dt><dd className="text-lg font-bold text-green-700">{money(doctor.consultationFee)}</dd></div></dl></section>
+                <section className="rounded-md border border-slate-200 bg-white p-5"><h2 className="border-b border-slate-200 pb-4 font-semibold text-slate-950">Chi tiết lịch hẹn</h2><dl className="mt-4 space-y-4 text-sm"><div className="flex justify-between gap-4"><dt className="text-slate-500">{choosesDoctor ? "Bác sĩ" : "Dịch vụ"}</dt><dd className="max-w-[170px] text-right font-medium">{choosesDoctor ? getDoctorName(doctor) : specialtyService?.name}</dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Thời gian</dt><dd className="text-right font-medium">{time}<span className="block text-xs font-normal text-slate-400">{formatDate(date)}</span></dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Người bệnh</dt><dd className="max-w-[170px] text-right font-medium">{selectedProfile?.fullName || "—"}</dd></div><div className="flex items-end justify-between border-t border-slate-200 pt-4"><dt className="font-semibold">Tổng cộng</dt><dd className="text-lg font-bold text-green-700">{money(doctor.consultationFee)}</dd></div></dl></section>
                 <section className="rounded-md border border-[#dce7cf] bg-[#f1f6eb] p-5"><h2 className="text-xs font-semibold uppercase tracking-wider text-green-800">Hướng dẫn thanh toán</h2><ol className="mt-3 list-inside list-decimal space-y-2 text-xs leading-5 text-slate-600"><li>Nhấn “Tiến hành thanh toán”.</li><li>Thanh toán trên cổng MoMo.</li><li>Chờ hệ thống xác nhận giao dịch.</li></ol></section>
               </aside>
             </div>}
@@ -552,10 +2245,48 @@ export default function BookingPage() {
             {step === 6 && <section className="py-10 text-center"><div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-pink-100 text-2xl font-black text-[#a50064]">MoMo</div><h1 className="mt-6 text-3xl font-bold">Đang chuyển đến MoMo</h1><p className="mt-2 text-slate-500">Lịch được giữ tối đa 10 phút và chỉ xác nhận sau khi backend nhận kết quả từ MoMo.</p><div className="mx-auto mt-7 max-w-lg rounded-2xl border border-amber-200 bg-amber-50 p-6"><p className="text-xs font-bold uppercase tracking-widest text-amber-700">Mã lịch tạm</p><p className="mt-2 break-all font-mono text-sm font-black">{ticket}</p></div><div className="mt-8 flex justify-center gap-3"><Link href="/" className="rounded-xl bg-slate-100 px-6 py-3 font-semibold">Trang chủ</Link>{paymentId && <button type="button" disabled={pending} onClick={retryMomoPayment} className="rounded-xl bg-[#a50064] px-6 py-3 font-bold text-white disabled:opacity-60">{pending ? "Đang kết nối..." : "Thử lại thanh toán MoMo"}</button>}</div></section>}
           </div>
 
-          {step < 6 && <footer className={`mt-5 flex items-center justify-between px-1 py-4 ${step <= 2 ? "" : "border-t border-slate-200 bg-white sm:px-9"}`}><button disabled={step === 1 || pending} onClick={() => { setError(""); if (isHealthPackage && step === 2) window.history.back(); else setStep((value) => value - 1) }} className="rounded-md px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:invisible">← Quay lại</button><div className="flex items-center gap-3">{step === 1 && !isAuthenticated && <Link href="/login?redirect=/dat-lich" className="text-sm font-semibold text-green-700">Đăng nhập để tiếp tục</Link>}<button disabled={pending || (step === 3 && !selectedProfileId)} onClick={step === 5 ? submit : next} className="rounded-sm bg-green-600 px-7 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:opacity-60">{pending ? "Đang xử lý..." : step === 1 ? "Tiếp tục →" : step === 4 ? "Xác nhận & Thanh toán →" : step === 5 ? "Tiến hành thanh toán →" : "Tiếp tục →"}</button></div></footer>}
+          {step < 6 && (
+            <footer className="flex items-center justify-between border-t border-slate-200 bg-white px-6 py-4 sm:px-9">
+              <button
+                type="button"
+                disabled={step === 1 || pending}
+                onClick={() => {
+                  setError("");
+                  if (isHealthPackage && step === 2) window.history.back();
+                  else setStep((value) => value - 1);
+                }}
+                className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:invisible"
+              >
+                ← Quay lại
+              </button>
+              <div className="flex items-center gap-3">
+                {step === 1 && !isAuthenticated && (
+                  <Link href="/login?redirect=/dat-lich" className="text-sm font-semibold text-emerald-700 hover:underline">
+                    Đăng nhập để tiếp tục
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  disabled={pending || (step === 3 && !selectedProfileId) || (step === 2 && hasDoctorStep && !selectedDoctorSlotId)}
+                  onClick={step === 5 ? submit : next}
+                  className="rounded-xl bg-emerald-600 px-7 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {pending
+                    ? "Đang xử lý..."
+                    : step === 1
+                      ? "Tiếp tục →"
+                      : step === 4
+                        ? "Xác nhận & Thanh toán →"
+                        : step === 5
+                          ? "Tiến hành thanh toán →"
+                          : "Tiếp tục →"}
+                </button>
+              </div>
+            </footer>
+          )}
         </div>
       </div>
-    </main>
+    </div>
   )
 }
 

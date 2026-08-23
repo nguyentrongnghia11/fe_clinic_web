@@ -123,7 +123,7 @@ export default function GuidePage() {
               Quy trình Kiosk Check-in & Hướng dẫn Đặt khám
             </h1>
             <p className="mt-3 mx-auto max-w-3xl text-sm leading-relaxed text-slate-600">
-              Quy trình khám chữa bệnh thông minh tại MediLink Global – Giúp bệnh nhân chủ động thời gian, quét mã QR Check-in tự động tại Kiosk và không cần xếp hàng chờ đợi.
+              Quy trình khám chữa bệnh thông minh tại VitaCare – Giúp bệnh nhân chủ động thời gian, quét mã QR Check-in tự động tại Kiosk và không cần xếp hàng chờ đợi.
             </p>
           </header>
 

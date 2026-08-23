@@ -42,9 +42,27 @@ export type PatientProfile = {
   fullName: string
   dateOfBirth: string
   gender?: 'MALE' | 'FEMALE' | 'OTHER'
+  phoneNumber?: string
   nationalId?: string
   healthInsuranceNumber?: string
+  
+  provinceCode?: string
+  provinceName?: string
+  districtCode?: string
+  districtName?: string
+  wardCode?: string
+  wardName?: string
+  streetAddress?: string
   address?: string
+
+  ethnicity?: string
+  nationality?: string
+  occupation?: string
+
+  guardianName?: string
+  guardianPhone?: string
+  guardianRelationship?: string
+
   relationshipToAccount: string
   isMainProfile: boolean
 }
@@ -52,9 +70,27 @@ export type CreatePatientProfilePayload = {
   fullName: string
   dateOfBirth: string
   gender?: 'MALE' | 'FEMALE' | 'OTHER'
+  phoneNumber?: string
   nationalId?: string
   healthInsuranceNumber?: string
+
+  provinceCode?: string
+  provinceName?: string
+  districtCode?: string
+  districtName?: string
+  wardCode?: string
+  wardName?: string
+  streetAddress?: string
   address?: string
+
+  ethnicity?: string
+  nationality?: string
+  occupation?: string
+
+  guardianName?: string
+  guardianPhone?: string
+  guardianRelationship?: string
+
   relationshipToAccount: string
   isMainProfile?: boolean
 }

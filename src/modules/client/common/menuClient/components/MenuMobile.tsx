@@ -124,11 +124,9 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
         <Link
           href="/"
           onClick={toggleMenu}
-          className="flex-1 flex justify-center items-center gap-2"
+          className="flex-1 flex justify-center items-center py-0.5"
         >
-          <span className={`text-lg font-extrabold tracking-tight ${isTransparent ? 'text-white' : 'text-brand'}`}>
-            MediLink Global
-          </span>
+          <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-10 sm:h-11 w-auto max-h-[44px] object-contain" />
         </Link>
         <button
           onClick={toggleSearch}
@@ -152,25 +150,9 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               <Link
                 href="/"
                 onClick={toggleMenu}
-                className="flex items-center gap-2"
+                className="flex items-center"
               >
-                <svg
-                  className="w-6 h-6 text-brand"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M19 14l-7 7m0 0l-7-7m7 7V3"
-                  />
-                </svg>
-                <span className="text-charcoal-800 text-sm font-extrabold tracking-tight">
-                  MediLink Global
-                </span>
+                <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-10 w-auto object-contain" />
               </Link>
               <button onClick={toggleMenu} className="p-2 rounded-xl hover:bg-neutral-100 transition-colors">
                 <HiX className="text-neutral-500 text-xl" />
@@ -291,10 +273,6 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                 <FaBuilding className="mr-4 text-lg text-brand" /><span className="flex-1 text-left text-base font-semibold">Chuyên khoa</span><HiChevronDown />
               </button>
               {expandedMenu === 'departments' && <div className="max-h-72 overflow-y-auto bg-emerald-50/60 px-5 py-2">{(navigation?.specialties ?? navigation?.departments ?? []).map((specialty) => <div key={specialty.id} className="border-b border-emerald-100 py-3 pl-9"><Link href={`/bac-si?specialtyId=${specialty.id}`} onClick={toggleMenu} className="font-semibold text-brand">{specialty.name}</Link><p className="mt-1 text-xs text-neutral-500">{specialty.description || 'Chuyên khoa khám bệnh'}</p></div>)}</div>}
-              <button onClick={() => setExpandedMenu(expandedMenu === 'branches' ? null : 'branches')} className="flex w-full items-center px-5 py-4 text-charcoal-800 hover:bg-emerald-50 border-b border-neutral-50">
-                <FaHome className="mr-4 text-lg text-brand" /><span className="flex-1 text-left text-base font-semibold">Cơ sở y tế</span><HiChevronDown />
-              </button>
-              {expandedMenu === 'branches' && <div className="bg-emerald-50/60 px-5 py-2">{navigation?.branches.map((branch) => <Link key={branch.id} href={`/phong-kham?branchId=${branch.id}`} onClick={toggleMenu} className="block border-b border-emerald-100 py-3 pl-9"><span className="block text-sm font-semibold">{branch.name}</span><span className="line-clamp-1 text-xs text-neutral-500">{branch.address}</span></Link>)}</div>}
               {navItems.map((item) => (
                 <Link
                   key={item.href}

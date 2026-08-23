@@ -62,14 +62,11 @@ const LoginForm = () => {
           }}
         >
           <div className="absolute inset-0 bg-gradient-to-t from-primary-950/85 via-primary-900/40 to-transparent flex flex-col justify-end p-6 lg:p-8">
-            <div className="flex items-center gap-2.5 mb-3">
-              <FirstAid className="text-white w-9 h-9" weight="fill" />
-              <span className="text-xl lg:text-2xl text-white font-bold tracking-tight">
-                MediLink Global
-              </span>
+            <div className="flex items-center mb-3">
+              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-10 w-auto object-contain brightness-0 invert" />
             </div>
             <p className="font-sans text-xs lg:text-sm text-white/90 leading-relaxed max-w-xs">
-              Hệ thống quản lý bệnh viện chuyên nghiệp, an toàn và hiệu quả hàng đầu.
+              Hệ thống chăm sóc sức khỏe và đặt lịch khám thông minh, an toàn và hiệu quả hàng đầu.
             </p>
           </div>
         </div>
@@ -78,11 +75,8 @@ const LoginForm = () => {
         <div className="w-full md:w-1/2 p-6 md:p-8 flex flex-col justify-center bg-white self-stretch">
           <div className="w-full max-w-[350px] mx-auto">
             {/* Mobile Branding */}
-            <div className="md:hidden flex items-center justify-center gap-2 mb-5">
-              <FirstAid className="text-brand w-7 h-7" weight="fill" />
-              <span className="text-lg text-brand font-bold">
-                MediLink Global
-              </span>
+            <div className="md:hidden flex items-center justify-center mb-5">
+              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-9 w-auto object-contain" />
             </div>
 
             <div className="mb-5 text-center md:text-left">

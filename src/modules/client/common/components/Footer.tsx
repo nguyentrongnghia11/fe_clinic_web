@@ -12,32 +12,30 @@ const FooterClient = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10 pb-12">
           {/* Column 1: Brand Info */}
           <div className="flex flex-col space-y-4">
-            <Link href="/" className="inline-block">
-              <span className="text-2xl font-black text-brand tracking-tight">
-                MediLink Global
-              </span>
+            <Link href="/" className="inline-flex items-center">
+              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-14 w-auto object-contain" />
             </Link>
             <p className="text-sm text-slate-600 leading-relaxed font-medium">
-              Hệ thống chăm sóc sức khỏe toàn cầu, kết nối bệnh nhân với những giải pháp y tế tiên tiến nhất.
+              Hệ thống chăm sóc sức khỏe thông minh, kết nối bệnh nhân với những giải pháp y tế tiên tiến nhất.
             </p>
             {/* Social Icons */}
             <div className="flex items-center gap-3 pt-1">
-              <a href="#" aria-label="Website" className="text-amber-600 hover:bg-amber-600 hover:text-white transition-colors p-2 rounded-lg bg-white border border-amber-200/60 shadow-sm">
+              <a href="#" aria-label="Website" className="text-emerald-700 hover:bg-emerald-600 hover:text-white transition-colors p-2 rounded-lg bg-white border border-emerald-200 shadow-sm">
                 <Globe className="w-5 h-5" />
               </a>
-              <a href="#" aria-label="Share" className="text-amber-600 hover:bg-amber-600 hover:text-white transition-colors p-2 rounded-lg bg-white border border-amber-200/60 shadow-sm">
+              <a href="#" aria-label="Share" className="text-emerald-700 hover:bg-emerald-600 hover:text-white transition-colors p-2 rounded-lg bg-white border border-emerald-200 shadow-sm">
                 <ShareNetwork className="w-5 h-5" />
               </a>
-              <a href="mailto:contact@medilink.global" aria-label="Email" className="text-amber-600 hover:bg-amber-600 hover:text-white transition-colors p-2 rounded-lg bg-white border border-amber-200/60 shadow-sm">
+              <a href="mailto:contact@vitacare.vn" aria-label="Email" className="text-emerald-700 hover:bg-emerald-600 hover:text-white transition-colors p-2 rounded-lg bg-white border border-emerald-200 shadow-sm">
                 <Envelope className="w-5 h-5" />
               </a>
             </div>
           </div>
 
-          {/* Column 2: Về MediLink */}
+          {/* Column 2: Về VitaCare */}
           <div>
             <h3 className="text-sm font-extrabold text-slate-900 mb-4 tracking-wider uppercase">
-              Về MediLink
+              Về VitaCare
             </h3>
             <ul className="space-y-3">
               <li>
@@ -102,8 +100,8 @@ const FooterClient = () => {
               <span>Hotline: <strong className="text-slate-900 font-bold">1900 123 456</strong></span>
             </div>
             <div className="flex items-center gap-2.5 text-sm text-slate-600 font-medium">
-              <Envelope className="w-4.5 h-4.5 text-amber-600 shrink-0" />
-              <span>Email: <strong className="text-slate-900 font-bold">contact@medilink.global</strong></span>
+              <Envelope className="w-4.5 h-4.5 text-emerald-700 shrink-0" />
+              <span>Email: <strong className="text-slate-900 font-bold">contact@vitacare.vn</strong></span>
             </div>
             <div className="flex items-center gap-2.5 text-sm text-slate-600 font-medium">
               <MapPin className="w-4.5 h-4.5 text-amber-600 shrink-0" weight="fill" />
@@ -115,7 +113,7 @@ const FooterClient = () => {
         {/* App Download Banner Bar */}
         <div className="border-t border-amber-200/50 py-7 flex flex-col md:flex-row items-center justify-between gap-4">
           <div>
-            <h4 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider">Tải ứng dụng y tế MediLink Global</h4>
+            <h4 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider">Tải ứng dụng y tế VitaCare</h4>
             <p className="text-sm text-slate-600 mt-1 font-medium">Đặt lịch khám nhanh, quét mã QR Check-in tự động và xem hồ sơ bệnh án trực tuyến.</p>
           </div>
           <div className="flex items-center gap-3">
@@ -151,7 +149,7 @@ const FooterClient = () => {
         {/* Bottom Copyright Bar */}
         <div className="border-t border-amber-200/50 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-sm text-slate-600">
-            &copy; {new Date().getFullYear()} MediLink Healthcare Systems. All rights reserved.
+            &copy; {new Date().getFullYear()} VitaCare Healthcare Systems. All rights reserved.
           </p>
           <div className="flex items-center gap-4 text-sm text-slate-600">
             <span>Giấy phép hoạt động Y tế số 123/BYT-GPHĐ</span>

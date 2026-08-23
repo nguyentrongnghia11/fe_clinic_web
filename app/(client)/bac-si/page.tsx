@@ -3,8 +3,8 @@ import DoctorsPage from "@/modules/client/doctors/DoctorsPage";
 import { Suspense } from "react";
 
 export const metadata = {
-  title: "Đội ngũ Bác sĩ Chuyên khoa | MediLink Global",
-  description: "Tìm kiếm và đặt lịch khám với các bác sĩ chuyên khoa giỏi nhất tại MediLink Global.",
+  title: "Đội ngũ Bác sĩ Chuyên khoa | VitaCare",
+  description: "Tìm kiếm và đặt lịch khám với các bác sĩ chuyên khoa giỏi nhất tại VitaCare.",
 };
 
 export default function DoctorsRoute() {

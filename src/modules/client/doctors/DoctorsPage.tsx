@@ -115,7 +115,7 @@ export default function DoctorsPage() {
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">{specialty?.name ?? 'Đa khoa'}</p>
                   <h2 className="mt-1 text-base font-bold text-slate-900 leading-snug">{displayName}</h2>
-                  <p className="mt-1 text-xs font-medium text-slate-500">{branch?.name ?? 'MediLink Global'}</p>
+                  <p className="mt-1 text-xs font-medium text-slate-500">{branch?.name ?? 'VitaCare'}</p>
                 </div>
               </div>
               <p className="mt-4 line-clamp-2 flex-1 text-xs leading-5 text-slate-600">{doctor.biography || 'Bác sĩ chuyên khoa có kinh nghiệm trong thăm khám và điều trị.'}</p>

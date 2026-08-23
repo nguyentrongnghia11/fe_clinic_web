@@ -169,14 +169,14 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                 <div className="w-full bg-white border-2 border-blue-100 text-neutral-800 rounded-2xl p-5 shadow-sm relative overflow-hidden flex flex-col items-center text-center">
                   <div className="absolute -right-10 -top-10 w-24 h-24 bg-blue-500/5 rounded-full blur-xl pointer-events-none" />
 
-                  {/* AI Cute Glossy Robot Avatar căn giữa */}
-                  <div className="w-16 h-16 rounded-full overflow-hidden bg-white border-2 border-blue-100 mb-3 shadow-md">
-                    <img src="/imgs/logo/Logo-full.png" alt="Trợ lý ảo Sổ Đỏ" className="w-full h-full object-cover" />
+                  {/* AI Assistant Avatar căn giữa */}
+                  <div className="w-16 h-16 rounded-full overflow-hidden bg-white border-2 border-emerald-100 p-2 mb-3 shadow-md flex items-center justify-center">
+                    <img src="/imgs/logo/logo2.png" alt="Trợ lý ảo VitaCare" className="w-full h-full object-contain" />
                   </div>
 
                   {/* Tên chatbot */}
-                  <h4 className="text-sm sm:text-base font-extrabold text-blue-600">
-                    Trợ lý ảo Sổ Đỏ
+                  <h4 className="text-sm sm:text-base font-extrabold text-emerald-700">
+                    Trợ lý y tế ảo VitaCare
                   </h4>
 
                   {/* Lời giới thiệu ngắn gọn */}

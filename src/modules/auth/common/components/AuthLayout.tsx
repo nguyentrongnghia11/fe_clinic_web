@@ -60,30 +60,30 @@ const AuthLayout: React.FC<AuthLayoutProps> = ({
             <div className="relative">
               <div className="absolute -inset-4 bg-white/10 rounded-3xl blur-xl" />
               <img
-                src="/imgs/logo/Logo-full.png"
-                alt="Bất động sản sổ đỏ Logo"
-                className="relative w-52 h-16 object-contain"
+                src="/imgs/logo/logo2.png"
+                alt="VitaCare Logo"
+                className="relative h-20 w-auto object-contain mx-auto drop-shadow-md"
               />
             </div>
           </div>
 
-          <h1 className="text-3xl font-bold text-white mb-4 leading-tight">
-            Chào mừng đến với Môi giới Bất động sản Sổ đỏ
+          <h1 className="text-3xl font-extrabold text-white mb-4 leading-tight">
+            Chào mừng đến với VitaCare
           </h1>
-          <p className="text-white/70 text-base leading-relaxed">
-            Nền tảng môi giới bất động sản sổ đỏ hàng đầu - pháp lý minh bạch, sổ đỏ rõ ràng, mang đến giải pháp toàn diện cho nhà đầu tư và khách hàng.
+          <p className="text-white/80 text-base leading-relaxed">
+            Hệ thống y tế thông minh và đặt lịch khám bệnh trực tuyến hàng đầu - đồng hành chăm sóc sức khỏe toàn diện cho bạn và gia đình.
           </p>
 
           {/* Feature pills */}
           <div className="flex flex-wrap gap-3 mt-8 justify-center">
             {[
-              "An toàn & Bảo mật",
-              "Hỗ trợ 24/7",
-              "Miễn phí đăng tin",
+              "Đặt khám nhanh chóng",
+              "Bác sĩ chuyên khoa giỏi",
+              "Hồ sơ bệnh án số",
             ].map((feature) => (
               <span
                 key={feature}
-                className="px-4 py-1.5 bg-white/10 backdrop-blur-sm rounded-full text-white/80 text-sm border border-white/10"
+                className="px-4 py-1.5 bg-white/10 backdrop-blur-sm rounded-full text-white/90 text-sm border border-white/15 font-medium"
               >
                 {feature}
               </span>
@@ -114,9 +114,9 @@ const AuthLayout: React.FC<AuthLayoutProps> = ({
           {/* Mobile logo */}
           <div className="lg:hidden flex justify-center mb-8">
             <img
-              src="/imgs/logo/Logo-full.png"
-              alt="Bất động sản sổ đỏ Logo"
-              className="w-44 h-14 object-contain"
+              src="/imgs/logo/logo2.png"
+              alt="VitaCare Logo"
+              className="h-16 w-auto object-contain"
             />
           </div>
 

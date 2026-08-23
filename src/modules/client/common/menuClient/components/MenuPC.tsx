@@ -100,23 +100,12 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
       <div className="mx-auto w-full max-w-[1920px] px-4 lg:px-5 2xl:px-7">
         <div className="flex h-[72px] min-w-0 items-center gap-3 xl:gap-4">
           {/* Logo */}
-          <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="MediLink Global - Trang chủ">
-            <span
-              className={`flex h-9 w-9 items-center justify-center rounded-xl ${
-                isTransparent ? "bg-white/15 text-white" : "bg-brand text-white"
-              }`}
-            >
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 5v14M5 12h14" />
-              </svg>
-            </span>
-            <span
-              className={`whitespace-nowrap text-lg font-extrabold tracking-tight 2xl:text-xl ${
-                isTransparent ? "text-white" : "text-brand"
-              }`}
-            >
-              MediLink <span className="hidden min-[1800px]:inline">Global</span>
-            </span>
+          <Link href="/" className="flex shrink-0 items-center py-1" aria-label="VitaCare - Trang chủ">
+            <img
+              src="/imgs/logo/logo2.png"
+              alt="VitaCare Logo"
+              className="h-14 2xl:h-16 w-auto max-h-[64px] object-contain"
+            />
           </Link>
 
           {/* Navigation */}
@@ -212,33 +201,6 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
             >
               Đội ngũ Bác sĩ
             </Link>
-            <div className="relative group/nav h-full flex items-center">
-              <Link
-                href="/phong-kham"
-                className={`nav-link flex items-center gap-1 whitespace-nowrap px-2.5 2xl:px-3.5 ${
-                  isActive('/phong-kham') ? 'active' : ''
-                }`}
-              >
-                Cơ sở y tế <HiChevronDown className="text-sm" />
-              </Link>
-              <div className="invisible absolute right-0 top-full w-96 translate-y-2 rounded-xl border border-slate-300 bg-white p-3 opacity-0 shadow-xl transition-all group-hover/nav:visible group-hover/nav:translate-y-0 group-hover/nav:opacity-100">
-                <div className="px-3 py-2 border-b border-slate-200 mb-1">
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Hệ thống cơ sở y tế</p>
-                </div>
-                {navigation?.branches.map((branch) => (
-                  <Link
-                    key={branch.id}
-                    href={`/phong-kham?branchId=${branch.id}`}
-                    className="block rounded-lg p-3 hover:bg-emerald-50 border border-transparent hover:border-emerald-200 transition-colors"
-                  >
-                    <p className="font-bold text-xs text-slate-900">{branch.name}</p>
-                    <p className="mt-1 line-clamp-1 text-xs text-slate-500 font-medium">
-                      {branch.address || branch.phoneNumber || "Xem thông tin cơ sở"}
-                    </p>
-                  </Link>
-                ))}
-              </div>
-            </div>
             {NAV_LINKS.filter((link) => link.href !== "/bac-si").map((link) => {
               const active = isActive(link.href);
               return (
@@ -276,24 +238,24 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
             {isAuthenticated ? (
               <div className="group relative ml-1">
                 <button
-                  className={`flex max-w-[190px] items-center gap-2 rounded-xl px-2 py-2 transition-colors 2xl:px-3 ${
+                  className={`flex shrink-0 items-center gap-2 rounded-xl px-2 py-2 transition-colors 2xl:px-3 ${
                     isTransparent
                       ? "text-white hover:bg-white/15"
                       : "hover:bg-cream-50"
                   }`}
                 >
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-white font-semibold text-sm">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-white font-semibold text-sm shrink-0">
                     {displayName.charAt(0).toUpperCase()}
                   </div>
                   <span
-                    className={`hidden max-w-24 truncate text-sm font-semibold min-[1500px]:block min-[1800px]:max-w-32 ${
+                    className={`whitespace-nowrap text-sm font-semibold ${
                       isTransparent ? "text-white" : "text-charcoal-800"
                     }`}
                   >
                     {displayName}
                   </span>
                   <FaChevronDown
-                    className={`text-xs ${
+                    className={`text-xs shrink-0 ${
                       isTransparent ? "text-white/80" : "text-neutral-400"
                     }`}
                   />

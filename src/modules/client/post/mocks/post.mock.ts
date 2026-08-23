@@ -21,7 +21,7 @@ export const SAMPLE_POSTS: Post[] = [
     isVisible: true,
     publishedDate: new Date().toISOString(),
     postData: "Công nghệ trí tuệ nhân tạo đang làm thay đổi diện mạo ngành y tế Việt Nam. Việc ứng dụng thuật toán học sâu giúp các bác sĩ chuẩn đoán nhanh và chính xác hơn bao giờ hết.",
-    author: "MediLink Global",
+    author: "VitaCare",
   },
   {
     _id: "2",
@@ -60,7 +60,7 @@ export const SAMPLE_POSTS: Post[] = [
     isVisible: true,
     publishedDate: new Date(Date.now() - 259200000).toISOString(),
     postData: "Vắc-xin là phát minh y học vĩ đại giúp cứu sống hàng triệu người mỗi năm. Những cải tiến mới sẽ định hình y học tương lai.",
-    author: "MediLink Global",
+    author: "VitaCare",
   },
   {
     _id: "5",
@@ -114,7 +114,7 @@ export const MOCK_RECENT_POSTS: Post[] = [
     excerpt: "Các chuyên gia đang triển khai hệ thống phân tích hình ảnh AI giúp tăng tỉ lệ chẩn đoán chính xác lên đến 98%...",
     category: { main: ["Y học hiện đại"], sub: [] },
     publishedDate: "2026-08-01T08:00:00.000Z",
-    author: "MediLink Global",
+    author: "VitaCare",
     postData: "",
     status: PostStatus.Approved,
     isVisible: true,
@@ -177,13 +177,13 @@ export const getFallbackPost = (slug: string): Post => {
     excerpt: excerpt,
     category: { main: categoryMain, sub: existingPost?.category?.sub || [] },
     publishedDate: existingPost?.publishedDate || new Date().toISOString(),
-    author: existingPost?.author || "Bác sĩ MediLink",
+    author: existingPost?.author || "Bác sĩ VitaCare",
     status: PostStatus.Approved,
     isVisible: true,
     postData: `
   <p>
     Chăm sóc sức khỏe chủ động là chìa khóa vàng giúp kéo dài tuổi thọ và nâng cao chất lượng cuộc sống.
-    Trong bài viết này, đội ngũ y tế của MediLink sẽ cùng chia sẻ chi tiết về chủ đề <strong>"${title}"</strong>
+    Trong bài viết này, đội ngũ y tế của VitaCare sẽ cùng chia sẻ chi tiết về chủ đề <strong>"${title}"</strong>
     với những phân tích khoa học và lời khuyên y khoa giá trị.
   </p>
 

@@ -236,7 +236,7 @@ const PostListClient: React.FC = () => {
                   </div>
 
                   <div className="pt-4 border-t border-neutral-100 flex items-center gap-3 text-xs text-neutral-400 mt-4">
-                    <span className="font-semibold text-neutral-600">{spotlightPosts[0].author || "MediLink Global"}</span>
+                    <span className="font-semibold text-neutral-600">{spotlightPosts[0].author || "VitaCare"}</span>
                     <span>•</span>
                     <span>{new Date(spotlightPosts[0].publishedDate).toLocaleDateString("vi-VN")}</span>
                   </div>
@@ -282,7 +282,7 @@ const PostListClient: React.FC = () => {
                       </div>
 
                       <div className="text-[11px] text-neutral-400 font-semibold uppercase tracking-wider mt-2 pt-2 border-t border-neutral-50/60">
-                        By {post.author || "MediLink Global"} • {new Date(post.publishedDate).toLocaleDateString("vi-VN")}
+                        By {post.author || "VitaCare"} • {new Date(post.publishedDate).toLocaleDateString("vi-VN")}
                       </div>
                     </div>
                   ))}
@@ -347,7 +347,7 @@ const PostListClient: React.FC = () => {
 
                             {/* Author/Date metadata sitting closely beneath the excerpt */}
                             <div className="flex items-center gap-3 text-[11px] text-neutral-400 font-semibold pt-1">
-                              <span>{post.author || "MediLink Global"}</span>
+                              <span>{post.author || "VitaCare"}</span>
                               <span>•</span>
                               <span>{new Date(post.publishedDate).toLocaleDateString("vi-VN")}</span>
                             </div>

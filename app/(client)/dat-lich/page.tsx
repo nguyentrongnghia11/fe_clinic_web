@@ -3,7 +3,7 @@ import BookingPage from "@/modules/client/booking/BookingPage";
 import { Suspense } from "react";
 
 export const metadata = {
-  title: "Đặt Lịch Hẹn Khám Trực Tuyến | MediLink Global",
+  title: "Đặt Lịch Hẹn Khám Trực Tuyến | VitaCare",
   description: "Đặt phiếu hẹn khám bệnh trực tuyến với bác sĩ chuyên khoa nhanh chóng 24/7.",
 };
 

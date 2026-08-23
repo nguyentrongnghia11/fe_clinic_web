@@ -126,17 +126,16 @@ const RegisterForm = () => {
         {/* Left Side: Graphic/Info (Desktop Only) */}
         <div className="hidden md:flex md:w-1/2 bg-neutral-100 p-6 lg:p-8 flex-col justify-between relative overflow-hidden self-stretch">
           <div className="z-10">
-            <h1 className="text-xl lg:text-2xl text-brand font-bold mb-4 flex items-center gap-2.5">
-              <FirstAid className="text-brand w-8 h-8" weight="fill" />
-              MediLink Global
-            </h1>
+            <div className="mb-4 flex items-center">
+              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-10 w-auto object-contain" />
+            </div>
             <p className="font-sans text-xs lg:text-sm text-neutral-600 mb-5 leading-relaxed">
-              Nền tảng chăm sóc sức khỏe kỹ thuật số đa bệnh viện. Ưu tiên sự tin cậy lâm sàng, hiệu quả hoạt động và khả năng tiếp cận của bệnh nhân.
+              Nền tảng chăm sóc sức khỏe kỹ thuật số và đặt lịch khám bệnh thông minh. Ưu tiên sự tin cậy lâm sàng, hiệu quả hoạt động và sự an tâm của bệnh nhân.
             </p>
             
             <div className="space-y-4">
               <div className="flex items-start gap-3">
-                <div className="bg-primary-100 text-brand w-9 h-9 rounded-full flex items-center justify-center shrink-0">
+                <div className="bg-emerald-100 text-emerald-700 w-9 h-9 rounded-full flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-5 h-5" weight="bold" />
                 </div>
                 <div>
@@ -150,7 +149,7 @@ const RegisterForm = () => {
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="bg-primary-100 text-brand w-9 h-9 rounded-full flex items-center justify-center shrink-0">
+                <div className="bg-emerald-100 text-emerald-700 w-9 h-9 rounded-full flex items-center justify-center shrink-0">
                   <Clock className="w-5 h-5" weight="bold" />
                 </div>
                 <div>
@@ -166,7 +165,7 @@ const RegisterForm = () => {
           </div>
 
           <div className="mt-6 z-10 text-neutral-500 font-semibold text-xs lg:text-sm flex items-center gap-1.5">
-            <Phone className="w-3.5 h-3.5 text-brand" />
+            <Phone className="w-3.5 h-3.5 text-emerald-600" />
             Hỗ trợ 24/7: 1900 1234
           </div>
 
@@ -179,11 +178,8 @@ const RegisterForm = () => {
         <div className="w-full md:w-1/2 p-6 md:p-8 flex flex-col justify-center bg-white self-stretch">
           <div className="w-full max-w-[330px] mx-auto">
             {/* Mobile Header (Hidden on Desktop) */}
-            <div className="md:hidden flex items-center justify-center gap-2 mb-5">
-              <FirstAid className="text-brand w-7 h-7" weight="fill" />
-              <span className="text-lg text-brand font-bold">
-                MediLink Global
-              </span>
+            <div className="md:hidden flex items-center justify-center mb-5">
+              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-9 w-auto object-contain" />
             </div>
 
             <div className="mb-4">
@@ -324,7 +320,7 @@ const RegisterForm = () => {
                   />
                 </div>
                 <div className="ml-2.5 text-xs text-neutral-500 leading-normal">
-                  Tôi đồng ý với các <a href="#" className="text-brand font-bold hover:underline">Điều khoản</a> và <a href="#" className="text-brand font-bold hover:underline">Chính sách bảo mật</a> của MediLink Global.
+                  Tôi đồng ý với các <a href="#" className="text-emerald-700 font-bold hover:underline">Điều khoản</a> và <a href="#" className="text-emerald-700 font-bold hover:underline">Chính sách bảo mật</a> của VitaCare.
                 </div>
               </div>
 

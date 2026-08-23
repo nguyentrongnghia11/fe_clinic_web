@@ -206,7 +206,7 @@ const ServicesClient = () => {
               Dịch vụ Y tế Chuyên sâu
             </h1>
             <p className="font-sans text-sm sm:text-base lg:text-lg text-neutral-600 mb-6 leading-relaxed">
-              Trải nghiệm dịch vụ chăm sóc sức khỏe chuẩn quốc tế với công nghệ AI tiên tiến và đội ngũ chuyên gia đầu ngành tại MediLink Global.
+              Trải nghiệm dịch vụ chăm sóc sức khỏe chuẩn quốc tế với công nghệ AI tiên tiến và đội ngũ chuyên gia đầu ngành tại VitaCare.
             </p>
             <div className="flex flex-wrap gap-3">
               <Link href="/dat-lich" className="bg-brand text-white px-6 py-3 rounded-lg font-semibold text-sm shadow-md hover:bg-primary-700 hover:shadow-lg transition-all duration-200">
@@ -382,7 +382,7 @@ const ServicesClient = () => {
               Sẵn sàng ưu tiên sức khỏe của bạn?
             </h2>
             <p className="font-sans text-xs lg:text-sm text-neutral-300 mb-8 leading-relaxed">
-              Đặt lịch khám ngay hôm nay để nhận tư vấn từ các chuyên gia y khoa đầu ngành và trải nghiệm quy trình chăm sóc y tế toàn diện tại MediLink Global.
+              Đặt lịch khám ngay hôm nay để nhận tư vấn từ các chuyên gia y khoa đầu ngành và trải nghiệm quy trình chăm sóc y tế toàn diện tại VitaCare.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/dat-lich" className="bg-brand text-white px-8 py-3 rounded-lg font-semibold text-sm hover:bg-primary-700 transition-all duration-200 flex items-center justify-center gap-2">

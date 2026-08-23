@@ -74,7 +74,7 @@ function HeroSection({ searchQuery, setSearchQuery, handleSearchSubmit, selected
             Chăm sóc sức khỏe tận tâm, kết nối chuyên gia đầu ngành.
           </h1>
           <p className="text-lg text-neutral-600 max-w-xl">
-            MediLink giúp bạn tiếp cận dễ dàng với đội ngũ bác sĩ giỏi nhất, trang thiết bị hiện đại và dịch vụ y tế chuẩn 5 sao ngay tại Việt Nam.
+            VitaCare giúp bạn tiếp cận dễ dàng với đội ngũ bác sĩ giỏi nhất, trang thiết bị hiện đại và dịch vụ y tế chuẩn 5 sao ngay tại Việt Nam.
           </p>
           <form onSubmit={handleSearchSubmit} className="w-full max-w-xl bg-white rounded-full shadow-md border border-slate-200/90 p-1.5 flex items-center gap-2 focus-within:ring-2 focus-within:ring-emerald-500/40 focus-within:border-emerald-500 transition-all">
             <div className="flex-1 flex items-center gap-2.5 pl-3.5">
@@ -480,11 +480,11 @@ function FacilitiesSection({ homepage }: Pick<SectionDataProps, "homepage">) {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {(homepage?.branches.length ? homepage.branches.map((branch) => ({
             title: branch.name,
-            spec: branch.phoneNumber || 'Cơ sở khám chữa bệnh MediLink',
+            spec: branch.phoneNumber || 'Cơ sở khám chữa bệnh VitaCare',
             addr: branch.address || 'Đang cập nhật địa chỉ',
             img: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=600&auto=format&fit=crop&q=80',
             tag: branch.code,
-            rating: 'MediLink',
+            rating: 'VitaCare',
           })) : [
             {
               title: "Trung tâm Y khoa MedLink Q.1",
@@ -703,7 +703,7 @@ function FeaturedDoctorsSection({ homepage, selectedBranchId }: Pick<SectionData
       <div className="container-luxury">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Chuyên gia MediLink</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Chuyên gia VitaCare</p>
             <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">Đội ngũ bác sĩ nổi bật</h2>
           </div>
           <Link href="/bac-si" className="font-bold text-xs text-emerald-700 hover:underline">
