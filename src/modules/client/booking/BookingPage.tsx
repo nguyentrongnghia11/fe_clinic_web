@@ -168,21 +168,11 @@ export default function BookingPage() {
     }
   }, [healthPackage, healthPackageBranchId, healthPackages, isHealthPackage, searchParams])
 
-  useEffect(() => {
-    if (!selectedSpecialtyId || selectedDepartmentId || !directory?.departments.length) return
-    const department = directory.departments.find((item) => item.specialties.some((entry) => String(entry.id) === selectedSpecialtyId))
-    if (department) setSelectedDepartmentId(String(department.id))
-  }, [directory, selectedDepartmentId, selectedSpecialtyId])
-
+  const specialtyList = (directory?.specialties ?? directory?.departments ?? [])
   const isFacilityFirst = bookingFlow === "facility"
-  const specialtyGroups = (directory?.departments ?? []).map((department) => ({
-    ...department,
-    specialties: department.specialties.filter((item) => !isFacilityFirst || !selectedBranchId || item.branches?.some((entry) => entry.branchId === selectedBranchId)),
-  })).filter((department) => department.specialties.length > 0)
-  const selectedDepartment = specialtyGroups.find((department) => String(department.id) === selectedDepartmentId)
-  const selectedSpecialty = directory?.departments.flatMap((department) => department.specialties).find((item) => String(item.id) === selectedSpecialtyId)
+  const selectedSpecialty = specialtyList.find((item) => String(item.id) === selectedSpecialtyId)
   const appointmentBranches = (directory?.branches ?? []).filter((branch) => selectedSpecialtyId
-    ? selectedSpecialty?.branches?.some((entry) => entry.branchId === branch.id)
+    ? selectedSpecialty?.branches?.some((entry: any) => entry.branchId === branch.id)
     : !isFacilityFirst || doctors.some((item) => item.branchId === branch.id))
   const filteredDoctors = doctors.filter((item) => item.specialtyID === selectedSpecialtyId)
   const visibleSpecialtyServices = specialtyServices.filter((item) => !flowConfig.backendCode || !item.bookingMethod?.code || item.bookingMethod.code === flowConfig.backendCode)
@@ -231,9 +221,8 @@ export default function BookingPage() {
     const assignedDoctor = doctors.find((item) => item.specialtyID === specialtyId && (!isFacilityFirst || item.branchId === selectedBranchId)) ?? null
     setSpecialty(specialtyName)
     setSelectedSpecialtyId(specialtyId)
-    const department = directory?.departments.find((item) => item.specialties.some((entry) => String(entry.id) === specialtyId))
-    if (department) setSelectedDepartmentId(String(department.id))
-    if (!isFacilityFirst) setSelectedBranchId(bookingFlow === "doctor" ? assignedDoctor?.branchId ?? "" : "")
+    setSelectedDepartmentId(specialtyId)
+    if (!isFacilityFirst) setSelectedBranchId("")
     setDoctor(showsDoctorPicker ? null : assignedDoctor ?? receptionPlaceholder(selectedBranchId, specialtyId, specialtyName))
     setSpecialtyService(null)
     setSpecialtyServices([])
@@ -243,7 +232,7 @@ export default function BookingPage() {
     setError("")
     if (!showsDoctorPicker) {
       startTransition(async () => {
-        const result = await getSpecialtyServicesAction(bookingFlow === "doctor" ? assignedDoctor?.branchId : isFacilityFirst ? selectedBranchId : undefined, specialtyId)
+        const result = await getSpecialtyServicesAction(isFacilityFirst ? selectedBranchId : undefined, specialtyId)
         if (!result.success) return setError(result.error)
         setSpecialtyServices(result.data)
       })
@@ -458,8 +447,8 @@ export default function BookingPage() {
               <aside className="h-fit rounded-md border border-slate-200 bg-white p-5">
                 <p className="mb-4 text-base font-semibold text-slate-900">Chọn thông tin khám</p>
                 {isFacilityFirst && <><p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">1. Cơ sở y tế</p><div className="mb-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{appointmentBranches.map((branch) => <button type="button" key={branch.id} onClick={() => chooseBranch(branch.id)} className={`border px-3 py-2 text-left text-sm font-medium ${selectedBranchId === branch.id ? "border-green-600 bg-green-50 text-green-800" : "border-slate-200 text-slate-600 hover:border-green-400"}`}>{branch.name}</button>)}</div></>}
-                <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">{isFacilityFirst ? "2. Khoa và chuyên khoa" : "1. Khoa và chuyên khoa"}</p>
-                {(!isFacilityFirst || selectedBranchId) && <><div className="flex flex-wrap gap-2">{specialtyGroups.map((department) => <button type="button" key={department.id} onClick={() => { setSelectedDepartmentId(String(department.id)); setSpecialty(""); setSelectedSpecialtyId(""); setDoctor(null); setSpecialtyService(null); setSpecialtyServices([]); setSelectedBranchId(isFacilityFirst ? selectedBranchId : "") }} className={`border px-3 py-2 text-sm font-semibold transition ${selectedDepartmentId === String(department.id) ? "border-green-700 bg-green-700 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-green-500"}`}>{department.name}</button>)}</div><div className="mt-4">{selectedDepartment ? <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{selectedDepartment.specialties.map((item) => { const id = String(item.id); return <button type="button" key={item.id} onClick={() => chooseSpecialty(id, item.name)} className={`border px-4 py-3 text-left text-sm font-medium transition ${selectedSpecialtyId === id ? "border-green-600 bg-green-50 text-green-800" : "border-slate-200 text-slate-600 hover:border-green-400"}`}>{item.name}</button> })}</div> : <p className="border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-500">Chọn khoa chính để xem danh sách chuyên khoa.</p>}</div></>}
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">{isFacilityFirst ? "2. Chuyên khoa khám" : "1. Chuyên khoa khám"}</p>
+                {(!isFacilityFirst || selectedBranchId) && <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{specialtyList.map((item) => { const id = String(item.id); return <button type="button" key={item.id} onClick={() => chooseSpecialty(id, item.name)} className={`border px-3 py-2.5 text-left text-sm font-medium transition rounded-md ${selectedSpecialtyId === id ? "border-green-600 bg-green-50 text-green-800 font-semibold" : "border-slate-200 text-slate-600 hover:border-green-400"}`}>{item.name}</button> })}</div>}
                 {isFacilityFirst && !selectedBranchId && <p className="mb-4 text-xs text-slate-400">Chọn cơ sở trước để xem chuyên khoa.</p>}
                 {!isFacilityFirst && !showsDoctorPicker && selectedSpecialtyId && <><p className="mb-2 mt-6 text-[10px] font-bold uppercase tracking-wider text-slate-500">2. Cơ sở y tế</p><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{appointmentBranches.map((branch) => <button type="button" key={branch.id} onClick={() => chooseBranch(branch.id)} className={`border px-3 py-2 text-left text-sm font-medium ${selectedBranchId === branch.id ? "border-green-600 bg-green-50 text-green-800" : "border-slate-200 text-slate-600 hover:border-green-400"}`}>{branch.name}</button>)}</div></>}
               </aside>

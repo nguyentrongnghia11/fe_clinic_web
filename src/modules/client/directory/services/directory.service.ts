@@ -1,5 +1,5 @@
 import { apiClient, unwrapNestResponse } from '@/lib/api-client'
-import type { Doctor, DoctorFilters, HealthPackage, HomepageData, NavigationData } from '../types/directory.types'
+import type { Doctor, DoctorFilters, HealthPackage, HomepageData, NavigationData, Specialty } from '../types/directory.types'
 
 const cleanParams = (params: Record<string, unknown>) => Object.fromEntries(Object.entries(params).filter(([, value]) => value !== '' && value !== null && value !== undefined))
 
@@ -19,5 +19,21 @@ export const directoryService = {
   async healthPackages(branchId?: string): Promise<HealthPackage[]> {
     const { data } = await apiClient.get('/public/health-packages', { params: cleanParams({ branchId }) })
     return unwrapNestResponse<HealthPackage[]>(data)
+  },
+  async specialties(branchId?: string): Promise<Specialty[]> {
+    const { data } = await apiClient.get('/specialties', { params: cleanParams({ branchId }) })
+    return unwrapNestResponse<Specialty[]>(data)
+  },
+  async specialtyDetails(id: number | string): Promise<Specialty> {
+    const { data } = await apiClient.get(`/specialties/${id}`)
+    return unwrapNestResponse<Specialty>(data)
+  },
+  async specialtyServices(id: number | string, branchId?: string): Promise<any[]> {
+    const { data } = await apiClient.get(`/specialties/${id}/services`, { params: cleanParams({ branchId }) })
+    return unwrapNestResponse<any[]>(data)
+  },
+  async specialtyDoctors(id: number | string, branchId?: string): Promise<Doctor[]> {
+    const { data } = await apiClient.get(`/specialties/${id}/doctors`, { params: cleanParams({ branchId }) })
+    return unwrapNestResponse<Doctor[]>(data)
   },
 }

@@ -1,6 +1,19 @@
 export type Branch = { id: string; code: string; name: string; address: string | null; phoneNumber: string | null }
-export type Specialty = { id: number; name: string; description?: string | null; branches?: Array<{ branchId: string }> }
-export type Department = { id: number; name: string; description?: string | null; specialties: Specialty[] }
+
+export type Specialty = {
+  id: number
+  name: string
+  slug?: string | null
+  description?: string | null
+  iconUrl?: string | null
+  doctorCount?: number
+  serviceCount?: number
+  specialties?: Specialty[]
+  branches?: Array<{ branchId: string; branch?: Branch }>
+}
+
+export type Department = Specialty & { specialties: Specialty[] }
+
 export type Doctor = {
   id: string
   fullName: string
@@ -8,6 +21,7 @@ export type Doctor = {
   experienceYears: number
   biography?: string | null
   consultationFee: number | string
+  avatarUrl?: string | null
   ratingAverage: number
   ratingCount: number
   isFeatured: boolean
@@ -15,9 +29,80 @@ export type Doctor = {
   specialties: Array<{ isPrimary: boolean; specialty: Specialty }>
   branchAssignments: Array<{ isPrimary: boolean; branch: Branch }>
 }
-export type BookingMethod = { id: string; branchId: string; bookingMethodId: string; type: string; code: string; displayName: string; description?: string | null; route?: string | null; sortOrder: number }
-export type HealthPackage = { id: string; branchId: string; code: string; name: string; description?: string | null; price: number | string; items: Array<{ quantity: number; medicalService: { id: string; code: string; name: string; category: string } }>; schedules: Array<{ id: string; examDate: string; room: { id: string; code: string; name: string }; slots: Array<{ id: string; startTime: string; endTime: string; capacity: number; occupiedCount: number }> }> }
-export type SpecialtyPackage = { id: string; branchId: string; specialtyId: number; code: string; name: string; description?: string | null; price: number | string; durationMin: number; specialty: Specialty }
-export type NavigationData = { departments: Department[]; branches: Branch[] }
-export type HomepageData = NavigationData & { selectedBranch: Branch | null; featuredDoctors: Doctor[]; specialtyPackages: SpecialtyPackage[]; healthPackages: HealthPackage[]; bookingMethods: BookingMethod[]; stats: { doctorCount: number; branchCount: number; specialtyCount: number; reviewCount: number; averageRating: number } }
-export type DoctorFilters = { branchId?: string; departmentId?: number | null; specialtyId?: number | null; q?: string }
+
+export type BookingMethod = {
+  id: string
+  branchId: string
+  bookingMethodId: string
+  type: string
+  code: string
+  displayName: string
+  description?: string | null
+  route?: string | null
+  sortOrder: number
+}
+
+export type HealthPackage = {
+  id: string
+  branchId: string
+  code: string
+  name: string
+  description?: string | null
+  price: number | string
+  items: Array<{
+    quantity: number
+    medicalService: { id: string; code: string; name: string; category: string }
+  }>
+  schedules: Array<{
+    id: string
+    examDate: string
+    room: { id: string; code: string; name: string }
+    slots: Array<{
+      id: string
+      startTime: string
+      endTime: string
+      capacity: number
+      occupiedCount: number
+    }>
+  }>
+}
+
+export type SpecialtyPackage = {
+  id: string
+  branchId: string
+  specialtyId: number
+  code: string
+  name: string
+  description?: string | null
+  price: number | string
+  durationMin: number
+  specialty: Specialty
+}
+
+export type NavigationData = {
+  departments: Department[]
+  specialties: Specialty[]
+  branches: Branch[]
+}
+
+export type HomepageData = NavigationData & {
+  selectedBranch: Branch | null
+  featuredDoctors: Doctor[]
+  specialtyPackages: SpecialtyPackage[]
+  healthPackages: HealthPackage[]
+  bookingMethods: BookingMethod[]
+  stats: {
+    doctorCount: number
+    branchCount: number
+    specialtyCount: number
+    reviewCount: number
+    averageRating: number
+  }
+}
+
+export type DoctorFilters = {
+  branchId?: string
+  departmentId?: number | null
+  specialtyId?: number | null
+  q?: string
+}

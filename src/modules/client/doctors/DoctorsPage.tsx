@@ -49,7 +49,7 @@ export default function DoctorsPage() {
   const [page, setPage] = useState(1)
   const branchId = queryBranchId || selectedBranchId
   const { data: navigation } = useNavigationQuery()
-  const { data: doctors = [], isLoading, isError, refetch } = useDoctorsQuery({ branchId: branchId || undefined, departmentId: queryDepartmentId, specialtyId: querySpecialtyId, q: querySearch || undefined })
+  const { data: doctors = [], isLoading, isError, refetch } = useDoctorsQuery({ branchId: branchId || undefined, specialtyId: querySpecialtyId, q: querySearch || undefined })
 
   useEffect(() => {
     if (queryBranchId) setSelectedBranchId(queryBranchId)
@@ -59,7 +59,7 @@ export default function DoctorsPage() {
   const visibleDoctors = useMemo(() => doctors.filter((doctor) => {
     const primary = doctor.specialties.find((item) => item.isPrimary)?.specialty ?? doctor.specialties[0]?.specialty
     const normalized = search.trim().toLocaleLowerCase('vi')
-    const matchesText = !normalized || `${doctor.fullName} ${doctor.department?.name ?? ''} ${primary?.name ?? ''}`.toLocaleLowerCase('vi').includes(normalized)
+    const matchesText = !normalized || `${doctor.fullName} ${primary?.name ?? ''}`.toLocaleLowerCase('vi').includes(normalized)
     const matchesExperience = experience === 'under5' ? doctor.experienceYears < 5 : experience === '5to10' ? doctor.experienceYears >= 5 && doctor.experienceYears <= 10 : experience === 'over10' ? doctor.experienceYears > 10 : true
     return matchesText && matchesExperience
   }).sort((a, b) => sort === 'rating' ? b.ratingAverage - a.ratingAverage : sort === 'experience' ? b.experienceYears - a.experienceYears : Number(b.isFeatured) - Number(a.isFeatured)), [doctors, experience, search, sort])
@@ -94,7 +94,7 @@ export default function DoctorsPage() {
           <form onSubmit={submitSearch} className="mt-4 space-y-1.5"><label className="text-xs font-bold uppercase text-slate-500">Tên bác sĩ</label><div className="flex gap-2"><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nhập tên bác sĩ..." className="min-w-0 flex-1 border border-slate-300 px-3 py-2 text-sm outline-none rounded focus:border-emerald-700" /><button className="bg-emerald-700 px-4 text-sm font-semibold text-white rounded hover:bg-emerald-800">Tìm</button></div></form>
           <label className="mt-4 block text-xs font-bold uppercase text-slate-500">Cơ sở<select value={branchId} onChange={(event) => { setSelectedBranchId(event.target.value); router.push(event.target.value ? `/bac-si?branchId=${event.target.value}` : '/bac-si') }} className="mt-1.5 h-10 w-full border border-slate-300 bg-white px-3 text-sm rounded outline-none text-slate-800"><option value="">Tất cả cơ sở</option>{navigation?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
           <label className="mt-4 block text-xs font-bold uppercase text-slate-500">Kinh nghiệm<select value={experience} onChange={(event) => setExperience(event.target.value)} className="mt-1.5 h-10 w-full border border-slate-300 bg-white px-3 text-sm rounded outline-none text-slate-800"><option value="all">Tất cả kinh nghiệm</option><option value="under5">Dưới 5 năm</option><option value="5to10">5–10 năm</option><option value="over10">Trên 10 năm</option></select></label>
-          <div className="mt-5 border-t border-slate-200 pt-4"><p className="mb-2 text-xs font-bold uppercase text-slate-500">Chuyên khoa</p><div className="max-h-72 space-y-1 overflow-y-auto">{navigation?.departments.flatMap((department) => department.specialties.map((specialty) => <Link key={specialty.id} href={`/bac-si?${branchId ? `branchId=${branchId}&` : ''}departmentId=${department.id}&specialtyId=${specialty.id}`} className={`block rounded px-2.5 py-1.5 text-sm ${querySpecialtyId === specialty.id ? 'bg-emerald-50 font-bold text-brand' : 'text-slate-600 hover:bg-slate-50'}`}>{specialty.name}</Link>))}</div></div>
+          <div className="mt-5 border-t border-slate-200 pt-4"><p className="mb-2 text-xs font-bold uppercase text-slate-500">Chuyên khoa</p><div className="max-h-72 space-y-1 overflow-y-auto">{(navigation?.specialties ?? navigation?.departments ?? []).map((specialty) => <Link key={specialty.id} href={`/bac-si?${branchId ? `branchId=${branchId}&` : ''}specialtyId=${specialty.id}`} className={`block rounded px-2.5 py-1.5 text-sm ${querySpecialtyId === specialty.id ? 'bg-emerald-50 font-bold text-brand' : 'text-slate-600 hover:bg-slate-50'}`}>{specialty.name}</Link>)}</div></div>
         </aside>
 
         <section>
@@ -113,7 +113,7 @@ export default function DoctorsPage() {
                   className="h-16 w-16 shrink-0 rounded-full object-cover border border-slate-300 shadow-sm"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">{specialty?.name ?? doctor.department?.name ?? 'Đa khoa'}</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">{specialty?.name ?? 'Đa khoa'}</p>
                   <h2 className="mt-1 text-base font-bold text-slate-900 leading-snug">{displayName}</h2>
                   <p className="mt-1 text-xs font-medium text-slate-500">{branch?.name ?? 'MediLink Global'}</p>
                 </div>

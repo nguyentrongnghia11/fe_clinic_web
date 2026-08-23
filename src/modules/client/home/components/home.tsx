@@ -103,9 +103,7 @@ function HeroSection({ searchQuery, setSearchQuery, handleSearchSubmit, selected
 }
 
 function SpecialtiesSection({ homepage, selectedBranchId }: Pick<SectionDataProps, "homepage" | "selectedBranchId">) {
-  const allSpecialties = (homepage?.departments.flatMap((department) =>
-    department.specialties.map((specialty) => ({ ...specialty, departmentId: department.id }))
-  ) ?? [])
+  const allSpecialties = (homepage?.specialties ?? homepage?.departments ?? []).map((specialty) => ({ ...specialty, departmentId: specialty.id }))
   const featuredSpecialties = allSpecialties.slice(0, 10)
 
   return (
@@ -297,7 +295,7 @@ function OnlineConsultationSection({ homepage, loadingHomepage, selectedBranchId
                         {displayName}
                       </h3>
                       <p className="mt-1.5 text-xs font-semibold text-emerald-700">
-                        {specialty?.name ?? doctor.department?.name ?? 'Đa khoa'}
+                        {specialty?.name ?? 'Đa khoa'}
                       </p>
                       <p className="mt-1 text-xs text-slate-500">
                         Phí tư vấn: <strong className="text-slate-800 font-bold">{Number(doctor.consultationFee).toLocaleString('vi-VN')}đ</strong>
@@ -732,7 +730,7 @@ function FeaturedDoctorsSection({ homepage, selectedBranchId }: Pick<SectionData
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-bold uppercase text-emerald-700 truncate">
-                        {specialty?.name ?? doctor.department?.name ?? 'Đa khoa'}
+                        {specialty?.name ?? 'Đa khoa'}
                       </p>
                       <h3 className="mt-1 font-bold text-sm sm:text-base text-slate-900 group-hover:text-emerald-700 transition-colors leading-snug">
                         {displayName}

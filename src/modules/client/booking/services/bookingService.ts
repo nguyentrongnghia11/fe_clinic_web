@@ -77,17 +77,19 @@ export async function getDoctors(): Promise<Doctor[]> {
     const names = String(row.fullName ?? '').trim().split(/\s+/)
     const specialties = (row.specialties ?? []).map((item) => item.specialty).filter((item): item is NonNullable<typeof item> => Boolean(item?.id))
     const doctorSpecialties = specialties.length ? specialties : [{ id: row.department?.id, name: row.department?.name }]
-    return (row.branchAssignments ?? []).flatMap(({ branch }) => branch?.id ? doctorSpecialties.map((specialty) => ({
-      id: row.id,
-      branchId: branch.id,
-      displayName: row.fullName,
-      firstName: names.at(-1) ?? row.fullName,
-      lastName: names[0] ?? '',
-      email: '', bio: '', avatarUrl: '', experienceYears: null,
-      specialtyID: String(specialty?.id ?? row.department?.id ?? ''),
-      specialtyName: specialty?.name ?? row.department?.name ?? 'Đa khoa',
-      consultationFee: Number(row.consultationFee ?? 0),
-    })) : [])
+    return (row.branchAssignments ?? [])
+      .filter((assignment): assignment is { branch: { id: string } } => Boolean(assignment?.branch?.id))
+      .flatMap(({ branch }) => doctorSpecialties.map((specialty) => ({
+        id: row.id,
+        branchId: branch.id,
+        displayName: row.fullName,
+        firstName: names.at(-1) ?? row.fullName,
+        lastName: names[0] ?? '',
+        email: '', bio: '', avatarUrl: '', experienceYears: null,
+        specialtyID: String(specialty?.id ?? row.department?.id ?? ''),
+        specialtyName: specialty?.name ?? row.department?.name ?? 'Đa khoa',
+        consultationFee: Number(row.consultationFee ?? 0),
+      })))
   })
 }
 

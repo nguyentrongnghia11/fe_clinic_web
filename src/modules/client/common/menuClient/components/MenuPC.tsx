@@ -189,27 +189,16 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                   </Link>
                 </div>
                 <div className="grid grid-cols-3 gap-x-5 gap-y-3.5">
-                  {navigation?.departments.map((department) => (
-                    <div key={department.id} className="min-w-0">
+                  {(navigation?.specialties ?? navigation?.departments ?? []).map((specialty) => (
+                    <div key={specialty.id} className="min-w-0">
                       <Link
-                        href={`/bac-si?departmentId=${department.id}`}
-                        className="block font-bold text-xs uppercase text-slate-900 hover:text-emerald-700 pb-1 border-b border-emerald-500 mb-1.5 transition-colors truncate"
-                        title={department.name}
+                        href={`/bac-si?specialtyId=${specialty.id}`}
+                        className="flex items-center gap-2 rounded-lg p-2 text-xs font-semibold text-slate-800 hover:bg-emerald-50 hover:text-emerald-800 transition-colors"
+                        title={specialty.name}
                       >
-                        {department.name}
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 shrink-0" />
+                        <span className="truncate">{specialty.name}</span>
                       </Link>
-                      <div className="space-y-0.5">
-                        {department.specialties.slice(0, 4).map((specialty) => (
-                          <Link
-                            key={specialty.id}
-                            href={`/bac-si?departmentId=${department.id}&specialtyId=${specialty.id}`}
-                            className="flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 font-medium transition-colors"
-                          >
-                            <span className="h-1 w-1 rounded-full bg-emerald-600 shrink-0" />
-                            <span className="truncate">{specialty.name}</span>
-                          </Link>
-                        ))}
-                      </div>
                     </div>
                   ))}
                 </div>
