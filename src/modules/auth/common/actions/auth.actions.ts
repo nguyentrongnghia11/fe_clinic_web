@@ -83,6 +83,38 @@ export async function loginAction(
   }
 }
 
+export async function getCurrentUserAction(): Promise<ActionResult<authService.AuthUser>> {
+  try {
+    const cookieStore = await cookies()
+    const token = cookieStore.get('token')?.value
+    if (!token) {
+      return { success: false, error: 'Chưa đăng nhập' }
+    }
+    const user = await authService.fetchUserByToken(token)
+    return { success: true, data: user }
+  } catch (error) {
+    return { success: false, error: errorMessage(error) }
+  }
+}
+
+export async function getCurrentPermissionsAction(): Promise<{ id: string; resource: string; action: string }[]> {
+  try {
+    const cookieStore = await cookies()
+    const token = cookieStore.get('token')?.value
+    if (!token) return []
+    const response = await authService.fetchPermissionsAPI(token)
+    return Array.isArray(response)
+      ? response.map((p) => ({
+          id: p.id || '',
+          resource: p.resource || '',
+          action: p.action || '',
+        }))
+      : []
+  } catch {
+    return []
+  }
+}
+
 export async function logoutAction(): Promise<void> {
   const cookieStore = await cookies()
   const accessToken = cookieStore.get('token')?.value

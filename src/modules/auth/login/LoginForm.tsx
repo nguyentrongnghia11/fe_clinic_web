@@ -55,10 +55,10 @@ const LoginForm = () => {
         className="w-full max-w-[850px] bg-white rounded-3xl shadow-luxury border border-neutral-200/50 overflow-hidden flex flex-col md:flex-row my-auto"
       >
         {/* Left Side: Branding / Image */}
-        <div 
+        <div
           className="hidden md:flex md:w-1/2 relative bg-neutral-100 bg-cover bg-center self-stretch"
-          style={{ 
-            backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuBoNc2luxMnnRcJNoZH89NqgxpnolVxAO2XLtPMwJXUdZhbMCJZIslE4I3_9e_gVSGWcGkwb-yB3X_FXK-SmXZANMvx15Kjv4S9uhOkngGICXNmbiZLe6MACLOhKWXtIhcO9_m32smyGVOpu5va4c4sfInsWo9icw7eThOWm-MmNKf40cAWbeY5Rr4XUEhocVCdULwcA9zsntwzX3Kmt7qiFkxvRH6GiCw2UB-sTIhthm7XznEe2g')" 
+          style={{
+            backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuBoNc2luxMnnRcJNoZH89NqgxpnolVxAO2XLtPMwJXUdZhbMCJZIslE4I3_9e_gVSGWcGkwb-yB3X_FXK-SmXZANMvx15Kjv4S9uhOkngGICXNmbiZLe6MACLOhKWXtIhcO9_m32smyGVOpu5va4c4sfInsWo9icw7eThOWm-MmNKf40cAWbeY5Rr4XUEhocVCdULwcA9zsntwzX3Kmt7qiFkxvRH6GiCw2UB-sTIhthm7XznEe2g')"
           }}
         >
           <div className="absolute inset-0 bg-gradient-to-t from-primary-950/85 via-primary-900/40 to-transparent flex flex-col justify-end p-6 lg:p-8">
@@ -93,11 +93,10 @@ const LoginForm = () => {
                 <div
                   role={formMessage.type === "error" ? "alert" : "status"}
                   aria-live="polite"
-                  className={`rounded-md border px-3 py-2 text-xs font-medium ${
-                    formMessage.type === "error"
+                  className={`rounded-md border px-3 py-2 text-xs font-medium ${formMessage.type === "error"
                       ? "border-red-200 bg-red-50 text-red-700"
                       : "border-green-200 bg-green-50 text-green-700"
-                  }`}
+                    }`}
                 >
                   {formMessage.text}
                 </div>

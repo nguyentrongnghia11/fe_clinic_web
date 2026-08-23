@@ -67,10 +67,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const rows = unwrapNestResponse<Permission[]>(response.data);
       return Array.isArray(rows)
         ? rows.map((permission) => ({
-            id: permission.id || "",
-            resource: permission.resource || "",
-            action: permission.action || "",
-          }))
+          id: permission.id || "",
+          resource: permission.resource || "",
+          action: permission.action || "",
+        }))
         : [];
     } catch (error) {
       if (!axios.isAxiosError(error) || error.response?.status !== 401) {
@@ -138,11 +138,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     (resource: string, action: string) =>
       Boolean(
         user &&
-          (user.role === "admin" ||
-            user.permissions.some(
-              (permission) =>
-                permission.resource === resource && permission.action === action,
-            )),
+        (user.role === "admin" ||
+          user.permissions.some(
+            (permission) =>
+              permission.resource === resource && permission.action === action,
+          )),
       ),
     [user],
   );

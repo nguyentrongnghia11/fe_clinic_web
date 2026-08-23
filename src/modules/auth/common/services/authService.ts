@@ -16,6 +16,11 @@ export type LoginResponse = {
   tokenExpires: number
   user: AuthUser
 }
+export type AuthPermission = {
+  id: string
+  resource: string
+  action: string
+}
 export type PasswordResetResponse = { success: boolean; message: string }
 
 export async function register(payload: RegisterPayload): Promise<void> {
@@ -60,6 +65,17 @@ export async function fetchUserByToken(token: string): Promise<AuthUser> {
     headers: { Authorization: `Bearer ${token}` },
   })
   return unwrapNestResponse(response.data)
+}
+
+export async function fetchPermissionsAPI(token?: string): Promise<AuthPermission[]> {
+  try {
+    const response = await apiClient.get<NestResponse<AuthPermission[]> | AuthPermission[]>('/permissions/me', token
+      ? { headers: { Authorization: `Bearer ${token}` } }
+      : undefined)
+    return unwrapNestResponse(response.data) || []
+  } catch {
+    return []
+  }
 }
 
 export async function logoutAPI(token?: string): Promise<void> {
