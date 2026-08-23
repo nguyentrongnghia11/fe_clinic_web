@@ -34,7 +34,8 @@ apiClient.interceptors.response.use(
       error.response?.status === 401 &&
       request &&
       !request._retry &&
-      !isRefreshRequest
+      !isRefreshRequest &&
+      !isStatusRequest
     ) {
       request._retry = true
       try {
