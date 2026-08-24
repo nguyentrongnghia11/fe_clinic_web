@@ -47,3 +47,6 @@ export const PostService = {
     return data;
   },
 };
+
+export const getPosts = PostService.getPosts;
+export const getPostBySlug = PostService.getPostBySlug;
