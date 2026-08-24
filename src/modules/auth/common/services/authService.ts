@@ -60,6 +60,14 @@ export function loginAPI(email: string, password: string): Promise<LoginResponse
   return login({ email, password })
 }
 
+export async function refreshTokens(refreshToken: string): Promise<{ token: string; refreshToken: string; tokenExpires: number }> {
+  const response = await apiClient.post<NestResponse<{ token: string; refreshToken: string; tokenExpires: number }> | { token: string; refreshToken: string; tokenExpires: number }>(
+    '/auth/refresh',
+    { refreshToken },
+  )
+  return unwrapNestResponse(response.data)
+}
+
 export async function fetchUserByToken(token: string): Promise<AuthUser> {
   const response = await apiClient.get<NestResponse<AuthUser> | AuthUser>('/auth/status', {
     headers: { Authorization: `Bearer ${token}` },

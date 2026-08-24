@@ -86,15 +86,79 @@ export async function loginAction(
   }
 }
 
+export async function refreshTokenAction(): Promise<ActionResult<{ token: string }>> {
+  try {
+    const cookieStore = await cookies()
+    const refreshToken = cookieStore.get('refreshToken')?.value
+    if (!refreshToken) {
+      cookieStore.delete('token')
+      return { success: false, error: 'Không tìm thấy refresh token' }
+    }
+
+    const refreshed = await authService.refreshTokens(refreshToken)
+    const isProduction = process.env.NODE_ENV === 'production'
+
+    cookieStore.set('token', refreshed.token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: isProduction,
+      path: '/',
+      maxAge: 24 * 60 * 60,
+    })
+    if (refreshed.refreshToken) {
+      cookieStore.set('refreshToken', refreshed.refreshToken, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: isProduction,
+        path: '/',
+        maxAge: 7 * 24 * 60 * 60,
+      })
+    }
+    return { success: true, data: { token: refreshed.token } }
+  } catch (error) {
+    try {
+      const cookieStore = await cookies()
+      cookieStore.delete('token')
+      cookieStore.delete('refreshToken')
+    } catch {
+      // ignore
+    }
+    return { success: false, error: errorMessage(error) }
+  }
+}
+
 export async function getCurrentUserAction(): Promise<ActionResult<authService.AuthUser>> {
   try {
     const cookieStore = await cookies()
-    const token = cookieStore.get('token')?.value
+    let token = cookieStore.get('token')?.value
+    const refreshToken = cookieStore.get('refreshToken')?.value
+
+    // Nếu không có access token nhưng có refresh token -> tự refresh lấy token mới
+    if (!token && refreshToken) {
+      const refreshRes = await refreshTokenAction()
+      if (refreshRes.success) {
+        token = refreshRes.data.token
+      }
+    }
+
     if (!token) {
       return { success: false, error: 'Chưa đăng nhập' }
     }
-    const user = await authService.fetchUserByToken(token)
-    return { success: true, data: user }
+
+    try {
+      const user = await authService.fetchUserByToken(token)
+      return { success: true, data: user }
+    } catch (err: any) {
+      // Nếu token hết hạn (401) và còn refresh token -> thử refresh tiếp
+      if (refreshToken) {
+        const refreshRes = await refreshTokenAction()
+        if (refreshRes.success) {
+          const user = await authService.fetchUserByToken(refreshRes.data.token)
+          return { success: true, data: user }
+        }
+      }
+      return { success: false, error: errorMessage(err) }
+    }
   } catch (error) {
     return { success: false, error: errorMessage(error) }
   }
@@ -103,7 +167,13 @@ export async function getCurrentUserAction(): Promise<ActionResult<authService.A
 export async function getCurrentPermissionsAction(): Promise<{ id: string; resource: string; action: string }[]> {
   try {
     const cookieStore = await cookies()
-    const token = cookieStore.get('token')?.value
+    let token = cookieStore.get('token')?.value
+    if (!token) {
+      const refreshRes = await refreshTokenAction()
+      if (refreshRes.success) {
+        token = refreshRes.data.token
+      }
+    }
     if (!token) return []
     const response = await authService.fetchPermissionsAPI(token)
     return Array.isArray(response)

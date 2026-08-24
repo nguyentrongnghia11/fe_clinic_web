@@ -10,13 +10,13 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import axios from "axios";
 import { apiClient, unwrapNestResponse } from "@/lib/api-client";
 import {
   getCurrentUserAction,
   getCurrentPermissionsAction,
   logoutAction,
 } from "@/modules/auth/common/actions/auth.actions";
+import axios from "axios";
 
 type UserRole =
   | "admin"

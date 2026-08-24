@@ -1,10 +1,9 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 
-const baseURL = ((
-  typeof window === 'undefined'
-    ? process.env.API_BASE_URL || process.env.NEXT_PUBLIC_API_BASE_URL
-    : process.env.NEXT_PUBLIC_API_BASE_URL
-) || 'http://localhost:8011/api/v1').trim().replace(/\/+$/, '')
+const baseURL = (
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  'http://localhost:8011/api/v1'
+).trim().replace(/\/+$/, '')
 
 export const apiClient = axios.create({
   baseURL,
@@ -18,7 +17,11 @@ type RetryableRequest = InternalAxiosRequestConfig & { _retry?: boolean }
 let refreshPromise: Promise<void> | null = null
 
 async function refreshSession(): Promise<void> {
-  await apiClient.post('/auth/refresh', {})
+  const { refreshTokenAction } = await import('@/modules/auth/common/actions/auth.actions')
+  const result = await refreshTokenAction()
+  if (!result.success) {
+    throw new Error(result.error)
+  }
 }
 
 apiClient.interceptors.response.use(

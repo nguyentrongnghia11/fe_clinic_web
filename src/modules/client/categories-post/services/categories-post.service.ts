@@ -1,24 +1,5 @@
+import { apiClient, unwrapNestResponse } from "@/lib/api-client";
 import { CategoryPost } from "../models/categories-post.model";
-
-const BASE_API = process.env.NEXT_PUBLIC_API_URL!;
-const CATEGORY_POST_API = `${BASE_API}/categories-postapi`;
-
-// 🔧 Xử lý response từ server
-const handleResponse = async <T>(response: Response): Promise<T> => {
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => null);
-    throw new Error(errorData?.message || "Lỗi từ máy chủ");
-  }
-  return response.json();
-};
-
-// 🔧 Options chung cho GET
-const fetchOptionsGet: RequestInit = {
-  method: "GET",
-  headers: {
-    "Content-Type": "application/json",
-  },
-};
 
 // 📚 Kiểu dữ liệu phân trang cho categories
 export interface PaginatedCategories {
@@ -37,15 +18,13 @@ export const CategoryPostService = {
     page: number,
     limit: number = 10
   ): Promise<PaginatedCategories> => {
-    const url = `${CATEGORY_POST_API}?page=${page}&limit=${limit}`;
-    const res = await fetch(url, fetchOptionsGet);
-    const result = await handleResponse<{
-      data: CategoryPost[];
-      total: number;
-    }>(res);
+    const res = await apiClient.get<any>("/categories-postapi", {
+      params: { page, limit },
+    });
+    const result = unwrapNestResponse(res.data);
     return {
-      data: result.data,
-      total: result.total,
+      data: Array.isArray(result?.data) ? result.data : Array.isArray(result) ? result : [],
+      total: result?.total || (Array.isArray(result) ? result.length : 0),
     };
   },
 

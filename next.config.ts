@@ -1,9 +1,7 @@
 import type { NextConfig } from "next";
 
-const serverUrl = process.env.NEXT_PUBLIC_API_URL;
-if (!serverUrl?.startsWith("http")) {
-  console.warn("Lưu ý: NEXT_PUBLIC_API_URL nên bắt đầu bằng http:// hoặc https://");
-}
+const apiBaseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8011/api/v1').trim().replace(/\/+$/, '');
+const serverUrl = apiBaseUrl.replace(/\/api\/v1$/, '');
 
 const nextConfig: NextConfig = {
   // Chỉ bật standalone khi chạy Docker (Vercel tự tối ưu Serverless)
