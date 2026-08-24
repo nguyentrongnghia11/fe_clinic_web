@@ -26,11 +26,37 @@ export type BookingResult = { appointmentId: string; invoiceId: string; paymentI
 export type MomoPaymentMethod = 'WALLET' | 'ATM' | 'CREDIT_CARD'
 export type MomoPaymentResult = { paymentId: string; appointmentId: string; paymentMethod: MomoPaymentMethod; payUrl: string; deeplink?: string; qrCodeUrl?: string; holdExpiresAt: string }
 export type RoomSummary = { id: string; code: string; name: string }
-export type PaymentStatusResult = { appointmentId: string; status: string; holdExpiresAt: string | null; paymentStatus: string | null; hasQr: boolean; bookingCode?: string | null; estimatedQueueNumber?: number; room?: RoomSummary | null }
-export type CheckInPass = { appointmentId: string; bookingCode: string; qrPayload: string; expiresAt: string; status: string; queueNumber: number | null; estimatedQueueNumber: number | null; appointmentDate: string; startTime: string; endTime: string; room: RoomSummary | null; branch: { id: string; name: string; address?: string }; doctor: { id: string; fullName: string } | null; healthPackage?: { id: string; name: string } | null; patient: { id: string; fullName: string } }
+export type PaymentStatusResult = { appointmentId: string; status: string; holdExpiresAt: string | null; paymentStatus: string | null; hasQr: boolean; bookingCode?: string | null; queueNumber?: number | null; estimatedQueueNumber?: number; room?: RoomSummary | null; branch?: { id?: string; name?: string; address?: string } | null }
+export type CheckInPass = {
+  appointmentId: string;
+  bookingCode: string;
+  qrPayload: string;
+  expiresAt: string;
+  status: string;
+  queueNumber: number | null;
+  estimatedQueueNumber: number | null;
+  appointmentDate: string;
+  startTime: string;
+  endTime: string;
+  room: RoomSummary | null;
+  branch: { id: string; name: string; address?: string };
+  doctor: { id: string; fullName: string; academicRank?: string | null } | null;
+  specialty?: string | null;
+  healthPackage?: { id: string; name: string } | null;
+  patient: {
+    id: string;
+    fullName: string;
+    gender?: string | null;
+    dateOfBirth?: string | null;
+    nationalId?: string | null;
+    phoneNumber?: string | null;
+  };
+  totalAmount?: number;
+  paymentStatus?: string | null;
+}
 export type ClinicalOrderPass = { medicalVisitId: string; appointmentId: string; qrPayload: string; qrImageDataUrl: string; orders: Array<{ id: string; serviceName: string; category: 'LAB_TEST'|'IMAGING'|'PROCEDURE'; status: 'ORDERED'|'IN_PROGRESS'|'COMPLETED'|'CANCELLED'; room: RoomSummary | null; queueDate: string | null; queueNumber: number | null; receivedAt: string | null; completedAt: string | null; result: Record<string, any> | null }> }
 export type MyAppointment = {
-  id: string; bookingCode: string | null; status: string; holdExpiresAt: string | null; createdAt: string
+  id: string; bookingCode: string | null; status: string; queueNumber?: number | null; holdExpiresAt: string | null; createdAt: string
   appointmentDate: string | null; startTime: string | null; endTime: string | null
   patient: { id: string; fullName: string }; doctor: { id: string; fullName: string } | null
   service: { id: string; name: string } | null; healthPackage: { id: string; name: string } | null
@@ -179,6 +205,11 @@ export async function createMomoPayment(paymentId: string, paymentMethod: MomoPa
     timeout: 35_000,
   })
   return unwrapNestResponse<MomoPaymentResult>(response.data)
+}
+
+export async function simulateMomoPayment(paymentId: string, token: string): Promise<{ success: boolean; appointmentId: string; message: string }> {
+  const response = await apiClient.post('/payments/momo/simulate-success', { paymentId }, bearer(token))
+  return unwrapNestResponse(response.data)
 }
 
 export async function getPaymentStatus(appointmentId: string, token: string): Promise<PaymentStatusResult> {

@@ -12,7 +12,11 @@ import {
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import { apiClient, unwrapNestResponse } from "@/lib/api-client";
-import { logoutAction } from "@/modules/auth/common/actions/auth.actions";
+import {
+  getCurrentUserAction,
+  getCurrentPermissionsAction,
+  logoutAction,
+} from "@/modules/auth/common/actions/auth.actions";
 
 type UserRole =
   | "admin"
@@ -63,8 +67,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const fetchUserPermissions = useCallback(async (): Promise<Permission[]> => {
     setIsLoadingPermissions(true);
     try {
-      const response = await apiClient.get("/permissions/me");
-      const rows = unwrapNestResponse<Permission[]>(response.data);
+      const rows = await getCurrentPermissionsAction();
       return Array.isArray(rows)
         ? rows.map((permission) => ({
           id: permission.id || "",
@@ -72,10 +75,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           action: permission.action || "",
         }))
         : [];
-    } catch (error) {
-      if (!axios.isAxiosError(error) || error.response?.status !== 401) {
-        console.error("Không thể tải quyền người dùng:", error);
-      }
+    } catch {
       return [];
     } finally {
       setIsLoadingPermissions(false);
@@ -84,16 +84,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const verifyToken = useCallback(async (): Promise<User | null> => {
     try {
-      const response = await apiClient.get("/auth/status");
-      const account = unwrapNestResponse<Omit<User, "permissions">>(response.data);
+      const result = await getCurrentUserAction();
+      if (!result.success || !result.data) {
+        setUser(null);
+        return null;
+      }
+      const account = result.data as unknown as Omit<User, "permissions">;
       const permissions = await fetchUserPermissions();
-      const authenticatedUser = { ...account, permissions };
+      const authenticatedUser: User = {
+        ...account,
+        role: account.role as UserRole,
+        permissions,
+      };
       setUser(authenticatedUser);
       return authenticatedUser;
-    } catch (error) {
-      if (!axios.isAxiosError(error) || error.response?.status !== 401) {
-        console.error("Không thể xác thực phiên đăng nhập:", error);
-      }
+    } catch {
       setUser(null);
       return null;
     }

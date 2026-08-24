@@ -71,6 +71,12 @@ export async function createMomoPaymentAction(paymentId: string, paymentMethod: 
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 
+export async function simulateMomoPaymentAction(paymentId: string): Promise<BookingActionResult<{ success: boolean; appointmentId: string; message: string }>> {
+  try {
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.simulateMomoPayment(paymentId, accessToken)) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
 export async function getPaymentStatusAction(appointmentId: string): Promise<BookingActionResult<bookingService.PaymentStatusResult>> {
   try {
     return { success: true, data: await withServerAuth((accessToken) => bookingService.getPaymentStatus(appointmentId, accessToken)) }

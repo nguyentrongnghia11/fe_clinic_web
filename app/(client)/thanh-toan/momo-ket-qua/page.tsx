@@ -68,7 +68,7 @@ export default function MomoPaymentResultPage() {
   const success = state === "success";
   return (
     <main className="min-h-[70vh] bg-slate-50 px-4 py-16 text-slate-900">
-      <section className="mx-auto max-w-xl border border-slate-200 bg-white p-7 text-center sm:p-10">
+      <section className="mx-auto max-w-2xl border border-slate-200 bg-white p-7 text-center sm:p-10 shadow-sm">
         <div className={`mx-auto grid h-14 w-14 place-items-center border text-2xl font-semibold ${success ? "border-emerald-300 bg-emerald-50 text-emerald-700" : state === "failed" ? "border-red-300 bg-red-50 text-red-600" : "border-slate-300 bg-slate-50 text-slate-600"}`}>
           {success ? "✓" : state === "failed" ? "!" : "···"}
         </div>
@@ -80,13 +80,122 @@ export default function MomoPaymentResultPage() {
             ? "Lịch khám đã được xác nhận. Bạn có thể theo dõi lịch và mã check-in trong hồ sơ."
             : message || "Hệ thống đang chờ kết quả IPN chính thức từ MoMo. Vui lòng không đóng trang."}
         </p>
-        {success && checkInPass ? <div className="mt-7 grid gap-5 border border-emerald-200 bg-emerald-50/30 p-5 text-left sm:grid-cols-[180px_1fr]">
-          <div className="border border-slate-200 bg-white p-3"><CheckInQr value={checkInPass.qrPayload} /><p className="mt-2 text-center text-[11px] font-semibold text-slate-500">Đưa mã này vào máy quét khi đến khám</p></div>
-          <div><p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Thẻ check-in</p><h2 className="mt-1 text-lg font-black text-slate-900">{checkInPass.bookingCode}</h2><dl className="mt-4 space-y-3 text-sm"><div className="flex justify-between gap-4"><dt className="text-slate-500">Số thứ tự dự kiến</dt><dd className="text-xl font-black text-emerald-700">{checkInPass.estimatedQueueNumber ?? "—"}</dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Phòng khám</dt><dd className="font-bold text-slate-900">{checkInPass.room ? `${checkInPass.room.code} · ${checkInPass.room.name}` : "Phòng tiếp nhận"}</dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Thời gian</dt><dd className="font-bold text-slate-900">{checkInPass.startTime}–{checkInPass.endTime}, {checkInPass.appointmentDate}</dd></div><div className="flex justify-between gap-4"><dt className="text-slate-500">Dịch vụ</dt><dd className="font-bold text-slate-900">{checkInPass.doctor?.fullName || checkInPass.healthPackage?.name || "Gói khám sức khỏe"}</dd></div></dl><p className="mt-4 text-xs leading-5 text-amber-700">Số thứ tự là dự kiến; số chính thức được cấp khi check-in.</p></div>
-        </div> : payment && <div className="mt-6 border border-slate-200 bg-slate-50 p-4 text-left"><p className="text-xs font-bold uppercase tracking-wide text-slate-400">Mã lịch hẹn</p><p className="mt-1 break-all font-mono text-sm font-bold">{payment.bookingCode || payment.appointmentId}</p><div className="mt-3 flex justify-between border-t border-slate-200 pt-3 text-sm"><span className="text-slate-500">Trạng thái</span><span className="font-bold text-slate-800">{payment.status}</span></div></div>}
+        {success && checkInPass ? (
+          <div className="mt-6 border border-slate-300 bg-white p-6 text-left shadow-sm sm:p-7">
+            <div className="border-b border-slate-200 pb-3 text-center">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                {checkInPass.branch?.name || "Hệ Thống Phòng Khám Đa Khoa VitaCare"}
+              </p>
+              <h2 className="mt-0.5 text-xl font-black text-slate-900">Phiếu khám bệnh điện tử</h2>
+              {checkInPass.branch?.address && (
+                <p className="mt-0.5 text-[11px] text-slate-500">{checkInPass.branch.address}</p>
+              )}
+            </div>
+
+            {/* Phía trên: QR Code & Số thứ tự */}
+            <div className="mt-4 flex items-center justify-center gap-6 text-center">
+              <div className="w-28 border border-slate-200 bg-white p-2 shadow-sm">
+                <CheckInQr value={checkInPass.qrPayload} />
+              </div>
+              <div className="text-left">
+                <p className="font-mono text-xs text-slate-400">
+                  Mã hẹn: <span className="font-bold text-slate-800">#{checkInPass.bookingCode}</span>
+                </p>
+                <div className="mt-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                    Số thứ tự khám
+                  </span>
+                  <span className="text-3xl font-black text-emerald-700 block leading-tight">
+                    {checkInPass.queueNumber != null
+                      ? String(checkInPass.queueNumber).padStart(2, "0")
+                      : checkInPass.estimatedQueueNumber != null
+                        ? String(checkInPass.estimatedQueueNumber).padStart(2, "0")
+                        : "—"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Phía dưới: Bảng thông tin đầy đủ */}
+            <dl className="mt-4 grid border-l border-t border-slate-200 text-xs sm:grid-cols-2 text-left">
+              <div className="border-b border-r border-slate-200 p-2.5">
+                <dt className="text-[10px] uppercase font-semibold text-slate-400">Bệnh nhân</dt>
+                <dd className="font-bold text-slate-900 text-xs mt-0.5">
+                  {checkInPass.patient?.fullName || "—"}
+                </dd>
+              </div>
+              <div className="border-b border-r border-slate-200 p-2.5">
+                <dt className="text-[10px] uppercase font-semibold text-slate-400">CCCD / SĐT</dt>
+                <dd className="font-medium text-slate-800 text-xs mt-0.5">
+                  {[checkInPass.patient?.nationalId ? `CCCD: ${checkInPass.patient.nationalId}` : null, checkInPass.patient?.phoneNumber ? `SĐT: ${checkInPass.patient.phoneNumber}` : null].filter(Boolean).join(" · ") || "—"}
+                </dd>
+              </div>
+              <div className="border-b border-r border-slate-200 p-2.5">
+                <dt className="text-[10px] uppercase font-semibold text-slate-400">Chuyên khoa</dt>
+                <dd className="font-semibold text-slate-800 text-xs mt-0.5">
+                  {checkInPass.specialty || checkInPass.healthPackage?.name || "Khám chuyên khoa"}
+                </dd>
+              </div>
+              <div className="border-b border-r border-slate-200 p-2.5">
+                <dt className="text-[10px] uppercase font-semibold text-slate-400">Bác sĩ phụ trách</dt>
+                <dd className="font-bold text-emerald-800 text-xs mt-0.5">
+                  {checkInPass.doctor
+                    ? `${checkInPass.doctor.academicRank ? checkInPass.doctor.academicRank + " " : ""}${checkInPass.doctor.fullName}`
+                    : checkInPass.healthPackage?.name || "Bác sĩ chuyên khoa"}
+                </dd>
+              </div>
+              <div className="border-b border-r border-slate-200 p-2.5">
+                <dt className="text-[10px] uppercase font-semibold text-slate-400">Phòng khám</dt>
+                <dd className="font-medium text-slate-800 text-xs mt-0.5">
+                  {checkInPass.room ? `${checkInPass.room.code} · ${checkInPass.room.name}` : "Phòng tiếp nhận"}
+                </dd>
+              </div>
+              <div className="border-b border-r border-slate-200 p-2.5">
+                <dt className="text-[10px] uppercase font-semibold text-slate-400">Thời gian khám</dt>
+                <dd className="font-bold text-slate-900 text-xs mt-0.5">
+                  {checkInPass.startTime}–{checkInPass.endTime}, {checkInPass.appointmentDate}
+                </dd>
+              </div>
+              <div className="col-span-2 border-b border-r border-slate-200 p-2.5 flex items-center justify-between bg-slate-50/40">
+                <div>
+                  <dt className="text-[10px] uppercase font-semibold text-slate-400">Tiền khám</dt>
+                  <dd className="text-base font-black text-slate-900 mt-0.5">
+                    {new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(checkInPass.totalAmount || 0)}
+                  </dd>
+                </div>
+                <span className="rounded bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800 border border-emerald-200">
+                  ✓ ĐÃ THANH TOÁN
+                </span>
+              </div>
+            </dl>
+
+            <p className="mt-4 border-l-2 border-amber-500 bg-amber-50 p-2.5 text-left text-[11px] leading-4 text-amber-800">
+              * <strong className="font-semibold">Lưu ý:</strong> Quý khách vui lòng đến trước 10–15 phút và xuất trình mã QR này tại quầy tiếp đón.
+            </p>
+          </div>
+        ) : payment && (
+          <div className="mt-6 border border-slate-200 bg-slate-50 p-4 text-left">
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-400">Mã lịch hẹn</p>
+            <p className="mt-1 break-all font-mono text-sm font-bold">{payment.bookingCode || payment.appointmentId}</p>
+            <div className="mt-3 flex justify-between border-t border-slate-200 pt-3 text-sm">
+              <span className="text-slate-500">Trạng thái</span>
+              <span className="font-bold text-slate-800">{payment.status}</span>
+            </div>
+            {payment.branch && (
+              <div className="mt-2 text-xs text-slate-600">
+                <p className="font-semibold">{payment.branch.name}</p>
+                {payment.branch.address && <p className="text-slate-500">{payment.branch.address}</p>}
+              </div>
+            )}
+          </div>
+        )}
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-          <Link href="/" className="border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-700">Trang chủ</Link>
-          <Link href="/profile/appointments" className="bg-emerald-700 px-6 py-3 font-semibold text-white">Xem lịch khám</Link>
+          <Link href="/" className="border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-700 hover:bg-slate-50">
+            Trang chủ
+          </Link>
+          <Link href="/profile/appointments" className="bg-emerald-700 px-6 py-3 font-semibold text-white hover:bg-emerald-800">
+            Xem lịch khám
+          </Link>
         </div>
       </section>
     </main>

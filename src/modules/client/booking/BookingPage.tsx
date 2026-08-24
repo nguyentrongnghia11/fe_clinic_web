@@ -10,6 +10,7 @@ import {
   createPatientProfileAction,
   createBookingAction,
   createMomoPaymentAction,
+  simulateMomoPaymentAction,
   getAvailabilityAction,
   getDoctorsAction,
   getSpecialtyServicesAction,
@@ -805,6 +806,39 @@ export default function BookingPage() {
       const momo = await createMomoPaymentAction(result.data.paymentId, paymentMethod)
       if (!momo.success) return handleActionError(momo.error)
       window.location.assign(momo.data.payUrl)
+    })
+  }
+
+  const handleSimulatePayment = () => {
+    setError("")
+    startTransition(async () => {
+      let currentPaymentId = paymentId
+      let currentAppointmentId = ticket
+      if (!currentPaymentId) {
+        if (!selectedProfileId) return setError("Hồ sơ người bệnh chưa được chọn.")
+        const result = isHealthPackage
+          ? healthPackage && healthPackageSlot
+            ? await createBookingAction({ bookingType: "SERVICE_PACKAGE", patientProfileId: selectedProfileId, servicePackageId: healthPackage.id, servicePackageScheduleSlotId: healthPackageSlot.id })
+            : null
+          : await (async () => {
+            if (!doctor) return null
+            const selectedSlot = slots.find((slot) => slot.startTime === time)
+            if (!selectedSlot) return null
+            if (bookingFlow === "doctor") return createBookingAction({ bookingType: "DOCTOR", patientProfileId: selectedProfileId, scheduleSlotId: selectedSlot.id })
+            if (!specialtyService) return null
+            return createBookingAction({ bookingType: "SERVICE_PACKAGE", patientProfileId: selectedProfileId, servicePackageId: specialtyService.id, servicePackageScheduleSlotId: selectedSlot.id, ...(selectedDoctorSlotId ? { scheduleSlotId: selectedDoctorSlotId } : selectedSlot.doctorSlotId ? { scheduleSlotId: selectedSlot.doctorSlotId } : {}) })
+          })()
+        if (!result) return setError("Thông tin gói, dịch vụ hoặc khung giờ đã chọn không còn hợp lệ.")
+        if (!result.success) return handleActionError(result.error)
+        currentPaymentId = result.data.paymentId
+        currentAppointmentId = result.data.appointmentId
+        setTicket(result.data.appointmentId)
+        setPaymentId(result.data.paymentId)
+      }
+
+      const simulateResult = await simulateMomoPaymentAction(currentPaymentId)
+      if (!simulateResult.success) return handleActionError(simulateResult.error)
+      window.location.assign(`/thanh-toan/momo-ket-qua?appointmentId=${simulateResult.data.appointmentId || currentAppointmentId}&resultCode=0&message=Thanh+toan+thanh+cong`)
     })
   }
 
@@ -2216,7 +2250,7 @@ export default function BookingPage() {
               </aside>
             </div>}
 
-            {step === 6 && <section className="py-10 text-center"><div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-pink-100 text-2xl font-black text-[#a50064]">MoMo</div><h1 className="mt-6 text-3xl font-bold">Đang chuyển đến MoMo</h1><p className="mt-2 text-slate-500">Lịch được giữ tối đa 10 phút và chỉ xác nhận sau khi backend nhận kết quả từ MoMo.</p><div className="mx-auto mt-7 max-w-lg rounded-2xl border border-amber-200 bg-amber-50 p-6"><p className="text-xs font-bold uppercase tracking-widest text-amber-700">Mã lịch tạm</p><p className="mt-2 break-all font-mono text-sm font-black">{ticket}</p></div><div className="mt-8 flex justify-center gap-3"><Link href="/" className="rounded-xl bg-slate-100 px-6 py-3 font-semibold">Trang chủ</Link>{paymentId && <button type="button" disabled={pending} onClick={retryMomoPayment} className="rounded-xl bg-[#a50064] px-6 py-3 font-bold text-white disabled:opacity-60">{pending ? "Đang kết nối..." : "Thử lại thanh toán MoMo"}</button>}</div></section>}
+            {step === 6 && <section className="py-10 text-center"><div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-pink-100 text-2xl font-black text-[#a50064]">MoMo</div><h1 className="mt-6 text-3xl font-bold">Đang chuyển đến MoMo</h1><p className="mt-2 text-slate-500">Lịch được giữ tối đa 10 phút và chỉ xác nhận sau khi backend nhận kết quả từ MoMo.</p><div className="mx-auto mt-7 max-w-lg rounded-2xl border border-amber-200 bg-amber-50 p-6"><p className="text-xs font-bold uppercase tracking-widest text-amber-700">Mã lịch tạm</p><p className="mt-2 break-all font-mono text-sm font-black">{ticket}</p></div><div className="mt-8 flex flex-wrap justify-center gap-3"><Link href="/" className="rounded-xl bg-slate-100 px-6 py-3 font-semibold">Trang chủ</Link>{paymentId && <button type="button" disabled={pending} onClick={retryMomoPayment} className="rounded-xl bg-[#a50064] px-6 py-3 font-bold text-white disabled:opacity-60">{pending ? "Đang kết nối..." : "Thử lại thanh toán MoMo"}</button>}<button type="button" disabled={pending} onClick={handleSimulatePayment} className="rounded-xl bg-emerald-600 px-6 py-3 font-bold text-white shadow-md transition hover:bg-emerald-700 disabled:opacity-60">{pending ? "Đang xử lý..." : "⚡ Xác nhận thanh toán Demo (Tức thì)"}</button></div></section>}
           </div>
 
           {step < 6 && (
@@ -2239,6 +2273,16 @@ export default function BookingPage() {
                     Đăng nhập để tiếp tục
                   </Link>
                 )}
+                {step === 5 && (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={handleSimulatePayment}
+                    className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-amber-600 disabled:opacity-50"
+                  >
+                    {pending ? "Đang xử lý..." : "⚡ Thanh toán Demo"}
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={pending || (step === 3 && !selectedProfileId) || (step === 2 && hasDoctorStep && !selectedDoctorSlotId)}
@@ -2252,7 +2296,7 @@ export default function BookingPage() {
                       : step === 4
                         ? "Xác nhận & Thanh toán →"
                         : step === 5
-                          ? "Tiến hành thanh toán →"
+                          ? "Tiến hành thanh toán MoMo →"
                           : "Tiếp tục →"}
                 </button>
               </div>

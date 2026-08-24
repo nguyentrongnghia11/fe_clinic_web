@@ -61,12 +61,100 @@ export function ProfileAppointments() {
       <div><Link href="/profile" className="text-sm font-semibold text-emerald-700">← Hồ sơ cá nhân</Link><h1 className="mt-3 text-3xl font-bold text-slate-950">Quản lý lịch khám</h1><p className="mt-1 text-sm text-slate-500">Theo dõi lịch, thanh toán và mã QR check-in của bạn.</p></div>
       <Link href="/dat-lich" className="bg-emerald-700 px-5 py-3 text-center text-sm font-semibold text-white hover:bg-emerald-800">Đặt lịch mới</Link>
     </div>
-    <div className="mb-6 flex border border-slate-200 bg-white sm:w-fit">{([['all','Tất cả'],['upcoming','Sắp tới'],['history','Lịch sử']] as const).map(([key,label]) => <button key={key} onClick={() => setFilter(key)} className={`border-r border-slate-200 px-5 py-2.5 text-sm font-semibold last:border-r-0 ${filter === key ? "bg-emerald-50 text-emerald-800" : "text-slate-500"}`}>{label}</button>)}</div>
+    <div className="mb-6 flex border border-slate-200 bg-white sm:w-fit">{([['all', 'Tất cả'], ['upcoming', 'Sắp tới'], ['history', 'Lịch sử']] as const).map(([key, label]) => <button key={key} onClick={() => setFilter(key)} className={`border-r border-slate-200 px-5 py-2.5 text-sm font-semibold last:border-r-0 ${filter === key ? "bg-emerald-50 text-emerald-800" : "text-slate-500"}`}>{label}</button>)}</div>
     {error && <div className="mb-5 border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
-    {loading ? <div className="space-y-4">{[1,2,3].map(i => <div key={i} className="h-48 animate-pulse bg-slate-100" />)}</div> : visible.length === 0 ? <div className="border border-dashed border-slate-300 bg-white py-16 text-center"><p className="font-semibold text-slate-700">Chưa có lịch khám phù hợp</p></div> : <div className="space-y-4">{visible.map(item => {
+    {loading ? <div className="space-y-4">{[1, 2, 3].map(i => <div key={i} className="h-48 animate-pulse bg-slate-100" />)}</div> : visible.length === 0 ? <div className="border border-dashed border-slate-300 bg-white py-16 text-center"><p className="font-semibold text-slate-700">Chưa có lịch khám phù hợp</p></div> : <div className="space-y-4">{visible.map(item => {
       const status = statusInfo[item.status] ?? { label: item.status, style: "bg-slate-100 text-slate-600" };
       const title = item.healthPackage?.name || item.service?.name || "Lịch khám";
-      return <article key={item.id} className="overflow-hidden border border-slate-200 bg-white"><div className="grid gap-5 p-5 md:grid-cols-[1fr_260px] md:p-6"><div><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">{item.healthPackage ? "Gói khám sức khỏe" : "Khám với bác sĩ"}</p><h2 className="mt-1 text-lg font-semibold text-slate-950">{title}</h2><p className="mt-1 font-mono text-xs text-slate-400">{item.bookingCode || item.id}</p></div><span className={`px-3 py-1 text-xs font-semibold ${status.style}`}>{status.label}</span></div><dl className="mt-5 grid border-l border-t border-slate-200 text-sm sm:grid-cols-2"><Detail label="Ngày khám" value={dateLabel(item.appointmentDate)} /><Detail label="Giờ khám" value={item.startTime ? `${item.startTime} – ${item.endTime}` : "Chưa xác định"} /><Detail label="Cơ sở / phòng" value={[item.branch?.name, item.room?.name].filter(Boolean).join(" · ") || "Chưa xác định"} /><Detail label={item.doctor ? "Bác sĩ" : "Người bệnh"} value={item.doctor?.fullName || item.patient.fullName} /></dl>{item.branch?.address && <p className="mt-4 text-xs text-slate-500">Địa chỉ: {item.branch.address}</p>}</div><aside className="flex flex-col justify-between border-t border-slate-200 pt-5 md:border-l md:border-t-0 md:pl-6 md:pt-0"><div><p className="text-xs uppercase tracking-wider text-slate-400">Tổng thanh toán</p><p className="mt-1 text-xl font-semibold text-emerald-700">{money(item.totalAmount)}</p><p className="mt-2 text-xs text-slate-500">Thanh toán: {item.paymentStatus || "Chưa có"}</p></div><div className="mt-5 space-y-2">{["BOOKED","CHECKED_IN"].includes(item.status) && <button disabled={passLoading === item.id} onClick={() => void showQr(item.id)} className="w-full bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{passLoading === item.id ? "Đang tải QR..." : "Xem mã QR check-in"}</button>}{["CHECKED_IN","IN_EXAMINATION","COMPLETED"].includes(item.status) && <button disabled={clinicalLoading === item.id} onClick={() => void showClinicalPass(item.id)} className="w-full border border-emerald-700 px-4 py-3 text-sm font-semibold text-emerald-800 disabled:opacity-50">{clinicalLoading === item.id ? "Đang tải phiếu..." : "Phiếu cận lâm sàng"}</button>}{item.status === "PENDING_PAYMENT" && <Link href={`/thanh-toan/momo-ket-qua?appointmentId=${item.id}`} className="block w-full border border-amber-400 px-4 py-3 text-center text-sm font-semibold text-amber-700">Kiểm tra thanh toán</Link>}</div></aside></div></article>;
+      return (
+        <article key={item.id} className="border border-slate-200 bg-white transition hover:border-slate-300">
+          <div className="grid gap-4 p-4 sm:p-5 md:grid-cols-[1fr_220px] md:items-center">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                  {item.healthPackage ? "Gói khám sức khỏe" : "Khám chuyên khoa"}
+                </span>
+                <span className="text-slate-300">·</span>
+                <span className="font-mono text-xs text-slate-400">#{item.bookingCode || item.id}</span>
+                {item.queueNumber != null && (
+                  <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-black text-emerald-800">
+                    STT: {String(item.queueNumber).padStart(2, "0")}
+                  </span>
+                )}
+                <span className={`px-2 py-0.5 text-[11px] font-semibold rounded ${status.style}`}>
+                  {status.label}
+                </span>
+              </div>
+
+              <h2 className="mt-1 text-base font-bold text-slate-900">{title}</h2>
+
+              {/* Thông tin gọn gàng */}
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600">
+                <div>
+                  <span className="text-slate-400">Thời gian: </span>
+                  <span className="font-medium text-slate-900">
+                    {item.startTime ? `${item.startTime}–${item.endTime}, ` : ""}
+                    {dateLabel(item.appointmentDate)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-400">Cơ sở: </span>
+                  <span>
+                    <strong className="font-semibold text-slate-800">{item.branch?.name || "VitaCare"}</strong>
+                    {item.room?.name ? ` · ${item.room.code} (${item.room.name})` : ""}
+                  </span>
+                </div>
+                {item.doctor && (
+                  <div>
+                    <span className="text-slate-400">Bác sĩ: </span>
+                    <span className="font-semibold text-slate-800">{item.doctor.fullName}</span>
+                  </div>
+                )}
+              </div>
+
+              {item.branch?.address && (
+                <p className="mt-1.5 text-[11px] text-slate-400">Địa chỉ: {item.branch.address}</p>
+              )}
+            </div>
+
+            {/* Cột phải: Tiền & Thao tác */}
+            <aside className="flex flex-row items-center justify-between border-t border-slate-100 pt-3 md:flex-col md:items-end md:justify-center md:border-l md:border-t-0 md:pl-5 md:pt-0">
+              <div className="md:text-right">
+                <p className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Tổng thanh toán</p>
+                <p className="text-base font-bold text-emerald-700">{money(item.totalAmount)}</p>
+              </div>
+              <div className="mt-2.5 flex w-auto flex-col gap-1.5 md:w-full">
+                {["BOOKED", "CHECKED_IN"].includes(item.status) && (
+                  <button
+                    disabled={passLoading === item.id}
+                    onClick={() => void showQr(item.id)}
+                    className="w-full bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+                  >
+                    {passLoading === item.id ? "Đang tải..." : "Xem chi tiết phiếu khám"}
+                  </button>
+                )}
+                {["CHECKED_IN", "IN_EXAMINATION", "COMPLETED"].includes(item.status) && (
+                  <button
+                    disabled={clinicalLoading === item.id}
+                    onClick={() => void showClinicalPass(item.id)}
+                    className="w-full border border-emerald-700 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50 disabled:opacity-50"
+                  >
+                    {clinicalLoading === item.id ? "Đang tải..." : "Phiếu cận lâm sàng"}
+                  </button>
+                )}
+                {item.status === "PENDING_PAYMENT" && (
+                  <Link
+                    href={`/thanh-toan/momo-ket-qua?appointmentId=${item.id}`}
+                    className="block w-full border border-amber-400 px-3.5 py-2 text-center text-xs font-semibold text-amber-700 hover:bg-amber-50"
+                  >
+                    Kiểm tra thanh toán
+                  </Link>
+                )}
+              </div>
+            </aside>
+          </div>
+        </article>
+      );
     })}</div>}
     {pass && <QrModal pass={pass} onClose={() => setPass(null)} />}
     {clinicalPass && <ClinicalPassModal pass={clinicalPass} onClose={() => setClinicalPass(null)} />}
@@ -74,7 +162,7 @@ export function ProfileAppointments() {
 }
 
 function ClinicalPassModal({ pass, onClose }: { pass: ClinicalOrderPass; onClose: () => void }) {
-  return <div className="fixed inset-0 z-[10000] grid place-items-center overflow-y-auto bg-slate-950/60 p-4" onClick={onClose}><section className="relative my-6 w-full max-w-2xl bg-white p-7 shadow-xl" onClick={e => e.stopPropagation()}><button onClick={onClose} className="absolute right-3 top-2 px-3 py-2 text-2xl text-slate-500">×</button><div className="grid gap-6 sm:grid-cols-[210px_1fr]"><div><img src={pass.qrImageDataUrl} alt="QR phiếu cận lâm sàng" className="w-full border border-slate-200"/><p className="mt-2 text-center text-xs text-slate-500">Đưa QR cho nhân viên tại phòng thực hiện</p></div><div><p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Phiếu cận lâm sàng</p><h2 className="mt-1 text-xl font-black">Các dịch vụ được chỉ định</h2><div className="mt-4 space-y-3">{pass.orders.map(order => <article key={order.id} className="border border-slate-200 p-4"><div className="flex justify-between gap-3"><b>{order.serviceName}</b><span className="text-xs font-bold text-emerald-700">{order.status === 'COMPLETED' ? 'Đã có kết quả' : order.status === 'IN_PROGRESS' ? 'Đã tiếp nhận' : 'Chờ tiếp nhận'}</span></div><p className="mt-2 text-sm text-slate-500">Phòng: {order.room ? `${order.room.code} · ${order.room.name}` : 'Chưa phân phòng'}</p>{order.queueNumber != null ? <p className="mt-2 font-bold text-emerald-800">Số thứ tự: {order.queueNumber} · {order.queueDate}</p> : null}{order.result?.conclusion ? <p className="mt-3 border-l-2 border-emerald-500 bg-emerald-50 p-3 text-sm">Kết luận: {String(order.result.conclusion)}</p> : null}</article>)}</div></div></div></section></div>
+  return <div className="fixed inset-0 z-[10000] grid place-items-center overflow-y-auto bg-slate-950/60 p-4" onClick={onClose}><section className="relative my-6 w-full max-w-2xl bg-white p-7 shadow-xl" onClick={e => e.stopPropagation()}><button onClick={onClose} className="absolute right-3 top-2 px-3 py-2 text-2xl text-slate-500">×</button><div className="grid gap-6 sm:grid-cols-[210px_1fr]"><div><img src={pass.qrImageDataUrl} alt="QR phiếu cận lâm sàng" className="w-full border border-slate-200" /><p className="mt-2 text-center text-xs text-slate-500">Đưa QR cho nhân viên tại phòng thực hiện</p></div><div><p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Phiếu cận lâm sàng</p><h2 className="mt-1 text-xl font-black">Các dịch vụ được chỉ định</h2><div className="mt-4 space-y-3">{pass.orders.map(order => <article key={order.id} className="border border-slate-200 p-4"><div className="flex justify-between gap-3"><b>{order.serviceName}</b><span className="text-xs font-bold text-emerald-700">{order.status === 'COMPLETED' ? 'Đã có kết quả' : order.status === 'IN_PROGRESS' ? 'Đã tiếp nhận' : 'Chờ tiếp nhận'}</span></div><p className="mt-2 text-sm text-slate-500">Phòng: {order.room ? `${order.room.code} · ${order.room.name}` : 'Chưa phân phòng'}</p>{order.queueNumber != null ? <p className="mt-2 font-bold text-emerald-800">Số thứ tự: {order.queueNumber} · {order.queueDate}</p> : null}{order.result?.conclusion ? <p className="mt-3 border-l-2 border-emerald-500 bg-emerald-50 p-3 text-sm">Kết luận: {String(order.result.conclusion)}</p> : null}</article>)}</div></div></div></section></div>
 }
 
 function Detail({ label, value }: { label: string; value: string }) { return <div className="border-b border-r border-slate-200 p-3"><dt className="text-[11px] uppercase tracking-wide text-slate-400">{label}</dt><dd className="mt-1 font-medium text-slate-700">{value}</dd></div> }
@@ -83,6 +171,137 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
   const matrix = new QRCodeWriter().encode(pass.qrPayload, BarcodeFormat.QR_CODE, 33, 33, new Map());
   const quietZone = 4;
   const cells: React.ReactNode[] = [];
-  for (let y=0;y<matrix.getHeight();y+=1) for (let x=0;x<matrix.getWidth();x+=1) if (matrix.get(x,y)) cells.push(<rect key={`${x}-${y}`} x={x} y={y} width="1" height="1"/>);
-  return <div className="fixed inset-0 z-[10000] grid place-items-center bg-slate-950/60 p-4" onClick={onClose}><section className="relative w-full max-w-md border border-slate-300 bg-white p-7 text-center shadow-xl" onClick={e => e.stopPropagation()}><button onClick={onClose} aria-label="Đóng" className="absolute right-3 top-2 px-3 py-2 text-2xl text-slate-500 hover:bg-slate-100">×</button><p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">Phiếu check-in điện tử</p><h2 className="mt-2 text-xl font-semibold">{pass.bookingCode}</h2><div className="mx-auto mt-5 w-64 border border-slate-200 p-3"><svg viewBox={`${-quietZone} ${-quietZone} ${matrix.getWidth() + quietZone * 2} ${matrix.getHeight() + quietZone * 2}`} className="aspect-square w-full bg-white text-slate-950" shapeRendering="crispEdges"><rect x={-quietZone} y={-quietZone} width={matrix.getWidth() + quietZone * 2} height={matrix.getHeight() + quietZone * 2} fill="white"/><g fill="currentColor">{cells}</g></svg></div><dl className="mt-5 border border-slate-200 text-left text-sm"><Detail label="Ngày và giờ khám" value={`${pass.appointmentDate} · ${pass.startTime}–${pass.endTime}`} /><Detail label="Phòng khám" value={pass.room ? `${pass.room.code} · ${pass.room.name}` : "Chưa phân phòng"} /></dl><p className="mt-4 border-l-2 border-amber-500 bg-amber-50 p-3 text-left text-xs leading-5 text-amber-800">Xuất trình mã này tại quầy hoặc máy check-in khi đến cơ sở. Không chia sẻ QR với người khác.</p></section></div>;
+  for (let y = 0; y < matrix.getHeight(); y += 1) for (let x = 0; x < matrix.getWidth(); x += 1) if (matrix.get(x, y)) cells.push(<rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" />);
+
+  const birthYear = pass.patient?.dateOfBirth ? pass.patient.dateOfBirth.slice(0, 4) : "";
+  const genderLabel = pass.patient?.gender === "MALE" ? "Nam" : pass.patient?.gender === "FEMALE" ? "Nữ" : "";
+  const patientSubInfo = [birthYear, genderLabel].filter(Boolean).join(" – ");
+
+  const doctorTitle = pass.doctor
+    ? `${pass.doctor.academicRank ? pass.doctor.academicRank + " " : ""}${pass.doctor.fullName}`
+    : pass.healthPackage?.name || "Bác sĩ chuyên khoa";
+
+  const queueDisplay = pass.queueNumber != null
+    ? String(pass.queueNumber).padStart(2, "0")
+    : pass.estimatedQueueNumber != null
+      ? String(pass.estimatedQueueNumber).padStart(2, "0")
+      : "—";
+
+  return (
+    <div className="fixed inset-0 z-[10000] grid place-items-center overflow-y-auto bg-slate-950/60 p-4" onClick={onClose}>
+      <section
+        className="relative my-auto w-full max-w-lg border border-slate-300 bg-white p-6 text-center shadow-2xl sm:p-7"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          onClick={onClose}
+          aria-label="Đóng"
+          className="absolute right-3 top-3 px-2.5 py-1 text-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 rounded"
+        >
+          ×
+        </button>
+
+        {/* Header */}
+        <div className="border-b border-slate-200 pb-3">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+            {pass.branch?.name || "Hệ Thống Phòng Khám Đa Khoa VitaCare"}
+          </p>
+          <h2 className="mt-0.5 text-xl font-black text-slate-900">Phiếu khám bệnh điện tử</h2>
+          {pass.branch?.address && (
+            <p className="mt-0.5 text-[11px] text-slate-500">{pass.branch.address}</p>
+          )}
+        </div>
+
+        {/* Phía trên: QR Code & Số thứ tự */}
+        <div className="mt-4 flex items-center justify-center gap-6">
+          <div className="w-28 border border-slate-200 bg-white p-2 shadow-sm">
+            <svg
+              viewBox={`${-quietZone} ${-quietZone} ${matrix.getWidth() + quietZone * 2} ${matrix.getHeight() + quietZone * 2}`}
+              className="aspect-square w-full bg-white text-slate-950"
+              shapeRendering="crispEdges"
+            >
+              <rect x={-quietZone} y={-quietZone} width={matrix.getWidth() + quietZone * 2} height={matrix.getHeight() + quietZone * 2} fill="white" />
+              <g fill="currentColor">{cells}</g>
+            </svg>
+          </div>
+          <div className="text-left">
+            <p className="font-mono text-xs text-slate-400">
+              Mã hẹn: <span className="font-bold text-slate-800">#{pass.bookingCode}</span>
+            </p>
+            <div className="mt-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                Số thứ tự khám
+              </span>
+              <span className="text-3xl font-black text-emerald-700 block leading-tight">
+                {queueDisplay}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Phía dưới: Bảng thông tin đầy đủ */}
+        <dl className="mt-4 grid border-l border-t border-slate-200 text-xs sm:grid-cols-2 text-left">
+          <div className="border-b border-r border-slate-200 p-2.5">
+            <dt className="text-[10px] uppercase font-semibold text-slate-400">Bệnh nhân</dt>
+            <dd className="font-bold text-slate-900 text-xs mt-0.5">
+              {pass.patient?.fullName || "—"}{" "}
+              {patientSubInfo && <span className="font-normal text-slate-500 text-[10px]">({patientSubInfo})</span>}
+            </dd>
+          </div>
+
+          <div className="border-b border-r border-slate-200 p-2.5">
+            <dt className="text-[10px] uppercase font-semibold text-slate-400">CCCD / SĐT</dt>
+            <dd className="font-medium text-slate-800 text-xs mt-0.5">
+              {[pass.patient?.nationalId ? `CCCD: ${pass.patient.nationalId}` : null, pass.patient?.phoneNumber ? `SĐT: ${pass.patient.phoneNumber}` : null].filter(Boolean).join(" · ") || "—"}
+            </dd>
+          </div>
+
+          <div className="border-b border-r border-slate-200 p-2.5">
+            <dt className="text-[10px] uppercase font-semibold text-slate-400">Chuyên khoa</dt>
+            <dd className="font-semibold text-slate-800 text-xs mt-0.5">
+              {pass.specialty || pass.healthPackage?.name || "Khám chuyên khoa"}
+            </dd>
+          </div>
+
+          <div className="border-b border-r border-slate-200 p-2.5">
+            <dt className="text-[10px] uppercase font-semibold text-slate-400">Bác sĩ phụ trách</dt>
+            <dd className="font-bold text-emerald-800 text-xs mt-0.5">
+              {doctorTitle}
+            </dd>
+          </div>
+
+          <div className="border-b border-r border-slate-200 p-2.5">
+            <dt className="text-[10px] uppercase font-semibold text-slate-400">Phòng khám</dt>
+            <dd className="font-medium text-slate-800 text-xs mt-0.5">
+              {pass.room ? `${pass.room.code} · ${pass.room.name}` : "Phòng tiếp nhận"}
+            </dd>
+          </div>
+
+          <div className="border-b border-r border-slate-200 p-2.5">
+            <dt className="text-[10px] uppercase font-semibold text-slate-400">Thời gian khám</dt>
+            <dd className="font-bold text-slate-900 text-xs mt-0.5">
+              {pass.startTime}–{pass.endTime}, {pass.appointmentDate}
+            </dd>
+          </div>
+
+          <div className="col-span-2 border-b border-r border-slate-200 p-2.5 flex items-center justify-between bg-slate-50/40">
+            <div>
+              <dt className="text-[10px] uppercase font-semibold text-slate-400">Tiền khám</dt>
+              <dd className="text-base font-black text-slate-900 mt-0.5">
+                {money(pass.totalAmount || 0)}
+              </dd>
+            </div>
+            <span className="rounded bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800 border border-emerald-200">
+              ✓ ĐÃ THANH TOÁN
+            </span>
+          </div>
+        </dl>
+
+        {/* Footer Note */}
+        <p className="mt-4 border-l-2 border-amber-500 bg-amber-50 p-2.5 text-left text-[11px] leading-4 text-amber-800">
+          * <strong className="font-semibold">Lưu ý:</strong> Quý khách vui lòng đến trước 10–15 phút và xuất trình mã QR này tại quầy tiếp đón.
+        </p>
+      </section>
+    </div>
+  );
 }
