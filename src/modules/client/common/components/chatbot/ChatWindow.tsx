@@ -123,7 +123,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
           </div>
           <div>
             <h4 className="text-sm font-extrabold text-white leading-tight">
-              Trợ lý ảo Sổ Đỏ
+              Trợ lý ảo
             </h4>
             <span className="text-[10px] text-white/80 font-bold flex items-center gap-1.5 mt-0.5">
               <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />

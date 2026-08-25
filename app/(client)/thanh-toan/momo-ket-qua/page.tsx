@@ -133,15 +133,21 @@ export default function MomoPaymentResultPage() {
               <div className="border-b border-r border-slate-200 p-2.5">
                 <dt className="text-[10px] uppercase font-semibold text-slate-400">Chuyên khoa</dt>
                 <dd className="font-semibold text-slate-800 text-xs mt-0.5">
-                  {checkInPass.specialty || checkInPass.healthPackage?.name || "Khám chuyên khoa"}
+                  {checkInPass.specialty || "Khám chuyên khoa"}
+                </dd>
+              </div>
+              <div className="border-b border-r border-slate-200 p-2.5">
+                <dt className="text-[10px] uppercase font-semibold text-slate-400">Dịch vụ / Gói khám</dt>
+                <dd className="font-bold text-emerald-800 text-xs mt-0.5">
+                  {checkInPass.healthPackage?.name || (checkInPass as any).packageName || (checkInPass as any).serviceName || "Khám chuyên khoa tiêu chuẩn"}
                 </dd>
               </div>
               <div className="border-b border-r border-slate-200 p-2.5">
                 <dt className="text-[10px] uppercase font-semibold text-slate-400">Bác sĩ phụ trách</dt>
-                <dd className="font-bold text-emerald-800 text-xs mt-0.5">
+                <dd className="font-bold text-slate-900 text-xs mt-0.5">
                   {checkInPass.doctor
                     ? `${checkInPass.doctor.academicRank ? checkInPass.doctor.academicRank + " " : ""}${checkInPass.doctor.fullName}`
-                    : checkInPass.healthPackage?.name || "Bác sĩ chuyên khoa"}
+                    : "Bác sĩ chuyên khoa"}
                 </dd>
               </div>
               <div className="border-b border-r border-slate-200 p-2.5">
@@ -150,7 +156,7 @@ export default function MomoPaymentResultPage() {
                   {checkInPass.room ? `${checkInPass.room.code} · ${checkInPass.room.name}` : "Phòng tiếp nhận"}
                 </dd>
               </div>
-              <div className="border-b border-r border-slate-200 p-2.5">
+              <div className="border-b border-r border-slate-200 p-2.5 sm:col-span-2">
                 <dt className="text-[10px] uppercase font-semibold text-slate-400">Thời gian khám</dt>
                 <dd className="font-bold text-slate-900 text-xs mt-0.5">
                   {checkInPass.startTime}–{checkInPass.endTime}, {checkInPass.appointmentDate}

@@ -259,13 +259,20 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
           <div className="border-b border-r border-slate-200 p-2.5">
             <dt className="text-[10px] uppercase font-semibold text-slate-400">Chuyên khoa</dt>
             <dd className="font-semibold text-slate-800 text-xs mt-0.5">
-              {pass.specialty || pass.healthPackage?.name || "Khám chuyên khoa"}
+              {pass.specialty || "Khám chuyên khoa"}
+            </dd>
+          </div>
+
+          <div className="border-b border-r border-slate-200 p-2.5">
+            <dt className="text-[10px] uppercase font-semibold text-slate-400">Dịch vụ / Gói khám</dt>
+            <dd className="font-bold text-emerald-800 text-xs mt-0.5">
+              {pass.healthPackage?.name || (pass as any).packageName || (pass as any).serviceName || "Khám chuyên khoa tiêu chuẩn"}
             </dd>
           </div>
 
           <div className="border-b border-r border-slate-200 p-2.5">
             <dt className="text-[10px] uppercase font-semibold text-slate-400">Bác sĩ phụ trách</dt>
-            <dd className="font-bold text-emerald-800 text-xs mt-0.5">
+            <dd className="font-bold text-slate-900 text-xs mt-0.5">
               {doctorTitle}
             </dd>
           </div>
@@ -277,7 +284,7 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
             </dd>
           </div>
 
-          <div className="border-b border-r border-slate-200 p-2.5">
+          <div className="border-b border-r border-slate-200 p-2.5 sm:col-span-2">
             <dt className="text-[10px] uppercase font-semibold text-slate-400">Thời gian khám</dt>
             <dd className="font-bold text-slate-900 text-xs mt-0.5">
               {pass.startTime}–{pass.endTime}, {pass.appointmentDate}
