@@ -228,7 +228,26 @@ export async function getCheckInPass(appointmentId: string, token: string): Prom
   return unwrapNestResponse<CheckInPass>(response.data)
 }
 
+export async function getGoogleCalendarUrl(appointmentId: string, token: string): Promise<{ url: string }> {
+  const response = await apiClient.get(`/appointments/${appointmentId}/google-calendar-url`, bearer(token))
+  return unwrapNestResponse<{ url: string }>(response.data)
+}
+
+export async function downloadIcs(appointmentId: string, token: string): Promise<string> {
+  const response = await apiClient.get(`/appointments/${appointmentId}/calendar.ics`, {
+    ...bearer(token),
+    responseType: 'text',
+  })
+  return typeof response.data === 'string' ? response.data : JSON.stringify(response.data)
+}
+
+export async function cancelMyAppointment(appointmentId: string, reason: string | undefined, token: string): Promise<{ success: boolean; isUrgent?: boolean; message: string }> {
+  const response = await apiClient.post(`/appointments/${appointmentId}/cancel`, { reason }, bearer(token))
+  return unwrapNestResponse<{ success: boolean; isUrgent?: boolean; message: string }>(response.data)
+}
+
 export async function getMyClinicalOrderPass(appointmentId: string, token: string): Promise<ClinicalOrderPass> {
   const response = await apiClient.get(`/clinical-queue/my-pass/${appointmentId}`, bearer(token))
   return unwrapNestResponse<ClinicalOrderPass>(response.data)
 }
+

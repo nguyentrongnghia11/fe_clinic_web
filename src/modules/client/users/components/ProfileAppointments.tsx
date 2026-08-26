@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+
 import { BarcodeFormat, QRCodeWriter } from "@zxing/library";
-import { getCheckInPassAction, getMyAppointmentsAction, getMyClinicalOrderPassAction } from "@/modules/client/booking/actions/booking.actions";
+import { CalendarPlus, Download, AlertTriangle, X } from "lucide-react";
+import { getCheckInPassAction, getMyAppointmentsAction, getMyClinicalOrderPassAction, getGoogleCalendarUrlAction, downloadIcsAction, cancelMyAppointmentAction } from "@/modules/client/booking/actions/booking.actions";
 import type { CheckInPass, ClinicalOrderPass, MyAppointment } from "@/modules/client/booking/services/bookingService";
 
 const statusInfo: Record<string, { label: string; style: string }> = {
@@ -29,13 +31,20 @@ export function ProfileAppointments() {
   const [passLoading, setPassLoading] = useState("");
   const [clinicalPass, setClinicalPass] = useState<ClinicalOrderPass | null>(null);
   const [clinicalLoading, setClinicalLoading] = useState("");
+  const [cancelModalItem, setCancelModalItem] = useState<MyAppointment | null>(null);
+  const [successToast, setSuccessToast] = useState("");
 
-  useEffect(() => {
+  const refreshList = () => {
     void getMyAppointmentsAction().then((result) => {
       if (result.success) setItems(Array.isArray(result.data) ? result.data : []);
       else setError(result.error);
     }).finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    refreshList();
   }, []);
+
 
   const visible = useMemo(() => (Array.isArray(items) ? items : []).filter((item) => {
     if (filter === "upcoming") return ["PENDING_PAYMENT", "BOOKED", "CHECKED_IN", "IN_EXAMINATION"].includes(item.status);
@@ -150,6 +159,15 @@ export function ProfileAppointments() {
                     Kiểm tra thanh toán
                   </Link>
                 )}
+                {["BOOKED", "PENDING_PAYMENT"].includes(item.status) && (
+                  <button
+                    type="button"
+                    onClick={() => setCancelModalItem(item)}
+                    className="w-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 hover:border-red-200"
+                  >
+                    Hủy lịch hẹn
+                  </button>
+                )}
               </div>
             </aside>
           </div>
@@ -158,8 +176,20 @@ export function ProfileAppointments() {
     })}</div>}
     {pass && <QrModal pass={pass} onClose={() => setPass(null)} />}
     {clinicalPass && <ClinicalPassModal pass={clinicalPass} onClose={() => setClinicalPass(null)} />}
+    {cancelModalItem && (
+      <CancelAppointmentModal
+        item={cancelModalItem}
+        onClose={() => setCancelModalItem(null)}
+        onSuccess={(msg) => {
+          setCancelModalItem(null);
+          setSuccessToast(msg);
+          refreshList();
+        }}
+      />
+    )}
   </div>;
 }
+
 
 function ClinicalPassModal({ pass, onClose }: { pass: ClinicalOrderPass; onClose: () => void }) {
   return <div className="fixed inset-0 z-[10000] grid place-items-center overflow-y-auto bg-slate-950/60 p-4" onClick={onClose}><section className="relative my-6 w-full max-w-2xl bg-white p-7 shadow-xl" onClick={e => e.stopPropagation()}><button onClick={onClose} className="absolute right-3 top-2 px-3 py-2 text-2xl text-slate-500">×</button><div className="grid gap-6 sm:grid-cols-[210px_1fr]"><div><img src={pass.qrImageDataUrl} alt="QR phiếu cận lâm sàng" className="w-full border border-slate-200" /><p className="mt-2 text-center text-xs text-slate-500">Đưa QR cho nhân viên tại phòng thực hiện</p></div><div><p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Phiếu cận lâm sàng</p><h2 className="mt-1 text-xl font-black">Các dịch vụ được chỉ định</h2><div className="mt-4 space-y-3">{pass.orders.map(order => <article key={order.id} className="border border-slate-200 p-4"><div className="flex justify-between gap-3"><b>{order.serviceName}</b><span className="text-xs font-bold text-emerald-700">{order.status === 'COMPLETED' ? 'Đã có kết quả' : order.status === 'IN_PROGRESS' ? 'Đã tiếp nhận' : 'Chờ tiếp nhận'}</span></div><p className="mt-2 text-sm text-slate-500">Phòng: {order.room ? `${order.room.code} · ${order.room.name}` : 'Chưa phân phòng'}</p>{order.queueNumber != null ? <p className="mt-2 font-bold text-emerald-800">Số thứ tự: {order.queueNumber} · {order.queueDate}</p> : null}{order.result?.conclusion ? <p className="mt-3 border-l-2 border-emerald-500 bg-emerald-50 p-3 text-sm">Kết luận: {String(order.result.conclusion)}</p> : null}</article>)}</div></div></div></section></div>
@@ -308,7 +338,142 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
         <p className="mt-4 border-l-2 border-amber-500 bg-amber-50 p-2.5 text-left text-[11px] leading-4 text-amber-800">
           * <strong className="font-semibold">Lưu ý:</strong> Quý khách vui lòng đến trước 10–15 phút và xuất trình mã QR này tại quầy tiếp đón.
         </p>
+
+        {/* Calendar Sync Buttons */}
+        <div className="mt-4 pt-4 border-t border-slate-200 flex flex-col sm:flex-row gap-2">
+          <button
+            type="button"
+            onClick={async () => {
+              const res = await getGoogleCalendarUrlAction(pass.appointmentId);
+              if (res.success && res.data?.url) window.open(res.data.url, "_blank");
+            }}
+            className="flex-1 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold py-2 px-3 flex items-center justify-center gap-1.5 transition rounded"
+          >
+            <CalendarPlus className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Thêm Google Calendar</span>
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              const res = await downloadIcsAction(pass.appointmentId);
+              if (res.success && res.data) {
+                const blob = new Blob([res.data], { type: "text/calendar;charset=utf-8" });
+                const link = document.createElement("a");
+                link.href = window.URL.createObjectURL(blob);
+                link.setAttribute("download", `vitacare-${pass.bookingCode || "appointment"}.ics`);
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+              }
+            }}
+            className="flex-1 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold py-2 px-3 flex items-center justify-center gap-1.5 transition rounded"
+          >
+            <Download className="w-3.5 h-3.5 text-slate-600" />
+            <span>Tải file .ics</span>
+          </button>
+        </div>
       </section>
     </div>
   );
 }
+
+function CancelAppointmentModal({
+  item,
+  onClose,
+  onSuccess,
+}: {
+  item: MyAppointment;
+  onClose: () => void;
+  onSuccess: (msg: string) => void;
+}) {
+  const [reason, setReason] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [modalError, setModalError] = useState("");
+
+  const handleConfirmCancel = async () => {
+    setSubmitting(true);
+    setModalError("");
+    try {
+      const res = await cancelMyAppointmentAction(item.id, reason);
+      if (res.success) {
+        onSuccess(res.data?.message || "Hủy lịch khám thành công.");
+      } else {
+        setModalError(res.error || "Không thể hủy lịch khám. Vui lòng thử lại.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[10000] grid place-items-center overflow-y-auto bg-slate-950/60 p-4" onClick={onClose}>
+      <section className="relative my-6 w-full max-w-md bg-white p-6 shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()}>
+        <button onClick={onClose} aria-label="Đóng" className="absolute right-3 top-3 px-2 py-1 text-slate-400 hover:text-slate-700">
+          <X className="w-5 h-5" />
+        </button>
+
+        <div className="flex items-center gap-3 text-red-600 mb-3">
+          <div className="grid h-10 w-10 place-items-center rounded-full bg-red-50 border border-red-200">
+            <AlertTriangle className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="font-bold text-slate-900 text-lg">Xác nhận hủy lịch khám</h3>
+            <p className="text-xs text-slate-500 font-mono">#{item.bookingCode || item.id}</p>
+          </div>
+        </div>
+
+        <div className="my-3 rounded bg-slate-50 p-3 text-xs text-slate-600 border border-slate-200 space-y-1">
+          <p><strong>Dịch vụ:</strong> {item.healthPackage?.name || item.service?.name || "Khám chuyên khoa"}</p>
+          {item.doctor && <p><strong>Bác sĩ:</strong> {item.doctor.fullName}</p>}
+          <p><strong>Thời gian:</strong> {item.startTime ? `${item.startTime}–${item.endTime}, ` : ""}{dateLabel(item.appointmentDate)}</p>
+          <p><strong>Cơ sở:</strong> {item.branch?.name || "VitaCare"}</p>
+        </div>
+
+        <div className="my-3 text-xs text-slate-500 bg-amber-50 p-2.5 border-l-2 border-amber-500">
+          <p className="font-semibold text-amber-900 mb-1">Chính sách hủy lịch & Hoàn tiền:</p>
+          <ul className="list-disc list-inside space-y-0.5 text-[11px] text-amber-800">
+            <li>Hủy trước 24 giờ hoặc trước 16h30 hôm trước: Tự động hoàn 100% phí khám.</li>
+            <li>Hủy sát giờ (dưới 24h): Lệnh hoàn tiền sẽ được chuyển Quản lý phòng khám xét duyệt.</li>
+          </ul>
+        </div>
+
+        {modalError && (
+          <div className="mb-3 border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+            {modalError}
+          </div>
+        )}
+
+        <div className="mt-3">
+          <label className="block text-xs font-semibold text-slate-700 mb-1">Lý do hủy (không bắt buộc):</label>
+          <textarea
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            rows={2}
+            placeholder="Ví dụ: Có việc đột xuất, đổi kế hoạch..."
+            className="w-full border border-slate-300 p-2 text-xs focus:border-emerald-600 focus:outline-none"
+          />
+        </div>
+
+        <div className="mt-5 flex gap-2 justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            className="border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          >
+            Đóng
+          </button>
+          <button
+            type="button"
+            onClick={handleConfirmCancel}
+            disabled={submitting}
+            className="bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+          >
+            {submitting ? "Đang xử lý..." : "Xác nhận hủy lịch"}
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+

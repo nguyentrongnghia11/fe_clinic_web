@@ -178,6 +178,38 @@ export default function MomoPaymentResultPage() {
             <p className="mt-4 border-l-2 border-amber-500 bg-amber-50 p-2.5 text-left text-[11px] leading-4 text-amber-800">
               * <strong className="font-semibold">Lưu ý:</strong> Quý khách vui lòng đến trước 10–15 phút và xuất trình mã QR này tại quầy tiếp đón.
             </p>
+
+            {/* Đồng bộ Lịch */}
+            <div className="mt-4 pt-4 border-t border-slate-200 flex flex-col sm:flex-row gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await (await import("@/modules/client/booking/actions/booking.actions")).getGoogleCalendarUrlAction(checkInPass.appointmentId);
+                  if (res.success && res.data?.url) window.open(res.data.url, "_blank");
+                }}
+                className="flex-1 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold py-2 px-3 flex items-center justify-center gap-1.5 transition"
+              >
+                <span>📅 Thêm vào Google Calendar</span>
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await (await import("@/modules/client/booking/actions/booking.actions")).downloadIcsAction(checkInPass.appointmentId);
+                  if (res.success && res.data) {
+                    const blob = new Blob([res.data], { type: "text/calendar;charset=utf-8" });
+                    const link = document.createElement("a");
+                    link.href = window.URL.createObjectURL(blob);
+                    link.setAttribute("download", `vitacare-${checkInPass.bookingCode || "appointment"}.ics`);
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                  }
+                }}
+                className="flex-1 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold py-2 px-3 flex items-center justify-center gap-1.5 transition"
+              >
+                <span>📥 Tải file lịch (.ics)</span>
+              </button>
+            </div>
           </div>
         ) : payment && (
           <div className="mt-6 border border-slate-200 bg-slate-50 p-4 text-left">
@@ -207,6 +239,7 @@ export default function MomoPaymentResultPage() {
     </main>
   );
 }
+
 
 function CheckInQr({ value }: { value: string }) {
   const matrix = new QRCodeWriter().encode(value, BarcodeFormat.QR_CODE, 33, 33, new Map())

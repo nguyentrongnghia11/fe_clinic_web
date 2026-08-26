@@ -95,8 +95,27 @@ export async function getCheckInPassAction(appointmentId: string): Promise<Booki
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 
+export async function getGoogleCalendarUrlAction(appointmentId: string): Promise<BookingActionResult<{ url: string }>> {
+  try {
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.getGoogleCalendarUrl(appointmentId, accessToken)) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
+export async function downloadIcsAction(appointmentId: string): Promise<BookingActionResult<string>> {
+  try {
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.downloadIcs(appointmentId, accessToken)) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
+export async function cancelMyAppointmentAction(appointmentId: string, reason?: string): Promise<BookingActionResult<{ success: boolean; isUrgent?: boolean; message: string }>> {
+  try {
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.cancelMyAppointment(appointmentId, reason, accessToken)) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
 export async function getMyClinicalOrderPassAction(appointmentId: string): Promise<BookingActionResult<bookingService.ClinicalOrderPass>> {
   try {
     return { success: true, data: await withServerAuth((accessToken) => bookingService.getMyClinicalOrderPass(appointmentId, accessToken)) }
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
+
