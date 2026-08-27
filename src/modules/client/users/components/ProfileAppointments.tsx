@@ -83,6 +83,11 @@ export function ProfileAppointments() {
                 <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                   {item.healthPackage ? "Gói khám sức khỏe" : "Khám chuyên khoa"}
                 </span>
+                {item.bookingOrderId && (
+                  <span className="rounded bg-teal-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-teal-700 border border-teal-200">
+                    👨‍👩‍👧 Đặt khám gia đình
+                  </span>
+                )}
                 <span className="text-slate-300">·</span>
                 <span className="font-mono text-xs text-slate-400">#{item.bookingCode || item.id}</span>
                 {item.queueNumber != null && (

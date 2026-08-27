@@ -65,6 +65,12 @@ export async function createBookingAction(payload: bookingService.BookingPayload
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 
+export async function batchCheckoutBookingAction(payload: bookingService.BatchBookingPayload): Promise<BookingActionResult<bookingService.BatchBookingResult>> {
+  try {
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.createBatchBooking(payload, accessToken)) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
 export async function createMomoPaymentAction(paymentId: string, paymentMethod: bookingService.MomoPaymentMethod): Promise<BookingActionResult<bookingService.MomoPaymentResult>> {
   try {
     return { success: true, data: await withServerAuth((accessToken) => bookingService.createMomoPayment(paymentId, paymentMethod, accessToken)) }

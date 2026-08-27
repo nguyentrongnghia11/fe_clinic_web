@@ -21,7 +21,7 @@ export const SERVICE_GROUPS = [
     items: [
       { label: 'Khám từ xa (Gọi Video)', href: '/kham-tu-xa?channel=video' },
       { label: 'Khám từ xa (Chat tư vấn)', href: '/kham-tu-xa?channel=chat' },
-      { label: 'Đặt lịch cho người thân', href: '/dat-lich?for=relative' },
+      { label: 'Đặt khám gia đình (Nhiều người)', href: '/dat-lich?type=family' },
     ],
   },
   {

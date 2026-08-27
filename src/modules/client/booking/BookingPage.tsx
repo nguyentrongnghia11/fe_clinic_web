@@ -20,6 +20,7 @@ import {
   getSpecialtyAvailabilityAction,
 } from "./actions/booking.actions"
 import type { Doctor, MomoPaymentMethod, PatientProfile, SpecialtyService, TimeSlot } from "./services/bookingService"
+import FamilyBookingView from "./components/FamilyBookingView"
 import DocumentCodeScanner from "./components/DocumentCodeScanner"
 import { getProvinces, getWards, parseAndMatchVietnamAddress } from "./utils/vietnamAddressParser"
 import type { ScannedDocument } from "./utils/documentQrParser"
@@ -50,17 +51,19 @@ import {
   ChevronRight,
   Calendar,
   Info,
+  Users,
 } from "lucide-react"
 
-type BookingFlow = "specialty" | "facility" | "health-package" | "online-consultation" | "doctor" | "after-hours"
+type BookingFlow = "specialty" | "facility" | "health-package" | "online-consultation" | "doctor" | "after-hours" | "family"
 
 const BOOKING_FLOWS: Array<{ id: BookingFlow; title: string; description: string; backendCode?: string }> = [
   { id: "specialty", title: "Khám theo chuyên khoa", description: "Chọn chuyên khoa, cơ sở và gói khám phù hợp.", backendCode: "SPECIALTY_EXAM" },
-  { id: "online-consultation", title: "Tư vấn online", description: "Chọn bác sĩ để tư vấn trực tuyến theo khung giờ phù hợp.", backendCode: "CONSULTATION" },
-  { id: "after-hours", title: "Khám ngoài giờ", description: "Chọn chuyên khoa và khung giờ ngoài giờ hành chính.", backendCode: "AFTER_HOURS" },
+  { id: "family", title: "Đặt khám gia đình", description: "Đặt lịch cho nhiều người thân và thanh toán gộp 1 lần.", backendCode: "FAMILY_BOOKING" },
+  { id: "health-package", title: "Gói khám sức khỏe", description: "Chọn gói khám sức khỏe và lịch tiếp nhận của cơ sở." },
   { id: "doctor", title: "Khám với bác sĩ", description: "Chủ động chọn bác sĩ, dịch vụ và thời gian khám.", backendCode: "SPECIALTY_EXAM" },
   { id: "facility", title: "Đặt khám tại cơ sở", description: "Chọn cơ sở y tế, sau đó chọn chuyên khoa và gói khám.", backendCode: "SPECIALTY_EXAM" },
-  { id: "health-package", title: "Gói khám sức khỏe", description: "Chọn gói khám sức khỏe và lịch tiếp nhận của cơ sở." },
+  { id: "online-consultation", title: "Tư vấn online", description: "Chọn bác sĩ để tư vấn trực tuyến theo khung giờ phù hợp.", backendCode: "CONSULTATION" },
+  { id: "after-hours", title: "Khám ngoài giờ", description: "Chọn chuyên khoa và khung giờ ngoài giờ hành chính.", backendCode: "AFTER_HOURS" },
 ]
 
 const parseBookingFlow = (value: string | null): BookingFlow => {
@@ -81,6 +84,18 @@ const formatDate = (value: string, full = false) => {
 const money = (value: number) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(value)
 const formatTime = (value: string) => value.includes("T") ? value.slice(11, 16) : value.slice(0, 5)
 const isSelfProfile = (profile: PatientProfile) => profile.isMainProfile || profile.relationshipToAccount === "SELF"
+const ageFromDob = (dob?: string | Date | null): number | null => {
+  if (!dob) return null
+  const d = dob instanceof Date ? dob : new Date(dob)
+  if (Number.isNaN(d.getTime())) return null
+  const now = new Date()
+  let age = now.getFullYear() - d.getFullYear()
+  const m = now.getMonth() - d.getMonth()
+  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) {
+    age--
+  }
+  return age >= 0 ? age : null
+}
 const isAuthenticationError = (message: string) =>
   /token|jwt|phiên đăng nhập|unauthorized|auth_required/i.test(message)
 const receptionPlaceholder = (branchId: string, specialtyID: string, specialtyName: string): Doctor => ({ id: "", branchId, displayName: "Tiếp nhận chuyên khoa", firstName: "", lastName: "", email: "", bio: "", specialtyID, specialtyName, experienceYears: null, consultationFee: 0, avatarUrl: "" })
@@ -852,6 +867,14 @@ export default function BookingPage() {
     })
   }
 
+  if (bookingFlow === "family") {
+    return (
+      <div className="min-h-screen bg-[#f6f8f7] px-4 pb-20 pt-8 text-slate-900 sm:px-6 lg:px-8">
+        <FamilyBookingView />
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-[#f6f8f7] px-4 pb-20 pt-8 text-slate-900 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-[1220px]">
@@ -1572,12 +1595,14 @@ export default function BookingPage() {
                                               type="button"
                                               key={item.id}
                                               onClick={() => selectTimeSlot(item.startTime)}
-                                              className={`rounded-xl py-2 px-1 text-center transition-all text-xs font-bold border ${isSelected
+                                              className={`rounded-xl py-2 px-1.5 text-center transition-all text-xs font-bold border ${isSelected
                                                   ? "bg-emerald-600 text-white border-transparent shadow-[0_4px_12px_rgba(5,150,105,0.2)] scale-[1.02]"
                                                   : "bg-slate-50 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-100 border-transparent"
                                                 }`}
                                             >
-                                              <span>{item.startTime}</span>
+                                              <span className="block text-[11px] font-bold leading-tight">
+                                                {item.startTime}–{item.endTime}
+                                              </span>
                                               <span className={`block text-[8px] font-normal mt-0.5 ${isSelected ? "text-emerald-100" : "text-slate-400"}`}>
                                                 {item.remainingCapacity} chỗ
                                               </span>
@@ -1771,192 +1796,289 @@ export default function BookingPage() {
             )}
 
             {step === 4 && isHealthPackage && healthPackage && healthPackageSchedule && healthPackageSlot && selectedProfile && (
-              <div className="grid gap-6 lg:grid-cols-[1fr_330px]">
-                <div className="space-y-5">
-                  <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-                    <header className="flex items-center gap-2 border-b border-slate-200 px-5 py-4">
-                      <h2 className="font-semibold text-slate-950">Chi tiết lịch hẹn</h2>
-                    </header>
-                    <div className="grid gap-5 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(250px,.9fr)] sm:p-6">
-                      <div className="flex items-start gap-4">
-                        <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-green-100 font-bold text-green-700">GK</div>
-                        <div className="min-w-0">
-                          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Gói khám sức khỏe</p>
-                          <p className="mt-1 font-semibold text-slate-950">{healthPackage.name}</p>
-                          <p className="mt-1 text-xs font-medium text-green-700">{healthPackageSchedule.room.name}</p>
-                        </div>
+              <div className="grid gap-5 lg:grid-cols-[1fr_360px] items-stretch">
+                {/* LEFT BLOCK: Detailed Patient Profile Card */}
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs flex flex-col justify-between h-full">
+                  <div className="space-y-4">
+                    {/* Header */}
+                    <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
+                      <div>
+                        <h3 className="text-base font-bold text-slate-900">Thông tin người khám</h3>
+                        <p className="text-xs text-slate-500 font-medium mt-0.5">Hồ sơ bệnh nhân được sử dụng để đăng ký lịch khám</p>
                       </div>
-                      <dl className="space-y-4 border-l-2 border-green-600 bg-[#f1f6eb] p-4 text-sm">
-                        <div>
-                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Thời gian</dt>
-                          <dd className="mt-1">
-                            <strong>{formatTime(healthPackageSlot.startTime)} – {formatTime(healthPackageSlot.endTime)}</strong>
-                            <span className="mt-0.5 block text-xs text-slate-500">{formatDate(healthPackageSchedule.examDate, true)}</span>
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Cơ sở</dt>
-                          <dd className="mt-1 font-medium">{branchName(healthPackage.branchId)}</dd>
-                        </div>
-                      </dl>
+                      <button
+                        type="button"
+                        onClick={() => setStep(3)}
+                        className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 hover:underline cursor-pointer bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 transition"
+                      >
+                        Đổi hồ sơ
+                      </button>
                     </div>
-                  </section>
 
-                  <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-                    <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-                      <h2 className="font-semibold text-slate-950">Hồ sơ Bệnh nhân</h2>
-                      <button type="button" onClick={() => setStep(3)} className="text-xs font-semibold text-blue-600 hover:underline">Sửa</button>
-                    </header>
-                    <div className="p-5 sm:p-6">
-                      <p className="text-lg font-semibold text-slate-950">{selectedProfile.fullName}</p>
-                      <dl className="mt-5 grid gap-x-8 gap-y-5 text-sm sm:grid-cols-2">
-                        <div>
-                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Ngày sinh</dt>
-                          <dd className="mt-1 font-medium text-slate-800">{new Date(selectedProfile.dateOfBirth).toLocaleDateString("vi-VN")}</dd>
+                    {/* Patient Name & Primary Badges */}
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h4 className="text-lg font-bold text-slate-900">{selectedProfile.fullName}</h4>
+                      {selectedProfile.patientCode && (
+                        <span className="font-mono text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+                          {selectedProfile.patientCode}
+                        </span>
+                      )}
+                      <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                        {selectedProfile.relationshipToAccount === 'SELF' ? 'Chủ tài khoản' : selectedProfile.relationshipToAccount === 'CHILD' ? 'Con' : selectedProfile.relationshipToAccount === 'SPOUSE' ? 'Vợ/Chồng' : selectedProfile.relationshipToAccount === 'PARENT' ? 'Cha/Mẹ' : 'Người thân'}
+                      </span>
+                    </div>
+
+                    {/* Detailed Information Grid */}
+                    <dl className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-3 border-t border-slate-100 text-xs">
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Ngày sinh</dt>
+                        <dd className="font-bold text-slate-800 mt-0.5">
+                          {new Date(selectedProfile.dateOfBirth).toLocaleDateString("vi-VN")}
+                          {ageFromDob(selectedProfile.dateOfBirth) !== null && (
+                            <span className="text-slate-500 font-normal"> ({ageFromDob(selectedProfile.dateOfBirth)} tuổi)</span>
+                          )}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Giới tính</dt>
+                        <dd className="font-bold text-slate-800 mt-0.5">
+                          {selectedProfile.gender === "MALE" ? "Nam" : selectedProfile.gender === "FEMALE" ? "Nữ" : selectedProfile.gender === "OTHER" ? "Khác" : "Chưa cung cấp"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Số điện thoại</dt>
+                        <dd className="font-bold text-slate-800 mt-0.5">
+                          {selectedProfile.phoneNumber || "Chưa cung cấp"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Số CCCD / Định danh</dt>
+                        <dd className="font-bold text-slate-800 mt-0.5">
+                          {selectedProfile.nationalId || "Chưa cung cấp"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Mã thẻ BHYT / BHXH</dt>
+                        <dd className="font-bold text-slate-800 mt-0.5">
+                          {selectedProfile.healthInsuranceNumber || "Chưa cung cấp"}
+                        </dd>
+                      </div>
+                      <div className="sm:col-span-3">
+                        <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Địa chỉ cư trú</dt>
+                        <dd className="font-medium text-slate-800 mt-0.5">
+                          {selectedProfile.address || selectedProfile.streetAddress || "Chưa cung cấp"}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-500">
+                    <Info className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <span>Vui lòng kiểm tra kỹ thông tin hành chính trước khi xác nhận đặt khám.</span>
+                  </div>
+                </div>
+
+                {/* RIGHT BLOCK: Unified Service & Pricing Card (Full #f1f6eb Background) */}
+                <div className="rounded-2xl border border-emerald-200/80 bg-[#f1f6eb] p-5 shadow-xs flex flex-col justify-between h-full space-y-4">
+                  {/* Top: Service / Appointment Info Box */}
+                  <div className="space-y-3.5">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white font-bold text-sm shadow-xs">
+                        GK
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-white/90 border border-emerald-200 px-2 py-0.5 rounded">
+                          Gói khám sức khỏe
+                        </span>
+                        <h4 className="text-sm font-bold text-slate-900 mt-1 truncate">{healthPackage.name}</h4>
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-emerald-600/15 space-y-2.5 text-xs">
+                      <div className="pl-3 border-l-2 border-emerald-600">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800/80 block">Thời gian khám</span>
+                        <strong className="text-emerald-950 font-bold text-sm block mt-0.5">
+                          {formatTime(healthPackageSlot.startTime)} – {formatTime(healthPackageSlot.endTime)}
+                        </strong>
+                        <span className="text-emerald-800 text-[11px] block">{formatDate(healthPackageSchedule.examDate, true)}</span>
+                      </div>
+                      <div className="pl-3 border-l-2 border-emerald-600">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800/80 block">Cơ sở & Địa điểm</span>
+                        <span className="font-semibold text-slate-900 block">{branchName(healthPackage.branchId)}</span>
+                        <span className="text-slate-600 text-[11px] block mt-0.5">{healthPackageSchedule.room.name}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bottom: Pricing Breakdown */}
+                  <div className="pt-3.5 border-t border-emerald-600/20 flex-1 flex flex-col justify-between">
+                    <div>
+                      <h4 className="pb-2 text-xs font-bold uppercase tracking-wider text-emerald-900">Chi phí Dự kiến</h4>
+                      <dl className="mt-2 space-y-2 text-xs">
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-emerald-900/70">Phí gói khám</dt>
+                          <dd className="font-semibold text-slate-900">{money(Number(healthPackage.price))}</dd>
                         </div>
-                        <div>
-                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Giới tính</dt>
-                          <dd className="mt-1 font-medium text-slate-800">{selectedProfile.gender === "MALE" ? "Nam" : selectedProfile.gender === "FEMALE" ? "Nữ" : selectedProfile.gender === "OTHER" ? "Khác" : "Chưa cung cấp"}</dd>
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-emerald-900/70">Phí dịch vụ</dt>
+                          <dd className="font-semibold text-slate-900">{money(0)}</dd>
                         </div>
-                        <div>
-                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Số điện thoại / CCCD</dt>
-                          <dd className="mt-1 font-medium text-slate-800">{selectedProfile.nationalId || "Chưa cung cấp"}</dd>
+                        <div className="flex items-baseline justify-between gap-2 border-t border-emerald-600/20 pt-2.5 mt-2">
+                          <dt className="font-bold text-slate-900 text-sm">Tổng cộng</dt>
+                          <dd className="text-lg font-extrabold text-emerald-800">{money(Number(healthPackage.price))}</dd>
                         </div>
-                        <div>
-                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Mã BHYT / BHXH</dt>
-                          <dd className="mt-1 font-medium text-slate-800">{selectedProfile.healthInsuranceNumber || "Chưa cung cấp"}</dd>
-                        </div>
-                        {selectedProfile.address && (
-                          <div className="sm:col-span-2">
-                            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Địa chỉ</dt>
-                            <dd className="mt-1 font-medium text-slate-800">{selectedProfile.address}</dd>
-                          </div>
-                        )}
                       </dl>
                     </div>
-                  </section>
+                    <div className="mt-3 pt-2 border-t border-emerald-600/15 text-center">
+                      <p className="text-[11px] text-emerald-800/70">Đã bao gồm VAT nếu có · Thanh toán an toàn</p>
+                    </div>
+                  </div>
                 </div>
-                <aside className="h-fit rounded-lg border border-slate-200 bg-white p-5 sm:p-6">
-                  <h2 className="border-b border-slate-200 pb-4 font-semibold text-slate-950">Chi phí Dự kiến</h2>
-                  <dl className="mt-5 space-y-4 text-sm">
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-slate-500">Phí gói khám</dt>
-                      <dd className="font-medium">{money(Number(healthPackage.price))}</dd>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-slate-500">Phí dịch vụ</dt>
-                      <dd className="font-medium">{money(0)}</dd>
-                    </div>
-                    <div className="flex items-end justify-between gap-4 border-t border-slate-200 pt-5">
-                      <dt className="font-semibold text-slate-950">Tổng cộng</dt>
-                      <dd className="text-xl font-bold text-green-700">{money(Number(healthPackage.price))}</dd>
-                    </div>
-                  </dl>
-                  <p className="mt-2 text-right text-[10px] text-slate-400">Đã bao gồm VAT nếu có</p>
-                  <p className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-400">Thanh toán an toàn và bảo mật</p>
-                </aside>
               </div>
             )}
 
             {step === 4 && !isHealthPackage && doctor && selectedProfile && (
-              <div className="grid gap-6 lg:grid-cols-[1fr_330px]">
-                <div className="space-y-5">
-                  <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-                    <header className="flex items-center gap-2 border-b border-slate-200 px-5 py-4">
-                      <h2 className="font-semibold text-slate-950">Chi tiết lịch hẹn</h2>
-                    </header>
-                    <div className="grid gap-5 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(250px,.9fr)] sm:p-6">
-                      <div className="flex items-start gap-4">
-                        <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-green-100 font-bold text-green-700">{choosesDoctor ? "BS" : "DV"}</div>
-                        <div className="min-w-0">
-                          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{choosesDoctor ? "Bác sĩ chuyên khoa" : "Dịch vụ chuyên khoa"}</p>
-                          <p className="mt-1 truncate font-semibold text-slate-950">{choosesDoctor ? getDoctorName(doctor) : specialtyService?.name}</p>
-                          {doctor && !choosesDoctor && doctor.id && (
-                            <p className="mt-1 text-xs text-slate-600 font-medium">Bác sĩ khám: {getDoctorName(doctor)}</p>
-                          )}
-                          <p className="mt-1 text-xs font-medium text-green-700">Khoa {doctor.specialtyName}</p>
-                        </div>
+              <div className="grid gap-5 lg:grid-cols-[1fr_360px] items-stretch">
+                {/* LEFT BLOCK: Detailed Patient Profile Card */}
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs flex flex-col justify-between h-full">
+                  <div className="space-y-4">
+                    {/* Header */}
+                    <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
+                      <div>
+                        <h3 className="text-base font-bold text-slate-900">Thông tin người khám</h3>
+                        <p className="text-xs text-slate-500 font-medium mt-0.5">Hồ sơ bệnh nhân được sử dụng để đăng ký lịch khám</p>
                       </div>
-                      <dl className="space-y-4 border-l-2 border-green-600 bg-[#f1f6eb] p-4 text-sm">
-                        <div>
-                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Thời gian</dt>
-                          <dd className="mt-1">
-                            <strong>{time}{slots.find((slot) => slot.startTime === time)?.endTime ? ` – ${slots.find((slot) => slot.startTime === time)?.endTime}` : ""}</strong>
-                            <span className="mt-0.5 block text-xs text-slate-500">{formatDate(date, true)}</span>
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Cơ sở</dt>
-                          <dd className="mt-1 font-medium">{branchName(doctor.branchId)}</dd>
-                        </div>
-                        {doctor && !choosesDoctor && doctor.id && (
-                          <div>
-                            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Bác sĩ</dt>
-                            <dd className="mt-1 font-medium">{getDoctorName(doctor)}</dd>
-                          </div>
-                        )}
-                        <div>
-                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Phòng dự kiến</dt>
-                          <dd className="mt-1 font-medium">{slots.find((slot) => slot.startTime === time)?.room?.name || "Chưa phân phòng"}</dd>
-                        </div>
-                      </dl>
+                      <button
+                        type="button"
+                        onClick={() => setStep(3)}
+                        className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 hover:underline cursor-pointer bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 transition"
+                      >
+                        Đổi hồ sơ
+                      </button>
                     </div>
-                  </section>
 
-                  <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-                    <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-                      <h2 className="font-semibold text-slate-950">Hồ sơ Bệnh nhân</h2>
-                      <button type="button" onClick={() => setStep(3)} className="text-xs font-semibold text-blue-600 hover:underline">Sửa</button>
-                    </header>
-                    <div className="p-5 sm:p-6">
-                      <p className="text-lg font-semibold text-slate-950">{selectedProfile.fullName}</p>
-                      <dl className="mt-5 grid gap-x-8 gap-y-5 text-sm sm:grid-cols-2">
-                        <div>
-                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Ngày sinh</dt>
-                          <dd className="mt-1 font-medium text-slate-800">{new Date(selectedProfile.dateOfBirth).toLocaleDateString("vi-VN")}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Giới tính</dt>
-                          <dd className="mt-1 font-medium text-slate-800">{selectedProfile.gender === "MALE" ? "Nam" : selectedProfile.gender === "FEMALE" ? "Nữ" : selectedProfile.gender === "OTHER" ? "Khác" : "Chưa cung cấp"}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Số điện thoại / CCCD</dt>
-                          <dd className="mt-1 font-medium text-slate-800">{selectedProfile.nationalId || "Chưa cung cấp"}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Mã BHYT / BHXH</dt>
-                          <dd className="mt-1 font-medium text-slate-800">{selectedProfile.healthInsuranceNumber || "Chưa cung cấp"}</dd>
-                        </div>
-                        {selectedProfile.address && (
-                          <div className="sm:col-span-2">
-                            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Địa chỉ</dt>
-                            <dd className="mt-1 font-medium text-slate-800">{selectedProfile.address}</dd>
-                          </div>
-                        )}
-                      </dl>
+                    {/* Patient Name & Primary Badges */}
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h4 className="text-lg font-bold text-slate-900">{selectedProfile.fullName}</h4>
+                      {selectedProfile.patientCode && (
+                        <span className="font-mono text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+                          {selectedProfile.patientCode}
+                        </span>
+                      )}
+                      <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                        {selectedProfile.relationshipToAccount === 'SELF' ? 'Chủ tài khoản' : selectedProfile.relationshipToAccount === 'CHILD' ? 'Con' : selectedProfile.relationshipToAccount === 'SPOUSE' ? 'Vợ/Chồng' : selectedProfile.relationshipToAccount === 'PARENT' ? 'Cha/Mẹ' : 'Người thân'}
+                      </span>
                     </div>
-                  </section>
+
+                    {/* Detailed Information Grid */}
+                    <dl className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-3 border-t border-slate-100 text-xs">
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Ngày sinh</dt>
+                        <dd className="font-bold text-slate-800 mt-0.5">
+                          {new Date(selectedProfile.dateOfBirth).toLocaleDateString("vi-VN")}
+                          {ageFromDob(selectedProfile.dateOfBirth) !== null && (
+                            <span className="text-slate-500 font-normal"> ({ageFromDob(selectedProfile.dateOfBirth)} tuổi)</span>
+                          )}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Giới tính</dt>
+                        <dd className="font-bold text-slate-800 mt-0.5">
+                          {selectedProfile.gender === "MALE" ? "Nam" : selectedProfile.gender === "FEMALE" ? "Nữ" : selectedProfile.gender === "OTHER" ? "Khác" : "Chưa cung cấp"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Số điện thoại</dt>
+                        <dd className="font-bold text-slate-800 mt-0.5">
+                          {selectedProfile.phoneNumber || "Chưa cung cấp"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Số CCCD / Định danh</dt>
+                        <dd className="font-bold text-slate-800 mt-0.5">
+                          {selectedProfile.nationalId || "Chưa cung cấp"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Mã thẻ BHYT / BHXH</dt>
+                        <dd className="font-bold text-slate-800 mt-0.5">
+                          {selectedProfile.healthInsuranceNumber || "Chưa cung cấp"}
+                        </dd>
+                      </div>
+                      <div className="sm:col-span-3">
+                        <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Địa chỉ cư trú</dt>
+                        <dd className="font-medium text-slate-800 mt-0.5">
+                          {selectedProfile.address || selectedProfile.streetAddress || "Chưa cung cấp"}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-500">
+                    <Info className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <span>Vui lòng kiểm tra kỹ thông tin hành chính trước khi xác nhận đặt khám.</span>
+                  </div>
                 </div>
 
-                <aside className="h-fit rounded-lg border border-slate-200 bg-white p-5 sm:p-6">
-                  <h2 className="border-b border-slate-200 pb-4 font-semibold text-slate-950">Chi phí Dự kiến</h2>
-                  <dl className="mt-5 space-y-4 text-sm">
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-slate-500">Phí khám chuyên khoa</dt>
-                      <dd className="font-medium">{money(doctor.consultationFee)}</dd>
+                {/* RIGHT BLOCK: Unified Service & Pricing Card (Full #f1f6eb Background) */}
+                <div className="rounded-2xl border border-emerald-200/80 bg-[#f1f6eb] p-5 shadow-xs flex flex-col justify-between h-full space-y-4">
+                  {/* Top: Service / Appointment Info Box */}
+                  <div className="space-y-3.5">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white font-bold text-sm shadow-xs">
+                        {choosesDoctor ? "BS" : "DV"}
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-white/90 border border-emerald-200 px-2 py-0.5 rounded">
+                          {choosesDoctor ? "Bác sĩ chuyên khoa" : "Dịch vụ chuyên khoa"}
+                        </span>
+                        <h4 className="text-sm font-bold text-slate-900 mt-1 truncate">
+                          {choosesDoctor ? getDoctorName(doctor) : specialtyService?.name || "Khám chuyên khoa"}
+                        </h4>
+                        <p className="text-xs text-slate-600 font-medium mt-0.5">Khoa {doctor.specialtyName}</p>
+                      </div>
                     </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-slate-500">Phí dịch vụ</dt>
-                      <dd className="font-medium">{money(0)}</dd>
+
+                    <div className="pt-3 border-t border-emerald-600/15 space-y-2.5 text-xs">
+                      <div className="pl-3 border-l-2 border-emerald-600">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800/80 block">Thời gian khám</span>
+                        <strong className="text-emerald-950 font-bold text-sm block mt-0.5">
+                          {time}{slots.find((slot) => slot.startTime === time)?.endTime ? ` – ${slots.find((slot) => slot.startTime === time)?.endTime}` : ""}
+                        </strong>
+                        <span className="text-emerald-800 text-[11px] block">{formatDate(date, true)}</span>
+                      </div>
+                      <div className="pl-3 border-l-2 border-emerald-600">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800/80 block">Cơ sở & Địa điểm</span>
+                        <span className="font-semibold text-slate-900 block">{branchName(doctor.branchId)}</span>
+                        <span className="text-slate-600 text-[11px] block mt-0.5">{slots.find((slot) => slot.startTime === time)?.room?.name || "Phòng khám sàng lọc"}</span>
+                      </div>
                     </div>
-                    <div className="flex items-end justify-between gap-4 border-t border-slate-200 pt-5">
-                      <dt className="font-semibold text-slate-950">Tổng cộng</dt>
-                      <dd className="text-xl font-bold text-green-700">{money(doctor.consultationFee)}</dd>
+                  </div>
+
+                  {/* Bottom: Pricing Breakdown */}
+                  <div className="pt-3.5 border-t border-emerald-600/20 flex-1 flex flex-col justify-between">
+                    <div>
+                      <h4 className="pb-2 text-xs font-bold uppercase tracking-wider text-emerald-900">Chi phí Dự kiến</h4>
+                      <dl className="mt-2 space-y-2 text-xs">
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-emerald-900/70">Phí khám chuyên khoa</dt>
+                          <dd className="font-semibold text-slate-900">{money(doctor.consultationFee)}</dd>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-emerald-900/70">Phí dịch vụ</dt>
+                          <dd className="font-semibold text-slate-900">{money(0)}</dd>
+                        </div>
+                        <div className="flex items-baseline justify-between gap-2 border-t border-emerald-600/20 pt-2.5 mt-2">
+                          <dt className="font-bold text-slate-900 text-sm">Tổng cộng</dt>
+                          <dd className="text-lg font-extrabold text-emerald-800">{money(doctor.consultationFee)}</dd>
+                        </div>
+                      </dl>
                     </div>
-                  </dl>
-                  <p className="mt-2 text-right text-[10px] text-slate-400">Đã bao gồm VAT nếu có</p>
-                  <p className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-400">Thanh toán an toàn và bảo mật</p>
-                </aside>
+                    <div className="mt-3 pt-2 border-t border-emerald-600/15 text-center">
+                      <p className="text-[11px] text-emerald-800/70">Đã bao gồm VAT nếu có · Thanh toán an toàn</p>
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
 
