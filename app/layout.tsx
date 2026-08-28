@@ -5,6 +5,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import TokenHandler from "@/common/components/TokenHandler";
 
 import BackToTop from "@/modules/client/common/components/BackToTop";
+import MedicalChatbotWidget from "@/modules/client/ai-assistant/components/MedicalChatbotWidget";
 import { Toaster } from "react-hot-toast";
 import { Suspense } from "react";
 import { Be_Vietnam_Pro } from "next/font/google";
@@ -82,6 +83,7 @@ export default function RootLayout({
             <AuthProvider>
               <TokenHandler />
               {children}
+              <MedicalChatbotWidget />
               <BackToTop />
               <Toaster position="top-right" />
             </AuthProvider>
