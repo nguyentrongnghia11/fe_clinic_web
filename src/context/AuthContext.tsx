@@ -33,14 +33,18 @@ interface Permission {
   action: string;
 }
 
-interface User {
+export interface User {
   id: string;
   email: string;
   role: UserRole;
   permissions: Permission[];
   fullName?: string;
+  phoneNumber?: string;
+  phone?: string;
   avatar?: string;
 }
+
+
 
 interface AuthContextType {
   user: User | null;

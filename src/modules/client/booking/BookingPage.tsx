@@ -238,7 +238,7 @@ export default function BookingPage() {
   const hasDoctorStep = !choosesDoctor && !isHealthPackage
   const { data: healthPackages = [] } = useHealthPackagesQuery("")
   const { data: directory } = useHomepageQuery("")
-  const { isAuthenticated, logout } = useAuth()
+  const { isAuthenticated, logout, user } = useAuth()
   const [pending, startTransition] = useTransition()
   const [step, setStep] = useState(1)
   const [doctors, setDoctors] = useState<Doctor[]>([])
@@ -257,7 +257,28 @@ export default function BookingPage() {
   const [selectedProfileId, setSelectedProfileId] = useState("")
   const [profileGroup, setProfileGroup] = useState<"self" | "relative">("self")
   const [showNewProfile, setShowNewProfile] = useState(false)
+  const [bookerInfo, setBookerInfo] = useState({
+    fullName: "",
+    relationship: "PARENT",
+    phoneNumber: "",
+    email: "",
+  })
+  const [bookerErrors, setBookerErrors] = useState<{ fullName?: string; relationship?: string; phoneNumber?: string }>({})
+
+  useEffect(() => {
+    if (user) {
+      setBookerInfo((prev) => ({
+        ...prev,
+        fullName: prev.fullName || user.fullName || "",
+        phoneNumber: prev.phoneNumber || user.phoneNumber || user.phone || "",
+        email: prev.email || user.email || "",
+      }))
+    }
+  }, [user])
+
+
   const [newProfile, setNewProfile] = useState({
+
     fullName: "",
     dateOfBirth: "",
     gender: "" as "" | "MALE" | "FEMALE" | "OTHER",
@@ -296,6 +317,23 @@ export default function BookingPage() {
   }
 
   const handleScannedDocument = (data: ScannedDocument) => {
+    // 1. Kiểm tra xem số CCCD hoặc BHYT này đã có trong danh sách profiles của tài khoản chưa
+    const existing = profiles.find((p) => {
+      const matchNationalId = data.nationalId && p.nationalId && p.nationalId.trim() === data.nationalId.trim()
+      const matchInsurance = data.healthInsuranceNumber && p.healthInsuranceNumber && p.healthInsuranceNumber.trim().toUpperCase() === data.healthInsuranceNumber.trim().toUpperCase()
+      return Boolean(matchNationalId || matchInsurance)
+    })
+
+    if (existing) {
+      setSelectedProfileId(existing.id)
+      const isSelf = existing.isMainProfile || existing.relationshipToAccount === "SELF"
+      setProfileGroup(isSelf ? "self" : "relative")
+      setShowNewProfile(false)
+      alert(`Đã nhận diện hồ sơ [${existing.fullName}] có sẵn trong tài khoản của bạn!`)
+      return
+    }
+
+    // 2. Nếu chưa có -> Tự động điền đầy đủ dữ liệu vào form tạo mới
     setNewProfile((value) => ({
       ...value,
       fullName: data.fullName || value.fullName,
@@ -325,6 +363,7 @@ export default function BookingPage() {
       }
     }
   }
+
 
   const isMinor = useMemo(() => {
     if (!newProfile.dateOfBirth) return false;
@@ -749,9 +788,23 @@ export default function BookingPage() {
       })
       return
     }
-    if (step === 3 && !selectedProfileId) return setError("Vui lòng chọn hoặc tạo hồ sơ người bệnh.")
+    if (step === 3) {
+      if (!selectedProfileId) return setError("Vui lòng chọn hoặc tạo hồ sơ người bệnh.")
+      const selProfile = profiles.find((p) => p.id === selectedProfileId)
+      if (selProfile && !isSelfProfile(selProfile)) {
+        const errs: { fullName?: string; relationship?: string; phoneNumber?: string } = {}
+        if (!bookerInfo.fullName.trim()) errs.fullName = "Vui lòng nhập họ và tên!"
+        if (!bookerInfo.relationship) errs.relationship = "Chọn mối quan hệ"
+        if (!bookerInfo.phoneNumber.trim()) errs.phoneNumber = "Vui lòng nhập số điện thoại"
+        if (Object.keys(errs).length > 0) {
+          setBookerErrors(errs)
+          return setError("Vui lòng nhập đầy đủ thông tin người đặt khám.")
+        }
+      }
+    }
     setStep((value) => value + 1)
   }
+
 
   const createProfile = () => {
     if (!newProfile.fullName.trim() || !newProfile.dateOfBirth) return setError("Vui lòng nhập họ tên và ngày sinh người bệnh.")
@@ -2217,6 +2270,115 @@ export default function BookingPage() {
                           </button>
                         </div>
                       )}
+
+                      {/* Thông tin người đặt (Khi đặt cho người thân) */}
+                      {!pending && !showNewProfile && selectedProfileId && (() => {
+                        const selProf = profiles.find((p) => p.id === selectedProfileId)
+                        const isSelf = selProf ? isSelfProfile(selProf) : true
+                        if (isSelf) return null
+
+                        return (
+                          <div className="mt-6 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-5">
+                            <h3 className="text-sm font-bold text-sky-600 mb-3.5 flex items-center gap-2">
+                              Thông tin người đặt
+                            </h3>
+                            <div className="grid gap-4 sm:grid-cols-2">
+                              {/* Họ và tên */}
+                              <div>
+                                <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                                  Họ và tên (có dấu) <span className="text-red-500">*</span>
+                                </label>
+                                <input
+                                  type="text"
+                                  value={bookerInfo.fullName}
+                                  onChange={(e) => {
+                                    setBookerInfo((prev) => ({ ...prev, fullName: e.target.value }))
+                                    if (e.target.value.trim()) setBookerErrors((err) => ({ ...err, fullName: undefined }))
+                                  }}
+                                  placeholder="Nhập họ và tên người đặt"
+                                  className={`w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${
+                                    bookerErrors.fullName
+                                      ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
+                                      : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                                  }`}
+                                />
+                                {bookerErrors.fullName && (
+                                  <p className="mt-1 text-[11px] text-red-500 font-medium">{bookerErrors.fullName}</p>
+                                )}
+                              </div>
+
+                              {/* Quan hệ với người khám */}
+                              <div>
+                                <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                                  Quan hệ với người khám <span className="text-red-500">*</span>
+                                </label>
+                                <select
+                                  value={bookerInfo.relationship}
+                                  onChange={(e) => {
+                                    setBookerInfo((prev) => ({ ...prev, relationship: e.target.value }))
+                                    if (e.target.value) setBookerErrors((err) => ({ ...err, relationship: undefined }))
+                                  }}
+                                  className={`w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${
+                                    bookerErrors.relationship
+                                      ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
+                                      : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                                  }`}
+                                >
+                                  <option value="">Chọn mối quan hệ</option>
+                                  <option value="PARENT">Cha / Mẹ</option>
+                                  <option value="CHILD">Con</option>
+                                  <option value="SPOUSE">Vợ / Chồng</option>
+                                  <option value="GUARDIAN">Người giám hộ</option>
+                                  <option value="OTHER">Khác</option>
+                                </select>
+                                {bookerErrors.relationship && (
+                                  <p className="mt-1 text-[11px] text-red-500 font-medium">{bookerErrors.relationship}</p>
+                                )}
+                              </div>
+
+                              {/* Số điện thoại */}
+                              <div>
+                                <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                                  Số điện thoại <span className="text-red-500">*</span>
+                                </label>
+                                <input
+                                  type="tel"
+                                  value={bookerInfo.phoneNumber}
+                                  onChange={(e) => {
+                                    const val = e.target.value.replace(/\D/g, "").slice(0, 11)
+                                    setBookerInfo((prev) => ({ ...prev, phoneNumber: val }))
+                                    if (val.length >= 10) setBookerErrors((err) => ({ ...err, phoneNumber: undefined }))
+                                  }}
+                                  placeholder="Nhập số điện thoại người đặt"
+                                  className={`w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${
+                                    bookerErrors.phoneNumber
+                                      ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
+                                      : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                                  }`}
+                                />
+                                {bookerErrors.phoneNumber && (
+                                  <p className="mt-1 text-[11px] text-red-500 font-medium">{bookerErrors.phoneNumber}</p>
+                                )}
+                              </div>
+
+                              {/* Địa chỉ Email */}
+                              <div>
+                                <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                                  Địa chỉ Email
+                                </label>
+                                <input
+                                  type="email"
+                                  value={bookerInfo.email}
+                                  onChange={(e) => setBookerInfo((prev) => ({ ...prev, email: e.target.value }))}
+                                  placeholder="Nhập địa chỉ email người đặt"
+                                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      })()}
+
 
                       {/* Create profile form */}
                       {showNewProfile && (

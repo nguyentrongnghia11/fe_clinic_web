@@ -15,6 +15,8 @@ import {
   ArrowLeft,
   Check,
   ChevronDown,
+  QrCode,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useHomepageQuery } from "@/modules/client/directory/hooks/useDirectory";
@@ -23,12 +25,16 @@ import {
   createMomoPaymentAction,
   simulateMomoPaymentAction,
   getPatientProfilesAction,
+  createPatientProfileAction,
   getDoctorsAction,
   getAvailabilityAction,
   getSpecialtyServicesAction,
   getSpecialtyAvailabilityAction,
 } from "../actions/booking.actions";
-import type { BatchBookingItem, PatientProfile, Doctor, SpecialtyService, TimeSlot } from "../services/bookingService";
+import type { BatchBookingItem, PatientProfile, Doctor, SpecialtyService, TimeSlot, MomoPaymentMethod } from "../services/bookingService";
+import DocumentCodeScanner from "./DocumentCodeScanner";
+import type { ScannedDocument } from "../utils/documentQrParser";
+import { parseAndMatchVietnamAddress } from "../utils/vietnamAddressParser";
 
 const money = (val: number) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(val);
 
@@ -55,7 +61,7 @@ type MemberSelection = {
 
 export default function FamilyBookingView() {
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { data: directory } = useHomepageQuery("");
 
   const branches = useMemo(() => directory?.branches || [], [directory]);
@@ -73,10 +79,123 @@ export default function FamilyBookingView() {
   const [availableDates, setAvailableDates] = useState<string[]>([]);
 
   const [members, setMembers] = useState<MemberSelection[]>([]);
-  const [paymentMethod, setPaymentMethod] = useState<"MOMO" | "CLINIC">("MOMO");
+  const [paymentMethod, setPaymentMethod] = useState<MomoPaymentMethod>("WALLET");
   const [note, setNote] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [showScanner, setShowScanner] = useState(false);
+
+  // Thông tin người đặt lịch
+  const [bookerInfo, setBookerInfo] = useState({
+    fullName: "",
+    relationship: "PARENT",
+    phoneNumber: "",
+    email: "",
+  });
+  const [bookerErrors, setBookerErrors] = useState<{ fullName?: string; relationship?: string; phoneNumber?: string }>({});
+
+  useEffect(() => {
+    if (user) {
+      setBookerInfo((prev) => ({
+        ...prev,
+        fullName: prev.fullName || user.fullName || "",
+        phoneNumber: prev.phoneNumber || user.phoneNumber || user.phone || "",
+        email: prev.email || user.email || "",
+      }));
+    }
+  }, [user]);
+
+
+  // Xử lý khi quét CCCD / BHYT trong Đặt khám gia đình
+  const handleFamilyScannedDocument = async (data: ScannedDocument) => {
+    setErrorMsg("");
+
+
+    // 1. Kiểm tra xem hồ sơ này đã có trong danh sách profiles chưa
+    const existing = profiles.find((p) => {
+      const matchNationalId = data.nationalId && p.nationalId && p.nationalId.trim() === data.nationalId.trim();
+      const matchInsurance = data.healthInsuranceNumber && p.healthInsuranceNumber && p.healthInsuranceNumber.trim().toUpperCase() === data.healthInsuranceNumber.trim().toUpperCase();
+      return Boolean(matchNationalId || matchInsurance);
+    });
+
+    if (existing) {
+      if (!members.some((m) => m.profileId === existing.id)) {
+        if (members.length >= 5) {
+          setErrorMsg("Đặt khám gia đình hỗ trợ tối đa 5 người.");
+          return;
+        }
+        const firstSpec = specialties[0];
+        setMembers((prev) => [
+          ...prev,
+          {
+            profileId: existing.id,
+            specialtyId: firstSpec ? String(firstSpec.id) : "",
+            specialtyName: firstSpec?.name || "",
+            serviceId: "",
+            serviceName: "",
+            servicePrice: 300000,
+            timeSlotString: "",
+            timeSlotId: "",
+            doctorId: "",
+            doctorName: "",
+          },
+        ]);
+      }
+      setShowScanner(false);
+      alert(`Đã nhận diện hồ sơ [${existing.fullName}] có sẵn trong tài khoản và thêm vào danh sách khám!`);
+      return;
+    }
+
+    // 2. Nếu chưa có hồ sơ -> Tự động tạo hồ sơ người thân từ thông tin quét được
+    try {
+      const matchAddr = data.address ? parseAndMatchVietnamAddress(data.address) : null;
+      const createRes = await createPatientProfileAction({
+        fullName: data.fullName || "Người thân",
+        dateOfBirth: data.dateOfBirth || "1990-01-01",
+        gender: data.gender || "OTHER",
+        relationshipToAccount: "OTHER",
+        nationalId: data.nationalId,
+        healthInsuranceNumber: data.healthInsuranceNumber,
+        phoneNumber: "",
+        provinceCode: matchAddr?.provinceCode,
+        provinceName: matchAddr?.provinceName,
+        wardCode: matchAddr?.wardCode,
+        wardName: matchAddr?.wardName,
+        streetAddress: matchAddr?.streetAddress || data.address,
+      });
+
+      if (createRes.success) {
+        const newProf = createRes.data;
+        setProfiles((prev) => [...prev, newProf]);
+        if (members.length < 5) {
+          const firstSpec = specialties[0];
+          setMembers((prev) => [
+            ...prev,
+            {
+              profileId: newProf.id,
+              specialtyId: firstSpec ? String(firstSpec.id) : "",
+              specialtyName: firstSpec?.name || "",
+              serviceId: "",
+              serviceName: "",
+              servicePrice: 300000,
+              timeSlotString: "",
+              timeSlotId: "",
+              doctorId: "",
+              doctorName: "",
+            },
+          ]);
+        }
+        setShowScanner(false);
+        alert(`Đã trích xuất thông tin CCCD và thêm hồ sơ [${newProf.fullName}] vào danh sách khám!`);
+      } else {
+        setErrorMsg(createRes.error || "Không thể tự động tạo hồ sơ từ CCCD.");
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Đã xảy ra lỗi khi tạo hồ sơ từ CCCD.");
+    }
+
+  };
+
 
   // Load patient profiles
   useEffect(() => {
@@ -203,9 +322,22 @@ export default function FamilyBookingView() {
       }
     }
 
+    // Kiểm tra thông tin người đặt
+    const errs: { fullName?: string; relationship?: string; phoneNumber?: string } = {};
+    if (!bookerInfo.fullName.trim()) errs.fullName = "Vui lòng nhập họ và tên!";
+    if (!bookerInfo.relationship) errs.relationship = "Chọn mối quan hệ";
+    if (!bookerInfo.phoneNumber.trim()) errs.phoneNumber = "Vui lòng nhập số điện thoại";
+
+    if (Object.keys(errs).length > 0) {
+      setBookerErrors(errs);
+      setErrorMsg("Vui lòng điền đầy đủ thông tin người đặt lịch.");
+      return;
+    }
+
     setCurrentStep(2);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
 
   // Helper chuẩn bị danh sách mục đặt khám cho API
   const prepareBookingItems = (): BatchBookingItem[] => {
@@ -258,25 +390,21 @@ export default function FamilyBookingView() {
 
       const { paymentId, bookingOrderId } = batchRes.data;
 
-      if (paymentMethod === "MOMO") {
-        const momoRes = await createMomoPaymentAction(paymentId, "WALLET");
-        if (!momoRes.success) {
-          setErrorMsg(momoRes.error || "Không thể khởi tạo cổng thanh toán MoMo.");
-          setIsSubmitting(false);
-          return;
-        }
-
-        if (momoRes.data.payUrl) {
-          window.location.href = momoRes.data.payUrl;
-          return;
-        }
-
-        await simulateMomoPaymentAction(paymentId);
-        router.push(`/thanh-toan/momo-ket-qua?bookingOrderId=${bookingOrderId}`);
+      const momoRes = await createMomoPaymentAction(paymentId, paymentMethod);
+      if (!momoRes.success) {
+        setErrorMsg(momoRes.error || "Không thể khởi tạo cổng thanh toán MoMo.");
+        setIsSubmitting(false);
         return;
-      } else {
-        router.push("/profile/appointments?success=family_booked");
       }
+
+      if (momoRes.data.payUrl) {
+        window.location.href = momoRes.data.payUrl;
+        return;
+      }
+
+      await simulateMomoPaymentAction(paymentId);
+      router.push(`/thanh-toan/momo-ket-qua?bookingOrderId=${bookingOrderId}`);
+      return;
     } catch (err: any) {
       setErrorMsg(err?.message || "Đã xảy ra lỗi trong quá trình đặt lịch.");
     } finally {
@@ -350,8 +478,8 @@ export default function FamilyBookingView() {
               >
                 <span
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${currentStep === 1
-                      ? "bg-emerald-600 text-white shadow-xs"
-                      : "bg-emerald-100 text-emerald-800"
+                    ? "bg-emerald-600 text-white shadow-xs"
+                    : "bg-emerald-100 text-emerald-800"
                     }`}
                 >
                   {currentStep > 1 ? "✓" : "1"}
@@ -370,8 +498,8 @@ export default function FamilyBookingView() {
               >
                 <span
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${currentStep === 2
-                      ? "bg-emerald-600 text-white shadow-xs"
-                      : "bg-slate-100 text-slate-400"
+                    ? "bg-emerald-600 text-white shadow-xs"
+                    : "bg-slate-100 text-slate-400"
                     }`}
                 >
                   2
@@ -466,14 +594,42 @@ export default function FamilyBookingView() {
                       </span>
                       Chọn người tham gia khám ({members.length}/5)
                     </h2>
-                    <button
-                      type="button"
-                      onClick={() => router.push("/profile")}
-                      className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Quản lý hồ sơ
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowScanner((prev) => !prev)}
+                        className="rounded-lg border border-emerald-600 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition flex items-center gap-1.5"
+                      >
+                        <QrCode className="h-3.5 w-3.5" /> {showScanner ? "Đóng quét mã" : "Quét CCCD/BHYT người thân"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => router.push("/profile")}
+                        className="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Quản lý hồ sơ
+                      </button>
+                    </div>
                   </div>
+
+                  {/* Khu vực quét CCCD / BHYT */}
+                  {showScanner && (
+                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 relative">
+                      <button
+                        type="button"
+                        onClick={() => setShowScanner(false)}
+                        className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
+                        title="Đóng"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                      <p className="text-xs font-bold text-emerald-900 mb-2">
+                        Quét mã QR trên thẻ CCCD hoặc BHYT của người thân để tự động thêm vào lịch khám
+                      </p>
+                      <DocumentCodeScanner onScanned={handleFamilyScannedDocument} />
+                    </div>
+                  )}
+
 
                   {loadingProfiles ? (
                     <div className="flex flex-wrap gap-3">
@@ -601,12 +757,114 @@ export default function FamilyBookingView() {
                   </div>
                 </section>
 
+                {/* 4. Thông tin người đặt lịch (Người liên hệ) */}
+                <section className="space-y-3 pt-3 border-t border-slate-100">
+                  <h3 className="text-sm font-bold text-sky-600 flex items-center gap-2">
+                    Thông tin người đặt
+                  </h3>
+                  <div className="grid gap-4 sm:grid-cols-2 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-5">
+                    {/* Họ và tên */}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                        Họ và tên (có dấu) <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={bookerInfo.fullName}
+                        onChange={(e) => {
+                          setBookerInfo((prev) => ({ ...prev, fullName: e.target.value }));
+                          if (e.target.value.trim()) setBookerErrors((err) => ({ ...err, fullName: undefined }));
+                        }}
+                        placeholder="Nhập họ và tên người đặt"
+                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${
+                          bookerErrors.fullName
+                            ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
+                            : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                        }`}
+                      />
+                      {bookerErrors.fullName && (
+                        <p className="mt-1 text-[11px] text-red-500 font-medium">{bookerErrors.fullName}</p>
+                      )}
+                    </div>
+
+                    {/* Quan hệ với người khám */}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                        Quan hệ với người khám <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        value={bookerInfo.relationship}
+                        onChange={(e) => {
+                          setBookerInfo((prev) => ({ ...prev, relationship: e.target.value }));
+                          if (e.target.value) setBookerErrors((err) => ({ ...err, relationship: undefined }));
+                        }}
+                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${
+                          bookerErrors.relationship
+                            ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
+                            : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                        }`}
+                      >
+                        <option value="">Chọn mối quan hệ</option>
+                        <option value="PARENT">Cha / Mẹ</option>
+                        <option value="CHILD">Con</option>
+                        <option value="SPOUSE">Vợ / Chồng</option>
+                        <option value="GUARDIAN">Người giám hộ</option>
+                        <option value="FAMILY">Đại diện gia đình</option>
+                        <option value="OTHER">Khác</option>
+                      </select>
+                      {bookerErrors.relationship && (
+                        <p className="mt-1 text-[11px] text-red-500 font-medium">{bookerErrors.relationship}</p>
+                      )}
+                    </div>
+
+                    {/* Số điện thoại */}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                        Số điện thoại <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="tel"
+                        value={bookerInfo.phoneNumber}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/\D/g, "").slice(0, 11);
+                          setBookerInfo((prev) => ({ ...prev, phoneNumber: val }));
+                          if (val.length >= 10) setBookerErrors((err) => ({ ...err, phoneNumber: undefined }));
+                        }}
+                        placeholder="Nhập số điện thoại người đặt"
+                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${
+                          bookerErrors.phoneNumber
+                            ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
+                            : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                        }`}
+                      />
+                      {bookerErrors.phoneNumber && (
+                        <p className="mt-1 text-[11px] text-red-500 font-medium">{bookerErrors.phoneNumber}</p>
+                      )}
+                    </div>
+
+                    {/* Địa chỉ Email */}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                        Địa chỉ Email
+                      </label>
+                      <input
+                        type="email"
+                        value={bookerInfo.email}
+                        onChange={(e) => setBookerInfo((prev) => ({ ...prev, email: e.target.value }))}
+                        placeholder="Nhập địa chỉ email người đặt"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                      />
+                    </div>
+                  </div>
+                </section>
+
                 {/* Footer Bar: Tạm tính & Nút tiếp tục */}
                 <div className="border-t border-slate-100 pt-4 flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <span className="text-[11px] text-slate-500 block">Tạm tính ({members.length} người khám)</span>
                     <span className="text-base font-bold text-slate-900">{money(totalAmount)}</span>
                   </div>
+
 
                   <button
                     type="button"
@@ -636,15 +894,15 @@ export default function FamilyBookingView() {
                       <div className="mt-6 grid gap-3 sm:grid-cols-2">
                         {([
                           ["WALLET", "Ví MoMo", "Quét QR bằng ứng dụng MoMo", "MoMo"],
-                          ["ATM", "Thẻ ATM nội địa", "Thanh toán qua ngân hàng/Napas", "ATM"],
+                          ["ATM", "Thẻ ATM nội địa", "Thanh toán bằng tài khoản/thẻ Napas", "ATM"],
                           ["CREDIT_CARD", "Visa/Mastercard/JCB", "Thanh toán bằng thẻ quốc tế", "CARD"],
                         ] as const).map(([value, label, description, badge]) => {
-                          const isSelected = paymentMethod === "MOMO" ? value === "WALLET" : value === "ATM";
+                          const isSelected = paymentMethod === value;
                           return (
                             <button
                               key={value}
                               type="button"
-                              onClick={() => setPaymentMethod(value === "WALLET" ? "MOMO" : "CLINIC")}
+                              onClick={() => setPaymentMethod(value)}
                               className={`flex min-h-24 items-center gap-3 rounded-md border p-4 text-left transition ${isSelected
                                 ? "border-pink-500 bg-pink-50/50 ring-1 ring-pink-500"
                                 : "border-slate-200 bg-white hover:border-slate-400"
@@ -780,9 +1038,11 @@ export default function FamilyBookingView() {
                     >
                       {isSubmitting
                         ? "Đang xử lý..."
-                        : paymentMethod === "MOMO"
-                          ? "Tiến hành thanh toán MoMo →"
-                          : "Xác nhận đặt lịch →"}
+                        : paymentMethod === "ATM"
+                          ? "Thanh toán Thẻ ATM nội địa →"
+                          : paymentMethod === "CREDIT_CARD"
+                            ? "Thanh toán Thẻ quốc tế →"
+                            : "Thanh toán Ví MoMo →"}
                     </button>
                   </div>
                 </footer>
@@ -1079,7 +1339,7 @@ function MemberRow({
           </div>
         </div>
 
-        {/* 2. GÓI / DỊCH VỤ CỦA CHUYÊN KHOA ĐÃ CHỌN */}
+        {/* 2. GÓI KHÁM CỦA CHUYÊN KHOA ĐÃ CHỌN */}
         <div>
           <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
             2. Gói khám ({services.length} gói)
@@ -1092,7 +1352,7 @@ function MemberRow({
               className="w-full appearance-none rounded-xl border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 disabled:bg-slate-100 disabled:text-slate-400"
             >
               {loadingServices ? (
-                <option value="">Đang tải dịch vụ...</option>
+                <option value="">Đang tải gói khám...</option>
               ) : services.length === 0 ? (
                 <option value="">Khám chuyên khoa tiêu chuẩn (220.000 đ)</option>
               ) : (
@@ -1106,6 +1366,7 @@ function MemberRow({
             <ChevronDown className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
           </div>
         </div>
+
 
         {/* 3. KHUNG GIỜ KHÁM */}
         <div>
