@@ -7,6 +7,7 @@ import { useHomepageQuery } from "@/modules/client/directory/hooks/useDirectory"
 import type { HomepageData } from "@/modules/client/directory/types/directory.types";
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
 import ServicePackageCard from "./ServicePackageCard";
+import { Button } from "@/modules/client/common/components/ui";
 import {
   Stethoscope,
   Video,
@@ -305,12 +306,12 @@ function OnlineConsultationSection({ homepage, loadingHomepage, selectedBranchId
 
                     {/* Action Button */}
                     <div className="mt-4 pt-3 border-t border-slate-100">
-                      <Link
+                      <Button
                         href={`/dat-lich?type=online-consultation&doctor=${doctor.id}${selectedBranchId ? `&branchId=${selectedBranchId}` : ''}`}
-                        className="block w-full rounded-lg bg-emerald-600 py-2.5 text-center text-xs sm:text-sm font-bold text-white hover:bg-emerald-700 transition-colors shadow-sm"
+                        fullWidth
                       >
                         Tư vấn ngay
-                      </Link>
+                      </Button>
                     </div>
                   </div>
                 </article>
@@ -762,12 +763,12 @@ function FeaturedDoctorsSection({ homepage, selectedBranchId }: Pick<SectionData
                 </div>
 
                 <div className="mt-5 pt-3 border-t border-slate-100 flex justify-end">
-                  <Link
+                  <Button
                     href={`/dat-lich?doctor=${doctor.id}${selectedBranchId ? `&branchId=${selectedBranchId}` : ''}`}
-                    className="inline-flex rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors shadow-sm"
+                    size="sm"
                   >
                     Đặt lịch ngay
-                  </Link>
+                  </Button>
                 </div>
               </article>
             )

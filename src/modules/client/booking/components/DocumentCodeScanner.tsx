@@ -4,11 +4,13 @@ import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser'
 import { BarcodeFormat, DecodeHintType } from '@zxing/library'
 import { useEffect, useRef, useState } from 'react'
 import { parseDocumentCode, type ScannedDocument } from '../utils/documentQrParser'
+import { Button } from '@/modules/client/common/components/ui/Button'
 
 type Props = { onScanned: (data: ScannedDocument) => void }
 
 export default function DocumentCodeScanner({ onScanned }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const controlsRef = useRef<IScannerControls | null>(null)
   const [open, setOpen] = useState(false)
   const [message, setMessage] = useState('')
@@ -65,12 +67,52 @@ export default function DocumentCodeScanner({ onScanned }: Props) {
     finally { URL.revokeObjectURL(url) }
   }
 
-  return <div className="sm:col-span-2">
-    <div className="flex flex-wrap gap-3">
-      <button type="button" onClick={scanning ? stop : startCamera} className="rounded-xl border border-emerald-600 bg-white px-4 py-2.5 text-sm font-bold text-emerald-700">{scanning ? 'Dừng camera' : 'Quét CCCD / BHYT'}</button>
-      <label className="cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-600">Chọn ảnh mã<input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(event) => scanImage(event.target.files?.[0])} /></label>
+  return (
+    <div className="sm:col-span-2 rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50/60 via-teal-50/30 to-white p-4 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
+            <svg className="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          </div>
+          <div>
+            <p className="text-xs font-bold text-slate-900">Điền tự động qua CCCD / Thẻ BHYT</p>
+            <p className="text-[11px] text-slate-500">Quét mã QR để tự động trích xuất thông tin hành chính chính xác</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Button
+            type="button"
+            size="sm"
+            variant={scanning ? "danger" : "primary"}
+            onClick={scanning ? stop : startCamera}
+          >
+            {scanning ? "Dừng camera" : "Quét mã trực tiếp"}
+          </Button>
+
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Tải ảnh mã
+          </Button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="sr-only"
+            onChange={(event) => scanImage(event.target.files?.[0])}
+          />
+        </div>
+      </div>
+      {open && (
+        <div className="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 max-w-md shadow-lg mx-auto">
+          <video ref={videoRef} className={`aspect-video w-full object-cover ${scanning ? "" : "hidden"}`} muted playsInline />
+          {message && <p className="bg-white px-4 py-2.5 text-xs font-medium text-slate-700 border-t border-slate-100">{message}</p>}
+        </div>
+      )}
     </div>
-    {open && <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-slate-900"><video ref={videoRef} className={`aspect-video w-full object-cover ${scanning ? '' : 'hidden'}`} muted playsInline />{message && <p className="bg-white px-4 py-3 text-sm font-medium text-slate-700">{message}</p>}</div>}
-    <p className="mt-2 text-xs text-slate-500">Dữ liệu được đọc ngay trên trình duyệt; hãy kiểm tra trước khi lưu.</p>
-  </div>
+  )
 }

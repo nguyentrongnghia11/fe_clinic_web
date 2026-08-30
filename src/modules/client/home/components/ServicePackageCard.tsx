@@ -1,5 +1,5 @@
-import Link from 'next/link'
 import { CheckCircle2 } from 'lucide-react'
+import { Button } from '@/modules/client/common/components/ui'
 
 type ServicePackageCardProps = {
   category: string
@@ -72,12 +72,9 @@ export default function ServicePackageCard({
 
         {/* Full Width Action Button */}
         <div className="mt-4 pt-3 border-t border-slate-100">
-          <Link
-            href={href}
-            className="block w-full py-2.5 rounded-lg bg-emerald-600 text-center text-xs sm:text-sm font-bold text-white hover:bg-emerald-700 transition-colors shadow-sm"
-          >
+          <Button href={href} fullWidth>
             {actionLabel}
-          </Link>
+          </Button>
         </div>
       </div>
     </article>

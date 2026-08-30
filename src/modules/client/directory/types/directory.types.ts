@@ -67,6 +67,9 @@ export type HealthPackage = {
   }>
 }
 
+export type HealthPackageSchedule = HealthPackage["schedules"][number]
+export type HealthPackageSlot = HealthPackageSchedule["slots"][number]
+
 export type SpecialtyPackage = {
   id: string
   branchId: string

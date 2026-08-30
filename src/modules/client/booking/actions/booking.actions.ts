@@ -59,6 +59,12 @@ export async function createPatientProfileAction(payload: bookingService.CreateP
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 
+export async function updatePatientProfileAction(id: string, payload: Partial<bookingService.CreatePatientProfilePayload>): Promise<BookingActionResult<bookingService.PatientProfile>> {
+  try {
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.updatePatientProfile(id, payload, accessToken)) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
 export async function createBookingAction(payload: bookingService.BookingPayload): Promise<BookingActionResult<bookingService.BookingResult>> {
   try {
     return { success: true, data: await withServerAuth((accessToken) => bookingService.createBooking(payload, accessToken)) }

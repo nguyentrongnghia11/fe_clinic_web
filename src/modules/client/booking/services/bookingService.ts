@@ -239,6 +239,11 @@ export async function createPatientProfile(payload: CreatePatientProfilePayload,
   return unwrapNestResponse<PatientProfile>(response.data)
 }
 
+export async function updatePatientProfile(id: string, payload: Partial<CreatePatientProfilePayload>, token: string): Promise<PatientProfile> {
+  const response = await apiClient.patch(`/patient-profiles/${id}`, payload, bearer(token))
+  return unwrapNestResponse<PatientProfile>(response.data)
+}
+
 export async function createBooking(payload: BookingPayload, token: string): Promise<BookingResult> {
   const response = await apiClient.post('/appointments/checkout', payload.bookingType === 'DOCTOR'
     ? { bookingType: payload.bookingType, patientProfileId: payload.patientProfileId, scheduleSlotId: payload.scheduleSlotId, symptomsDescription: payload.note }

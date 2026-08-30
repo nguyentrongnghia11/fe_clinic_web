@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { Button } from "@/modules/client/common/components/ui";
 import { useHomepageQuery } from "@/modules/client/directory/hooks/useDirectory";
 import {
   batchCheckoutBookingAction,
@@ -866,13 +867,12 @@ export default function FamilyBookingView() {
                   </div>
 
 
-                  <button
-                    type="button"
+                  <Button
                     onClick={handleProceedToStep2}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 active:scale-[0.99] transition-all"
+                    rightIcon={<ArrowRight className="h-4 w-4" />}
                   >
-                    Xác nhận & Thanh toán <ArrowRight className="h-4 w-4" />
-                  </button>
+                    Xác nhận & Thanh toán
+                  </Button>
                 </div>
               </div>
             )}
@@ -1030,20 +1030,18 @@ export default function FamilyBookingView() {
                       {isSubmitting ? "Đang xử lý..." : "⚡ Thanh toán Demo"}
                     </button>
 
-                    <button
-                      type="button"
+                    <Button
                       disabled={isSubmitting || members.length === 0}
                       onClick={handleSubmitBooking}
-                      className="rounded-xl bg-emerald-600 px-7 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99] disabled:opacity-50"
+                      isLoading={isSubmitting}
+                      className="px-7 py-2.5"
                     >
-                      {isSubmitting
-                        ? "Đang xử lý..."
-                        : paymentMethod === "ATM"
-                          ? "Thanh toán Thẻ ATM nội địa →"
-                          : paymentMethod === "CREDIT_CARD"
-                            ? "Thanh toán Thẻ quốc tế →"
-                            : "Thanh toán Ví MoMo →"}
-                    </button>
+                      {paymentMethod === "ATM"
+                        ? "Thanh toán Thẻ ATM nội địa →"
+                        : paymentMethod === "CREDIT_CARD"
+                          ? "Thanh toán Thẻ quốc tế →"
+                          : "Thanh toán Ví MoMo →"}
+                    </Button>
                   </div>
                 </footer>
               </div>

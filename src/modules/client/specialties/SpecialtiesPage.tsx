@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { Button } from '@/modules/client/common/components/ui'
 import { motion } from 'framer-motion'
 import {
   MagnifyingGlass,
@@ -134,12 +135,12 @@ export default function SpecialtiesPage() {
                     <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
                   </Link>
 
-                  <Link
+                  <Button
                     href={`/dat-lich?type=specialty&specialtyId=${specialty.id}${branchId ? `&branchId=${branchId}` : ''}`}
-                    className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
+                    size="sm"
                   >
                     Đặt lịch ngay
-                  </Link>
+                  </Button>
                 </div>
               </motion.section>
             ))}
