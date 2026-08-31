@@ -20,7 +20,7 @@ export type TimeSlot = { id: string; doctorSlotId?: string; startTime: string; e
 export type Availability = { doctorId: string; date: string; slots: TimeSlot[]; hasSchedule: boolean }
 export type SpecialtyService = { id: string; code: string; name: string; description?: string | null; price: number; durationMin: number; branchId: string; specialtyId: number; bookingMethod?: { id: string; code: string; name: string } }
 export type BookingPayload =
-  | { bookingType: 'SERVICE_PACKAGE'; patientProfileId: string; servicePackageId: string; servicePackageScheduleSlotId: string; scheduleSlotId?: string; note?: string }
+  | { bookingType: 'SERVICE_PACKAGE'; patientProfileId: string; servicePackageId: string; scheduleSlotId: string; servicePackageScheduleSlotId?: string; note?: string }
   | { bookingType: 'DOCTOR'; patientProfileId: string; scheduleSlotId: string; note?: string }
 export type BatchBookingItem = {
   patientProfileId: string
@@ -247,7 +247,7 @@ export async function updatePatientProfile(id: string, payload: Partial<CreatePa
 export async function createBooking(payload: BookingPayload, token: string): Promise<BookingResult> {
   const response = await apiClient.post('/appointments/checkout', payload.bookingType === 'DOCTOR'
     ? { bookingType: payload.bookingType, patientProfileId: payload.patientProfileId, scheduleSlotId: payload.scheduleSlotId, symptomsDescription: payload.note }
-    : { bookingType: payload.bookingType, patientProfileId: payload.patientProfileId, servicePackageId: payload.servicePackageId, servicePackageScheduleSlotId: payload.servicePackageScheduleSlotId, scheduleSlotId: payload.scheduleSlotId, symptomsDescription: payload.note }, bearer(token))
+    : { bookingType: payload.bookingType, patientProfileId: payload.patientProfileId, servicePackageId: payload.servicePackageId, scheduleSlotId: payload.scheduleSlotId, servicePackageScheduleSlotId: payload.servicePackageScheduleSlotId, symptomsDescription: payload.note }, bearer(token))
   return unwrapNestResponse<BookingResult>(response.data)
 }
 

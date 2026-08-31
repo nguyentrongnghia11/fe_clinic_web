@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Button } from "@/modules/client/common/components/ui/Button";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BarcodeFormat, QRCodeWriter } from "@zxing/library";
@@ -162,18 +163,12 @@ export default function MomoPaymentResultPage() {
 
         {/* Nút điều hướng chân trang */}
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row border-t border-slate-100 pt-6">
-          <Link
-            href="/"
-            className="rounded-xl border border-slate-300 bg-white px-6 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition"
-          >
+          <Button href="/" variant="outline">
             Trang chủ
-          </Link>
-          <Link
-            href="/profile/appointments"
-            className="rounded-xl bg-emerald-700 px-6 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 transition"
-          >
+          </Button>
+          <Button href="/profile/appointments" variant="primary">
             Quản lý tất cả lịch khám ({checkInPasses.length})
-          </Link>
+          </Button>
         </div>
       </section>
     </main>

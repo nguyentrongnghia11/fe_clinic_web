@@ -15,6 +15,8 @@ import {
   ArrowLeft,
   Check,
   ChevronDown,
+  ChevronLeft,
+  Pencil,
   QrCode,
   X,
 } from "lucide-react";
@@ -57,6 +59,7 @@ type MemberSelection = {
   doctorId: string;
   doctorName?: string;
   doctorSlotId?: string;
+  roomName?: string;
   symptomsDescription?: string;
 };
 
@@ -68,8 +71,8 @@ export default function FamilyBookingView() {
   const branches = useMemo(() => directory?.branches || [], [directory]);
   const specialties = useMemo(() => directory?.specialties || [], [directory]);
 
-  // Stepper state: 1 (Thông tin người khám) | 2 (Xác nhận & Thanh toán)
-  const [currentStep, setCurrentStep] = useState<1 | 2>(1);
+  // Stepper state: 1 (Thông tin người khám) | 2 (Xác nhận lịch hẹn) | 3 (Thanh toán)
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
 
   const [profiles, setProfiles] = useState<PatientProfile[]>([]);
   const [loadingProfiles, setLoadingProfiles] = useState(true);
@@ -355,7 +358,7 @@ export default function FamilyBookingView() {
           patientProfileId: m.profileId,
           bookingType: "SERVICE_PACKAGE",
           servicePackageId: m.serviceId,
-          servicePackageScheduleSlotId: m.timeSlotId,
+          scheduleSlotId: m.timeSlotId,
           symptomsDescription: m.symptomsDescription || note || undefined,
         };
       } else {
@@ -469,19 +472,26 @@ export default function FamilyBookingView() {
             </span>
           </div>
 
-          {/* Thanh Tiến trình (Stepper) gọn gàng */}
+          {/* Thanh Tiến trình (Stepper) 3 bước */}
           <div className="border-b border-slate-100 bg-slate-50/40 px-6 py-3.5">
-            <div className="flex items-center justify-center max-w-md mx-auto">
+            <div className="flex items-center justify-center max-w-xl mx-auto">
+              {/* Bước 1 */}
               <button
                 type="button"
-                onClick={() => setCurrentStep(1)}
+                onClick={() => {
+                  setCurrentStep(1);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
                 className="flex items-center gap-2 text-left focus:outline-none"
               >
                 <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${currentStep === 1
-                    ? "bg-emerald-600 text-white shadow-xs"
-                    : "bg-emerald-100 text-emerald-800"
-                    }`}
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${
+                    currentStep === 1
+                      ? "bg-emerald-600 text-white shadow-xs"
+                      : currentStep > 1
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-slate-100 text-slate-400"
+                  }`}
                 >
                   {currentStep > 1 ? "✓" : "1"}
                 </span>
@@ -490,23 +500,61 @@ export default function FamilyBookingView() {
                 </span>
               </button>
 
-              <div className={`h-0.5 w-12 sm:w-16 mx-3 transition-all ${currentStep === 2 ? "bg-emerald-600" : "bg-slate-200"}`} />
+              <div className={`h-0.5 w-8 sm:w-12 mx-2 sm:mx-3 transition-all ${currentStep >= 2 ? "bg-emerald-600" : "bg-slate-200"}`} />
 
+              {/* Bước 2 */}
               <button
                 type="button"
-                onClick={handleProceedToStep2}
+                onClick={() => {
+                  if (currentStep > 2) {
+                    setCurrentStep(2);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  } else {
+                    handleProceedToStep2();
+                  }
+                }}
                 className="flex items-center gap-2 text-left focus:outline-none"
               >
                 <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${currentStep === 2
-                    ? "bg-emerald-600 text-white shadow-xs"
-                    : "bg-slate-100 text-slate-400"
-                    }`}
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${
+                    currentStep === 2
+                      ? "bg-emerald-600 text-white shadow-xs"
+                      : currentStep > 2
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-slate-100 text-slate-400"
+                  }`}
                 >
-                  2
+                  {currentStep > 2 ? "✓" : "2"}
                 </span>
-                <span className={`text-xs font-semibold ${currentStep === 2 ? "text-slate-900" : "text-slate-400"}`}>
-                  Xác nhận & Thanh toán
+                <span className={`text-xs font-semibold ${currentStep === 2 ? "text-slate-900" : currentStep > 2 ? "text-slate-500" : "text-slate-400"}`}>
+                  Xác nhận lịch hẹn
+                </span>
+              </button>
+
+              <div className={`h-0.5 w-8 sm:w-12 mx-2 sm:mx-3 transition-all ${currentStep === 3 ? "bg-emerald-600" : "bg-slate-200"}`} />
+
+              {/* Bước 3 */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (currentStep === 2) {
+                    setCurrentStep(3);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }
+                }}
+                className="flex items-center gap-2 text-left focus:outline-none"
+              >
+                <span
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${
+                    currentStep === 3
+                      ? "bg-emerald-600 text-white shadow-xs"
+                      : "bg-slate-100 text-slate-400"
+                  }`}
+                >
+                  3
+                </span>
+                <span className={`text-xs font-semibold ${currentStep === 3 ? "text-slate-900" : "text-slate-400"}`}>
+                  Thanh toán
                 </span>
               </button>
             </div>
@@ -871,16 +919,220 @@ export default function FamilyBookingView() {
                     onClick={handleProceedToStep2}
                     rightIcon={<ArrowRight className="h-4 w-4" />}
                   >
-                    Xác nhận & Thanh toán
+                    Tiếp tục: Xác nhận thông tin
                   </Button>
                 </div>
               </div>
             )}
 
             {/* ========================================================================= */}
-            {/* BƯỚC 2: XÁC NHẬN THÔNG TIN & THANH TOÁN (CHUẨN 100% THEO ẢNH USER)       */}
+            {/* BƯỚC 2: XÁC NHẬN LỊCH HẸN CHO TỪNG THÀNH VIÊN (GIAO DIỆN TINH GỌN)        */}
             {/* ========================================================================= */}
             {currentStep === 2 && (
+              <div className="space-y-6 max-w-4xl mx-auto">
+                {/* 1. Thanh thông tin buổi khám tinh gọn */}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                    <span className="flex items-center gap-1.5 font-bold text-slate-900">
+                      <Building2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                      {selectedBranchName}
+                    </span>
+                    <span className="text-slate-300 hidden sm:inline">•</span>
+                    <span className="flex items-center gap-1.5 text-slate-700 font-medium">
+                      <Calendar className="h-4 w-4 text-emerald-600 shrink-0" />
+                      {new Date(`${selectedDate}T00:00:00`).toLocaleDateString("vi-VN", {
+                        weekday: "long",
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                      })}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2.5 text-slate-600 text-xs">
+                    <span>
+                      Người đặt: <strong className="text-slate-900 font-semibold">{bookerInfo.fullName}</strong> ({bookerInfo.phoneNumber})
+                    </span>
+                    <span className="rounded-full bg-emerald-100/80 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+                      {members.length} người khám
+                    </span>
+                  </div>
+                </div>
+
+                {/* 2. Tiêu đề nhẹ nhàng */}
+                <div>
+                  <h2 className="text-base font-bold text-slate-900">Chi tiết từng người khám</h2>
+                  <p className="mt-0.5 text-xs text-slate-500 font-medium">
+                    Vui lòng kiểm tra lại dịch vụ, bác sĩ và khung giờ khám của từng thành viên trước khi thanh toán.
+                  </p>
+                </div>
+
+                {/* 3. Lưới thẻ ngang thông tin người khám (Thu gọn width vừa vặn) */}
+                <div
+                  className={`grid gap-5 mx-auto w-full justify-center ${
+                    members.length === 1
+                      ? "grid-cols-1 max-w-sm"
+                      : members.length === 2
+                      ? "grid-cols-1 md:grid-cols-2 max-w-2xl"
+                      : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 max-w-4xl"
+                  }`}
+                >
+                  {members.map((m, idx) => {
+                    const prof = profiles.find((p) => p.id === m.profileId);
+                    const isSelf = prof?.isMainProfile || prof?.relationshipToAccount === "SELF";
+                    const initials = prof?.fullName.trim().split(/\s+/).slice(-2).map((p) => p[0]).join("").toUpperCase() || "BN";
+                    const age = prof?.dateOfBirth
+                      ? Math.floor((Date.now() - new Date(prof.dateOfBirth).getTime()) / (365.25 * 24 * 60 * 60 * 1000))
+                      : null;
+                    const dob = prof?.dateOfBirth
+                      ? new Date(prof.dateOfBirth).toLocaleDateString("vi-VN")
+                      : "—";
+                    const relationLabel = isSelf
+                      ? "Bản thân"
+                      : prof?.relationshipToAccount === "CHILD"
+                      ? "Con"
+                      : prof?.relationshipToAccount === "PARENT"
+                      ? "Cha/Mẹ"
+                      : prof?.relationshipToAccount === "SPOUSE"
+                      ? "Vợ/Chồng"
+                      : prof?.relationshipToAccount || "Người thân";
+
+                    return (
+                        <div
+                          key={m.profileId}
+                          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between hover:border-emerald-300 transition-all"
+                        >
+                          <div>
+                            {/* Tiêu đề Hóa đơn người khám */}
+                            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/70">
+                                  #{idx + 1}
+                                </span>
+                                <h3 className="text-base font-bold text-slate-900 truncate">
+                                  {prof?.fullName}
+                                </h3>
+                              </div>
+                              <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
+                                {relationLabel}
+                              </span>
+                            </div>
+
+                            {/* Danh sách thông tin dọc xuống như hóa đơn */}
+                            <dl className="divide-y divide-slate-100 text-xs py-1">
+                              <div className="py-2.5 flex items-center justify-between gap-4">
+                                <dt className="text-slate-500 font-medium">Ngày sinh / Tuổi</dt>
+                                <dd className="text-right font-semibold text-slate-800">
+                                  {dob} {age !== null ? `(${age} tuổi)` : ""}
+                                </dd>
+                              </div>
+
+                              {prof?.nationalId && (
+                                <div className="py-2.5 flex items-center justify-between gap-4">
+                                  <dt className="text-slate-500 font-medium">Số CCCD</dt>
+                                  <dd className="text-right font-semibold text-slate-800">
+                                    {prof.nationalId}
+                                  </dd>
+                                </div>
+                              )}
+
+                              {prof?.healthInsuranceNumber && (
+                                <div className="py-2.5 flex items-center justify-between gap-4">
+                                  <dt className="text-slate-500 font-medium">Mã thẻ BHYT</dt>
+                                  <dd className="text-right font-semibold text-slate-800">
+                                    {prof.healthInsuranceNumber}
+                                  </dd>
+                                </div>
+                              )}
+
+                              <div className="py-2.5 flex items-center justify-between gap-4">
+                                <dt className="text-slate-500 font-medium">Chuyên khoa</dt>
+                                <dd className="text-right font-semibold text-slate-800">
+                                  Khoa {m.specialtyName}
+                                </dd>
+                              </div>
+
+                              <div className="py-2.5 flex items-center justify-between gap-4">
+                                <dt className="text-slate-500 font-medium">Bác sĩ / Dịch vụ</dt>
+                                <dd className="text-right font-semibold text-slate-900 max-w-[60%]">
+                                  {m.doctorName || m.serviceName || "Khám theo chuyên khoa"}
+                                </dd>
+                              </div>
+
+                              <div className="py-2.5 flex items-center justify-between gap-4">
+                                <dt className="text-slate-500 font-medium">Khung giờ khám</dt>
+                                <dd className="text-right font-bold text-emerald-800">
+                                  {m.timeSlotString || "08:00 – 11:30"}
+                                </dd>
+                              </div>
+
+                              <div className="py-2.5 flex items-center justify-between gap-4">
+                                <dt className="text-slate-500 font-medium">Phòng khám</dt>
+                                <dd className="text-right font-medium text-slate-700">
+                                  {m.roomName || "Phòng khám sàng lọc"}
+                                </dd>
+                              </div>
+
+                              {m.symptomsDescription && (
+                                <div className="py-2.5 flex items-start justify-between gap-4">
+                                  <dt className="text-slate-500 font-medium shrink-0">Lý do khám</dt>
+                                  <dd className="text-right font-medium text-slate-800 italic">
+                                    {m.symptomsDescription}
+                                  </dd>
+                                </div>
+                              )}
+                            </dl>
+                          </div>
+
+                          {/* Chân hóa đơn: Tiền khám */}
+                          <div className="mt-2 pt-3.5 border-t border-dashed border-slate-200 flex items-center justify-between">
+                            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Tiền khám</span>
+                            <span className="text-base font-extrabold text-emerald-700">
+                              {money(m.servicePrice || 300000)}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                  })}
+                </div>
+
+                {/* 4. Footer Bar Bước 2 tinh tế */}
+                <div className="border-t border-slate-200 bg-white pt-4 flex flex-wrap items-center justify-between gap-4">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setCurrentStep(1);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    leftIcon={<ChevronLeft className="h-4 w-4" />}
+                  >
+                    Chỉnh sửa thông tin
+                  </Button>
+
+                  <div className="flex items-center gap-4">
+                    <div className="text-right">
+                      <span className="text-[11px] text-slate-500 block">Tổng cộng ({members.length} người)</span>
+                      <span className="text-lg font-black text-emerald-700">{money(totalAmount)}</span>
+                    </div>
+
+                    <Button
+                      onClick={() => {
+                        setCurrentStep(3);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      rightIcon={<ArrowRight className="h-4 w-4" />}
+                    >
+                      Tiến hành thanh toán
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ========================================================================= */}
+            {/* BƯỚC 3: THANH TOÁN (CỔNG MOMO / ATM / THẺ QUỐC TẾ)                        */}
+            {/* ========================================================================= */}
+            {currentStep === 3 && (
               <div>
                 <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-[1fr_320px]">
                   {/* CỘT TRÁI: Chọn phương thức thanh toán */}
@@ -946,7 +1198,10 @@ export default function FamilyBookingView() {
                         <h2 className="font-semibold text-slate-950">Chi tiết lịch hẹn</h2>
                         <button
                           type="button"
-                          onClick={() => setCurrentStep(1)}
+                          onClick={() => {
+                            setCurrentStep(2);
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }}
                           className="text-xs font-semibold text-blue-600 hover:underline"
                         >
                           Sửa
@@ -1007,17 +1262,17 @@ export default function FamilyBookingView() {
                   </aside>
                 </div>
 
-                {/* Footer Action Buttons */}
+                {/* Footer Action Buttons Bước 3 */}
                 <footer className="mt-6 flex items-center justify-between border-t border-slate-200 bg-white pt-4">
                   <button
                     type="button"
                     onClick={() => {
-                      setCurrentStep(1);
+                      setCurrentStep(2);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
-                    className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                    className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 inline-flex items-center gap-1.5"
                   >
-                    ← Quay lại
+                    <ChevronLeft className="h-4 w-4" /> Quay lại xác nhận
                   </button>
 
                   <div className="flex items-center gap-3">
@@ -1266,10 +1521,12 @@ function MemberRow({
   const handleSelectSlot = (slotId: string) => {
     const slot = slots.find((s) => s.id === slotId);
     const timeStr = slot ? `${formatTime(slot.startTime)}–${formatTime(slot.endTime)}` : "";
+    const roomName = (slot as any)?.room?.name || "";
     onUpdate({
       timeSlotId: slotId,
       timeSlotString: timeStr,
       doctorSlotId: slotId,
+      roomName,
     });
   };
 

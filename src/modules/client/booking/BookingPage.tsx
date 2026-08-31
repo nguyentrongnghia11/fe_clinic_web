@@ -659,7 +659,7 @@ export default function BookingPage() {
               bookingType: "SERVICE_PACKAGE",
               patientProfileId: selectedProfileId,
               servicePackageId: healthPackage.id,
-              servicePackageScheduleSlotId: healthPackageSlot.id,
+              scheduleSlotId: healthPackageSlot.id,
             })
           : null
         : await (async () => {
@@ -673,16 +673,12 @@ export default function BookingPage() {
                 scheduleSlotId: selectedSlot.id,
               })
             if (!specialtyService) return null
+            const slotId = selectedDoctorSlotId || selectedSlot.doctorSlotId || selectedSlot.id
             return createBookingAction({
               bookingType: "SERVICE_PACKAGE",
               patientProfileId: selectedProfileId,
               servicePackageId: specialtyService.id,
-              servicePackageScheduleSlotId: selectedSlot.id,
-              ...(selectedDoctorSlotId
-                ? { scheduleSlotId: selectedDoctorSlotId }
-                : selectedSlot.doctorSlotId
-                ? { scheduleSlotId: selectedSlot.doctorSlotId }
-                : {}),
+              scheduleSlotId: slotId,
             })
           })()
       if (!result) return setError("Thông tin gói, dịch vụ hoặc khung giờ đã chọn không còn hợp lệ.")
@@ -709,7 +705,7 @@ export default function BookingPage() {
                 bookingType: "SERVICE_PACKAGE",
                 patientProfileId: selectedProfileId,
                 servicePackageId: healthPackage.id,
-                servicePackageScheduleSlotId: healthPackageSlot.id,
+                scheduleSlotId: healthPackageSlot.id,
               })
             : null
           : await (async () => {
@@ -723,16 +719,12 @@ export default function BookingPage() {
                   scheduleSlotId: selectedSlot.id,
                 })
               if (!specialtyService) return null
+              const slotId = selectedDoctorSlotId || selectedSlot.doctorSlotId || selectedSlot.id
               return createBookingAction({
                 bookingType: "SERVICE_PACKAGE",
                 patientProfileId: selectedProfileId,
                 servicePackageId: specialtyService.id,
-                servicePackageScheduleSlotId: selectedSlot.id,
-                ...(selectedDoctorSlotId
-                  ? { scheduleSlotId: selectedDoctorSlotId }
-                  : selectedSlot.doctorSlotId
-                  ? { scheduleSlotId: selectedSlot.doctorSlotId }
-                  : {}),
+                scheduleSlotId: slotId,
               })
             })()
         if (!result) return setError("Thông tin gói, dịch vụ hoặc khung giờ đã chọn không còn hợp lệ.")

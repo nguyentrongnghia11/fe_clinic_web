@@ -8,7 +8,14 @@ export type BookingActionResult<T> = { success: true; data: T } | { success: fal
 
 function messageOf(error: unknown) {
   if (axios.isAxiosError(error)) {
-    const message = error.response?.data?.message
+    const resData = error.response?.data
+    if (resData?.errors && typeof resData.errors === 'object') {
+      const errEntries = Object.entries(resData.errors)
+        .map(([k, v]) => `${k}: ${v}`)
+        .filter(Boolean)
+      if (errEntries.length > 0) return errEntries.join('; ')
+    }
+    const message = resData?.message
     if (Array.isArray(message)) return message.join('; ')
     if (typeof message === 'string') return message
   }
