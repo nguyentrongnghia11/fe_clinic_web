@@ -38,6 +38,7 @@ import type { BatchBookingItem, PatientProfile, Doctor, SpecialtyService, TimeSl
 import DocumentCodeScanner from "./DocumentCodeScanner";
 import type { ScannedDocument } from "../utils/documentQrParser";
 import { parseAndMatchVietnamAddress } from "../utils/vietnamAddressParser";
+import VoucherInputSection, { AppliedVoucherState } from "./VoucherInputSection";
 
 const money = (val: number) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(val);
 
@@ -304,10 +305,15 @@ export default function FamilyBookingView() {
     );
   };
 
+  const [appliedVoucher, setAppliedVoucher] = useState<AppliedVoucherState | null>(null);
+
   // Calculate total amount
-  const totalAmount = useMemo(() => {
+  const subtotal = useMemo(() => {
     return members.reduce((sum, m) => sum + (m.servicePrice || 300000), 0);
   }, [members]);
+  const serviceFee = 10000;
+  const discountAmount = appliedVoucher?.discountAmount || 0;
+  const finalTotalAmount = Math.max(0, subtotal + serviceFee - discountAmount);
 
   // Validate before proceeding to Step 2
   const handleProceedToStep2 = () => {
@@ -384,6 +390,7 @@ export default function FamilyBookingView() {
         items,
         groupType: "FAMILY",
         note: note || undefined,
+        voucherCode: appliedVoucher?.code,
       });
 
       if (!batchRes.success) {
@@ -428,6 +435,7 @@ export default function FamilyBookingView() {
         items,
         groupType: "FAMILY",
         note: note || undefined,
+        voucherCode: appliedVoucher?.code,
       });
 
       if (!batchRes.success) {
@@ -911,7 +919,7 @@ export default function FamilyBookingView() {
                 <div className="border-t border-slate-100 pt-4 flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <span className="text-[11px] text-slate-500 block">Tạm tính ({members.length} người khám)</span>
-                    <span className="text-base font-bold text-slate-900">{money(totalAmount)}</span>
+                    <span className="text-base font-bold text-slate-900">{money(subtotal)}</span>
                   </div>
 
 
@@ -1096,6 +1104,42 @@ export default function FamilyBookingView() {
                   })}
                 </div>
 
+                {/* Khối Voucher & Chi phí chi tiết */}
+                <div className="mt-5 grid gap-4 md:grid-cols-2 items-start">
+                  <VoucherInputSection
+                    subtotal={subtotal}
+                    appliedVoucher={appliedVoucher}
+                    onApplyVoucher={setAppliedVoucher}
+                  />
+
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2 text-xs">
+                    <h4 className="font-bold text-slate-900 uppercase tracking-wider text-[11px] pb-1 border-b border-slate-200">
+                      Bảng tổng kết chi phí
+                    </h4>
+                    <div className="flex justify-between text-slate-600">
+                      <span>Tiền khám ({members.length} người):</span>
+                      <span className="font-semibold text-slate-900">{money(subtotal)}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-600">
+                      <span>Phí tiện ích dịch vụ:</span>
+                      <span className="font-semibold text-slate-900">{money(serviceFee)}</span>
+                    </div>
+                    <p className="text-[10px] text-emerald-700 font-medium">
+                      * Ưu đãi: Chỉ thu 1 lần phí tiện ích cho toàn bộ các thành viên trong đơn khám gia đình.
+                    </p>
+                    {appliedVoucher && appliedVoucher.discountAmount > 0 && (
+                      <div className="flex justify-between text-emerald-800 font-medium pt-1 border-t border-dashed border-slate-200">
+                        <span>Mã ưu đãi ({appliedVoucher.code}):</span>
+                        <span className="font-bold">-{money(appliedVoucher.discountAmount)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between items-baseline pt-2 border-t border-slate-200 text-slate-900 font-bold text-sm">
+                      <span>Tổng cộng thanh toán:</span>
+                      <span className="text-base text-emerald-800 font-black">{money(finalTotalAmount)}</span>
+                    </div>
+                  </div>
+                </div>
+
                 {/* 4. Footer Bar Bước 2 tinh tế */}
                 <div className="border-t border-slate-200 bg-white pt-4 flex flex-wrap items-center justify-between gap-4">
                   <Button
@@ -1112,7 +1156,7 @@ export default function FamilyBookingView() {
                   <div className="flex items-center gap-4">
                     <div className="text-right">
                       <span className="text-[11px] text-slate-500 block">Tổng cộng ({members.length} người)</span>
-                      <span className="text-lg font-black text-emerald-700">{money(totalAmount)}</span>
+                      <span className="text-lg font-black text-emerald-700">{money(finalTotalAmount)}</span>
                     </div>
 
                     <Button
@@ -1242,9 +1286,26 @@ export default function FamilyBookingView() {
                           </dd>
                         </div>
 
-                        <div className="flex items-end justify-between border-t border-slate-200 pt-4">
-                          <dt className="font-semibold">Tổng cộng</dt>
-                          <dd className="text-lg font-bold text-green-700">{money(totalAmount)}</dd>
+                        <div className="flex justify-between gap-4 border-t border-slate-100 pt-3">
+                          <dt className="text-slate-500">Tiền khám</dt>
+                          <dd className="text-right font-medium text-slate-900">{money(subtotal)}</dd>
+                        </div>
+
+                        <div className="flex justify-between gap-4">
+                          <dt className="text-slate-500">Phí tiện ích (Đơn nhóm)</dt>
+                          <dd className="text-right font-medium text-slate-900">{money(serviceFee)}</dd>
+                        </div>
+
+                        {appliedVoucher && appliedVoucher.discountAmount > 0 && (
+                          <div className="flex justify-between gap-4 text-emerald-800">
+                            <dt className="font-medium">Mã ưu đãi ({appliedVoucher.code})</dt>
+                            <dd className="font-bold text-right">-{money(appliedVoucher.discountAmount)}</dd>
+                          </div>
+                        )}
+
+                        <div className="flex items-end justify-between border-t border-slate-200 pt-3">
+                          <dt className="font-semibold text-slate-900">Tổng cộng</dt>
+                          <dd className="text-lg font-bold text-green-700">{money(finalTotalAmount)}</dd>
                         </div>
                       </dl>
                     </section>

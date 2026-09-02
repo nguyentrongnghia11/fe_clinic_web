@@ -78,11 +78,24 @@ export async function createBookingAction(payload: bookingService.BookingPayload
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 
+export async function getAvailableVouchersAction(): Promise<BookingActionResult<bookingService.VoucherItem[]>> {
+  try {
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.getAvailableVouchers(accessToken)).catch(() => bookingService.getAvailableVouchers()) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
+export async function validateVoucherAction(code: string, subtotal: number): Promise<BookingActionResult<bookingService.ValidateVoucherResult>> {
+  try {
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.validateVoucher(code, subtotal, accessToken)).catch(() => bookingService.validateVoucher(code, subtotal)) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
 export async function batchCheckoutBookingAction(payload: bookingService.BatchBookingPayload): Promise<BookingActionResult<bookingService.BatchBookingResult>> {
   try {
     return { success: true, data: await withServerAuth((accessToken) => bookingService.createBatchBooking(payload, accessToken)) }
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
+
 
 export async function createMomoPaymentAction(paymentId: string, paymentMethod: bookingService.MomoPaymentMethod): Promise<BookingActionResult<bookingService.MomoPaymentResult>> {
   try {
@@ -136,5 +149,22 @@ export async function getMyClinicalOrderPassAction(appointmentId: string): Promi
   try {
     return { success: true, data: await withServerAuth((accessToken) => bookingService.getMyClinicalOrderPass(appointmentId, accessToken)) }
   } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
+export async function rescheduleMyAppointmentAction(
+  appointmentId: string,
+  newScheduleSlotId: string,
+  reason?: string,
+): Promise<BookingActionResult<bookingService.RescheduleResult>> {
+  try {
+    return {
+      success: true,
+      data: await withServerAuth((accessToken) =>
+        bookingService.rescheduleMyAppointment(appointmentId, newScheduleSlotId, reason, accessToken),
+      ),
+    }
+  } catch (error) {
+    return { success: false, error: messageOf(error) }
+  }
 }
 

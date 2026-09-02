@@ -200,3 +200,33 @@ export async function logoutAction(): Promise<void> {
     cookieStore.delete('refreshToken')
   }
 }
+
+export async function setAuthCookiesAction(
+  token: string,
+  refreshToken?: string,
+): Promise<ActionResult> {
+  try {
+    const cookieStore = await cookies()
+    const isProduction = process.env.NODE_ENV === 'production'
+
+    cookieStore.set('token', token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: isProduction,
+      path: '/',
+      maxAge: 24 * 60 * 60,
+    })
+    if (refreshToken) {
+      cookieStore.set('refreshToken', refreshToken, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: isProduction,
+        path: '/',
+        maxAge: 7 * 24 * 60 * 60,
+      })
+    }
+    return { success: true, data: undefined }
+  } catch (error) {
+    return { success: false, error: errorMessage(error) }
+  }
+}

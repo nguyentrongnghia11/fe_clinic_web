@@ -18,6 +18,7 @@ export interface Step5PaymentMethodProps {
   time: string
   paymentMethod: "WALLET" | "ATM" | "CREDIT_CARD"
   setPaymentMethod: (method: "WALLET" | "ATM" | "CREDIT_CARD") => void
+  appliedVoucher?: { code: string; discountAmount: number; name?: string } | null
 }
 
 const PAYMENT_OPTIONS = [
@@ -39,10 +40,15 @@ export default function Step5PaymentMethod({
   time,
   paymentMethod,
   setPaymentMethod,
+  appliedVoucher,
 }: Step5PaymentMethodProps) {
-  const totalAmount = isHealthPackage
+  const subtotal = isHealthPackage
     ? Number(healthPackage?.price || 0)
     : doctor?.consultationFee || 0
+  const serviceFee = 10000
+  const discountAmount = appliedVoucher?.discountAmount || 0
+  const totalAmount = Math.max(0, subtotal + serviceFee - discountAmount)
+
 
   return (
     <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-[1fr_320px]">
@@ -145,10 +151,28 @@ export default function Step5PaymentMethod({
               <dd className="max-w-[170px] text-right font-medium">{selectedProfile?.fullName || "—"}</dd>
             </div>
 
-            <div className="flex items-end justify-between border-t border-slate-200 pt-4">
-              <dt className="font-semibold">Tổng cộng</dt>
+            <div className="flex justify-between gap-4 border-t border-slate-100 pt-3">
+              <dt className="text-slate-500">Tiền khám</dt>
+              <dd className="text-right font-medium text-slate-900">{money(subtotal)}</dd>
+            </div>
+
+            <div className="flex justify-between gap-4">
+              <dt className="text-slate-500">Phí tiện ích</dt>
+              <dd className="text-right font-medium text-slate-900">{money(serviceFee)}</dd>
+            </div>
+
+            {appliedVoucher && appliedVoucher.discountAmount > 0 && (
+              <div className="flex justify-between gap-4 text-emerald-800">
+                <dt className="font-medium">Mã ưu đãi ({appliedVoucher.code})</dt>
+                <dd className="font-bold text-right">-{money(appliedVoucher.discountAmount)}</dd>
+              </div>
+            )}
+
+            <div className="flex items-end justify-between border-t border-slate-200 pt-3">
+              <dt className="font-semibold text-slate-900">Tổng cộng</dt>
               <dd className="text-lg font-bold text-green-700">{money(totalAmount)}</dd>
             </div>
+
           </dl>
         </section>
 

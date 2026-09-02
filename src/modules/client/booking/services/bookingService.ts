@@ -20,8 +20,8 @@ export type TimeSlot = { id: string; doctorSlotId?: string; startTime: string; e
 export type Availability = { doctorId: string; date: string; slots: TimeSlot[]; hasSchedule: boolean }
 export type SpecialtyService = { id: string; code: string; name: string; description?: string | null; price: number; durationMin: number; branchId: string; specialtyId: number; bookingMethod?: { id: string; code: string; name: string } }
 export type BookingPayload =
-  | { bookingType: 'SERVICE_PACKAGE'; patientProfileId: string; servicePackageId: string; scheduleSlotId: string; servicePackageScheduleSlotId?: string; note?: string }
-  | { bookingType: 'DOCTOR'; patientProfileId: string; scheduleSlotId: string; note?: string }
+  | { bookingType: 'SERVICE_PACKAGE'; patientProfileId: string; servicePackageId: string; scheduleSlotId: string; servicePackageScheduleSlotId?: string; note?: string; voucherCode?: string }
+  | { bookingType: 'DOCTOR'; patientProfileId: string; scheduleSlotId: string; note?: string; voucherCode?: string }
 export type BatchBookingItem = {
   patientProfileId: string
   bookingType?: 'SERVICE_PACKAGE' | 'DOCTOR'
@@ -35,19 +35,60 @@ export type BatchBookingPayload = {
   items: BatchBookingItem[]
   groupType?: 'SINGLE' | 'FAMILY'
   note?: string
+  voucherCode?: string
 }
 export type BatchBookingResult = {
   bookingOrderId: string
   orderCode: string
   invoiceId: string
   paymentId: string
+  subtotal?: number
+  serviceFee?: number
+  discountAmount?: number
   totalAmount: number
   groupType: string
   holdStartedAt: string
   holdExpiresAt: string
   appointments: Array<{ appointmentId: string; patientProfileId: string; status: string }>
 }
-export type BookingResult = { appointmentId: string; invoiceId: string; paymentId: string; status: 'PENDING_PAYMENT'; holdStartedAt: string; holdExpiresAt: string }
+export type BookingResult = {
+  appointmentId: string
+  invoiceId: string
+  paymentId: string
+  status: 'PENDING_PAYMENT'
+  holdStartedAt: string
+  holdExpiresAt: string
+  subtotal?: number
+  serviceFee?: number
+  discountAmount?: number
+  totalAmount?: number
+}
+export type VoucherItem = {
+  id: string
+  code: string
+  name: string
+  description: string | null
+  discountType: 'PERCENTAGE' | 'FIXED_AMOUNT'
+  discountValue: number
+  minOrderValue: number
+  maxDiscount: number | null
+  endDate: string
+}
+export type ValidateVoucherResult = {
+  valid: boolean
+  discountAmount: number
+  voucher: {
+    id: string
+    code: string
+    name: string
+    description: string | null
+    discountType: 'PERCENTAGE' | 'FIXED_AMOUNT'
+    discountValue: number
+    maxDiscount: number | null
+    minOrderValue: number | null
+  }
+  message: string
+}
 export type MomoPaymentMethod = 'WALLET' | 'ATM' | 'CREDIT_CARD'
 export type MomoPaymentResult = { paymentId: string; appointmentId?: string; bookingOrderId?: string; paymentMethod: MomoPaymentMethod; payUrl: string; deeplink?: string; qrCodeUrl?: string; holdExpiresAt: string }
 export type RoomSummary = { id: string; code: string; name: string }
@@ -104,6 +145,8 @@ export type MyAppointment = {
   id: string; bookingCode: string | null; status: string; queueNumber?: number | null; holdExpiresAt: string | null; createdAt: string
   bookingOrderId?: string | null; orderCode?: string | null; groupType?: string | null;
   appointmentDate: string | null; startTime: string | null; endTime: string | null
+  scheduleSlotId?: string | null; servicePackageId?: string | null; branchId?: string | null; doctorId?: string | null;
+  rescheduleCount?: number;
   patient: { id: string; fullName: string }; doctor: { id: string; fullName: string } | null
   service: { id: string; name: string } | null; healthPackage: { id: string; name: string } | null
   branch: { id: string; name: string; address?: string } | null; room: RoomSummary | null
@@ -244,10 +287,38 @@ export async function updatePatientProfile(id: string, payload: Partial<CreatePa
   return unwrapNestResponse<PatientProfile>(response.data)
 }
 
+export async function getAvailableVouchers(token?: string): Promise<VoucherItem[]> {
+  const response = await apiClient.get('/vouchers/available', token ? bearer(token) : undefined)
+  return unwrapNestResponse<VoucherItem[]>(response.data)
+}
+
+export async function validateVoucher(code: string, subtotal: number, token?: string): Promise<ValidateVoucherResult> {
+  const response = await apiClient.post('/vouchers/validate', { code, subtotal }, token ? bearer(token) : undefined)
+  return unwrapNestResponse<ValidateVoucherResult>(response.data)
+}
+
 export async function createBooking(payload: BookingPayload, token: string): Promise<BookingResult> {
-  const response = await apiClient.post('/appointments/checkout', payload.bookingType === 'DOCTOR'
-    ? { bookingType: payload.bookingType, patientProfileId: payload.patientProfileId, scheduleSlotId: payload.scheduleSlotId, symptomsDescription: payload.note }
-    : { bookingType: payload.bookingType, patientProfileId: payload.patientProfileId, servicePackageId: payload.servicePackageId, scheduleSlotId: payload.scheduleSlotId, servicePackageScheduleSlotId: payload.servicePackageScheduleSlotId, symptomsDescription: payload.note }, bearer(token))
+  const response = await apiClient.post(
+    '/appointments/checkout',
+    payload.bookingType === 'DOCTOR'
+      ? {
+          bookingType: payload.bookingType,
+          patientProfileId: payload.patientProfileId,
+          scheduleSlotId: payload.scheduleSlotId,
+          symptomsDescription: payload.note,
+          voucherCode: payload.voucherCode,
+        }
+      : {
+          bookingType: payload.bookingType,
+          patientProfileId: payload.patientProfileId,
+          servicePackageId: payload.servicePackageId,
+          scheduleSlotId: payload.scheduleSlotId,
+          servicePackageScheduleSlotId: payload.servicePackageScheduleSlotId,
+          symptomsDescription: payload.note,
+          voucherCode: payload.voucherCode,
+        },
+    bearer(token),
+  )
   return unwrapNestResponse<BookingResult>(response.data)
 }
 
@@ -255,6 +326,7 @@ export async function createBatchBooking(payload: BatchBookingPayload, token: st
   const response = await apiClient.post('/appointments/batch-checkout', payload, bearer(token))
   return unwrapNestResponse<BatchBookingResult>(response.data)
 }
+
 
 export async function createMomoPayment(paymentId: string, paymentMethod: MomoPaymentMethod, token: string): Promise<MomoPaymentResult> {
   const response = await apiClient.post('/payments/momo/create', { paymentId, paymentMethod }, {
@@ -301,6 +373,31 @@ export async function downloadIcs(appointmentId: string, token: string): Promise
 export async function cancelMyAppointment(appointmentId: string, reason: string | undefined, token: string): Promise<{ success: boolean; isUrgent?: boolean; message: string }> {
   const response = await apiClient.post(`/appointments/${appointmentId}/cancel`, { reason }, bearer(token))
   return unwrapNestResponse<{ success: boolean; isUrgent?: boolean; message: string }>(response.data)
+}
+
+export type RescheduleResult = {
+  success: boolean
+  message: string
+  appointmentId: string
+  bookingCode?: string | null
+  newDate: string
+  newTime: string
+  newQueueNumber?: number | null
+  rescheduleCount: number
+}
+
+export async function rescheduleMyAppointment(
+  appointmentId: string,
+  newScheduleSlotId: string,
+  reason: string | undefined,
+  token: string,
+): Promise<RescheduleResult> {
+  const response = await apiClient.post(
+    `/appointments/${appointmentId}/reschedule`,
+    { newScheduleSlotId, reason },
+    bearer(token),
+  )
+  return unwrapNestResponse<RescheduleResult>(response.data)
 }
 
 export async function getMyClinicalOrderPass(appointmentId: string, token: string): Promise<ClinicalOrderPass> {

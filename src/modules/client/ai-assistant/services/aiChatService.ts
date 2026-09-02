@@ -48,6 +48,50 @@ export interface AiChatResponsePayload {
   }
 }
 
+export interface AiAgentBookingProposal {
+  slotId: string
+  doctorId: string
+  doctorName: string
+  specialtyName: string
+  branchId: string
+  branchName: string
+  date: string
+  startTime: string
+  endTime: string
+  fee: number
+  patientProfileId?: string
+  patientProfileName?: string
+}
+
+export interface AiAgentChatResponse {
+  sessionId: string
+  message: string
+  step: 'GREETING' | 'COLLECTING_INFO' | 'PROPOSED' | 'CONFIRMED' | 'SUCCESS' | 'ERROR'
+  proposal?: AiAgentBookingProposal | null
+  proposedPackages?: PackageCardRecommendation[]
+  missingSlots?: string[]
+  quickSuggestions?: string[]
+  bookingResult?: {
+    appointmentId: string
+    bookingCode: string
+    totalAmount: number
+    holdExpiresAt: string
+    paymentId?: string
+  } | null
+  availableProfiles?: Array<{ id: string; fullName: string; isMain: boolean; relationship: string }>
+}
+
+export async function sendAiAgentMessage(payload: {
+  message: string
+  sessionId?: string
+  confirmBooking?: boolean
+  selectedSlotId?: string
+  selectedProfileId?: string
+}): Promise<AiAgentChatResponse> {
+  const res = await apiClient.post('/ai/agent/chat', payload)
+  return unwrapNestResponse<AiAgentChatResponse>(res.data)
+}
+
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_BASE_URL ||
   'http://localhost:8011/api/v1'

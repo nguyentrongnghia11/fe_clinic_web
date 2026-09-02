@@ -7,6 +7,7 @@ import { BarcodeFormat, QRCodeWriter } from "@zxing/library";
 import { CalendarPlus, Download, AlertTriangle, X } from "lucide-react";
 import { getCheckInPassAction, getMyAppointmentsAction, getMyClinicalOrderPassAction, getGoogleCalendarUrlAction, downloadIcsAction, cancelMyAppointmentAction } from "@/modules/client/booking/actions/booking.actions";
 import type { CheckInPass, ClinicalOrderPass, MyAppointment } from "@/modules/client/booking/services/bookingService";
+import { RescheduleModal } from "./RescheduleModal";
 
 const statusInfo: Record<string, { label: string; style: string }> = {
   PENDING_PAYMENT: { label: "Chờ thanh toán", style: "bg-amber-50 text-amber-700" },
@@ -32,6 +33,7 @@ export function ProfileAppointments() {
   const [clinicalPass, setClinicalPass] = useState<ClinicalOrderPass | null>(null);
   const [clinicalLoading, setClinicalLoading] = useState("");
   const [cancelModalItem, setCancelModalItem] = useState<MyAppointment | null>(null);
+  const [rescheduleModalItem, setRescheduleModalItem] = useState<MyAppointment | null>(null);
   const [successToast, setSuccessToast] = useState("");
 
   const refreshList = () => {
@@ -159,16 +161,25 @@ export function ProfileAppointments() {
                 {item.status === "PENDING_PAYMENT" && (
                   <Link
                     href={`/thanh-toan/momo-ket-qua?appointmentId=${item.id}`}
-                    className="block w-full border border-amber-400 px-3.5 py-2 text-center text-xs font-semibold text-amber-700 hover:bg-amber-50"
+                    className="block w-full border border-amber-400 px-3.5 py-2 text-center text-xs font-semibold text-amber-700 hover:bg-amber-50 rounded"
                   >
                     Kiểm tra thanh toán
                   </Link>
+                )}
+                {item.status === "BOOKED" && (item.rescheduleCount ?? 0) < 2 && (
+                  <button
+                    type="button"
+                    onClick={() => setRescheduleModalItem(item)}
+                    className="w-full border border-emerald-600 bg-emerald-50/50 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 hover:border-emerald-700 rounded"
+                  >
+                    Đổi lịch khám {(item.rescheduleCount ?? 0) > 0 ? `(${item.rescheduleCount}/2)` : ""}
+                  </button>
                 )}
                 {["BOOKED", "PENDING_PAYMENT"].includes(item.status) && (
                   <button
                     type="button"
                     onClick={() => setCancelModalItem(item)}
-                    className="w-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 hover:border-red-200"
+                    className="w-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 hover:border-red-200 rounded"
                   >
                     Hủy lịch hẹn
                   </button>
@@ -187,6 +198,17 @@ export function ProfileAppointments() {
         onClose={() => setCancelModalItem(null)}
         onSuccess={(msg) => {
           setCancelModalItem(null);
+          setSuccessToast(msg);
+          refreshList();
+        }}
+      />
+    )}
+    {rescheduleModalItem && (
+      <RescheduleModal
+        item={rescheduleModalItem}
+        onClose={() => setRescheduleModalItem(null)}
+        onSuccess={(msg) => {
+          setRescheduleModalItem(null);
           setSuccessToast(msg);
           refreshList();
         }}

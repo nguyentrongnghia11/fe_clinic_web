@@ -39,6 +39,7 @@ import Step3ProfileSelection from "./components/Step3ProfileSelection"
 import Step4BookingConfirmation from "./components/Step4BookingConfirmation"
 import Step5PaymentMethod from "./components/Step5PaymentMethod"
 import PatientProfileDetailModal from "./components/PatientProfileDetailModal"
+import AiBookingAgentWidget from "@/modules/client/ai-assistant/components/AiBookingAgentWidget"
 
 export default function BookingPage() {
   const searchParams = useSearchParams()
@@ -129,6 +130,7 @@ export default function BookingPage() {
   })
 
   // Step 4, 5, 6 State
+  const [appliedVoucher, setAppliedVoucher] = useState<{ code: string; discountAmount: number; name?: string } | null>(null)
   const [paymentMethod, setPaymentMethod] = useState<MomoPaymentMethod>("WALLET")
   const [ticket, setTicket] = useState("")
   const [paymentId, setPaymentId] = useState("")
@@ -510,7 +512,7 @@ export default function BookingPage() {
     })
   }
 
-  const chooseDate = (value: string) => {
+  const chooseDate = (value: string, explicitServiceId?: string) => {
     if (choosesDoctor && !doctor) return
     setDate(value)
     setTime("")
@@ -520,6 +522,11 @@ export default function BookingPage() {
     setOpenDoctorDropdown(false)
     setSlots([])
     setError("")
+
+    if (isHealthPackage) {
+      return
+    }
+
     setLoadingSlots(true)
     startTransition(async () => {
       if (bookingFlow === "doctor" && doctor) {
@@ -530,7 +537,14 @@ export default function BookingPage() {
         if (!doctorResult.data.slots.length) setError("Ngày này đã hết khung giờ trống.")
         return
       }
-      const result = await getSpecialtyAvailabilityAction(specialtyService!.id, value)
+
+      const serviceId = explicitServiceId || specialtyService?.id
+      if (!serviceId) {
+        setLoadingSlots(false)
+        return
+      }
+
+      const result = await getSpecialtyAvailabilityAction(serviceId, value)
       setLoadingSlots(false)
       if (!result.success) return handleActionError(result.error)
       let availableSlots = result.data.slots
@@ -660,6 +674,7 @@ export default function BookingPage() {
               patientProfileId: selectedProfileId,
               servicePackageId: healthPackage.id,
               scheduleSlotId: healthPackageSlot.id,
+              voucherCode: appliedVoucher?.code,
             })
           : null
         : await (async () => {
@@ -671,6 +686,7 @@ export default function BookingPage() {
                 bookingType: "DOCTOR",
                 patientProfileId: selectedProfileId,
                 scheduleSlotId: selectedSlot.id,
+                voucherCode: appliedVoucher?.code,
               })
             if (!specialtyService) return null
             const slotId = selectedDoctorSlotId || selectedSlot.doctorSlotId || selectedSlot.id
@@ -679,6 +695,7 @@ export default function BookingPage() {
               patientProfileId: selectedProfileId,
               servicePackageId: specialtyService.id,
               scheduleSlotId: slotId,
+              voucherCode: appliedVoucher?.code,
             })
           })()
       if (!result) return setError("Thông tin gói, dịch vụ hoặc khung giờ đã chọn không còn hợp lệ.")
@@ -706,6 +723,7 @@ export default function BookingPage() {
                 patientProfileId: selectedProfileId,
                 servicePackageId: healthPackage.id,
                 scheduleSlotId: healthPackageSlot.id,
+                voucherCode: appliedVoucher?.code,
               })
             : null
           : await (async () => {
@@ -717,6 +735,7 @@ export default function BookingPage() {
                   bookingType: "DOCTOR",
                   patientProfileId: selectedProfileId,
                   scheduleSlotId: selectedSlot.id,
+                  voucherCode: appliedVoucher?.code,
                 })
               if (!specialtyService) return null
               const slotId = selectedDoctorSlotId || selectedSlot.doctorSlotId || selectedSlot.id
@@ -725,6 +744,7 @@ export default function BookingPage() {
                 patientProfileId: selectedProfileId,
                 servicePackageId: specialtyService.id,
                 scheduleSlotId: slotId,
+                voucherCode: appliedVoucher?.code,
               })
             })()
         if (!result) return setError("Thông tin gói, dịch vụ hoặc khung giờ đã chọn không còn hợp lệ.")
@@ -820,11 +840,99 @@ export default function BookingPage() {
 
             {/* BƯỚC 1: CHỌN DỊCH VỤ / BÁC SĨ / GÓI KHÁM */}
             {step === 1 && (
-              <Step1ServiceSelection
-                bookingFlow={bookingFlow}
-                facilityBranches={facilityBranches}
-                healthPackageBranchId={healthPackageBranchId}
-                setHealthPackageBranchId={setHealthPackageBranchId}
+              <>
+                <AiBookingAgentWidget
+                  onApplyToWizard={async (data) => {
+                    const doc = doctors.find((d) => d.id === data.doctorId)
+                    if (doc) {
+                      setDoctor(doc)
+                      setSelectedBranchId(data.branchId)
+                      setSelectedSpecialtyId(doc.specialtyID)
+                    }
+                    setDate(data.date)
+                    setTime(data.time)
+                    setSelectedDoctorSlotId(data.slotId)
+
+                    // Nạp danh sách hồ sơ nếu chưa có
+                    let availableProfiles = profiles
+                    if (!availableProfiles.length) {
+                      const pRes = await getPatientProfilesAction()
+                      if (pRes.success && pRes.data.length) {
+                        availableProfiles = pRes.data
+                        setProfiles(pRes.data)
+                      }
+                    }
+
+                    if (data.profileId) {
+                      setSelectedProfileId(data.profileId)
+                    } else if (availableProfiles.length) {
+                      const main = availableProfiles.find((p) => p.isMainProfile) || availableProfiles[0]
+                      setSelectedProfileId(main.id)
+                    }
+
+                    // Nếu đã có hồ sơ thì sang thẳng Bước 4 xác nhận, nếu chưa có hồ sơ thì mở sẵn form tạo hồ sơ mới ở Bước 3
+                    if (availableProfiles.length) {
+                      setStep(4)
+                    } else {
+                      setShowNewProfile(true)
+                      setProfileGroup("self")
+                      setStep(3)
+                    }
+                  }}
+                  onSelectPackage={async (pkg) => {
+                    // 1. Kiểm tra nếu là HealthPackage (Gói khám sức khỏe định kỳ)
+                    const hp = healthPackages.find((h) => h.id === pkg.id || h.code === pkg.code)
+                    if (hp) {
+                      setHealthPackage(hp)
+                      setHealthPackageCode(hp.code)
+                      setHealthPackageBranchId(hp.branchId)
+                      setError("")
+                      setStep(2)
+                      return
+                    }
+
+                    // 2. Nếu là Gói khám chuyên khoa (Specialty Service)
+                    const targetBranchId = selectedBranchId || directory?.branches?.[0]?.id || ""
+                    if (!selectedBranchId && targetBranchId) {
+                      setSelectedBranchId(targetBranchId)
+                    }
+
+                    const srv: SpecialtyService = {
+                      id: pkg.id,
+                      code: pkg.code || "",
+                      name: pkg.name,
+                      price: pkg.price,
+                      durationMin: 30,
+                      branchId: targetBranchId,
+                      specialtyId: Number(selectedSpecialtyId) || 1,
+                    }
+                    setSpecialtyService(srv)
+
+                    setError("")
+                    setSelectedDoctorSlotId("")
+                    setAvailableDoctors([])
+                    setStep(2)
+                    setLoadingSlots(true)
+
+                    startTransition(async () => {
+                      const result = await getSpecialtyScheduleDatesAction(srv.id)
+                      setLoadingSlots(false)
+                      if (result.success && result.data.length) {
+                        setDates(result.data)
+                        chooseDate(result.data[0], srv.id)
+                      } else {
+                        const today = new Date().toISOString().slice(0, 10)
+                        setDates([today])
+                        chooseDate(today, srv.id)
+                      }
+                    })
+                  }}
+                />
+                <Step1ServiceSelection
+                  bookingFlow={bookingFlow}
+                  facilityBranches={facilityBranches}
+                  healthPackageBranchId={healthPackageBranchId}
+                  setHealthPackageBranchId={setHealthPackageBranchId}
                 healthPackage={healthPackage}
                 setHealthPackage={setHealthPackage}
                 setHealthPackageCode={setHealthPackageCode}
@@ -860,7 +968,8 @@ export default function BookingPage() {
                 setSpecialtyService={setSpecialtyService}
                 setDoctor={setDoctor}
               />
-            )}
+            </>
+          )}
 
             {/* BƯỚC 2: CHỌN THỜI GIAN & BÁC SĨ */}
             {step === 2 && (
@@ -967,6 +1076,8 @@ export default function BookingPage() {
                 slots={slots}
                 branchName={branchName}
                 onEditProfile={() => setStep(3)}
+                appliedVoucher={appliedVoucher}
+                onApplyVoucher={setAppliedVoucher}
               />
             )}
 
@@ -985,6 +1096,7 @@ export default function BookingPage() {
                 time={time}
                 paymentMethod={paymentMethod}
                 setPaymentMethod={setPaymentMethod}
+                appliedVoucher={appliedVoucher}
               />
             )}
 
