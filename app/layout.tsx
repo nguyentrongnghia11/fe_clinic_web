@@ -67,7 +67,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="vi" className={`${beVietnamPro.variable} scroll-smooth`}>
+    <html lang="vi" className={`${beVietnamPro.variable} scroll-smooth`} suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#059669" />
         <link rel="icon" href="/imgs/logo/logo_favicon.png" type="image/png" />
@@ -83,7 +83,6 @@ export default function RootLayout({
             <AuthProvider>
               <TokenHandler />
               {children}
-              <MedicalChatbotWidget />
               <BackToTop />
               <Toaster position="top-right" />
             </AuthProvider>

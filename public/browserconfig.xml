@@ -2,8 +2,8 @@
 <browserconfig>
   <msapplication>
     <tile>
-      <square150x150logo src="/favicons/mstile-150x150.png"/>
-      <TileColor>#125C9E</TileColor>
+      <square150x150logo src="/imgs/logo/logo_favicon.png"/>
+      <TileColor>#059669</TileColor>
     </tile>
   </msapplication>
 </browserconfig>

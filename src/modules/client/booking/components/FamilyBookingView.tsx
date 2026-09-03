@@ -7,18 +7,17 @@ import {
   Calendar,
   Clock,
   Building2,
-  Plus,
   Trash2,
   CreditCard,
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
-  ArrowLeft,
-  Check,
   ChevronDown,
   ChevronLeft,
-  Pencil,
   QrCode,
+  Plus,
   X,
+  Check,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/modules/client/common/components/ui";
@@ -33,8 +32,10 @@ import {
   getAvailabilityAction,
   getSpecialtyServicesAction,
   getSpecialtyAvailabilityAction,
+  getSpecialtyScheduleDatesAction,
+  getMyAppointmentsAction,
 } from "../actions/booking.actions";
-import type { BatchBookingItem, PatientProfile, Doctor, SpecialtyService, TimeSlot, MomoPaymentMethod } from "../services/bookingService";
+import type { BatchBookingItem, PatientProfile, Doctor, SpecialtyService, TimeSlot, MomoPaymentMethod, MyAppointment } from "../services/bookingService";
 import DocumentCodeScanner from "./DocumentCodeScanner";
 import type { ScannedDocument } from "../utils/documentQrParser";
 import { parseAndMatchVietnamAddress } from "../utils/vietnamAddressParser";
@@ -78,6 +79,7 @@ export default function FamilyBookingView() {
   const [profiles, setProfiles] = useState<PatientProfile[]>([]);
   const [loadingProfiles, setLoadingProfiles] = useState(true);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [existingAppointments, setExistingAppointments] = useState<MyAppointment[]>([]);
 
   const [selectedBranchId, setSelectedBranchId] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
@@ -230,14 +232,21 @@ export default function FamilyBookingView() {
     });
   }, [isAuthenticated, specialties]);
 
-  // Load doctors list
+  // Load doctors list & existing active appointments
   useEffect(() => {
     void getDoctorsAction().then((res) => {
       if (res.success && Array.isArray(res.data)) {
         setDoctors(res.data);
       }
     });
-  }, []);
+    if (isAuthenticated) {
+      void getMyAppointmentsAction().then((res) => {
+        if (res.success && Array.isArray(res.data)) {
+          setExistingAppointments(res.data);
+        }
+      });
+    }
+  }, [isAuthenticated]);
 
   // Set default branch
   useEffect(() => {
@@ -246,20 +255,66 @@ export default function FamilyBookingView() {
     }
   }, [branches, selectedBranchId]);
 
-  // Generate available booking dates (next 14 days)
+  // Tải danh sách ngày khám thực tế từ DB hoặc tự động tạo ngày khám khả dụng
+  const firstMemberServiceId = members[0]?.serviceId;
   useEffect(() => {
-    const dates: string[] = [];
-    const today = new Date();
-    for (let i = 1; i <= 14; i++) {
-      const d = new Date(today);
-      d.setDate(today.getDate() + i);
-      dates.push(d.toISOString().slice(0, 10));
+    if (firstMemberServiceId && !firstMemberServiceId.startsWith("spec_default_")) {
+      void getSpecialtyScheduleDatesAction(firstMemberServiceId).then((res) => {
+        if (res.success && res.data && res.data.length > 0) {
+          const nowUtc = new Date();
+          const nowVn = new Date(nowUtc.getTime() + 7 * 60 * 60 * 1000);
+          const currentHour = nowVn.getUTCHours();
+          const currentMinute = nowVn.getUTCMinutes();
+          const isPastCutoff = currentHour > 16 || (currentHour === 16 && currentMinute >= 30);
+          const todayVnStr = nowVn.toISOString().slice(0, 10);
+          const tomorrowVn = new Date(nowVn);
+          tomorrowVn.setDate(nowVn.getDate() + 1);
+          const tomorrowVnStr = tomorrowVn.toISOString().slice(0, 10);
+
+          const validDates = res.data.filter((d) => {
+            if (d <= todayVnStr) return false;
+            if (isPastCutoff && d === tomorrowVnStr) return false;
+            return true;
+          });
+
+          if (validDates.length > 0) {
+            setAvailableDates(validDates);
+            if (!selectedDate || !validDates.includes(selectedDate)) {
+              setSelectedDate(validDates[0]);
+            }
+            return;
+          }
+        }
+        generateFallbackDates();
+      });
+    } else {
+      generateFallbackDates();
     }
-    setAvailableDates(dates);
-    if (!selectedDate) {
-      setSelectedDate(dates[0]);
+
+    function generateFallbackDates() {
+      const dates: string[] = [];
+      const nowUtc = new Date();
+      const nowVn = new Date(nowUtc.getTime() + 7 * 60 * 60 * 1000);
+      const currentHour = nowVn.getUTCHours();
+      const currentMinute = nowVn.getUTCMinutes();
+      const isPastCutoff = currentHour > 16 || (currentHour === 16 && currentMinute >= 30);
+      const startOffset = isPastCutoff ? 2 : 1;
+
+      for (let i = startOffset; dates.length < 14; i++) {
+        const d = new Date(nowVn);
+        d.setDate(nowVn.getDate() + i);
+        if (d.getDay() === 0 || d.getDay() === 6) continue; // Bỏ qua Thứ 7 & Chủ Nhật
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        dates.push(`${yyyy}-${mm}-${dd}`);
+      }
+      setAvailableDates(dates);
+      if (!selectedDate || !dates.includes(selectedDate)) {
+        setSelectedDate(dates[0]);
+      }
     }
-  }, [selectedDate]);
+  }, [firstMemberServiceId, selectedDate]);
 
   // Toggle member selection
   const handleToggleMember = (profileId: string) => {
@@ -315,6 +370,38 @@ export default function FamilyBookingView() {
   const discountAmount = appliedVoucher?.discountAmount || 0;
   const finalTotalAmount = Math.max(0, subtotal + serviceFee - discountAmount);
 
+  // Kiểm tra xung đột / trùng lịch khám real-time
+  const memberConflicts = useMemo(() => {
+    const conflicts: Record<string, { type: "EXISTING_BOOKING" | "DUPLICATE_PROFILE"; message: string }> = {};
+    const activeStatuses = ["PENDING_PAYMENT", "CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"];
+
+    members.forEach((m, idx) => {
+      const prof = profiles.find((p) => p.id === m.profileId);
+      const name = prof?.fullName || `Thành viên ${idx + 1}`;
+      const slotId = m.doctorSlotId || m.timeSlotId;
+
+      if (!slotId || slotId.startsWith("slot_")) return;
+
+      // 1. Kiểm tra lịch hẹn đã tồn tại trong DB của bệnh nhân này
+      const existingConflict = existingAppointments.find((appt) => {
+        if (!activeStatuses.includes(appt.status)) return false;
+        const sameProfile = appt.patient?.id === m.profileId;
+        const sameSlot = Boolean(appt.scheduleSlotId && appt.scheduleSlotId === slotId);
+        const sameDateAndDoctor = appt.appointmentDate === selectedDate && appt.doctorId === m.doctorId && Boolean(m.doctorId);
+        return sameProfile && (sameSlot || sameDateAndDoctor);
+      });
+
+      if (existingConflict) {
+        conflicts[m.profileId] = {
+          type: "EXISTING_BOOKING",
+          message: `${name} đã có lịch khám trong khung giờ này (Mã: ${existingConflict.bookingCode || "Lịch hẹn cũ"}). Vui lòng chọn khung giờ khác.`,
+        };
+      }
+    });
+
+    return conflicts;
+  }, [members, profiles, existingAppointments, selectedDate]);
+
   // Validate before proceeding to Step 2
   const handleProceedToStep2 = () => {
     setErrorMsg("");
@@ -330,6 +417,18 @@ export default function FamilyBookingView() {
         setErrorMsg(`Vui lòng chọn chuyên khoa khám cho ${name}.`);
         return;
       }
+      const slotId = m.doctorSlotId || m.timeSlotId;
+      if (!slotId || slotId.startsWith("slot_")) {
+        setErrorMsg(`Vui lòng chọn khung giờ khám khả dụng cho ${name}. Ngày được chọn hiện tại chưa có ca khám trống.`);
+        return;
+      }
+    }
+
+    // Kiểm tra xung đột lịch hẹn real-time
+    const conflictList = Object.values(memberConflicts);
+    if (conflictList.length > 0) {
+      setErrorMsg(conflictList[0].message);
+      return;
     }
 
     // Kiểm tra thông tin người đặt
@@ -352,26 +451,20 @@ export default function FamilyBookingView() {
   // Helper chuẩn bị danh sách mục đặt khám cho API
   const prepareBookingItems = (): BatchBookingItem[] => {
     return members.map((m) => {
-      if (m.doctorSlotId) {
-        return {
-          patientProfileId: m.profileId,
-          bookingType: "DOCTOR",
-          scheduleSlotId: m.doctorSlotId,
-          symptomsDescription: m.symptomsDescription || note || undefined,
-        };
-      } else if (m.serviceId && m.timeSlotId && !m.serviceId.startsWith("spec_default_")) {
+      const slotId = m.timeSlotId || m.doctorSlotId || "";
+      if (m.serviceId && !m.serviceId.startsWith("spec_default_")) {
         return {
           patientProfileId: m.profileId,
           bookingType: "SERVICE_PACKAGE",
           servicePackageId: m.serviceId,
-          scheduleSlotId: m.timeSlotId,
+          scheduleSlotId: slotId,
           symptomsDescription: m.symptomsDescription || note || undefined,
         };
       } else {
         return {
           patientProfileId: m.profileId,
           bookingType: "DOCTOR",
-          scheduleSlotId: m.timeSlotId || "",
+          scheduleSlotId: slotId,
           symptomsDescription: m.symptomsDescription || note || undefined,
         };
       }
@@ -493,13 +586,12 @@ export default function FamilyBookingView() {
                 className="flex items-center gap-2 text-left focus:outline-none"
               >
                 <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${
-                    currentStep === 1
-                      ? "bg-emerald-600 text-white shadow-xs"
-                      : currentStep > 1
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${currentStep === 1
+                    ? "bg-emerald-600 text-white shadow-xs"
+                    : currentStep > 1
                       ? "bg-emerald-100 text-emerald-800"
                       : "bg-slate-100 text-slate-400"
-                  }`}
+                    }`}
                 >
                   {currentStep > 1 ? "✓" : "1"}
                 </span>
@@ -524,13 +616,12 @@ export default function FamilyBookingView() {
                 className="flex items-center gap-2 text-left focus:outline-none"
               >
                 <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${
-                    currentStep === 2
-                      ? "bg-emerald-600 text-white shadow-xs"
-                      : currentStep > 2
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${currentStep === 2
+                    ? "bg-emerald-600 text-white shadow-xs"
+                    : currentStep > 2
                       ? "bg-emerald-100 text-emerald-800"
                       : "bg-slate-100 text-slate-400"
-                  }`}
+                    }`}
                 >
                   {currentStep > 2 ? "✓" : "2"}
                 </span>
@@ -553,11 +644,10 @@ export default function FamilyBookingView() {
                 className="flex items-center gap-2 text-left focus:outline-none"
               >
                 <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${
-                    currentStep === 3
-                      ? "bg-emerald-600 text-white shadow-xs"
-                      : "bg-slate-100 text-slate-400"
-                  }`}
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${currentStep === 3
+                    ? "bg-emerald-600 text-white shadow-xs"
+                    : "bg-slate-100 text-slate-400"
+                    }`}
                 >
                   3
                 </span>
@@ -806,6 +896,7 @@ export default function FamilyBookingView() {
                           doctors={doctors}
                           selectedBranchId={selectedBranchId}
                           selectedDate={selectedDate}
+                          conflict={memberConflicts[m.profileId]}
                           onUpdate={(updates) => handleUpdateMember(m.profileId, updates)}
                           onRemove={members.length > 1 ? () => handleToggleMember(m.profileId) : undefined}
                         />
@@ -833,11 +924,10 @@ export default function FamilyBookingView() {
                           if (e.target.value.trim()) setBookerErrors((err) => ({ ...err, fullName: undefined }));
                         }}
                         placeholder="Nhập họ và tên người đặt"
-                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${
-                          bookerErrors.fullName
-                            ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
-                            : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-                        }`}
+                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${bookerErrors.fullName
+                          ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
+                          : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                          }`}
                       />
                       {bookerErrors.fullName && (
                         <p className="mt-1 text-[11px] text-red-500 font-medium">{bookerErrors.fullName}</p>
@@ -855,11 +945,10 @@ export default function FamilyBookingView() {
                           setBookerInfo((prev) => ({ ...prev, relationship: e.target.value }));
                           if (e.target.value) setBookerErrors((err) => ({ ...err, relationship: undefined }));
                         }}
-                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${
-                          bookerErrors.relationship
-                            ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
-                            : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-                        }`}
+                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${bookerErrors.relationship
+                          ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
+                          : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                          }`}
                       >
                         <option value="">Chọn mối quan hệ</option>
                         <option value="PARENT">Cha / Mẹ</option>
@@ -888,11 +977,10 @@ export default function FamilyBookingView() {
                           if (val.length >= 10) setBookerErrors((err) => ({ ...err, phoneNumber: undefined }));
                         }}
                         placeholder="Nhập số điện thoại người đặt"
-                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${
-                          bookerErrors.phoneNumber
-                            ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
-                            : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-                        }`}
+                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${bookerErrors.phoneNumber
+                          ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
+                          : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                          }`}
                       />
                       {bookerErrors.phoneNumber && (
                         <p className="mt-1 text-[11px] text-red-500 font-medium">{bookerErrors.phoneNumber}</p>
@@ -977,13 +1065,12 @@ export default function FamilyBookingView() {
 
                 {/* 3. Lưới thẻ ngang thông tin người khám (Thu gọn width vừa vặn) */}
                 <div
-                  className={`grid gap-5 mx-auto w-full justify-center ${
-                    members.length === 1
-                      ? "grid-cols-1 max-w-sm"
-                      : members.length === 2
+                  className={`grid gap-5 mx-auto w-full justify-center ${members.length === 1
+                    ? "grid-cols-1 max-w-sm"
+                    : members.length === 2
                       ? "grid-cols-1 md:grid-cols-2 max-w-2xl"
                       : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 max-w-4xl"
-                  }`}
+                    }`}
                 >
                   {members.map((m, idx) => {
                     const prof = profiles.find((p) => p.id === m.profileId);
@@ -998,109 +1085,109 @@ export default function FamilyBookingView() {
                     const relationLabel = isSelf
                       ? "Bản thân"
                       : prof?.relationshipToAccount === "CHILD"
-                      ? "Con"
-                      : prof?.relationshipToAccount === "PARENT"
-                      ? "Cha/Mẹ"
-                      : prof?.relationshipToAccount === "SPOUSE"
-                      ? "Vợ/Chồng"
-                      : prof?.relationshipToAccount || "Người thân";
+                        ? "Con"
+                        : prof?.relationshipToAccount === "PARENT"
+                          ? "Cha/Mẹ"
+                          : prof?.relationshipToAccount === "SPOUSE"
+                            ? "Vợ/Chồng"
+                            : prof?.relationshipToAccount || "Người thân";
 
                     return (
-                        <div
-                          key={m.profileId}
-                          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between hover:border-emerald-300 transition-all"
-                        >
-                          <div>
-                            {/* Tiêu đề Hóa đơn người khám */}
-                            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                              <div className="flex items-center gap-2 min-w-0">
-                                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/70">
-                                  #{idx + 1}
-                                </span>
-                                <h3 className="text-base font-bold text-slate-900 truncate">
-                                  {prof?.fullName}
-                                </h3>
-                              </div>
-                              <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
-                                {relationLabel}
+                      <div
+                        key={m.profileId}
+                        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between hover:border-emerald-300 transition-all"
+                      >
+                        <div>
+                          {/* Tiêu đề Hóa đơn người khám */}
+                          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/70">
+                                #{idx + 1}
                               </span>
+                              <h3 className="text-base font-bold text-slate-900 truncate">
+                                {prof?.fullName}
+                              </h3>
                             </div>
-
-                            {/* Danh sách thông tin dọc xuống như hóa đơn */}
-                            <dl className="divide-y divide-slate-100 text-xs py-1">
-                              <div className="py-2.5 flex items-center justify-between gap-4">
-                                <dt className="text-slate-500 font-medium">Ngày sinh / Tuổi</dt>
-                                <dd className="text-right font-semibold text-slate-800">
-                                  {dob} {age !== null ? `(${age} tuổi)` : ""}
-                                </dd>
-                              </div>
-
-                              {prof?.nationalId && (
-                                <div className="py-2.5 flex items-center justify-between gap-4">
-                                  <dt className="text-slate-500 font-medium">Số CCCD</dt>
-                                  <dd className="text-right font-semibold text-slate-800">
-                                    {prof.nationalId}
-                                  </dd>
-                                </div>
-                              )}
-
-                              {prof?.healthInsuranceNumber && (
-                                <div className="py-2.5 flex items-center justify-between gap-4">
-                                  <dt className="text-slate-500 font-medium">Mã thẻ BHYT</dt>
-                                  <dd className="text-right font-semibold text-slate-800">
-                                    {prof.healthInsuranceNumber}
-                                  </dd>
-                                </div>
-                              )}
-
-                              <div className="py-2.5 flex items-center justify-between gap-4">
-                                <dt className="text-slate-500 font-medium">Chuyên khoa</dt>
-                                <dd className="text-right font-semibold text-slate-800">
-                                  Khoa {m.specialtyName}
-                                </dd>
-                              </div>
-
-                              <div className="py-2.5 flex items-center justify-between gap-4">
-                                <dt className="text-slate-500 font-medium">Bác sĩ / Dịch vụ</dt>
-                                <dd className="text-right font-semibold text-slate-900 max-w-[60%]">
-                                  {m.doctorName || m.serviceName || "Khám theo chuyên khoa"}
-                                </dd>
-                              </div>
-
-                              <div className="py-2.5 flex items-center justify-between gap-4">
-                                <dt className="text-slate-500 font-medium">Khung giờ khám</dt>
-                                <dd className="text-right font-bold text-emerald-800">
-                                  {m.timeSlotString || "08:00 – 11:30"}
-                                </dd>
-                              </div>
-
-                              <div className="py-2.5 flex items-center justify-between gap-4">
-                                <dt className="text-slate-500 font-medium">Phòng khám</dt>
-                                <dd className="text-right font-medium text-slate-700">
-                                  {m.roomName || "Phòng khám sàng lọc"}
-                                </dd>
-                              </div>
-
-                              {m.symptomsDescription && (
-                                <div className="py-2.5 flex items-start justify-between gap-4">
-                                  <dt className="text-slate-500 font-medium shrink-0">Lý do khám</dt>
-                                  <dd className="text-right font-medium text-slate-800 italic">
-                                    {m.symptomsDescription}
-                                  </dd>
-                                </div>
-                              )}
-                            </dl>
-                          </div>
-
-                          {/* Chân hóa đơn: Tiền khám */}
-                          <div className="mt-2 pt-3.5 border-t border-dashed border-slate-200 flex items-center justify-between">
-                            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Tiền khám</span>
-                            <span className="text-base font-extrabold text-emerald-700">
-                              {money(m.servicePrice || 300000)}
+                            <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
+                              {relationLabel}
                             </span>
                           </div>
+
+                          {/* Danh sách thông tin dọc xuống như hóa đơn */}
+                          <dl className="divide-y divide-slate-100 text-xs py-1">
+                            <div className="py-2.5 flex items-center justify-between gap-4">
+                              <dt className="text-slate-500 font-medium">Ngày sinh / Tuổi</dt>
+                              <dd className="text-right font-semibold text-slate-800">
+                                {dob} {age !== null ? `(${age} tuổi)` : ""}
+                              </dd>
+                            </div>
+
+                            {prof?.nationalId && (
+                              <div className="py-2.5 flex items-center justify-between gap-4">
+                                <dt className="text-slate-500 font-medium">Số CCCD</dt>
+                                <dd className="text-right font-semibold text-slate-800">
+                                  {prof.nationalId}
+                                </dd>
+                              </div>
+                            )}
+
+                            {prof?.healthInsuranceNumber && (
+                              <div className="py-2.5 flex items-center justify-between gap-4">
+                                <dt className="text-slate-500 font-medium">Mã thẻ BHYT</dt>
+                                <dd className="text-right font-semibold text-slate-800">
+                                  {prof.healthInsuranceNumber}
+                                </dd>
+                              </div>
+                            )}
+
+                            <div className="py-2.5 flex items-center justify-between gap-4">
+                              <dt className="text-slate-500 font-medium">Chuyên khoa</dt>
+                              <dd className="text-right font-semibold text-slate-800">
+                                Khoa {m.specialtyName}
+                              </dd>
+                            </div>
+
+                            <div className="py-2.5 flex items-center justify-between gap-4">
+                              <dt className="text-slate-500 font-medium">Bác sĩ / Dịch vụ</dt>
+                              <dd className="text-right font-semibold text-slate-900 max-w-[60%]">
+                                {m.doctorName || m.serviceName || "Khám theo chuyên khoa"}
+                              </dd>
+                            </div>
+
+                            <div className="py-2.5 flex items-center justify-between gap-4">
+                              <dt className="text-slate-500 font-medium">Khung giờ khám</dt>
+                              <dd className="text-right font-bold text-emerald-800">
+                                {m.timeSlotString || "08:00 – 11:30"}
+                              </dd>
+                            </div>
+
+                            <div className="py-2.5 flex items-center justify-between gap-4">
+                              <dt className="text-slate-500 font-medium">Phòng khám</dt>
+                              <dd className="text-right font-medium text-slate-700">
+                                {m.roomName || "Phòng khám sàng lọc"}
+                              </dd>
+                            </div>
+
+                            {m.symptomsDescription && (
+                              <div className="py-2.5 flex items-start justify-between gap-4">
+                                <dt className="text-slate-500 font-medium shrink-0">Lý do khám</dt>
+                                <dd className="text-right font-medium text-slate-800 italic">
+                                  {m.symptomsDescription}
+                                </dd>
+                              </div>
+                            )}
+                          </dl>
                         </div>
-                      );
+
+                        {/* Chân hóa đơn: Tiền khám */}
+                        <div className="mt-2 pt-3.5 border-t border-dashed border-slate-200 flex items-center justify-between">
+                          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Tiền khám</span>
+                          <span className="text-base font-extrabold text-emerald-700">
+                            {money(m.servicePrice || 300000)}
+                          </span>
+                        </div>
+                      </div>
+                    );
                   })}
                 </div>
 
@@ -1380,6 +1467,7 @@ function MemberRow({
   doctors,
   selectedBranchId,
   selectedDate,
+  conflict,
   onUpdate,
   onRemove,
 }: {
@@ -1390,6 +1478,7 @@ function MemberRow({
   doctors: Doctor[];
   selectedBranchId: string;
   selectedDate: string;
+  conflict?: { type: string; message: string };
   onUpdate: (updates: Partial<MemberSelection>) => void;
   onRemove?: () => void;
 }) {
@@ -1481,39 +1570,19 @@ function MemberRow({
     });
   }, [member.specialtyId, currentSpecialty]);
 
-  // 2. Khi serviceId hoặc selectedDate thay đổi -> Tải khung giờ khám của gói khám này
+  // 2. Khi serviceId, doctorId hoặc selectedDate thay đổi -> Tải khung giờ khám
   useEffect(() => {
-    if (!member.serviceId || !selectedDate) {
+    if ((!member.serviceId && !member.doctorId) || !selectedDate) {
       setSlots([]);
       return;
     }
     setLoadingSlots(true);
 
-    if (!member.serviceId.startsWith("spec_default_")) {
-      void getSpecialtyAvailabilityAction(member.serviceId, selectedDate).then((res) => {
-        setLoadingSlots(false);
-        if (res.success && res.data?.slots && res.data.slots.length > 0) {
-          setSlots(res.data.slots);
-          const availSlot = res.data.slots.find((s) => s.isAvailable) || res.data.slots[0];
-          if (availSlot) {
-            const timeStr = `${formatTime(availSlot.startTime)}–${formatTime(availSlot.endTime)}`;
-            onUpdate({
-              timeSlotId: availSlot.id,
-              timeSlotString: timeStr,
-            });
-          }
-        } else {
-          loadDoctorSlotsFallback();
-        }
-      });
-    } else {
-      loadDoctorSlotsFallback();
-    }
-
-    function loadDoctorSlotsFallback() {
-      const firstDoc = memberDoctors[0];
-      if (firstDoc && selectedDate) {
-        void getAvailabilityAction(firstDoc.id, firstDoc.branchId, selectedDate).then((res) => {
+    // Nếu chọn bác sĩ cụ thể
+    if (member.doctorId) {
+      const doc = memberDoctors.find((d) => d.id === member.doctorId) || memberDoctors[0];
+      if (doc) {
+        void getAvailabilityAction(doc.id, doc.branchId || selectedBranchId, selectedDate).then((res) => {
           setLoadingSlots(false);
           if (res.success && res.data?.slots && res.data.slots.length > 0) {
             setSlots(res.data.slots);
@@ -1527,26 +1596,73 @@ function MemberRow({
               });
             }
           } else {
-            const defaultSlots: TimeSlot[] = [
-              { id: "slot_am_1", startTime: "08:00", endTime: "08:30", capacity: 10, occupiedCount: 0, remainingCapacity: 10, isAvailable: true },
-              { id: "slot_am_2", startTime: "08:30", endTime: "09:00", capacity: 10, occupiedCount: 0, remainingCapacity: 10, isAvailable: true },
-              { id: "slot_am_3", startTime: "09:00", endTime: "09:30", capacity: 10, occupiedCount: 0, remainingCapacity: 10, isAvailable: true },
-              { id: "slot_am_4", startTime: "09:30", endTime: "10:00", capacity: 10, occupiedCount: 0, remainingCapacity: 10, isAvailable: true },
-              { id: "slot_pm_1", startTime: "13:30", endTime: "14:00", capacity: 10, occupiedCount: 0, remainingCapacity: 10, isAvailable: true },
-              { id: "slot_pm_2", startTime: "14:00", endTime: "14:30", capacity: 10, occupiedCount: 0, remainingCapacity: 10, isAvailable: true },
-            ];
-            setSlots(defaultSlots);
+            setSlots([]);
+            onUpdate({ timeSlotId: "", timeSlotString: "", doctorSlotId: "" });
+          }
+        });
+        return;
+      }
+    }
+
+    // Nếu chọn gói khám
+    if (member.serviceId && !member.serviceId.startsWith("spec_default_")) {
+      void getSpecialtyAvailabilityAction(member.serviceId, selectedDate).then((res) => {
+        setLoadingSlots(false);
+        if (res.success && res.data?.slots && res.data.slots.length > 0) {
+          setSlots(res.data.slots);
+          const availSlot = res.data.slots.find((s) => s.isAvailable) || res.data.slots[0];
+          if (availSlot) {
+            const timeStr = `${formatTime(availSlot.startTime)}–${formatTime(availSlot.endTime)}`;
             onUpdate({
-              timeSlotId: defaultSlots[0].id,
-              timeSlotString: "08:00–08:30",
+              timeSlotId: availSlot.id,
+              timeSlotString: timeStr,
+              doctorSlotId: availSlot.id,
+            });
+          }
+        } else {
+          loadDoctorSlotsFallback();
+        }
+      });
+    } else {
+      loadDoctorSlotsFallback();
+    }
+
+    function loadDoctorSlotsFallback() {
+      const firstDoc = memberDoctors[0];
+      if (firstDoc && selectedDate) {
+        void getAvailabilityAction(firstDoc.id, firstDoc.branchId || selectedBranchId, selectedDate).then((res) => {
+          setLoadingSlots(false);
+          if (res.success && res.data?.slots && res.data.slots.length > 0) {
+            setSlots(res.data.slots);
+            const availSlot = res.data.slots.find((s) => s.isAvailable) || res.data.slots[0];
+            if (availSlot) {
+              const timeStr = `${formatTime(availSlot.startTime)}–${formatTime(availSlot.endTime)}`;
+              onUpdate({
+                timeSlotId: availSlot.id,
+                timeSlotString: timeStr,
+                doctorSlotId: availSlot.id,
+              });
+            }
+          } else {
+            setSlots([]);
+            onUpdate({
+              timeSlotId: "",
+              timeSlotString: "",
+              doctorSlotId: "",
             });
           }
         });
       } else {
         setLoadingSlots(false);
+        setSlots([]);
+        onUpdate({
+          timeSlotId: "",
+          timeSlotString: "",
+          doctorSlotId: "",
+        });
       }
     }
-  }, [member.serviceId, selectedDate, memberDoctors]);
+  }, [member.serviceId, member.doctorId, selectedDate, memberDoctors, selectedBranchId]);
 
   // Event Handlers
   const handleSelectSpecialty = (specId: string) => {
@@ -1593,7 +1709,7 @@ function MemberRow({
 
   const handleSelectDoctor = (docId: string) => {
     if (!docId) {
-      onUpdate({ doctorId: "", doctorName: "", doctorSlotId: "" });
+      onUpdate({ doctorId: "", doctorName: "", doctorSlotId: "", timeSlotId: "", timeSlotString: "" });
       return;
     }
     const doc = memberDoctors.find((d) => d.id === docId);
@@ -1601,6 +1717,9 @@ function MemberRow({
       onUpdate({
         doctorId: doc.id,
         doctorName: doc.displayName,
+        doctorSlotId: "",
+        timeSlotId: "",
+        timeSlotString: "",
       });
     }
   };
@@ -1697,19 +1816,22 @@ function MemberRow({
               className="w-full appearance-none rounded-xl border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 disabled:bg-slate-100 disabled:text-slate-400"
             >
               {loadingSlots ? (
-                <option value="">Đang tìm giờ...</option>
+                <option value="">Đang tải khung giờ...</option>
               ) : slots.length === 0 ? (
-                <option value="">Khung giờ linh hoạt (08:00–11:30)</option>
+                <option value="">-- Chưa có ca khám trống --</option>
               ) : (
-                slots.map((s) => {
-                  const st = formatTime(s.startTime);
-                  const et = formatTime(s.endTime);
-                  return (
-                    <option key={s.id} value={s.id} disabled={!s.isAvailable}>
-                      {st}–{et} {s.isAvailable ? `(Còn ${s.remainingCapacity ?? s.capacity} chỗ)` : "(Hết chỗ)"}
-                    </option>
-                  );
-                })
+                <>
+                  <option value="">-- Chọn khung giờ khám --</option>
+                  {slots.map((s) => {
+                    const st = formatTime(s.startTime);
+                    const et = formatTime(s.endTime);
+                    return (
+                      <option key={s.id} value={s.id} disabled={!s.isAvailable}>
+                        {st}–{et} {s.isAvailable ? `(Còn ${s.remainingCapacity ?? s.capacity} chỗ)` : "(Hết chỗ)"}
+                      </option>
+                    );
+                  })}
+                </>
               )}
             </select>
             <Clock className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
@@ -1739,6 +1861,13 @@ function MemberRow({
           </div>
         </div>
       </div>
+
+      {conflict && (
+        <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 animate-fadeIn shadow-2xs">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+          <span>{conflict.message}</span>
+        </div>
+      )}
     </div>
   );
 }

@@ -25,6 +25,7 @@ export interface PackageCardRecommendation {
   id: string
   code: string
   name: string
+  description?: string
   price: number
   branchName?: string
 }
@@ -50,9 +51,12 @@ export interface AiChatResponsePayload {
 
 export interface AiAgentBookingProposal {
   slotId: string
+  servicePackageId?: string
   doctorId: string
   doctorName: string
   specialtyName: string
+  packageName?: string
+  description?: string
   branchId: string
   branchName: string
   date: string
@@ -86,6 +90,7 @@ export async function sendAiAgentMessage(payload: {
   sessionId?: string
   confirmBooking?: boolean
   selectedSlotId?: string
+  servicePackageId?: string
   selectedProfileId?: string
 }): Promise<AiAgentChatResponse> {
   const res = await apiClient.post('/ai/agent/chat', payload)

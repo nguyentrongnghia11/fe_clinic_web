@@ -201,7 +201,9 @@ const RegisterForm = () => {
                   <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
                   <input
                     id="fullName"
+                    name="name"
                     type="text"
+                    autoComplete="name"
                     placeholder="Nhập họ và tên đầy đủ"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
@@ -220,7 +222,9 @@ const RegisterForm = () => {
                   <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
                   <input
                     id="phone"
+                    name="tel"
                     type="tel"
+                    autoComplete="tel"
                     placeholder="09xx xxx xxx"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
@@ -239,7 +243,9 @@ const RegisterForm = () => {
                   <EnvelopeSimple className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
                   <input
                     id="email"
+                    name="email"
                     type="email"
+                    autoComplete="email"
                     placeholder="email@example.com"
                     value={email}
                     onChange={handleEmailChange}
@@ -266,7 +272,9 @@ const RegisterForm = () => {
                   <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
                   <input
                     id="password"
+                    name="password"
                     type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     placeholder="Tối thiểu 8 ký tự"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -292,7 +300,9 @@ const RegisterForm = () => {
                   <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
                   <input
                     id="confirmPassword"
+                    name="confirmPassword"
                     type={showConfirmPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     placeholder="Nhập lại mật khẩu"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type React from "react";
 
 import { loginAction } from "../common/actions/auth.actions";
@@ -21,6 +21,23 @@ const LoginForm = () => {
   } | null>(null);
   const { login: authLogin } = useAuth();
 
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const savedEmail = localStorage.getItem("client_remember_email");
+        const savedRemember = localStorage.getItem("client_remember_pref");
+        if (savedEmail) {
+          setEmail(savedEmail);
+        }
+        if (savedRemember !== null) {
+          setRememberMe(savedRemember === "true");
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoggingIn(true);
@@ -29,6 +46,21 @@ const LoginForm = () => {
     try {
       const result = await loginAction({ email, password });
       if (!result.success) throw new Error(result.error);
+
+      if (typeof window !== "undefined") {
+        try {
+          if (rememberMe) {
+            localStorage.setItem("client_remember_email", email);
+            localStorage.setItem("client_remember_pref", "true");
+          } else {
+            localStorage.removeItem("client_remember_email");
+            localStorage.setItem("client_remember_pref", "false");
+          }
+        } catch {
+          // ignore storage errors
+        }
+      }
+
       setFormMessage({ type: "success", text: "Đăng nhập thành công! Đang chuyển hướng..." });
       await authLogin(result.data?.user as any);
     } catch (error: unknown) {
@@ -88,7 +120,7 @@ const LoginForm = () => {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} method="post" action="#" className="space-y-4">
               {formMessage && (
                 <div
                   role={formMessage.type === "error" ? "alert" : "status"}
@@ -111,7 +143,9 @@ const LoginForm = () => {
                   <EnvelopeSimple className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
                   <input
                     id="email"
+                    name="username"
                     type="text"
+                    autoComplete="username"
                     placeholder="Nhập email hoặc số điện thoại"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -138,7 +172,9 @@ const LoginForm = () => {
                   <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
                   <input
                     id="password"
+                    name="password"
                     type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
                     placeholder="Nhập mật khẩu"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -163,6 +199,8 @@ const LoginForm = () => {
               <div className="flex items-center">
                 <label className="flex items-center gap-2 cursor-pointer select-none">
                   <input
+                    id="remember-me"
+                    name="remember"
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}

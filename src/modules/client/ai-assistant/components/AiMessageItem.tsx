@@ -113,7 +113,17 @@ export default function AiMessageItem({ message }: Props) {
             {/* Nội dung tư vấn chính */}
             {message.text ? (
               <div className="prose prose-sm max-w-none text-slate-700 leading-relaxed text-[12px] sm:text-[12.5px]">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.text}</ReactMarkdown>
+                <ReactMarkdown
+                  remarkPlugins={[remarkGfm]}
+                  components={{
+                    strong: ({ children }) => <strong className="font-semibold text-slate-900">{children}</strong>,
+                    p: ({ children }) => <p className="mb-2 last:mb-0 leading-relaxed">{children}</p>,
+                    ul: ({ children }) => <ul className="list-disc pl-4 space-y-1 my-1">{children}</ul>,
+                    li: ({ children }) => <li className="leading-relaxed">{children}</li>,
+                  }}
+                >
+                  {message.text}
+                </ReactMarkdown>
                 {message.isStreaming && (
                   <span className="inline-block h-3 w-1.5 ml-1 bg-emerald-600 animate-pulse align-middle" />
                 )}

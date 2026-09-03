@@ -3,6 +3,8 @@
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useEffect, useMemo, useState, useTransition } from "react"
+import { Bot, Sparkles, CalendarDays } from "lucide-react"
+import { motion, AnimatePresence } from "framer-motion"
 import { useAuth } from "@/context/AuthContext"
 import { useHealthPackagesQuery, useHomepageQuery } from "@/modules/client/directory/hooks/useDirectory"
 import type { HealthPackage } from "@/modules/client/directory/types/directory.types"
@@ -137,6 +139,15 @@ export default function BookingPage() {
   const [error, setError] = useState("")
   const [loadingDoctors, setLoadingDoctors] = useState(true)
   const [loadingSlots, setLoadingSlots] = useState(false)
+  const [bookingMode, setBookingMode] = useState<"ai" | "manual">(() => {
+    if (typeof window !== "undefined") {
+      const p = new URLSearchParams(window.location.search)
+      if (p.get("packageId") || p.get("doctor") || p.get("specialtyId") || p.get("serviceId") || p.get("type")) {
+        return "manual"
+      }
+    }
+    return "ai"
+  })
 
   const isMinor = useMemo(() => {
     if (!newProfile.dateOfBirth) return false
@@ -784,150 +795,221 @@ export default function BookingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f6f8f7] px-4 pb-20 pt-8 text-slate-900 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#f6f8f7] px-4 pb-20 pt-4 sm:pt-6 text-slate-900 sm:px-6 lg:px-8">
       <div className={`mx-auto transition-all duration-300 ${step === 3 && showNewProfile ? "max-w-3xl" : "max-w-[1220px]"}`}>
-        {step < 6 && (
-          <div
-            className={`mx-auto mb-8 px-2 py-2 sm:px-4 transition-all duration-300 ${
-              step === 3 && showNewProfile ? "max-w-3xl" : step === 1 ? "max-w-3xl" : "max-w-[1220px]"
-            }`}
-          >
-            <h1
-              className={`mb-6 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl ${
-                step === 1 || (step === 3 && showNewProfile) ? "text-center" : "text-left"
-              }`}
-            >
-              {step === 3 && showNewProfile
-                ? "Thêm hồ sơ bệnh nhân mới"
-                : [flowConfig.title, "Chọn Thời gian khám", "Chọn Hồ sơ bệnh nhân", "Xác nhận Thông tin", "Thanh toán qua Momo"][step - 1]}
-            </h1>
-            <div className="relative grid grid-cols-5">
-              <div className="absolute left-[10%] right-[10%] top-3.5 h-px bg-slate-300" />
-              <div
-                className="absolute left-[10%] top-3.5 h-px bg-green-700 transition-all duration-500"
-                style={{ width: `${((step - 1) / 4) * 80}%` }}
-              />
-              {steps.map((label, index) => {
-                const number = index + 1
-                const done = number < step
-                const active = number === step
-                return (
-                  <div className="relative z-10 flex flex-col items-center gap-2" key={label}>
-                    <span
-                      className={`grid h-7 w-7 place-items-center rounded-full border text-[11px] font-bold transition ${
-                        done || active ? "border-green-700 bg-green-700 text-white" : "border-slate-300 bg-[#f6f8f7] text-slate-500"
-                      }`}
-                    >
-                      {done ? "✓" : number}
-                    </span>
-                    <span className={`text-center text-[10px] font-medium sm:text-xs ${active ? "text-green-700" : done ? "text-slate-700" : "text-slate-500"}`}>
-                      {label}
-                    </span>
-                  </div>
-                )
-              })}
+        
+        {/* BỘ CHUYỂN CHẾ ĐỘ: STUDIO PORCELAIN LUXURY TABS CÓ MOTION */}
+        {step === 1 && (
+          <div className="flex justify-center mb-4">
+            <div className="relative inline-flex p-1 rounded-2xl bg-slate-200/50 backdrop-blur-md border border-slate-200/80 shadow-xs">
+              <button
+                type="button"
+                onClick={() => setBookingMode("ai")}
+                className={`relative z-10 inline-flex items-center gap-2.5 rounded-xl px-5 py-2 text-sm font-semibold transition-colors cursor-pointer ${
+                  bookingMode === "ai" ? "text-slate-900" : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                {bookingMode === "ai" && (
+                  <motion.div
+                    layoutId="activeTabIndicator"
+                    className="absolute inset-0 rounded-xl bg-white shadow-md shadow-slate-200/80 border border-slate-100"
+                    transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                  />
+                )}
+                <div className="relative z-10 flex items-center gap-2">
+                  <Sparkles className={`w-4 h-4 ${bookingMode === "ai" ? "text-emerald-600" : "text-slate-400"}`} />
+                  {bookingMode === "ai" && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  )}
+                  <span>Đặt khám thông minh</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBookingMode("manual")}
+                className={`relative z-10 inline-flex items-center gap-2.5 rounded-xl px-5 py-2 text-sm font-semibold transition-colors cursor-pointer ${
+                  bookingMode === "manual" ? "text-slate-900" : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                {bookingMode === "manual" && (
+                  <motion.div
+                    layoutId="activeTabIndicator"
+                    className="absolute inset-0 rounded-xl bg-white shadow-md shadow-slate-200/80 border border-slate-100"
+                    transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                  />
+                )}
+                <div className="relative z-10 flex items-center gap-2">
+                  <CalendarDays className={`w-4 h-4 ${bookingMode === "manual" ? "text-emerald-600" : "text-slate-400"}`} />
+                  <span>Đặt lịch từng bước</span>
+                </div>
+              </button>
             </div>
           </div>
         )}
 
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-          <div className="min-h-[440px] p-5 sm:p-7 lg:p-9">
-            {error && !isAuthenticationError(error) && (
-              <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-                {error}
+        {/* 1. CHẾ ĐỘ AI AGENT (ĐỘC LẬP TOÀN BỘ WORKSPACE - KHÔNG STEPPER, KHÔNG FORM CHÈN ÉP) */}
+        <AnimatePresence mode="wait">
+          {bookingMode === "ai" && step === 1 ? (
+            <motion.div
+              key="ai-booking-mode"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2 }}
+            >
+              <AiBookingAgentWidget
+            onApplyToWizard={async (data) => {
+              setBookingMode("manual")
+              const doc = doctors.find((d) => d.id === data.doctorId)
+              if (doc) {
+                setDoctor(doc)
+                setSelectedBranchId(data.branchId)
+                setSelectedSpecialtyId(doc.specialtyID)
+              }
+              setDate(data.date)
+              setTime(data.time)
+              setSelectedDoctorSlotId(data.slotId)
+
+              // Nạp danh sách hồ sơ nếu chưa có
+              let availableProfiles = profiles
+              if (!availableProfiles.length) {
+                const pRes = await getPatientProfilesAction()
+                if (pRes.success && pRes.data.length) {
+                  availableProfiles = pRes.data
+                  setProfiles(pRes.data)
+                }
+              }
+
+              if (data.profileId) {
+                setSelectedProfileId(data.profileId)
+              } else if (availableProfiles.length) {
+                const main = availableProfiles.find((p) => p.isMainProfile) || availableProfiles[0]
+                setSelectedProfileId(main.id)
+              }
+
+              if (availableProfiles.length) {
+                setStep(4)
+              } else {
+                setShowNewProfile(true)
+                setProfileGroup("self")
+                setStep(3)
+              }
+            }}
+            onSelectPackage={async (pkg) => {
+              setBookingMode("manual")
+              // 1. Kiểm tra nếu là HealthPackage (Gói khám sức khỏe định kỳ)
+              const hp = healthPackages.find((h) => h.id === pkg.id || h.code === pkg.code)
+              if (hp) {
+                setHealthPackage(hp)
+                setHealthPackageCode(hp.code)
+                setHealthPackageBranchId(hp.branchId)
+                setError("")
+                setStep(2)
+                return
+              }
+
+              // 2. Nếu là Gói khám chuyên khoa (Specialty Service)
+              const targetBranchId = selectedBranchId || directory?.branches?.[0]?.id || ""
+              if (!selectedBranchId && targetBranchId) {
+                setSelectedBranchId(targetBranchId)
+              }
+
+              const srv: SpecialtyService = {
+                id: pkg.id,
+                code: pkg.code || "",
+                name: pkg.name,
+                price: pkg.price,
+                durationMin: 30,
+                branchId: targetBranchId,
+                specialtyId: Number(selectedSpecialtyId) || 1,
+              }
+              setSpecialtyService(srv)
+
+              setError("")
+              setSelectedDoctorSlotId("")
+              setAvailableDoctors([])
+              setStep(2)
+              setLoadingSlots(true)
+
+              startTransition(async () => {
+                const result = await getSpecialtyScheduleDatesAction(srv.id)
+                setLoadingSlots(false)
+                if (result.success && result.data.length) {
+                  setDates(result.data)
+                  chooseDate(result.data[0], srv.id)
+                } else {
+                  const today = new Date().toISOString().slice(0, 10)
+                  setDates([today])
+                  chooseDate(today, srv.id)
+                }
+              })
+            }}
+          />
+            </motion.div>
+          ) : (
+            /* 2. CHẾ ĐỘ THỦ CÔNG HOẶC CÁC BƯỚC TIẾP THEO (STEP 2-6) */
+            <motion.div
+              key="manual-booking-mode"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2 }}
+            >
+            {step < 6 && (
+              <div
+                className={`mx-auto mb-8 px-2 py-2 sm:px-4 transition-all duration-300 ${
+                  step === 3 && showNewProfile ? "max-w-3xl" : step === 1 ? "max-w-3xl" : "max-w-[1220px]"
+                }`}
+              >
+                <h1
+                  className={`mb-6 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl ${
+                    step === 1 || (step === 3 && showNewProfile) ? "text-center" : "text-left"
+                  }`}
+                >
+                  {step === 3 && showNewProfile
+                    ? "Thêm hồ sơ bệnh nhân mới"
+                    : [flowConfig.title, "Chọn Thời gian khám", "Chọn Hồ sơ bệnh nhân", "Xác nhận Thông tin", "Thanh toán qua Momo"][step - 1]}
+                </h1>
+                <div className="relative grid grid-cols-5">
+                  <div className="absolute left-[10%] right-[10%] top-3.5 h-px bg-slate-300" />
+                  <div
+                    className="absolute left-[10%] top-3.5 h-px bg-green-700 transition-all duration-500"
+                    style={{ width: `${((step - 1) / 4) * 80}%` }}
+                  />
+                  {steps.map((label, index) => {
+                    const number = index + 1
+                    const done = number < step
+                    const active = number === step
+                    return (
+                      <div className="relative z-10 flex flex-col items-center gap-2" key={label}>
+                        <span
+                          className={`grid h-7 w-7 place-items-center rounded-full border text-[11px] font-bold transition ${
+                            done || active ? "border-green-700 bg-green-700 text-white" : "border-slate-300 bg-[#f6f8f7] text-slate-500"
+                          }`}
+                        >
+                          {done ? "✓" : number}
+                        </span>
+                        <span className={`text-center text-[10px] font-medium sm:text-xs ${active ? "text-green-700" : done ? "text-slate-700" : "text-slate-500"}`}>
+                          {label}
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
             )}
 
-            {/* BƯỚC 1: CHỌN DỊCH VỤ / BÁC SĨ / GÓI KHÁM */}
-            {step === 1 && (
-              <>
-                <AiBookingAgentWidget
-                  onApplyToWizard={async (data) => {
-                    const doc = doctors.find((d) => d.id === data.doctorId)
-                    if (doc) {
-                      setDoctor(doc)
-                      setSelectedBranchId(data.branchId)
-                      setSelectedSpecialtyId(doc.specialtyID)
-                    }
-                    setDate(data.date)
-                    setTime(data.time)
-                    setSelectedDoctorSlotId(data.slotId)
+            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+              <div className="min-h-[440px] p-5 sm:p-7 lg:p-9">
+                {error && !isAuthenticationError(error) && (
+                  <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+                    {error}
+                  </div>
+                )}
 
-                    // Nạp danh sách hồ sơ nếu chưa có
-                    let availableProfiles = profiles
-                    if (!availableProfiles.length) {
-                      const pRes = await getPatientProfilesAction()
-                      if (pRes.success && pRes.data.length) {
-                        availableProfiles = pRes.data
-                        setProfiles(pRes.data)
-                      }
-                    }
-
-                    if (data.profileId) {
-                      setSelectedProfileId(data.profileId)
-                    } else if (availableProfiles.length) {
-                      const main = availableProfiles.find((p) => p.isMainProfile) || availableProfiles[0]
-                      setSelectedProfileId(main.id)
-                    }
-
-                    // Nếu đã có hồ sơ thì sang thẳng Bước 4 xác nhận, nếu chưa có hồ sơ thì mở sẵn form tạo hồ sơ mới ở Bước 3
-                    if (availableProfiles.length) {
-                      setStep(4)
-                    } else {
-                      setShowNewProfile(true)
-                      setProfileGroup("self")
-                      setStep(3)
-                    }
-                  }}
-                  onSelectPackage={async (pkg) => {
-                    // 1. Kiểm tra nếu là HealthPackage (Gói khám sức khỏe định kỳ)
-                    const hp = healthPackages.find((h) => h.id === pkg.id || h.code === pkg.code)
-                    if (hp) {
-                      setHealthPackage(hp)
-                      setHealthPackageCode(hp.code)
-                      setHealthPackageBranchId(hp.branchId)
-                      setError("")
-                      setStep(2)
-                      return
-                    }
-
-                    // 2. Nếu là Gói khám chuyên khoa (Specialty Service)
-                    const targetBranchId = selectedBranchId || directory?.branches?.[0]?.id || ""
-                    if (!selectedBranchId && targetBranchId) {
-                      setSelectedBranchId(targetBranchId)
-                    }
-
-                    const srv: SpecialtyService = {
-                      id: pkg.id,
-                      code: pkg.code || "",
-                      name: pkg.name,
-                      price: pkg.price,
-                      durationMin: 30,
-                      branchId: targetBranchId,
-                      specialtyId: Number(selectedSpecialtyId) || 1,
-                    }
-                    setSpecialtyService(srv)
-
-                    setError("")
-                    setSelectedDoctorSlotId("")
-                    setAvailableDoctors([])
-                    setStep(2)
-                    setLoadingSlots(true)
-
-                    startTransition(async () => {
-                      const result = await getSpecialtyScheduleDatesAction(srv.id)
-                      setLoadingSlots(false)
-                      if (result.success && result.data.length) {
-                        setDates(result.data)
-                        chooseDate(result.data[0], srv.id)
-                      } else {
-                        const today = new Date().toISOString().slice(0, 10)
-                        setDates([today])
-                        chooseDate(today, srv.id)
-                      }
-                    })
-                  }}
-                />
+                {/* BƯỚC 1: CHỌN DỊCH VỤ / BÁC SĨ / GÓI KHÁM THỦ CÔNG */}
+                {step === 1 && (
                 <Step1ServiceSelection
                   bookingFlow={bookingFlow}
                   facilityBranches={facilityBranches}
@@ -968,8 +1050,7 @@ export default function BookingPage() {
                 setSpecialtyService={setSpecialtyService}
                 setDoctor={setDoctor}
               />
-            </>
-          )}
+            )}
 
             {/* BƯỚC 2: CHỌN THỜI GIAN & BÁC SĨ */}
             {step === 2 && (
@@ -1188,8 +1269,11 @@ export default function BookingPage() {
               </div>
             </footer>
           )}
-        </div>
-      </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  </div>
 
       {/* POPUP MODAL: CHI TIẾT & CHỈNH SỬA HỒ SƠ */}
       <PatientProfileDetailModal
