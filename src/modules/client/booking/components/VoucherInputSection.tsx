@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useEffect, useState, useTransition } from "react"
-import { Tag, Check, X, ChevronDown, ChevronUp, Loader2, Sparkles } from "lucide-react"
+import { Tag, Check, X, ChevronDown, ChevronUp, Loader2 } from "lucide-react"
 import { getAvailableVouchersAction, validateVoucherAction } from "../actions/booking.actions"
 import type { VoucherItem } from "../services/bookingService"
 import { money } from "../utils/bookingHelpers"
@@ -169,8 +169,8 @@ export default function VoucherInputSection({
       {/* Available Vouchers Drawer */}
       {showVoucherList && (
         <div className="pt-2 border-t border-emerald-600/15 space-y-2 max-h-48 overflow-y-auto">
-          <p className="text-[11px] font-semibold text-emerald-950 flex items-center gap-1">
-            <Sparkles className="h-3 w-3 text-amber-500" />
+          <p className="text-[11px] font-semibold text-emerald-950 flex items-center gap-1.5">
+            <Tag className="h-3 w-3 text-emerald-600" />
             <span>Mã ưu đãi có thể dùng:</span>
           </p>
           {loadingVouchers ? (

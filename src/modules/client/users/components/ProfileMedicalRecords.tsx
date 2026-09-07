@@ -14,6 +14,7 @@ import {
   AlertCircle,
   Activity,
   Plus,
+  RotateCcw,
 } from "lucide-react";
 
 interface PatientProfile {
@@ -425,6 +426,18 @@ export function ProfileMedicalRecords() {
                           <p className="text-xs text-slate-500 italic mt-1">
                             Ghi chú của bác sĩ: {visit.notes}
                           </p>
+                        )}
+
+                        {visit.appointment?.doctor?.id && (
+                          <div className="mt-3 flex justify-end pt-2 border-t border-slate-100">
+                            <Link
+                              href={`/dat-lich?flow=followup&doctorId=${visit.appointment.doctor.id}&branchId=${visit.appointment.branch?.id || ""}&profileId=${selectedProfileId}&diagnosis=${encodeURIComponent(visit.finalDiagnosis || visit.preliminaryDiagnosis || "")}&lastVisit=${encodeURIComponent(visitDate)}`}
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 px-3 py-1.5 rounded transition"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              Đặt tái khám ca này
+                            </Link>
+                          </div>
                         )}
                       </div>
                     </article>

@@ -7,6 +7,7 @@ import { useHomepageQuery } from "@/modules/client/directory/hooks/useDirectory"
 import type { HomepageData } from "@/modules/client/directory/types/directory.types";
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
 import ServicePackageCard from "./ServicePackageCard";
+import PersonalizedRecommendationSection from "./PersonalizedRecommendationSection";
 import { Button } from "@/modules/client/common/components/ui";
 import {
   Stethoscope,
@@ -24,6 +25,7 @@ import {
   Wind,
   Star,
   Users,
+  CalendarCheck,
 } from "lucide-react";
 
 const getSpecialtyIcon = (name: string) => {
@@ -338,11 +340,6 @@ function SupportServicesSection({ homepage, loadingHomepage }: Pick<SectionDataP
       description: "Chọn chuyên khoa, sau đó chọn cơ sở và gói khám phù hợp.",
       href: "/dat-lich?type=specialty",
       icon: Stethoscope,
-      action: "Chọn chuyên khoa",
-      iconBg: "bg-emerald-50 text-emerald-700 border-emerald-200",
-      borderColor: "hover:border-emerald-600",
-      titleColor: "group-hover:text-emerald-700",
-      btnColor: "text-emerald-700 group-hover:text-emerald-800",
     },
     {
       id: "online-consultation",
@@ -351,11 +348,6 @@ function SupportServicesSection({ homepage, loadingHomepage }: Pick<SectionDataP
       description: "Tư vấn ban đầu với bác sĩ chuyên khoa qua điện thoại/video.",
       href: "/dat-lich?type=online-consultation",
       icon: Video,
-      action: "Tư vấn ngay",
-      iconBg: "bg-sky-50 text-sky-700 border-sky-200",
-      borderColor: "hover:border-sky-600",
-      titleColor: "group-hover:text-sky-600",
-      btnColor: "text-sky-600 group-hover:text-sky-700",
     },
     {
       id: "after-hours",
@@ -364,11 +356,6 @@ function SupportServicesSection({ homepage, loadingHomepage }: Pick<SectionDataP
       description: "Đặt lịch khám linh hoạt ngoài khung giờ hành chính.",
       href: "/dat-lich?type=after-hours",
       icon: Clock,
-      action: "Đặt lịch ngoài giờ",
-      iconBg: "bg-amber-50 text-amber-700 border-amber-200",
-      borderColor: "hover:border-amber-600",
-      titleColor: "group-hover:text-amber-700",
-      btnColor: "text-amber-700 group-hover:text-amber-800",
     },
     {
       id: "doctor",
@@ -377,11 +364,6 @@ function SupportServicesSection({ homepage, loadingHomepage }: Pick<SectionDataP
       description: "Xem danh sách và chủ động chọn bác sĩ trước khi đặt lịch khám.",
       href: "/bac-si",
       icon: UserCheck,
-      action: "Chọn bác sĩ",
-      iconBg: "bg-teal-50 text-teal-700 border-teal-200",
-      borderColor: "hover:border-teal-600",
-      titleColor: "group-hover:text-teal-700",
-      btnColor: "text-teal-700 group-hover:text-teal-800",
     },
     {
       id: "family",
@@ -390,25 +372,15 @@ function SupportServicesSection({ homepage, loadingHomepage }: Pick<SectionDataP
       description: "Đặt lịch khám cho nhiều người thân và thanh toán gộp 1 lần tiện lợi.",
       href: "/dat-lich?type=family",
       icon: Users,
-      action: "Đặt khám gia đình",
-      iconBg: "bg-emerald-50 text-emerald-700 border-emerald-200",
-      borderColor: "hover:border-emerald-600",
-      titleColor: "group-hover:text-emerald-700",
-      btnColor: "text-emerald-700 group-hover:text-emerald-800",
     },
-    // {
-    //   id: "facility",
-    //   code: "SPECIALTY_EXAM",
-    //   title: "Đặt khám tại cơ sở",
-    //   description: "Chọn cơ sở y tế gần nhất, sau đó chọn chuyên khoa và gói khám.",
-    //   href: "/dat-lich?type=facility",
-    //   icon: Building2,
-    //   action: "Chọn cơ sở",
-    //   iconBg: "bg-indigo-50 text-indigo-700 border-indigo-200",
-    //   borderColor: "hover:border-indigo-600",
-    //   titleColor: "group-hover:text-indigo-600",
-    //   btnColor: "text-indigo-600 group-hover:text-indigo-700",
-    // },
+    {
+      id: "followup",
+      code: "FOLLOW_UP",
+      title: "Tái khám theo hẹn",
+      description: "Tra cứu lịch sử khám, đặt lại nhanh với bác sĩ điều trị và theo dõi bệnh án.",
+      href: "/profile/appointments",
+      icon: CalendarCheck,
+    },
   ].map((service) => ({
     ...service,
     description: ["specialty", "online-consultation", "after-hours"].includes(service.id)
@@ -417,57 +389,54 @@ function SupportServicesSection({ homepage, loadingHomepage }: Pick<SectionDataP
   }))
 
   return (
-    <section className="bg-white py-16">
+    <section className="bg-gradient-to-b from-[#f5f9f7] via-[#f8faf9] to-white py-16 sm:py-20 border-t border-slate-200/70">
       <div className="container-luxury">
         <div className="mb-10 text-center">
-          <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100/70 px-3 py-1 border border-emerald-200/80 text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-2.5">
+            <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
             Tiện ích đặt khám
-          </span>
-          <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">
+          </div>
+          <h2 className="text-xl sm:text-2xl font-bold uppercase text-slate-900 tracking-tight">
             Các dịch vụ hỗ trợ đặt khám
           </h2>
-          <p className="mx-auto mt-2 max-w-2xl text-sm text-slate-600">
-            Lựa chọn hình thức khám phù hợp nhất với nhu cầu của bạn và gia đình.
+          <p className="mx-auto mt-2 max-w-xl text-xs sm:text-sm text-slate-500 leading-relaxed">
+            Lựa chọn hình thức khám phù hợp nhất với nhu cầu chăm sóc sức khỏe của bạn và gia đình.
           </p>
         </div>
 
         {loadingHomepage ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            {[1, 2, 3, 4, 5].map((item) => (
-              <div key={item} className="h-64 animate-pulse rounded-lg bg-slate-100 border border-slate-300" />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3, 4, 5, 6].map((item) => (
+              <div key={item} className="h-26 animate-pulse rounded-2xl bg-white border border-slate-200/80 shadow-2xs" />
             ))}
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {services.map((service) => {
               const Icon = service.icon
               return (
                 <Link
                   href={service.href}
                   key={service.id}
-                  className={`group flex min-h-[260px] flex-col justify-between rounded-lg border border-slate-300 bg-white p-5 transition ${service.borderColor} hover:shadow-sm`}
+                  className="group relative flex items-start gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500/50 hover:shadow-md hover:shadow-emerald-950/5 cursor-pointer"
                 >
-                  <div>
-                    {/* Icon Circle */}
-                    <div className={`mb-4 flex h-12 w-12 items-center justify-center rounded-full border ${service.iconBg}`}>
-                      <Icon className="h-6 w-6 shrink-0" />
-                    </div>
-
-                    {/* Title */}
-                    <h3 className={`text-base font-bold text-slate-900 ${service.titleColor} transition-colors`}>
-                      {service.title}
-                    </h3>
-
-                    {/* Description */}
-                    <p className="mt-2 text-xs leading-5 text-slate-600">
-                      {service.description}
-                    </p>
+                  {/* Icon bên trái: màu xanh ngọc thương hiệu nhẹ nhàng, nổi bật trên nền trắng */}
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200/70 text-emerald-700 transition-all duration-200 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-600 group-hover:shadow-xs">
+                    <Icon className="h-5 w-5 stroke-[1.8]" />
                   </div>
 
-                  {/* Action Link */}
-                  <div className={`mt-5 pt-3 border-t border-slate-200 flex items-center justify-between text-xs font-bold ${service.btnColor}`}>
-                    <span>{service.action}</span>
-                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                  {/* Nội dung bên phải */}
+                  <div className="min-w-0 flex-1 pt-0.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-[14.5px] font-bold text-slate-900 tracking-tight transition-colors duration-200 group-hover:text-emerald-700">
+                        {service.title}
+                      </h3>
+                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-300 transition-all duration-200 group-hover:translate-x-1 group-hover:text-emerald-600" />
+                    </div>
+
+                    <p className="mt-1 text-xs leading-relaxed text-slate-500 line-clamp-2">
+                      {service.description}
+                    </p>
                   </div>
                 </Link>
               )
@@ -802,6 +771,8 @@ const Home = () => {
       {/* Hero Section */}
       <HeroSection searchQuery={searchQuery} setSearchQuery={setSearchQuery} handleSearchSubmit={handleSearchSubmit} selectedBranchId={selectedBranchId} setSelectedBranchId={setSelectedBranchId} homepage={homepage} loadingHomepage={loadingHomepage} />
 
+      {/* Gợi ý dành riêng cho bạn (Dựa trên hồ sơ & lịch sử khám) */}
+      <PersonalizedRecommendationSection selectedBranchId={selectedBranchId} />
 
       {/* Booking methods moved up and presented as supporting services */}
       <SupportServicesSection homepage={homepage} loadingHomepage={loadingHomepage} />

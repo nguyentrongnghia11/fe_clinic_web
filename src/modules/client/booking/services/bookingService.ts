@@ -1,6 +1,6 @@
 import { apiClient, unwrapNestResponse } from '@/lib/api-client'
 
-export type Branch = { id: string; code: string; name: string; address?: string }
+export type Branch = { id: string; code: string; name: string; address?: string; latitude?: number | null; longitude?: number | null }
 export type Doctor = {
   id: string
   branchId: string
@@ -16,7 +16,18 @@ export type Doctor = {
   avatarUrl: string
   rating?: number
 }
-export type TimeSlot = { id: string; doctorSlotId?: string; startTime: string; endTime: string; capacity: number; occupiedCount: number; remainingCapacity: number; isAvailable: boolean; room?: RoomSummary & { branch?: { id: string; name: string; address?: string } } }
+export type TimeSlot = {
+  id: string;
+  doctorSlotId?: string;
+  startTime: string;
+  endTime: string;
+  capacity: number;
+  occupiedCount: number;
+  remainingCapacity: number;
+  isAvailable: boolean;
+  room?: RoomSummary & { branch?: { id: string; name: string; address?: string } };
+  doctor?: Doctor;
+}
 export type Availability = { doctorId: string; date: string; slots: TimeSlot[]; hasSchedule: boolean }
 export type SpecialtyService = { id: string; code: string; name: string; description?: string | null; price: number; durationMin: number; branchId: string; specialtyId: number; bookingMethod?: { id: string; code: string; name: string } }
 export type BookingPayload =
@@ -179,6 +190,12 @@ export type PatientProfile = {
   guardianPhone?: string
   guardianRelationship?: string
 
+  medicalHistory?: string | null
+  allergies?: string | null
+  bloodGroup?: string | null
+  height?: number | null
+  weight?: number | null
+
   relationshipToAccount: string
   isMainProfile: boolean
 }
@@ -206,6 +223,12 @@ export type CreatePatientProfilePayload = {
   guardianName?: string
   guardianPhone?: string
   guardianRelationship?: string
+
+  medicalHistory?: string | null
+  allergies?: string | null
+  bloodGroup?: string | null
+  height?: number | null
+  weight?: number | null
 
   relationshipToAccount: string
   isMainProfile?: boolean
@@ -250,15 +273,29 @@ export async function getSpecialtyServices(branchId: string | undefined, special
   return unwrapNestResponse<SpecialtyService[]>(response.data).map((item) => ({ ...item, price: Number(item.price) }))
 }
 
-export async function getScheduleDates(doctorId: string, branchId: string, token: string): Promise<string[]> {
+export async function getScheduleDates(doctorId: string, branchId: string, token?: string): Promise<string[]> {
   const response = await apiClient.get(`/doctors/${doctorId}/available-dates`, { params: { branchId }, ...bearer(token) })
   return unwrapNestResponse<string[]>(response.data)
 }
 
-export async function getAvailability(doctorId: string, branchId: string, date: string, token: string): Promise<Availability> {
+export async function getAvailability(doctorId: string, branchId: string, date: string, token?: string): Promise<Availability> {
   const response = await apiClient.get(`/doctors/${doctorId}/timeslots`, { params: { branchId, date }, ...bearer(token) })
   const slots = unwrapNestResponse<TimeSlot[]>(response.data).filter((slot) => slot.isAvailable)
   return { doctorId, date, slots, hasSchedule: slots.length > 0 }
+}
+
+export async function getBranchScheduleDates(branchId: string, specialtyId?: string): Promise<string[]> {
+  const response = await apiClient.get('/public/branch-available-dates', {
+    params: { branchId, ...(specialtyId ? { specialtyId } : {}) },
+  })
+  return unwrapNestResponse<string[]>(response.data)
+}
+
+export async function getBranchTimeslots(branchId: string, date: string, specialtyId?: string): Promise<TimeSlot[]> {
+  const response = await apiClient.get('/public/branch-timeslots', {
+    params: { branchId, date, ...(specialtyId ? { specialtyId } : {}) },
+  })
+  return unwrapNestResponse<TimeSlot[]>(response.data).filter((slot) => slot.isAvailable)
 }
 
 export async function getSpecialtyScheduleDates(packageId: string): Promise<string[]> {

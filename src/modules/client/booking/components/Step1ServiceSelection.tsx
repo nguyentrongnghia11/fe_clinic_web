@@ -222,9 +222,9 @@ export default function Step1ServiceSelection({
         </div>
       ) : (
         <div className="space-y-4">
-          {/* THANH CHỌN NHANH TRÊN CÙNG: CHUYÊN KHOA & CƠ SỞ */}
-          <div className="relative z-30 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-sm">
-            <div className="grid gap-3 sm:grid-cols-2">
+          {/* THANH CHỌN NHANH TRÊN CÙNG: CHUYÊN KHOA & CƠ SỞ (TINH GỌN, KHÔNG ĐÓNG KHUNG) */}
+          <div className="relative z-30">
+            <div className="grid gap-2.5 sm:grid-cols-2">
               {/* DROP-DOWN 1: CHUYÊN KHOA (hoặc CƠ SỞ nếu isFacilityFirst) */}
               {isFacilityFirst ? (
                 /* Facility first: 1. Branch */
@@ -621,79 +621,55 @@ export default function Step1ServiceSelection({
             </div>
           </div>
 
-          {/* KHU VỰC CHÍNH BÊN DƯỚI: DANH SÁCH DỊCH VỤ KHÁM HOẶC BÁC SĨ */}
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm min-h-[380px] flex flex-col justify-between">
+          {/* KHU VỰC CHÍNH BÊN DƯỚI: DANH SÁCH DỊCH VỤ KHÁM HOẶC BÁC SĨ (TINH GỌN, KHÔNG ĐÓNG KHUNG) */}
+          <section className="space-y-2.5 pt-1">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <Stethoscope className="w-3.5 h-3.5 text-emerald-600" />
+                <span>{showsDoctorPicker ? "Chọn bác sĩ phụ trách" : "Chọn dịch vụ khám"}</span>
+                <span className="text-red-500">*</span>
+              </label>
+              <span className="text-[11px] text-slate-400 font-medium">
+                {showsDoctorPicker ? `${filteredDoctors.length} bác sĩ sẵn sàng` : `${visibleSpecialtyServices.length} gói dịch vụ`}
+              </span>
+            </div>
+
+            {/* Content Area */}
             <div>
-              {/* Section Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-[10px] font-bold text-emerald-700">3</span>
-                    {showsDoctorPicker ? "Chọn bác sĩ chuyên khoa" : "Chọn dịch vụ khám"}
-                    <span className="text-red-500">*</span>
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {showsDoctorPicker
-                      ? "Chọn bác sĩ phù hợp với nhu cầu thăm khám."
-                      : "Mỗi dịch vụ quyết định mức phí và thời lượng của buổi khám."}
+              {!selectedSpecialtyId || !selectedBranchId ? (
+                <div className="flex items-center justify-center gap-2.5 py-6 px-4 border border-dashed border-slate-200 rounded-xl bg-slate-50/50 text-center">
+                  <Stethoscope className="h-4 w-4 text-slate-400 shrink-0" />
+                  <p className="text-xs text-slate-500 font-medium">
+                    Vui lòng chọn Chuyên khoa & Cơ sở ở trên để xem danh sách {showsDoctorPicker ? "bác sĩ" : "dịch vụ"}.
                   </p>
                 </div>
-
-                {/* Badges tóm tắt thông tin đã chọn */}
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {specialty && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-[11px] font-semibold">
-                      <Stethoscope className="h-3 w-3 text-emerald-600" />
-                      {specialty}
-                    </span>
-                  )}
-                  {selectedBranchId && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 text-[11px] font-semibold">
-                      <MapPin className="h-3 w-3 text-blue-600" />
-                      {branchName(selectedBranchId)}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Content Area */}
-              <div className="mt-4">
-                {!selectedSpecialtyId || !selectedBranchId ? (
-                  <div className="flex flex-col items-center justify-center text-center p-8 border border-dashed border-slate-200 rounded-2xl bg-slate-50/50 my-3 min-h-[220px]">
-                    <div className="h-11 w-11 rounded-2xl bg-emerald-50 text-emerald-600 grid place-items-center mb-2 shadow-xs">
-                      <Stethoscope className="h-5 w-5" />
-                    </div>
-                    <p className="text-sm font-bold text-slate-700">Vui lòng chọn Chuyên khoa & Cơ sở ở thanh trên</p>
-                    <p className="text-xs text-slate-400 mt-1 max-w-sm">
-                      Sau khi chọn, danh sách các dịch vụ khám và bảng giá chi tiết sẽ được hiển thị tại đây.
-                    </p>
+              ) : showsDoctorPicker ? (
+                /* Doctor list */
+                loadingDoctors || (pending && !doctors.length) ? (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {[1, 2].map((i) => (
+                      <div key={i} className="h-14 animate-pulse rounded-xl bg-slate-100" />
+                    ))}
                   </div>
-                ) : showsDoctorPicker ? (
-                  /* Doctor list */
-                  loadingDoctors || (pending && !doctors.length) ? (
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                      {[1, 2, 3].map((i) => (
-                        <div key={i} className="h-28 animate-pulse rounded-xl bg-slate-100" />
-                      ))}
-                    </div>
-                  ) : filteredDoctors.length ? (
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                      {filteredDoctors.map((item) => {
-                        const isSelected = doctor?.id === item.id
-                        const initials = item.displayName.trim().split(" ").slice(-1)[0]?.[0] ?? "BS"
-                        return (
-                          <button
-                            key={`${item.id}-${item.branchId}`}
-                            type="button"
-                            onClick={() => chooseDoctor(item)}
-                            className={`relative flex items-start gap-3 p-4 rounded-xl border text-left transition-all ${
-                              isSelected
-                                ? "border-emerald-600 bg-emerald-50/40 ring-1 ring-emerald-600/20 shadow-sm"
-                                : "border-slate-200 bg-white hover:border-emerald-300 hover:shadow-sm"
-                            }`}
-                          >
+                ) : filteredDoctors.length ? (
+                  <div className="grid gap-2 sm:grid-cols-2 max-h-56 overflow-y-auto pr-0.5 custom-scrollbar">
+                    {filteredDoctors.map((item) => {
+                      const isSelected = doctor?.id === item.id
+                      const initials = item.displayName.trim().split(" ").slice(-1)[0]?.[0] ?? "BS"
+                      return (
+                        <button
+                          key={`${item.id}-${item.branchId}`}
+                          type="button"
+                          onClick={() => chooseDoctor(item)}
+                          className={`flex items-center justify-between px-3 py-2 rounded-xl border text-left transition-all cursor-pointer ${
+                            isSelected
+                              ? "border-emerald-600 bg-emerald-50/60 shadow-2xs ring-1 ring-emerald-600/30"
+                              : "border-slate-200 bg-white hover:border-emerald-400 hover:bg-slate-50/50"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-2">
                             <div
-                              className={`grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full font-bold text-xs ${
+                              className={`grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full font-bold text-xs ${
                                 isSelected ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"
                               }`}
                             >
@@ -703,104 +679,89 @@ export default function Step1ServiceSelection({
                                 initials
                               )}
                             </div>
-                            <div className="flex-1 min-w-0 pr-4">
-                              <h3 className="text-xs font-bold text-slate-900 truncate">BS. {item.displayName}</h3>
-                              <p className="text-[11px] font-semibold text-emerald-700 mt-0.5">{item.specialtyName}</p>
-                              {item.experienceYears !== null && (
-                                <p className="text-[10px] text-slate-500 mt-1 flex items-center gap-1">
-                                  <BriefcaseMedical className="h-3 w-3 text-slate-400" />
-                                  {item.experienceYears} năm kinh nghiệm
-                                </p>
-                              )}
-                              <p className="text-xs font-extrabold text-emerald-700 mt-2">{money(item.consultationFee)}</p>
+                            <div className="min-w-0 flex-1">
+                              <h4 className="text-xs font-bold text-slate-900 truncate">BS. {item.displayName}</h4>
+                              <div className="flex items-center gap-2 mt-0.5">
+                                <span className="text-[11px] font-black text-emerald-700">{money(item.consultationFee)}</span>
+                                {item.experienceYears !== null && (
+                                  <span className="text-[10px] text-slate-400">{item.experienceYears} năm KN</span>
+                                )}
+                              </div>
                             </div>
-                            {isSelected && (
-                              <span className="absolute right-3 top-3 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm">
-                                <Check className="h-2.5 w-2.5" strokeWidth={3} />
-                              </span>
-                            )}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  ) : (
-                    <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-xs text-slate-500">
-                      Chưa có bác sĩ khả dụng cho chuyên khoa này tại cơ sở đã chọn.
-                    </div>
-                  )
-                ) : (
-                  /* Specialty Services list */
-                  pending && !specialtyServices.length ? (
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                      {[1, 2, 3].map((i) => (
-                        <div key={i} className="h-24 animate-pulse rounded-xl bg-slate-100" />
-                      ))}
-                    </div>
-                  ) : visibleSpecialtyServices.length > 0 ? (
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                      {visibleSpecialtyServices.map((service) => {
-                        const isSelected = specialtyService?.id === service.id
-                        return (
-                          <button
-                            type="button"
-                            key={service.id}
-                            onClick={() => {
-                              setSpecialtyService(service)
-                              setDoctor((current: Doctor | null) => (current ? { ...current, consultationFee: service.price } : current))
-                            }}
-                            className={`relative flex flex-col justify-between p-4 rounded-xl border text-left transition-all ${
-                              isSelected
-                                ? "border-emerald-600 bg-emerald-50/40 ring-2 ring-emerald-600/30 shadow-sm"
-                                : "border-slate-200 bg-white hover:border-emerald-300 hover:bg-slate-50/40"
+                          </div>
+                          <div
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-all ${
+                              isSelected ? "bg-emerald-600 text-white shadow-xs" : "border border-slate-300 bg-white"
                             }`}
                           >
-                            <div className="pr-6">
-                              <span className={`block text-xs font-bold leading-snug ${isSelected ? "text-emerald-950" : "text-slate-900"}`}>
+                            {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 py-4 px-3 text-center text-xs text-slate-500">
+                    Chưa có bác sĩ khả dụng cho chuyên khoa này tại cơ sở đã chọn.
+                  </div>
+                )
+              ) : (
+                /* Specialty Services list */
+                pending && !specialtyServices.length ? (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {[1, 2].map((i) => (
+                      <div key={i} className="h-14 animate-pulse rounded-xl bg-slate-100" />
+                    ))}
+                  </div>
+                ) : visibleSpecialtyServices.length > 0 ? (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {visibleSpecialtyServices.map((service) => {
+                      const isSelected = specialtyService?.id === service.id
+                      return (
+                        <button
+                          type="button"
+                          key={service.id}
+                          onClick={() => {
+                            setSpecialtyService(service)
+                            setDoctor((current: Doctor | null) => (current ? { ...current, consultationFee: service.price } : current))
+                          }}
+                          className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                            isSelected
+                              ? "border-emerald-600 bg-emerald-50/60 shadow-2xs ring-1 ring-emerald-600/30"
+                              : "border-slate-200 bg-white hover:border-emerald-400 hover:bg-slate-50/50"
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1 pr-2">
+                            <div className="flex items-center gap-1.5">
+                              <span className={`text-xs font-bold truncate ${isSelected ? "text-emerald-950" : "text-slate-900"}`}>
                                 {service.name}
                               </span>
-                              <span className="mt-1.5 flex items-center gap-1 text-[11px] text-slate-500">
-                                <Clock className="h-3 w-3 text-slate-400" />
-                                Thời lượng dự kiến: {service.durationMin} phút
+                              <span className="text-[10px] text-slate-400 font-medium whitespace-nowrap">
+                                • {service.durationMin}p
                               </span>
                             </div>
-
-                            <div className="mt-3 flex items-center justify-between border-t border-slate-100/80 pt-2.5">
-                              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Phí khám</span>
-                              <span className="text-base font-black text-emerald-700">{money(service.price)}</span>
-                            </div>
-
-                            {isSelected && (
-                              <span className="absolute right-3.5 top-3.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm">
-                                <Check className="h-2.5 w-2.5" strokeWidth={3} />
-                              </span>
-                            )}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  ) : (
-                    <div className="rounded-xl border border-dashed border-amber-200 bg-amber-50/50 p-6 text-center text-xs text-amber-700">
-                      Chuyên khoa này tại cơ sở đã chọn chưa có dịch vụ phù hợp.
-                    </div>
-                  )
-                )}
-              </div>
+                            <span className="text-xs font-black text-emerald-700 block mt-0.5">
+                              {money(service.price)}
+                            </span>
+                          </div>
+                          <div
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-all ${
+                              isSelected ? "bg-emerald-600 text-white shadow-xs" : "border border-slate-300 bg-white"
+                            }`}
+                          >
+                            {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-dashed border-amber-200 bg-amber-50/50 py-4 px-3 text-center text-xs text-amber-700">
+                    Chuyên khoa này tại cơ sở đã chọn chưa có dịch vụ phù hợp.
+                  </div>
+                )
+              )}
             </div>
-
-            {/* Quick Selection Summary */}
-            {(specialtyService || doctor) && (
-              <div className="mt-5 pt-3.5 border-t border-slate-100 flex items-center justify-between bg-slate-50/80 px-4 py-2.5 rounded-xl">
-                <div className="min-w-0">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Dịch vụ đã chọn</span>
-                  <p className="text-xs font-bold text-slate-800 truncate">
-                    {specialtyService ? specialtyService.name : doctor ? getDoctorName(doctor) : ""}
-                  </p>
-                </div>
-                <span className="text-sm font-black text-emerald-700 shrink-0">
-                  {money(specialtyService?.price ?? doctor?.consultationFee ?? 0)}
-                </span>
-              </div>
-            )}
           </section>
         </div>
       )}

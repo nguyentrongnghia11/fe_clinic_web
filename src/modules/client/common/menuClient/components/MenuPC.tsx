@@ -119,7 +119,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               >
                 Dịch vụ hỗ trợ <HiChevronDown className="text-sm" />
               </Link>
-              <div className="invisible absolute left-0 top-full w-[820px] translate-y-2 rounded-xl border border-slate-300 bg-white p-6 opacity-0 shadow-xl transition-all group-hover/nav:visible group-hover/nav:translate-y-0 group-hover/nav:opacity-100">
+              <div className="hidden group-hover/nav:block absolute left-0 top-full w-[820px] rounded-xl border border-slate-200 bg-white p-6 shadow-2xl z-50 pointer-events-none group-hover/nav:pointer-events-auto">
                 <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
                   <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
                     Dịch vụ dành cho bệnh nhân
@@ -160,7 +160,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               >
                 Chuyên khoa <HiChevronDown className="text-sm" />
               </Link>
-              <div className="invisible absolute left-1/2 top-full w-[720px] -translate-x-1/2 translate-y-1.5 rounded-lg border border-slate-300 bg-white p-4 opacity-0 shadow-lg transition-all group-hover/nav:visible group-hover/nav:translate-y-0 group-hover/nav:opacity-100">
+              <div className="hidden group-hover/nav:block absolute left-1/2 top-full w-[720px] -translate-x-1/2 rounded-lg border border-slate-200 bg-white p-4 shadow-2xl z-50 pointer-events-none group-hover/nav:pointer-events-auto">
                 <div className="flex items-center justify-between pb-2 mb-3 border-b border-slate-200">
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
                     Chuyên khoa khám chữa bệnh

@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useMemo, useEffect } from "react"
-import { X, Pencil } from "lucide-react"
+import { X, Pencil, Activity } from "lucide-react"
 import { Button } from "../../common/components/ui/Button"
 import type { PatientProfile } from "../services/bookingService"
 import { updatePatientProfileAction } from "../actions/booking.actions"
@@ -21,22 +21,27 @@ interface EditProfileForm {
   dateOfBirth?: string
   gender?: "MALE" | "FEMALE" | "OTHER"
   phoneNumber?: string
-  nationalId?: string
-  healthInsuranceNumber?: string
-  provinceCode?: string
-  provinceName?: string
-  districtCode?: string
-  districtName?: string
-  wardCode?: string
-  wardName?: string
-  streetAddress?: string
-  ethnicity?: string
-  nationality?: string
-  occupation?: string
-  guardianName?: string
-  guardianPhone?: string
-  guardianRelationship?: string
+  nationalId?: string | null
+  healthInsuranceNumber?: string | null
+  provinceCode?: string | null
+  provinceName?: string | null
+  districtCode?: string | null
+  districtName?: string | null
+  wardCode?: string | null
+  wardName?: string | null
+  streetAddress?: string | null
+  ethnicity?: string | null
+  nationality?: string | null
+  occupation?: string | null
+  guardianName?: string | null
+  guardianPhone?: string | null
+  guardianRelationship?: string | null
   relationshipToAccount?: string
+  medicalHistory?: string | null
+  allergies?: string | null
+  bloodGroup?: string | null
+  height?: number | string | null
+  weight?: number | string | null
 }
 
 export default function PatientProfileDetailModal({
@@ -103,6 +108,11 @@ export default function PatientProfileDetailModal({
       guardianPhone: profile.guardianPhone || "",
       guardianRelationship: profile.guardianRelationship || "",
       relationshipToAccount: profile.relationshipToAccount || "OTHER",
+      medicalHistory: profile.medicalHistory || "",
+      allergies: profile.allergies || "",
+      bloodGroup: profile.bloodGroup || "",
+      height: profile.height || "",
+      weight: profile.weight || "",
     })
     if (profile.provinceCode) {
       setWardsList(getWards(profile.provinceCode))
@@ -182,6 +192,11 @@ export default function PatientProfileDetailModal({
         guardianPhone: isMinor ? editForm.guardianPhone?.trim() : undefined,
         guardianRelationship: isMinor ? editForm.guardianRelationship?.trim() : undefined,
         relationshipToAccount: editForm.relationshipToAccount || undefined,
+        medicalHistory: editForm.medicalHistory?.trim() || undefined,
+        allergies: editForm.allergies?.trim() || undefined,
+        bloodGroup: editForm.bloodGroup?.trim() || undefined,
+        height: editForm.height ? Number(editForm.height) : undefined,
+        weight: editForm.weight ? Number(editForm.weight) : undefined,
       })
 
       if (!result.success) {
@@ -337,6 +352,63 @@ export default function PatientProfileDetailModal({
                 </div>
               </div>
             )}
+
+            {/* Thông tin thể trạng & Tiền sử y tế */}
+            <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] font-bold text-slate-900 flex items-center gap-1.5">
+                  <Activity className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Chỉ số thể trạng &amp; Tiền sử y tế</span>
+                </p>
+                {profile.bloodGroup && (
+                  <span className="font-bold text-[10px] text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md">
+                    Nhóm máu {profile.bloodGroup}
+                  </span>
+                )}
+              </div>
+
+              {/* Thể trạng & BMI */}
+              <div className="grid grid-cols-3 gap-2 text-[11px]">
+                <div className="bg-white p-2 rounded-lg border border-slate-100">
+                  <span className="text-slate-400 block text-[10px]">Chiều cao</span>
+                  <span className="font-semibold text-slate-800">{profile.height ? `${profile.height} cm` : "—"}</span>
+                </div>
+                <div className="bg-white p-2 rounded-lg border border-slate-100">
+                  <span className="text-slate-400 block text-[10px]">Cân nặng</span>
+                  <span className="font-semibold text-slate-800">{profile.weight ? `${profile.weight} kg` : "—"}</span>
+                </div>
+                <div className="bg-white p-2 rounded-lg border border-slate-100">
+                  <span className="text-slate-400 block text-[10px]">BMI ước tính</span>
+                  {profile.height && profile.weight ? (
+                    <span className="font-bold text-slate-800">
+                      {(Number(profile.weight) / ((Number(profile.height) / 100) * (Number(profile.height) / 100))).toFixed(1)}
+                    </span>
+                  ) : (
+                    <span className="text-slate-400">—</span>
+                  )}
+                </div>
+              </div>
+
+              {/* Tiền sử bệnh */}
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">Tiền sử bệnh lý</span>
+                <p className="font-medium text-slate-800 bg-white p-2 rounded-lg border border-slate-100">
+                  {profile.medicalHistory || "Chưa ghi nhận bệnh lý mạn tính"}
+                </p>
+              </div>
+
+              {/* Dị ứng */}
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">Tiền sử dị ứng</span>
+                <p className={`font-medium p-2 rounded-lg border ${
+                  profile.allergies && !profile.allergies.includes("Không có")
+                    ? "bg-amber-50 text-amber-900 border-amber-200 font-semibold"
+                    : "bg-white text-slate-800 border-slate-100"
+                }`}>
+                  {profile.allergies || "Chưa ghi nhận tiền sử dị ứng"}
+                </p>
+              </div>
+            </div>
           </div>
         ) : (
           /* Modal Body: EDIT MODE */
@@ -550,6 +622,144 @@ export default function PatientProfileDetailModal({
                   </div>
                 </div>
               )}
+
+              {/* Thông tin thể trạng & Tiền sử sức khỏe (Tùy chọn) */}
+              <div className="col-span-2 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 space-y-3 mt-1">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                      <Activity className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Thông tin thể trạng &amp; Tiền sử sức khỏe</span>
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Hỗ trợ bác sĩ hội chẩn và chẩn đoán chính xác hơn
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-semibold text-slate-500 bg-slate-200/60 px-2 py-0.5 rounded">
+                    Tùy chọn
+                  </span>
+                </div>
+
+                {/* Thể trạng & Nhóm máu */}
+                <div className="grid grid-cols-3 gap-2.5">
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-700 mb-1">
+                      Chiều cao (cm)
+                    </label>
+                    <input
+                      type="number"
+                      min="30"
+                      max="250"
+                      value={editForm.height || ""}
+                      onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, height: e.target.value }))}
+                      placeholder="170"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-700 mb-1">
+                      Cân nặng (kg)
+                    </label>
+                    <input
+                      type="number"
+                      min="2"
+                      max="300"
+                      step="0.5"
+                      value={editForm.weight || ""}
+                      onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, weight: e.target.value }))}
+                      placeholder="65"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-700 mb-1">
+                      Nhóm máu
+                    </label>
+                    <select
+                      value={editForm.bloodGroup || ""}
+                      onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, bloodGroup: e.target.value }))}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500"
+                    >
+                      <option value="">Chưa rõ</option>
+                      <option value="A+">A+</option>
+                      <option value="A-">A-</option>
+                      <option value="B+">B+</option>
+                      <option value="B-">B-</option>
+                      <option value="AB+">AB+</option>
+                      <option value="AB-">AB-</option>
+                      <option value="O+">O+</option>
+                      <option value="O-">O-</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Tiền sử bệnh */}
+                <div className="space-y-1">
+                  <label className="block text-[10px] font-bold text-slate-700">
+                    Tiền sử bệnh lý mạn tính
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.medicalHistory || ""}
+                    onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, medicalHistory: e.target.value }))}
+                    placeholder="Tăng huyết áp, Đái tháo đường..."
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500"
+                  />
+                  <div className="flex flex-wrap gap-1 pt-0.5">
+                    {["Tăng huyết áp", "Đái tháo đường", "Tim mạch", "Dạ dày", "Hen suyễn"].map((cond) => (
+                      <button
+                        key={cond}
+                        type="button"
+                        onClick={() => {
+                          setEditForm((prev: EditProfileForm) => {
+                            const cur = prev.medicalHistory || ""
+                            if (cur.includes(cond)) return prev
+                            return { ...prev, medicalHistory: cur ? `${cur}, ${cond}` : cond }
+                          })
+                        }}
+                        className="text-[10px] px-2 py-0.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 transition"
+                      >
+                        + {cond}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Tiền sử dị ứng */}
+                <div className="space-y-1">
+                  <label className="block text-[10px] font-bold text-slate-700">
+                    Tiền sử dị ứng
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.allergies || ""}
+                    onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, allergies: e.target.value }))}
+                    placeholder="Dị ứng Penicillin, Aspirin..."
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500"
+                  />
+                  <div className="flex flex-wrap gap-1 pt-0.5">
+                    {["Không có dị ứng", "Penicillin / Amoxicillin", "Aspirin / NSAID", "Hải sản"].map((allg) => (
+                      <button
+                        key={allg}
+                        type="button"
+                        onClick={() => {
+                          setEditForm((prev: EditProfileForm) => {
+                            if (allg === "Không có dị ứng") return { ...prev, allergies: "Không có dị ứng" }
+                            let cur = (prev.allergies || "").replace("Không có dị ứng", "").trim()
+                            if (cur.includes(allg)) return prev
+                            return { ...prev, allergies: cur ? `${cur}, ${allg}` : allg }
+                          })
+                        }}
+                        className="text-[10px] px-2 py-0.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 transition"
+                      >
+                        + {allg}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         )}

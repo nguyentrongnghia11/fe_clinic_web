@@ -11,10 +11,11 @@ import {
 } from "lucide-react"
 import type { PatientProfile, Doctor } from "../services/bookingService"
 
-export type BookingFlow = "specialty" | "facility" | "health-package" | "online-consultation" | "doctor" | "after-hours" | "family"
+export type BookingFlow = "specialty" | "facility" | "health-package" | "online-consultation" | "doctor" | "after-hours" | "family" | "followup"
 
 export const BOOKING_FLOWS: Array<{ id: BookingFlow; title: string; description: string; backendCode?: string }> = [
   { id: "specialty", title: "Khám theo chuyên khoa", description: "Chọn chuyên khoa, cơ sở và gói khám phù hợp.", backendCode: "SPECIALTY_EXAM" },
+  { id: "followup", title: "Đặt lịch tái khám", description: "Tái khám theo lịch hẹn bác sĩ hoặc theo dõi định kỳ.", backendCode: "SPECIALTY_EXAM" },
   { id: "family", title: "Đặt khám gia đình", description: "Đặt lịch cho nhiều người thân và thanh toán gộp 1 lần.", backendCode: "FAMILY_BOOKING" },
   { id: "health-package", title: "Gói khám sức khỏe", description: "Chọn gói khám sức khỏe và lịch tiếp nhận của cơ sở." },
   { id: "doctor", title: "Khám với bác sĩ", description: "Chủ động chọn bác sĩ, dịch vụ và thời gian khám.", backendCode: "SPECIALTY_EXAM" },
@@ -25,6 +26,7 @@ export const BOOKING_FLOWS: Array<{ id: BookingFlow; title: string; description:
 
 export const parseBookingFlow = (value: string | null): BookingFlow => {
   if (value === "consultation") return "online-consultation"
+  if (value === "followup" || value === "re-exam" || value === "tai-kham") return "followup"
   return BOOKING_FLOWS.some((item) => item.id === value) ? (value as BookingFlow) : "specialty"
 }
 

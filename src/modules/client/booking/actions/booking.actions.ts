@@ -1,6 +1,7 @@
 'use server'
 
 import axios from 'axios'
+import { cookies } from 'next/headers'
 import { withServerAuth } from '@/lib/server-auth'
 import * as bookingService from '../services/bookingService'
 
@@ -34,13 +35,29 @@ export async function getSpecialtyServicesAction(branchId: string | undefined, s
 
 export async function getScheduleDatesAction(doctorId: string, branchId: string): Promise<BookingActionResult<string[]>> {
   try {
-    return { success: true, data: await withServerAuth((accessToken) => bookingService.getScheduleDates(doctorId, branchId, accessToken)) }
+    const cookieStore = await cookies()
+    const token = cookieStore.get('token')?.value
+    return { success: true, data: await bookingService.getScheduleDates(doctorId, branchId, token) }
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 
 export async function getAvailabilityAction(doctorId: string, branchId: string, date: string): Promise<BookingActionResult<bookingService.Availability>> {
   try {
-    return { success: true, data: await withServerAuth((accessToken) => bookingService.getAvailability(doctorId, branchId, date, accessToken)) }
+    const cookieStore = await cookies()
+    const token = cookieStore.get('token')?.value
+    return { success: true, data: await bookingService.getAvailability(doctorId, branchId, date, token) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
+export async function getBranchScheduleDatesAction(branchId: string, specialtyId?: string): Promise<BookingActionResult<string[]>> {
+  try {
+    return { success: true, data: await bookingService.getBranchScheduleDates(branchId, specialtyId) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
+export async function getBranchTimeslotsAction(branchId: string, date: string, specialtyId?: string): Promise<BookingActionResult<bookingService.TimeSlot[]>> {
+  try {
+    return { success: true, data: await bookingService.getBranchTimeslots(branchId, date, specialtyId) }
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 

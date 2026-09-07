@@ -62,6 +62,7 @@ interface Props {
   }) => void
   isOpen?: boolean
   onClose?: () => void
+  isChatbotModal?: boolean
 }
 
 const SUGGESTION_CARDS = [
@@ -104,6 +105,7 @@ export default function AiBookingAgentWidget({
   onSelectPackage,
   isOpen = true,
   onClose,
+  isChatbotModal = false,
 }: Props) {
   const { isAuthenticated } = useAuth()
   const [inputMessage, setInputMessage] = useState("")
@@ -379,26 +381,83 @@ export default function AiBookingAgentWidget({
 
   return (
     <div
-      className={`rounded-3xl border border-slate-200/80 bg-white shadow-sm transition-all duration-300 mb-6 p-3 sm:p-4.5 ${
-        hasResult ? "max-w-[1220px] mx-auto" : "max-w-4xl mx-auto"
-      }`}
+      className={
+        isChatbotModal
+          ? "h-full w-full flex flex-col bg-white overflow-hidden"
+          : `rounded-3xl border border-slate-200/80 bg-white shadow-sm transition-all duration-300 mb-6 p-3 sm:p-5 ${
+              hasResult ? "max-w-[1220px] mx-auto" : "max-w-4xl mx-auto"
+            }`
+      }
     >
+      {/* HEADER CHO CHẾ ĐỘ CHATBOT MODAL */}
+      {isChatbotModal && (
+        <div className="flex items-center justify-between border-b border-emerald-800/10 bg-emerald-700 px-4 py-3 text-white shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 shrink-0 rounded-full bg-white p-1 shadow-xs overflow-hidden flex items-center justify-center">
+              <img
+                src="/imgs/logo/logo_favicon.png"
+                alt="VitaCare"
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold leading-tight text-white flex items-center gap-1.5">
+                Trợ lý Đặt khám &amp; Tư vấn VitaCare
+              </h3>
+              <p className="text-[11px] text-emerald-100/90 mt-0.5 flex items-center gap-1.5 font-normal">
+                <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse" />
+                Trực tuyến 24/7 · AI điều hướng chuyên khoa
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1">
+            {chatHistory.length > 0 && (
+              <button
+                type="button"
+                onClick={handleReset}
+                title="Làm mới đoạn chat"
+                className="rounded-lg p-1.5 text-emerald-100 hover:bg-white/15 transition cursor-pointer"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </button>
+            )}
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                title="Đóng cửa sổ"
+                className="rounded-lg p-1.5 text-emerald-100 hover:bg-white/15 transition cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* ═════════════════════════════════════════════════════════════ */}
       {/* DYNAMIC LAYOUT: 1 CỘT KHI ĐANG HỎI - 2 CỘT KHI CÓ KẾT QUẢ  */}
       {/* ═════════════════════════════════════════════════════════════ */}
       <div
         className={
-          hasResult
+          isChatbotModal
+            ? `flex-1 overflow-y-auto ${hasResult ? "p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch" : "p-3 sm:p-4 flex flex-col"}`
+            : hasResult
             ? "grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch transition-all duration-300"
             : "w-full transition-all duration-300"
         }
       >
         {/* KHUNG CHAT (CỘT TRÁI HOẶC TOÀN BỘ CHIỀU RỘNG) */}
         <div
-          className={`flex flex-col h-[500px] relative rounded-2xl bg-gradient-to-b from-emerald-50/25 via-slate-50/50 to-slate-50/70 p-3.5 sm:p-4 transition-all ${
-            hasResult
-              ? "col-span-12 lg:col-span-7 border border-slate-100 shadow-xs"
-              : "w-full"
+          className={`flex flex-col relative rounded-2xl bg-gradient-to-b from-emerald-50/25 via-slate-50/50 to-slate-50/70 p-3 sm:p-4 transition-all ${
+            isChatbotModal
+              ? hasResult
+                ? "col-span-12 lg:col-span-7 min-h-[460px] border border-slate-100 shadow-xs"
+                : "flex-1 min-h-[480px]"
+              : hasResult
+              ? "col-span-12 lg:col-span-7 h-[500px] border border-slate-100 shadow-xs"
+              : "w-full h-[500px]"
           }`}
         >
           {/* NÚT LÀM MỚI HỘI THOẠI TINH TẾ (CHỈ HIỆN KHI ĐÃ CÓ TIN NHẮN) */}
