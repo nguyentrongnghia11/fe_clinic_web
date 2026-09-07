@@ -38,7 +38,7 @@ const BOOKING_OPTIONS: BookingOption[] = [
     badgeColor: "bg-emerald-50 text-emerald-700",
     icon: Stethoscope,
     iconColor: "text-emerald-700 bg-emerald-50",
-    image: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=300&q=80",
+    image: "https://images.unsplash.com/photo-1532938911079-1b06ac7ceec7?auto=format&fit=crop&w=300&q=80",
     href: "/dat-lich?type=specialty",
     ctaText: "Đặt khám ngay",
   },
@@ -182,38 +182,31 @@ export default function BookingSelectionModal() {
         {/* Modal Body: 6 Clean Service Blocks without heavy borders */}
         <div className="p-5 sm:p-7 bg-slate-50/70 max-h-[70vh] overflow-y-auto">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
-            {BOOKING_OPTIONS.map((opt) => {
-              const IconComponent = opt.icon;
-              return (
+            {BOOKING_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => handleSelectOption(opt.href)}
-                  className="group relative flex flex-col justify-between p-4 sm:p-4.5 rounded-2xl bg-white hover:bg-emerald-50/30 shadow-xs hover:shadow-md transition-all duration-200 text-left cursor-pointer"
+                  className="group relative flex flex-col justify-between p-4 sm:p-4.5 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 text-left cursor-pointer"
                 >
                   <div>
-                    {/* Top row: Realistic Image + Badges (no borders) */}
+                    {/* Top row: Realistic Image + Badges */}
                     <div className="flex items-start gap-3.5 mb-2.5">
-                      <div className="relative w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-slate-100 shadow-2xs">
+                      <div className="relative w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-slate-100 border border-slate-200/60 shadow-2xs">
                         <img
                           src={opt.image}
                           alt={opt.title}
                           className="w-full h-full object-cover"
                           loading="lazy"
                         />
-                        <div
-                          className={`absolute -bottom-1 -right-1 p-1 rounded-md shadow-2xs ${opt.iconColor}`}
-                        >
-                          <IconComponent className="w-3 h-3" />
-                        </div>
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <span
+                        {/* <span
                           className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-md ${opt.badgeColor}`}
                         >
                           {opt.badge}
-                        </span>
+                        </span> */}
                         <h4 className="text-sm font-bold text-slate-800 group-hover:text-emerald-700 transition-colors mt-1 leading-snug line-clamp-1">
                           {opt.title}
                         </h4>
@@ -232,8 +225,7 @@ export default function BookingSelectionModal() {
                     <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-700 transform group-hover:translate-x-1 transition-all" />
                   </div>
                 </button>
-              );
-            })}
+            ))}
           </div>
         </div>
 

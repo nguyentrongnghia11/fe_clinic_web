@@ -8,6 +8,7 @@ import type { HomepageData } from "@/modules/client/directory/types/directory.ty
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
 import ServicePackageCard from "./ServicePackageCard";
 import PersonalizedRecommendationSection from "./PersonalizedRecommendationSection";
+import ClinicalRecommendationsSection from "./ClinicalRecommendationsSection";
 import { Button } from "@/modules/client/common/components/ui";
 import {
   Stethoscope,
@@ -162,49 +163,7 @@ function HeroSection({ searchQuery, setSearchQuery, handleSearchSubmit, selected
   );
 }
 
-function SpecialtiesSection({ homepage, selectedBranchId }: Pick<SectionDataProps, "homepage" | "selectedBranchId">) {
-  const allSpecialties = (homepage?.specialties ?? homepage?.departments ?? []).map((specialty) => ({ ...specialty, departmentId: specialty.id }))
-  const featuredSpecialties = allSpecialties.slice(0, 10)
 
-  return (
-    <section className="bg-white py-14">
-      <div className="container-luxury max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-3">
-          <div>
-            <span className="text-xs font-bold text-[#0284c7] tracking-wider uppercase">
-              DANH MỤC KHÁM BỆNH
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#062d20] mt-1 tracking-tight">
-              Chuyên khoa nổi bật
-            </h2>
-          </div>
-          <Link href="/bac-si" className="text-[#0d6849] hover:underline text-xs font-bold flex items-center gap-1 transition-colors">
-            Xem tất cả {allSpecialties.length || 14}+ chuyên khoa →
-          </Link>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3.5 sm:gap-4">
-          {featuredSpecialties.map((service) => {
-            const Icon = getSpecialtyIcon(service.name)
-            return (
-              <Link
-                href={`/bac-si?departmentId=${service.departmentId}&specialtyId=${service.id}${selectedBranchId ? `&branchId=${selectedBranchId}` : ''}`}
-                key={service.id}
-                className="group flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white p-5 text-center transition-all duration-200 hover:border-[#10b981]/50 hover:shadow-xs hover:-translate-y-0.5 shadow-2xs cursor-pointer"
-              >
-                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-transparent text-[#0d9488] group-hover:scale-110 transition-transform">
-                  <Icon className="w-6 h-6 stroke-[1.8]" />
-                </div>
-                <h3 className="text-xs font-semibold text-slate-800 group-hover:text-[#0d6849] transition-colors line-clamp-2">
-                  {service.name}
-                </h3>
-              </Link>
-            )
-          })}
-        </div>
-      </div>
-    </section>
-  )
-}
 
 function SpecialtyPackagesSection({ homepage, loadingHomepage }: Pick<SectionDataProps, "homepage" | "loadingHomepage">) {
   const packages = (homepage?.specialtyPackages ?? []).slice(0, 4)
@@ -715,8 +674,12 @@ const Home = () => {
         <PersonalizedRecommendationSection selectedBranchId={selectedBranchId} />
       </div>
 
-      {/* Specialties from public homepage API */}
-      <SpecialtiesSection homepage={homepage} selectedBranchId={selectedBranchId} />
+      {/* Clinical / Personalized Medical Package Recommendations */}
+      <ClinicalRecommendationsSection
+        homepage={homepage}
+        selectedBranchId={selectedBranchId}
+        loadingHomepage={loadingHomepage}
+      />
 
       {/* Specialty packages from public homepage API */}
       <SpecialtyPackagesSection homepage={homepage} loadingHomepage={loadingHomepage} />

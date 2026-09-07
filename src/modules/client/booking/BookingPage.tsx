@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useMemo, useState, useTransition } from "react"
-import { CalendarDays, Clock } from "lucide-react"
+import { CalendarDays, Clock, Check } from "lucide-react"
 import { motion } from "framer-motion"
 import { useAuth } from "@/context/AuthContext"
 import { useHealthPackagesQuery, useHomepageQuery } from "@/modules/client/directory/hooks/useDirectory"
@@ -912,9 +912,9 @@ export default function BookingPage() {
                             : "Thanh toán qua MoMo"}
                   </h1>
                   <div className="relative grid grid-cols-4">
-                    <div className="absolute left-[12%] right-[12%] top-3.5 h-px bg-slate-300" />
+                    <div className="absolute left-[12%] right-[12%] top-3.5 h-0.5 -translate-y-1/2 bg-slate-200" />
                     <div
-                      className="absolute left-[12%] top-3.5 h-px bg-green-700 transition-all duration-500"
+                      className="absolute left-[12%] top-3.5 h-0.5 -translate-y-1/2 bg-emerald-600 transition-all duration-500"
                       style={{
                         width: `${((step === 1 ? 0 : step === 3 ? 1 : step === 4 ? 2 : 3) / 3) * 76
                           }%`,
@@ -928,16 +928,20 @@ export default function BookingPage() {
                       return (
                         <div className="relative z-10 flex flex-col items-center gap-1.5" key={label}>
                           <span
-                            className={`grid h-6.5 w-6.5 place-items-center rounded-full border text-[10px] font-bold transition ${done || active
-                                ? "border-green-700 bg-green-700 text-white"
-                                : "border-slate-300 bg-[#f6f8f7] text-slate-500"
-                              }`}
+                            className={`flex h-7 w-7 shrink-0 aspect-square items-center justify-center rounded-full border text-xs font-bold transition-all ${
+                              active
+                                ? "border-emerald-600 bg-emerald-600 text-white shadow-xs ring-4 ring-emerald-100/80"
+                                : done
+                                ? "border-emerald-600 bg-emerald-600 text-white shadow-xs"
+                                : "border-slate-300 bg-white text-slate-500"
+                            }`}
                           >
-                            {done ? "✓" : number}
+                            {done ? <Check className="w-3.5 h-3.5 stroke-[2.8]" /> : number}
                           </span>
                           <span
-                            className={`text-center text-[10px] font-medium sm:text-[11px] ${active ? "text-green-700 font-bold" : done ? "text-slate-700" : "text-slate-400"
-                              }`}
+                            className={`text-center text-[10px] font-semibold sm:text-[11px] transition-colors ${
+                              active ? "text-emerald-700 font-bold" : done ? "text-slate-700" : "text-slate-400"
+                            }`}
                           >
                             {label}
                           </span>
@@ -1089,6 +1093,12 @@ export default function BookingPage() {
                           followupDiagnosis={followupDiagnosis}
                           followupLastVisitDate={followupLastVisitDate}
                           activeProfile={activeProfile}
+                          bookingFlow={bookingFlow}
+                          choosesDoctor={choosesDoctor}
+                          doctors={doctors}
+                          filteredDoctors={filteredDoctors}
+                          chooseDoctor={chooseDoctor}
+                          loadingDoctors={loadingDoctors}
                         />
                       )}
                     </>

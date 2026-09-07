@@ -56,7 +56,7 @@ export default function PersonalizedRecommendationSection({
           }
         }
       })
-      .catch(() => {})
+      .catch(() => { })
 
     return () => {
       isMounted = false
@@ -139,7 +139,7 @@ export default function PersonalizedRecommendationSection({
       tagColor: "bg-emerald-50 text-[#0d6849]",
       icon: Stethoscope,
       iconColor: "bg-emerald-50 text-[#0d6849]",
-      image: "https://images.unsplash.com/photo-1631815588090-d4bfec5b1cdb?auto=format&fit=crop&w=300&q=80",
+      image: "https://images.unsplash.com/photo-1532938911079-1b06ac7ceec7?auto=format&fit=crop&w=300&q=80",
       href: `/dat-lich?type=specialty${selectedBranchId ? `&branchId=${selectedBranchId}` : ""}`,
       cta: "Đặt khám ngay",
     },
@@ -253,9 +253,8 @@ export default function PersonalizedRecommendationSection({
                             setActiveProfileId(p.id)
                             setShowProfileDropdown(false)
                           }}
-                          className={`w-full text-left px-3 py-2 flex items-center justify-between text-xs transition-colors cursor-pointer ${
-                            isSelected ? "bg-emerald-50 text-emerald-900 font-semibold" : "text-slate-700 hover:bg-slate-50"
-                          }`}
+                          className={`w-full text-left px-3 py-2 flex items-center justify-between text-xs transition-colors cursor-pointer ${isSelected ? "bg-emerald-50 text-emerald-900 font-semibold" : "text-slate-700 hover:bg-slate-50"
+                            }`}
                         >
                           <div>
                             <div className="font-medium text-slate-900">{p.fullName}</div>
@@ -278,24 +277,19 @@ export default function PersonalizedRecommendationSection({
         {/* LƯỚI 6 KHỐI DỊCH VỤ CÂN ĐỐI, VỪA VẶN (2 HÀNG x 3 CỘT) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
           {services.map((item) => {
-            const Icon = item.icon
             return (
               <Link
                 key={item.id}
                 href={item.href}
-                className="group flex items-start gap-4 p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs shadow-slate-900/5 hover:border-emerald-600/50 transition-colors duration-200 cursor-pointer min-h-[120px]"
+                className="group flex items-start gap-4 p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer min-h-[120px]"
               >
-                {/* Thumbnail ảnh thực tế kèm icon nhỏ góc dưới */}
+                {/* Thumbnail ảnh thực tế */}
                 <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden shrink-0 shadow-2xs border border-slate-100 mt-0.5">
                   <img
                     src={item.image}
                     alt={item.title}
                     className="w-full h-full object-cover"
                   />
-                  {/* Huy hiệu icon nhỏ gọn góc phải */}
-                  <div className={`absolute bottom-0 right-0 p-1 rounded-tl-lg ${item.tagColor} shadow-xs`}>
-                    <Icon className="w-2.5 h-2.5 stroke-[2.2]" />
-                  </div>
                 </div>
 
                 <div className="flex-1 min-w-0 flex flex-col justify-between h-full">
@@ -304,9 +298,9 @@ export default function PersonalizedRecommendationSection({
                       <h3 className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-[#0d6849] transition-colors truncate">
                         {item.title}
                       </h3>
-                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md shrink-0 ${item.tagColor}`}>
+                      {/* <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md shrink-0 ${item.tagColor}`}>
                         {item.tag}
-                      </span>
+                      </span> */}
                     </div>
 
                     <p className="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">
