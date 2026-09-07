@@ -11,6 +11,10 @@ import type { MyAppointment, PatientProfile } from "@/modules/client/booking/ser
 import { directoryService } from "@/modules/client/directory/services/directory.service"
 import type { HealthPackage } from "@/modules/client/directory/types/directory.types"
 import {
+  recommendationService,
+  type RecommendedPackageItem,
+} from "@/modules/client/home/services/recommendation.service"
+import {
   CalendarClock,
   Stethoscope,
   FileHeart,
@@ -20,6 +24,7 @@ import {
   Calendar,
   ArrowRight,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react"
 
 interface PersonalizedRecommendationSectionProps {
@@ -34,6 +39,9 @@ export default function PersonalizedRecommendationSection({
   const [profiles, setProfiles] = useState<PatientProfile[]>([])
   const [packages, setPackages] = useState<HealthPackage[]>([])
   const [activeProfileId, setActiveProfileId] = useState<string>("")
+  const [aiPackages, setAiPackages] = useState<RecommendedPackageItem[]>([])
+  const [selectedPkgIndex, setSelectedPkgIndex] = useState(0)
+  const [isAiLoading, setIsAiLoading] = useState(false)
   const [showProfileDropdown, setShowProfileDropdown] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
@@ -70,6 +78,33 @@ export default function PersonalizedRecommendationSection({
       isMounted = false
     }
   }, [isAuthenticated, selectedBranchId])
+
+  // Lấy dữ liệu đề xuất cá nhân hóa từ Backend (Redis Cache < 5ms hoặc AI Worker)
+  useEffect(() => {
+    if (!isAuthenticated || !activeProfileId) return
+
+    let isMounted = true
+    setIsAiLoading(true)
+    recommendationService
+      .getProfileRecommendations(activeProfileId, selectedBranchId)
+      .then((res) => {
+        if (!isMounted) return
+        if (res && Array.isArray(res.packages) && res.packages.length > 0) {
+          setAiPackages(res.packages)
+          setSelectedPkgIndex(0)
+        }
+      })
+      .catch((err) => {
+        console.warn("Failed to load profile recommendations:", err)
+      })
+      .finally(() => {
+        if (isMounted) setIsAiLoading(false)
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [isAuthenticated, activeProfileId, selectedBranchId])
 
   // Click outside to close dropdown
   useEffect(() => {
@@ -155,14 +190,39 @@ export default function PersonalizedRecommendationSection({
     }
   }, [profileAppointments, appointments, activeProfile, selectedBranchId])
 
-  // 2. Dữ liệu Thẻ 2: Gói khám đề xuất cá nhân hóa từ CSDL dựa theo Tiền sử y khoa & Thể trạng
+  // 2. Dữ liệu Thẻ 2: Gói khám đề xuất cá nhân hóa (Ưu tiên kết quả AI/Redis cache)
   const preventiveCareCard = useMemo(() => {
+    const allergies = activeProfile?.allergies || ""
+
+    // Nếu đã có danh sách gói khám từ AI / Redis Cache
+    if (aiPackages.length > 0) {
+      const activePkg = aiPackages[selectedPkgIndex] || aiPackages[0]
+      const priceFormatted = activePkg.price
+        ? new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(activePkg.price)
+        : undefined
+
+      const targetUrl = `/dat-lich?flow=health-package&packageId=${activePkg.packageId}&profileId=${activeProfile?.id || ""}${selectedBranchId ? `&branchId=${selectedBranchId}` : ""}`
+
+      return {
+        packageId: activePkg.packageId,
+        title: activePkg.name,
+        specialtyName: activePkg.specialtyName,
+        priceFormatted,
+        clinicalReason: activePkg.clinicalReason,
+        badge: activePkg.badge,
+        priority: activePkg.priority,
+        targetUrl,
+        allergies,
+        allPackages: aiPackages,
+        isAiPowered: true,
+      }
+    }
+
     const age = activeProfile ? getAge(activeProfile.dateOfBirth) : 0
     const isElderly = age >= 55
     const isChild = age > 0 && age < 15
 
     const medHistory = (activeProfile?.medicalHistory || "").toLowerCase()
-    const allergies = activeProfile?.allergies || ""
     const gender = (activeProfile?.gender || "").toLowerCase()
     const isFemale = gender === "female" || gender === "nữ" || gender === "nu"
     const height = activeProfile?.height ? Number(activeProfile.height) : 0
@@ -278,7 +338,7 @@ export default function PersonalizedRecommendationSection({
       targetUrl,
       allergies,
     }
-  }, [activeProfile, packages, selectedBranchId])
+  }, [activeProfile, packages, selectedBranchId, aiPackages, selectedPkgIndex])
 
   // Chỉ hiển thị khi đã đăng nhập và có dữ liệu hồ sơ
   if (!isAuthenticated || profiles.length === 0 || !activeProfile) {
@@ -298,81 +358,73 @@ export default function PersonalizedRecommendationSection({
               <span>Kế hoạch theo dõi sức khỏe</span>
             </h2>
             <p className="text-sm text-gray-500 mt-0.5">
-              Theo dõi tiến trình điều trị và kiểm tra định kỳ
+              Được cá nhân hóa theo hồ sơ lâm sàng & chỉ định từ đội ngũ bác sĩ VitaCare
             </p>
           </div>
 
-          {/* PILL HIỂN THỊ HỒ SƠ & NÚT ĐỔI HỒ SƠ */}
-          <div className="relative" ref={dropdownRef}>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-xs text-slate-700 shadow-2xs">
-              <span className="text-slate-400 font-normal">Hồ sơ:</span>
-              <span className="font-semibold text-slate-900 truncate max-w-[150px]">
-                {activeProfile.fullName}
-              </span>
-              {activeAge > 0 && (
-                <span className="text-slate-400">· {activeAge} tuổi</span>
-              )}
-              {activeProfile.bloodGroup && (
-                <span className="text-rose-700 font-bold font-mono text-[10px] bg-rose-50 px-1.5 py-0.2 rounded border border-rose-200">
-                  {activeProfile.bloodGroup}
-                </span>
-              )}
+          {/* BỘ CHỌN HỒ SƠ ĐA THÀNH VIÊN */}
+          {profiles.length > 0 && (
+            <div className="relative" ref={dropdownRef}>
+              <button
+                type="button"
+                onClick={() => setShowProfileDropdown((prev) => !prev)}
+                className="inline-flex items-center justify-between gap-2.5 px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-medium text-gray-800 hover:border-gray-300 hover:bg-gray-50/50 shadow-2xs transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2">
+                  <UserCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  <span className="font-semibold text-gray-900">{activeProfile.fullName}</span>
+                  <span className="text-gray-400 font-normal">
+                    ({activeProfile.relationshipToAccount === "SELF" ? "Bản thân" : "Người thân"}
+                    {activeAge > 0 ? ` · ${activeAge} tuổi` : ""})
+                  </span>
+                </div>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-gray-400 transition-transform ${showProfileDropdown ? "rotate-180" : ""}`}
+                />
+              </button>
 
-              {profiles.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setShowProfileDropdown((v) => !v)}
-                  className="ml-1 pl-2 border-l border-slate-200 text-emerald-700 hover:text-emerald-800 font-medium cursor-pointer flex items-center gap-0.5"
-                >
-                  <span>[Đổi hồ sơ]</span>
-                  <ChevronDown className="w-3 h-3" />
-                </button>
+              {/* Menu Dropdown */}
+              {showProfileDropdown && (
+                <div className="absolute right-0 mt-1.5 w-64 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1.5 divide-y divide-gray-100">
+                  <div className="px-3 py-1 text-[11px] font-medium text-gray-600 uppercase tracking-wider">
+                    Chọn hồ sơ theo dõi
+                  </div>
+                  <div className="py-1">
+                    {profiles.map((p) => {
+                      const pAge = getAge(p.dateOfBirth)
+                      const isSelected = p.id === activeProfile.id
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => {
+                            setActiveProfileId(p.id)
+                            setShowProfileDropdown(false)
+                          }}
+                          className={`w-full text-left px-3 py-2 flex items-center justify-between text-xs transition-colors cursor-pointer ${
+                            isSelected ? "bg-emerald-50 text-emerald-900 font-semibold" : "text-gray-700 hover:bg-gray-50"
+                          }`}
+                        >
+                          <div>
+                            <div className="font-medium text-gray-900">{p.fullName}</div>
+                            <div className="text-[11px] text-gray-600">
+                              {p.relationshipToAccount === "SELF" ? "Hồ sơ chính" : "Người thân"}
+                              {pAge > 0 ? ` · ${pAge} tuổi` : ""}
+                            </div>
+                          </div>
+                          {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-emerald-700" />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
               )}
             </div>
-
-            {/* DROPDOWN CHỌN NHANH HỒ SƠ GIA ĐÌNH */}
-            {showProfileDropdown && profiles.length > 1 && (
-              <div className="absolute right-0 mt-1.5 w-64 rounded-xl border border-slate-200 bg-white shadow-lg z-30 py-1.5 text-xs animate-in fade-in zoom-in-95 duration-100">
-                <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
-                  Chọn hồ sơ thành viên
-                </div>
-                <div className="max-h-52 overflow-y-auto py-1">
-                  {profiles.map((p) => {
-                    const isSelected = p.id === activeProfile.id
-                    const pAge = getAge(p.dateOfBirth)
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => {
-                          setActiveProfileId(p.id)
-                          setShowProfileDropdown(false)
-                        }}
-                        className={`w-full px-3 py-2 text-left flex items-center justify-between hover:bg-slate-50 transition-colors cursor-pointer ${
-                          isSelected ? "bg-emerald-50 text-emerald-900 font-semibold" : "text-slate-700"
-                        }`}
-                      >
-                        <div className="truncate">
-                          <p className="truncate">{p.fullName}</p>
-                          <p className="text-[10px] text-slate-400">
-                            {p.relationshipToAccount || (p.isMainProfile ? "Bản thân" : "Người thân")}
-                            {pAge > 0 ? ` · ${pAge} tuổi` : ""}
-                          </p>
-                        </div>
-                        {isSelected && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0 ml-2" />
-                        )}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
+          )}
         </div>
 
-        {/* CLINICAL GRID CARDS (2 CỘT) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* LƯỚI 2 THẺ KẾ HOẠCH THEO DÕI */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
           {/* THẺ 1: NHẮC HẸN TÁI KHÁM HOẶC KHÁM MỚI */}
           <div className="rounded-xl border border-emerald-200/70 border-l-4 border-l-emerald-600 bg-white p-5 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
             <div className="space-y-3.5">
@@ -427,21 +479,62 @@ export default function PersonalizedRecommendationSection({
             </div>
           </div>
 
-          {/* THẺ 2: GÓI KHÁM ĐỀ XUẤT THEO HỒ SƠ */}
+          {/* THẺ 2: GÓI KHÁM ĐỀ XUẤT THEO HỒ SƠ (AI SEMANTIC & MULTI-SPECIALTY) */}
           <div className="rounded-xl border border-gray-200 hover:border-gray-300 bg-white p-5 shadow-2xs hover:shadow-xs transition-colors flex flex-col justify-between">
-            <div className="space-y-3.5">
+            <div className="space-y-3">
               {/* Tag trên cùng */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <FileHeart className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span className="text-xs font-bold uppercase tracking-wide text-gray-800">
-                    Gói khám đề xuất
+                  <span className="text-xs font-bold uppercase tracking-wide text-gray-800 flex items-center gap-1">
+                    <span>Gói khám đề xuất</span>
+                    {preventiveCareCard.isAiPowered && (
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700 bg-emerald-100/70 px-1.5 py-0.2 rounded">
+                        <Sparkles className="w-3 h-3 text-emerald-600" />
+                        AI Triage
+                      </span>
+                    )}
                   </span>
                 </div>
-                <span className="text-[11px] font-medium text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-md">
+                <span
+                  className={`text-[11px] font-medium px-2 py-0.5 rounded-md border ${
+                    preventiveCareCard.priority === "HIGH"
+                      ? "text-rose-800 bg-rose-50 border-rose-200/80"
+                      : "text-emerald-800 bg-emerald-50 border-emerald-200/80"
+                  }`}
+                >
                   {preventiveCareCard.badge}
                 </span>
               </div>
+
+              {/* Selector đa chuyên khoa (khi có nhiều gói được AI đề xuất) */}
+              {preventiveCareCard.allPackages && preventiveCareCard.allPackages.length > 1 && (
+                <div className="pt-0.5">
+                  <div className="text-[11px] font-medium text-slate-500 mb-1.5 flex items-center justify-between">
+                    <span>Chuyên khoa liên quan ({preventiveCareCard.allPackages.length}):</span>
+                    <span className="text-[10px] text-emerald-700 font-medium">Bấm để chuyển gói</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                    {preventiveCareCard.allPackages.map((pkg, idx) => (
+                      <button
+                        key={pkg.packageId}
+                        type="button"
+                        onClick={() => setSelectedPkgIndex(idx)}
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-all whitespace-nowrap cursor-pointer flex items-center gap-1 shrink-0 ${
+                          selectedPkgIndex === idx
+                            ? "bg-emerald-700 text-white shadow-2xs font-semibold"
+                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        }`}
+                      >
+                        <span>{pkg.specialtyName}</span>
+                        {pkg.priority === "HIGH" && selectedPkgIndex !== idx && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-rose-500 inline-block" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Nội dung kiểm tra */}
               <div className="space-y-2 text-xs">
@@ -449,14 +542,21 @@ export default function PersonalizedRecommendationSection({
                   <div className="text-slate-900 font-semibold text-sm line-clamp-2">
                     {preventiveCareCard.title}
                   </div>
-                  {preventiveCareCard.priceFormatted && (
-                    <div className="mt-1 flex items-center gap-1.5">
-                      <span className="text-[11px] text-slate-500">Chi phí trọn gói:</span>
-                      <span className="inline-block font-semibold text-emerald-700 bg-emerald-50/80 border border-emerald-200/70 px-2 py-0.5 rounded text-xs">
-                        {preventiveCareCard.priceFormatted}
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    {preventiveCareCard.priceFormatted && (
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] text-slate-500">Chi phí:</span>
+                        <span className="inline-block font-semibold text-emerald-700 bg-emerald-50/80 border border-emerald-200/70 px-2 py-0.5 rounded text-xs">
+                          {preventiveCareCard.priceFormatted}
+                        </span>
+                      </div>
+                    )}
+                    {preventiveCareCard.specialtyName && (
+                      <span className="text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                        Khoa: {preventiveCareCard.specialtyName}
                       </span>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
 
                 <div className="text-slate-600 font-medium pt-0.5">
@@ -471,7 +571,7 @@ export default function PersonalizedRecommendationSection({
                   </div>
                 )}
 
-                <div className="flex items-center gap-1.5 pt-1 text-slate-500">
+                <div className="flex items-center gap-1.5 pt-0.5 text-slate-500">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                   <span>Duy trì theo dõi chỉ số sức khỏe định kỳ chủ động</span>
                 </div>
