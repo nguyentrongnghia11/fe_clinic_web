@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useMemo, useState, useTransition } from "react"
 import { CalendarDays, Clock } from "lucide-react"
 import { motion } from "framer-motion"
@@ -47,6 +47,7 @@ import Step5PaymentMethod from "./components/Step5PaymentMethod"
 import PatientProfileDetailModal from "./components/PatientProfileDetailModal"
 
 export default function BookingPage() {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const urlFlow = searchParams.get("flow") || searchParams.get("type")
   const bookingFlow = searchParams.get("doctor") && !urlFlow ? "doctor" : parseBookingFlow(urlFlow)
@@ -670,7 +671,23 @@ export default function BookingPage() {
         if (bookingFlow !== "doctor" && !specialtyService) return setError("Vui lòng chọn dịch vụ khám.")
         if (!date || !time) return setError("Vui lòng chọn ngày và giờ khám.")
       }
-      if (!isAuthenticated) return setError("Vui lòng đăng nhập trước khi tiếp tục.")
+      if (!isAuthenticated) {
+        if (typeof window !== "undefined") {
+          const url = new URL(window.location.href)
+          if (bookingFlow) url.searchParams.set("flow", bookingFlow)
+          if (selectedBranchId) url.searchParams.set("branchId", selectedBranchId)
+          if (selectedSpecialtyId) url.searchParams.set("specialtyId", selectedSpecialtyId)
+          if (specialtyService?.id) url.searchParams.set("serviceId", specialtyService.id)
+          if (doctor?.id) url.searchParams.set("doctor", doctor.id)
+          if (date) url.searchParams.set("date", date)
+          if (healthPackageCode) url.searchParams.set("packageId", healthPackageCode)
+          const redirectPath = url.pathname + url.search
+          router.push(`/login?redirect=${encodeURIComponent(redirectPath)}`)
+        } else {
+          router.push(`/login?redirect=${encodeURIComponent("/dat-lich")}`)
+        }
+        return
+      }
 
       // Chuyển thẳng từ Bước 1 sang Bước Hồ sơ người bệnh (Step 3)
       setStep(3)
@@ -1213,9 +1230,28 @@ export default function BookingPage() {
                     </Button>
                     <div className="flex items-center gap-3">
                       {step === 1 && !isAuthenticated && (
-                        <Link href="/login?redirect=/dat-lich" className="text-sm font-semibold text-emerald-700 hover:underline">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (typeof window !== "undefined") {
+                              const url = new URL(window.location.href)
+                              if (bookingFlow) url.searchParams.set("flow", bookingFlow)
+                              if (selectedBranchId) url.searchParams.set("branchId", selectedBranchId)
+                              if (selectedSpecialtyId) url.searchParams.set("specialtyId", selectedSpecialtyId)
+                              if (specialtyService?.id) url.searchParams.set("serviceId", specialtyService.id)
+                              if (doctor?.id) url.searchParams.set("doctor", doctor.id)
+                              if (date) url.searchParams.set("date", date)
+                              if (healthPackageCode) url.searchParams.set("packageId", healthPackageCode)
+                              const redirectPath = url.pathname + url.search
+                              router.push(`/login?redirect=${encodeURIComponent(redirectPath)}`)
+                            } else {
+                              router.push(`/login?redirect=${encodeURIComponent("/dat-lich")}`)
+                            }
+                          }}
+                          className="text-sm font-semibold text-emerald-700 hover:underline cursor-pointer"
+                        >
                           Đăng nhập để tiếp tục
-                        </Link>
+                        </button>
                       )}
                       {step === 5 && (
                         <button

@@ -16,6 +16,14 @@ import {
   Sunset,
   Lock,
   Compass,
+  Eye,
+  Baby,
+  Wind,
+  Zap,
+  Heart,
+  Sparkles,
+  Smile,
+  Search,
 } from "lucide-react"
 import type { Doctor, SpecialtyService, TimeSlot as Slot } from "../services/bookingService"
 import { formatDate, money, getDoctorName } from "../utils/bookingHelpers"
@@ -23,6 +31,48 @@ import { calculateBranchDistances } from "../utils/locationDistanceHelper"
 import CalendarPickerModal from "./CalendarPickerModal"
 import FollowupBanner from "./FollowupBanner"
 import SmartSymptomSearch from "./SmartSymptomSearch"
+
+const POPULAR_SYMPTOM_CHIPS = [
+  { label: "Ợ chua, dạ dày", keyword: "ợ chua" },
+  { label: "Đau tức ngực", keyword: "đau ngực" },
+  { label: "Đau khớp gối", keyword: "khớp" },
+  { label: "Đau nửa đầu", keyword: "đau đầu" },
+  { label: "Mẩn ngứa da", keyword: "mẩn ngứa" },
+  { label: "Bé sốt, ho", keyword: "bé sốt" },
+  { label: "Mờ mắt", keyword: "mắt" },
+  { label: "Khám phụ khoa", keyword: "phụ khoa" },
+]
+
+const SYMPTOM_DICTIONARY = [
+  { keywords: ["ợ chua", "o chua", "dạ dày", "da day", "trào ngược", "trao nguoc", "tiêu hóa", "đau bụng", "gan", "mật"], specialtyKeyword: "tiêu hóa" },
+  { keywords: ["đau ngực", "dau nguc", "tức ngực", "tuc nguc", "tim", "huyết áp", "hồi hộp"], specialtyKeyword: "tim" },
+  { keywords: ["khớp", "khop", "gối", "lưng", "xương", "cột sống", "chấn thương", "chỉnh hình"], specialtyKeyword: "khớp" },
+  { keywords: ["mẩn ngứa", "man ngua", "dị ứng", "mụn", "da", "viêm da", "rụng tóc"], specialtyKeyword: "da" },
+  { keywords: ["đau đầu", "dau dau", "chóng mặt", "mất ngủ", "thần kinh", "tiền đình"], specialtyKeyword: "thần kinh" },
+  { keywords: ["phụ khoa", "thai", "sản", "kinh nguyệt"], specialtyKeyword: "sản" },
+  { keywords: ["bé sốt", "trẻ em", "nhi", "biếng ăn", "sốt ở bé"], specialtyKeyword: "nhi" },
+  { keywords: ["ho", "sốt", "họng", "tai", "mũi", "xoang"], specialtyKeyword: "tai" },
+  { keywords: ["mờ mắt", "mắt", "nhức mắt", "cận thị"], specialtyKeyword: "mắt" },
+  { keywords: ["hô hấp", "phổi", "khó thở"], specialtyKeyword: "hô hấp" },
+  { keywords: ["răng", "hàm", "mặt"], specialtyKeyword: "răng" },
+]
+
+const getSpecialtyIcon = (name: string) => {
+  const lower = (name || "").toLowerCase()
+  if (lower.includes("da liễu") || lower.includes("da")) return Sparkles
+  if (lower.includes("hô hấp") || lower.includes("phổi")) return Wind
+  if (lower.includes("mắt")) return Eye
+  if (lower.includes("răng") || lower.includes("hàm") || lower.includes("mặt")) return Smile
+  if (lower.includes("tim")) return Heart
+  if (lower.includes("nhi")) return Baby
+  if (lower.includes("thần kinh") || lower.includes("não")) return Zap
+  if (lower.includes("tai") || lower.includes("mũi") || lower.includes("họng")) return Activity
+  if (lower.includes("chấn thương") || lower.includes("xương") || lower.includes("khớp") || lower.includes("chỉnh hình")) return Activity
+  if (lower.includes("sản") || lower.includes("phụ")) return Heart
+  if (lower.includes("tiêu hóa") || lower.includes("dạ dày") || lower.includes("gan") || lower.includes("mật")) return Activity
+  if (lower.includes("ngoại")) return Activity
+  return Stethoscope
+}
 
 export interface Step1ExactImageLayoutProps {
   specialty: string
@@ -186,9 +236,41 @@ export default function Step1ExactImageLayout({
     return cells
   }, [viewYear, viewMonth])
 
-  const filteredSpecialties = specialtyList.filter((s) =>
-    s.name.toLowerCase().includes(specialtySearch.toLowerCase())
-  )
+  // Tìm kiếm thông minh: hỗ trợ cả tìm theo tên chuyên khoa VÀ theo triệu chứng
+  const filteredSpecialties = React.useMemo(() => {
+    const q = specialtySearch.trim().toLowerCase()
+    if (!q) return specialtyList
+
+    // 1. Tìm các chuyên khoa khớp theo từ điển triệu chứng
+    const matchedSymptomSpecialtyNames = new Set<string>()
+    SYMPTOM_DICTIONARY.forEach((mapping) => {
+      const match = mapping.keywords.some((kw) => kw.includes(q) || q.includes(kw))
+      if (match) {
+        specialtyList.forEach((s) => {
+          if (s.name.toLowerCase().includes(mapping.specialtyKeyword)) {
+            matchedSymptomSpecialtyNames.add(s.name)
+          }
+        })
+      }
+    })
+
+    const symptomMatches: typeof specialtyList = []
+    const directMatches: typeof specialtyList = []
+
+    specialtyList.forEach((s) => {
+      const nameLower = s.name.toLowerCase()
+      if (matchedSymptomSpecialtyNames.has(s.name)) {
+        symptomMatches.push(s)
+      } else if (nameLower.includes(q)) {
+        directMatches.push(s)
+      }
+    })
+
+    if (symptomMatches.length > 0) {
+      return [...symptomMatches, ...directMatches]
+    }
+    return directMatches
+  }, [specialtyList, specialtySearch])
 
   const morningSlots = slots.filter((s) => Number(s.startTime.slice(0, 2)) < 12)
   const afternoonSlots = slots.filter((s) => Number(s.startTime.slice(0, 2)) >= 12)
@@ -288,14 +370,7 @@ export default function Step1ExactImageLayout({
         />
       )}
 
-      {/* 2. NẾU KHÁM MỚI: HIỂN THỊ THANH TÌM KIẾM TRIỆU CHỨNG THÔNG MINH */}
-      {!isFollowupMode && (
-        <SmartSymptomSearch
-          specialtyList={specialtyList}
-          onSelectSpecialty={chooseSpecialty}
-          currentSpecialtyName={specialty}
-        />
-      )}
+      {/* 2. CHUYÊN KHOA ĐÃ ĐƯỢC CHUYỂN VÀO TRONG MODAL ĐỂ GIAO DIỆN NGOÀI GỌN GÀNG */}
 
 
 
@@ -907,74 +982,143 @@ export default function Step1ExactImageLayout({
       </div>
 
       {/* ========================================================================= */}
-      {/* MODAL / POPOVER CHỌN CHUYÊN KHOA                                         */}
+      {/* MODAL / POPOVER CHỌN CHUYÊN KHOA (THIẾT KẾ GỌN GÀNG, CHUẨN CLEAN UX)   */}
       {/* ========================================================================= */}
       {openSpecialtyModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white rounded-2xl p-5 shadow-2xl space-y-4 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
-                <Stethoscope className="h-4 w-4 text-emerald-600" />
-                Chọn chuyên khoa khám
-              </h3>
+          <div className="w-full max-w-md bg-white rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3 animate-in fade-in zoom-in-95 max-h-[85vh] sm:max-h-[560px] flex flex-col">
+            {/* Header: Gọn, chuẩn y tế, không cồng kềnh */}
+            <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="h-7 w-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                  <Stethoscope className="h-4 w-4 stroke-[2.2]" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm text-slate-900">
+                    Chọn Chuyên Khoa Khám
+                  </h3>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setOpenSpecialtyModal(false)}
-                className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600"
+                className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <input
-              type="text"
-              placeholder="Tìm kiếm chuyên khoa..."
-              value={specialtySearch}
-              onChange={(e) => setSpecialtySearch(e.target.value)}
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-600"
-            />
-
-            <div className="max-h-64 overflow-y-auto space-y-1.5 custom-scrollbar">
-              {filteredSpecialties.map((item) => {
-                const isSelected = String(item.id) === String(selectedSpecialtyId)
-                const isPediatric = profileAge !== null && profileAge < 15 && item.name.toLowerCase().includes("nhi")
-                const isWomenHealth = profileGender === "FEMALE" && (item.name.toLowerCase().includes("sản") || item.name.toLowerCase().includes("phụ"))
-                const isSeniorCare = profileAge !== null && profileAge >= 60 && (item.name.toLowerCase().includes("tim") || item.name.toLowerCase().includes("khớp") || item.name.toLowerCase().includes("lão"))
-                return (
+            {/* Thanh tìm kiếm thông minh kết hợp triệu chứng */}
+            <div className="shrink-0 space-y-1.5">
+              <div className="relative flex items-center">
+                <Search className="absolute left-3.5 h-4 w-4 text-slate-400 pointer-events-none shrink-0" />
+                <input
+                  type="text"
+                  placeholder="Tìm tên khoa hoặc triệu chứng (đau đầu, mắt, da...)"
+                  value={specialtySearch}
+                  onChange={(e) => setSpecialtySearch(e.target.value)}
+                  className="w-full pl-10 pr-9 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-emerald-600 focus:outline-none transition font-medium text-slate-800 placeholder:text-slate-400"
+                />
+                {specialtySearch && (
                   <button
-                    key={item.id}
                     type="button"
-                    onClick={() => {
-                      chooseSpecialty(String(item.id), item.name)
-                      setOpenSpecialtyModal(false)
-                    }}
-                    className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition text-xs font-semibold cursor-pointer ${isSelected
-                      ? "border-emerald-600 bg-[#f0fdf4] text-emerald-900 font-bold"
-                      : "border-slate-100 hover:border-slate-200 hover:bg-slate-50 text-slate-700"
-                      }`}
+                    onClick={() => setSpecialtySearch("")}
+                    className="absolute right-2.5 p-1 text-slate-400 hover:text-slate-600 rounded-md cursor-pointer"
                   >
-                    <div className="flex items-center gap-2 flex-wrap min-w-0 pr-2">
-                      <span className="truncate">{item.name}</span>
-                      {isPediatric && (
-                        <span className="rounded-full bg-amber-100 text-amber-800 text-[9px] font-extrabold px-2 py-0.5 shadow-2xs">
-                          👶 Phù hợp cho bé
-                        </span>
-                      )}
-                      {isWomenHealth && (
-                        <span className="rounded-full bg-pink-100 text-pink-800 text-[9px] font-extrabold px-2 py-0.5 shadow-2xs">
-                          🌸 Đề xuất cho bạn
-                        </span>
-                      )}
-                      {isSeniorCare && (
-                        <span className="rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-extrabold px-2 py-0.5 shadow-2xs">
-                          🧓 Chăm sóc người cao tuổi
-                        </span>
-                      )}
-                    </div>
-                    {isSelected && <Check className="h-4 w-4 text-emerald-600 stroke-[2.5] shrink-0" />}
+                    <X className="h-3.5 w-3.5" />
                   </button>
-                )
-              })}
+                )}
+              </div>
+
+              {/* Dải gợi ý triệu chứng 1 dòng cuộn ngang siêu mượt, ẩn thanh cuộn thô */}
+              <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-0.5">
+                <span className="text-[10px] font-semibold text-slate-400 shrink-0">
+                  Gợi ý:
+                </span>
+                {POPULAR_SYMPTOM_CHIPS.map((chip) => {
+                  const isActive = specialtySearch.toLowerCase() === chip.keyword.toLowerCase()
+                  return (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      onClick={() => setSpecialtySearch(isActive ? "" : chip.keyword)}
+                      className={`shrink-0 px-2 py-0.5 rounded-md text-[10.5px] font-medium transition cursor-pointer ${
+                        isActive
+                          ? "bg-emerald-600 text-white font-semibold shadow-2xs"
+                          : "bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Danh sách chuyên khoa: Tinh tế, không viền cồng kềnh */}
+            <div className="flex-1 min-h-0 flex flex-col space-y-1 pt-0.5">
+              <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold px-1 shrink-0 pb-0.5">
+                <span>Chuyên khoa ({filteredSpecialties.length})</span>
+                <span className="text-[10px] text-slate-400 font-normal">Nhấn để chọn</span>
+              </div>
+
+              <div className="flex-1 overflow-y-auto space-y-1 custom-scrollbar pr-0.5">
+                {filteredSpecialties.map((item) => {
+                  const Icon = getSpecialtyIcon(item.name)
+                  const isSelected = String(item.id) === String(selectedSpecialtyId)
+                  const isPediatric = profileAge !== null && profileAge < 15 && item.name.toLowerCase().includes("nhi")
+                  const isWomenHealth = profileGender === "FEMALE" && (item.name.toLowerCase().includes("sản") || item.name.toLowerCase().includes("phụ"))
+                  const isSeniorCare = profileAge !== null && profileAge >= 60 && (item.name.toLowerCase().includes("tim") || item.name.toLowerCase().includes("khớp") || item.name.toLowerCase().includes("lão"))
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        chooseSpecialty(String(item.id), item.name)
+                        setOpenSpecialtyModal(false)
+                      }}
+                      className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-left transition text-xs font-semibold cursor-pointer ${
+                        isSelected
+                          ? "bg-emerald-50 text-emerald-900 font-bold"
+                          : "hover:bg-slate-50 text-slate-700"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                        <div
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                            isSelected
+                              ? "bg-emerald-600 text-white"
+                              : "bg-slate-100 text-slate-500 group-hover:bg-emerald-100/80 group-hover:text-emerald-700"
+                          }`}
+                        >
+                          <Icon className="h-3.5 w-3.5 stroke-[2]" />
+                        </div>
+                        <div className="min-w-0 flex items-center gap-2">
+                          <span className="truncate block font-medium text-slate-800 group-hover:text-emerald-900">
+                            {item.name}
+                          </span>
+                          {isPediatric && (
+                            <span className="rounded bg-amber-100 text-amber-800 text-[9px] font-bold px-1.5 py-0.2 shrink-0">
+                              Bé
+                            </span>
+                          )}
+                          {isWomenHealth && (
+                            <span className="rounded bg-pink-100 text-pink-800 text-[9px] font-bold px-1.5 py-0.2 shrink-0">
+                              Phụ nữ
+                            </span>
+                          )}
+                          {isSeniorCare && (
+                            <span className="rounded bg-emerald-100 text-emerald-800 text-[9px] font-bold px-1.5 py-0.2 shrink-0">
+                              Người cao tuổi
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      {isSelected && <Check className="h-4 w-4 text-emerald-600 stroke-[2.5] shrink-0 ml-1.5" />}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
           </div>
         </div>

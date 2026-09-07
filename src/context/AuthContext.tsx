@@ -137,7 +137,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         if (account) {
           const userRole = String(account.role || '').toLowerCase();
-          router.replace(["admin", "branch_manager"].includes(userRole) ? "/admin" : "/");
+          if (["admin", "branch_manager"].includes(userRole)) {
+            router.replace("/admin");
+          } else {
+            const redirectParam =
+              typeof window !== "undefined"
+                ? new URLSearchParams(window.location.search).get("redirect")
+                : null;
+            if (redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//")) {
+              router.replace(redirectParam);
+            } else {
+              router.replace("/");
+            }
+          }
         }
       } finally {
         setIsInitializing(false);

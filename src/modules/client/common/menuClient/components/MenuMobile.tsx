@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { NAV_LINKS, SERVICE_GROUPS } from "../constants";
 import { useHomepageQuery, useNavigationQuery } from "@/modules/client/directory/hooks/useDirectory";
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
+import { useBookingModalStore } from "@/modules/client/booking/stores/bookingModal.store";
 import {
   FaHome,
   FaBuilding,
@@ -46,6 +47,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const serviceGroups = homepage?.bookingMethods.length ? [{ number: 1, label: 'Hình thức đặt khám', items: homepage.bookingMethods.map((method) => ({ label: method.displayName, href: method.route || '/dat-lich' })) }, ...SERVICE_GROUPS.slice(1)] : SERVICE_GROUPS;
   const { isAuthenticated, logout, user, hasAdminAccess } = useAuth();
   const router = useRouter();
+  const openBookingModal = useBookingModalStore((state) => state.openBookingModal);
   const displayName = user?.fullName || user?.email?.split("@")[0] || "Khách";
 
   useEffect(() => {
@@ -111,30 +113,41 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
     <>
       {/* Header mobile */}
       <div
-        className={`flex items-center justify-between px-4 py-3 transition-colors xl:hidden ${isTransparent ? 'text-white' : 'bg-white border-b border-neutral-100'
-          }`}
+        className={`flex items-center justify-between px-3 sm:px-4 py-2.5 transition-colors xl:hidden ${
+          isTransparent ? 'text-white' : 'bg-white border-b border-neutral-100'
+        }`}
       >
         <button
           onClick={toggleMenu}
-          className={`p-2 rounded-xl shrink-0 transition-colors ${isTransparent ? 'text-white hover:bg-white/15' : 'hover:bg-cream-50'
-            }`}
+          className={`p-2 rounded-xl shrink-0 transition-colors ${
+            isTransparent ? 'text-white hover:bg-white/15' : 'hover:bg-cream-50'
+          }`}
         >
           <HiBars3 className={`text-xl ${isTransparent ? 'text-white' : 'text-charcoal-800'}`} />
         </button>
         <Link
           href="/"
-          onClick={toggleMenu}
-          className="flex-1 flex justify-center items-center py-0.5"
+          className="flex justify-center items-center py-0.5"
         >
-          <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-10 sm:h-11 w-auto max-h-[44px] object-contain" />
+          <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-9 sm:h-10 w-auto max-h-[40px] object-contain" />
         </Link>
-        <button
-          onClick={toggleSearch}
-          className={`p-2 rounded-xl shrink-0 transition-colors ${isTransparent ? 'text-white hover:bg-white/15' : 'hover:bg-cream-50'
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={openBookingModal}
+            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition-colors shrink-0 cursor-pointer"
+          >
+            <span>Đặt khám</span>
+          </button>
+          <button
+            onClick={toggleSearch}
+            className={`p-1.5 rounded-xl shrink-0 transition-colors ${
+              isTransparent ? 'text-white hover:bg-white/15' : 'hover:bg-cream-50'
             }`}
-        >
-          <HiSearch className={`text-xl ${isTransparent ? 'text-white' : 'text-charcoal-800'}`} />
-        </button>
+          >
+            <HiSearch className={`text-lg ${isTransparent ? 'text-white' : 'text-charcoal-800'}`} />
+          </button>
+        </div>
       </div>
 
       {mounted && createPortal(<>

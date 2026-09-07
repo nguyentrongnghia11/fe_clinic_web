@@ -31,6 +31,7 @@ import {
   useNavigationQuery,
 } from "@/modules/client/directory/hooks/useDirectory";
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
+import { useBookingModalStore } from "@/modules/client/booking/stores/bookingModal.store";
 
 const getSpecialtyMenuIcon = (name: string) => {
   const lower = (name || '').toLowerCase();
@@ -73,6 +74,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
     : SERVICE_GROUPS;
   const { isAuthenticated, logout, user, hasAdminAccess } = useAuth();
   const router = useRouter();
+  const openBookingModal = useBookingModalStore((state) => state.openBookingModal);
   const displayName =
     user?.fullName || user?.email?.split("@")[0] || "Tài khoản";
 
@@ -349,17 +351,23 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               <div className="ml-1 flex items-center gap-2">
                 <Link
                   href="/login"
-                  className={`flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-semibold transition-all 2xl:px-4 ${
-                    isTransparent
-                      ? "text-white hover:text-white/80 underline-offset-4 hover:underline"
-                      : "bg-brand text-white hover:bg-primary-700 shadow-sm"
-                  }`}
+                  className="flex items-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs 2xl:text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-all border border-slate-200"
                 >
-                  <User className="w-4 h-4" />
-                  Tài khoản
+                  <User className="w-4 h-4 text-slate-500" />
+                  <span>Tài khoản</span>
                 </Link>
               </div>
             )}
+
+            {/* Nút Đặt lịch khám - Mở Modal chọn 6 hình thức khám */}
+            <button
+              type="button"
+              onClick={openBookingModal}
+              className="ml-1.5 xl:ml-2 inline-flex items-center gap-2 px-4 2xl:px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs 2xl:text-sm font-bold shadow-sm transition-all whitespace-nowrap cursor-pointer shrink-0"
+            >
+              <Calendar className="w-4 h-4 stroke-[2]" />
+              <span>Đặt lịch khám</span>
+            </button>
           </div>
         </div>
       </div>

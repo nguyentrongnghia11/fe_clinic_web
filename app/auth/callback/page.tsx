@@ -36,7 +36,12 @@ function CallbackContent() {
 
         setStatus('success')
         setTimeout(() => {
-          router.replace('/')
+          const redirectParam = searchParams.get('redirect') || (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("redirect") : null)
+          if (redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//")) {
+            router.replace(redirectParam)
+          } else {
+            router.replace('/')
+          }
         }, 800)
       } catch (err: any) {
         setStatus('error')

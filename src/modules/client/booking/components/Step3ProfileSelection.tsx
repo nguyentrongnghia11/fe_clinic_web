@@ -118,9 +118,9 @@ export default function Step3ProfileSelection({
   }, [newProfile.dateOfBirth])
 
   return (
-    <div className={`grid gap-6 ${showNewProfile ? "grid-cols-1 w-full" : "lg:grid-cols-[1fr_320px] items-stretch"}`}>
-      {/* LEFT: Profile selection / Create profile view */}
-      <div className={showNewProfile ? "w-full" : "rounded-2xl border border-slate-200/80 bg-white p-6 flex flex-col justify-between shadow-xs h-full"}>
+    <div className="w-full">
+      {/* Profile selection / Create profile view */}
+      <div className="w-full flex flex-col justify-between">
         <div>
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
@@ -252,8 +252,8 @@ export default function Step3ProfileSelection({
                         onClick={() => setSelectedProfileId(p.id)}
                         className={`group relative rounded-xl p-3 sm:p-3.5 text-left transition-all duration-200 cursor-pointer ${
                           isSelected
-                            ? "border-2 border-emerald-600 bg-emerald-50/25 shadow-2xs ring-1 ring-emerald-500/15"
-                            : "border border-slate-200/90 bg-white hover:border-emerald-300 hover:shadow-2xs"
+                            ? "border border-emerald-500 bg-emerald-50/25 shadow-xs"
+                            : "border border-slate-200/90 bg-white hover:border-emerald-300 hover:shadow-xs"
                         }`}
                       >
                         {/* Hàng 1: Avatar, Họ tên, Badge quan hệ, SĐT, Giới tính, Tuổi & Nút Chi tiết + Checkmark */}
@@ -465,7 +465,7 @@ export default function Step3ProfileSelection({
                 <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-4">
                   <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
                     <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs">
-                      1
+                      <User className="w-3.5 h-3.5" />
                     </span>
                     <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Thông tin cá nhân & Liên hệ</h3>
                   </div>
@@ -537,29 +537,6 @@ export default function Step3ProfileSelection({
                       </select>
                     </label>
 
-                    {/* Nghề nghiệp */}
-                    <label className="space-y-1 text-xs font-semibold text-slate-700">
-                      <span>Nghề nghiệp</span>
-                      <input
-                        value={newProfile.occupation}
-                        onChange={(e) => setNewProfile((value) => ({ ...value, occupation: e.target.value }))}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 outline-none transition shadow-2xs"
-                        placeholder="Nhân viên văn phòng, Học sinh..."
-                      />
-                    </label>
-                  </div>
-                </div>
-
-                {/* 3. Group 2: Định danh y tế & Bảo hiểm */}
-                <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-4">
-                  <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs">
-                      2
-                    </span>
-                    <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Định danh y tế & Bảo hiểm</h3>
-                  </div>
-
-                  <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
                     {/* CCCD */}
                     <label className="space-y-1 text-xs font-semibold text-slate-700">
                       <span>
@@ -586,6 +563,17 @@ export default function Step3ProfileSelection({
                       />
                     </label>
 
+                    {/* Nghề nghiệp */}
+                    <label className="space-y-1 text-xs font-semibold text-slate-700">
+                      <span>Nghề nghiệp</span>
+                      <input
+                        value={newProfile.occupation}
+                        onChange={(e) => setNewProfile((value) => ({ ...value, occupation: e.target.value }))}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 outline-none transition shadow-2xs"
+                        placeholder="Nhân viên văn phòng, Học sinh..."
+                      />
+                    </label>
+
                     {/* Dân tộc */}
                     <label className="space-y-1 text-xs font-semibold text-slate-700">
                       <span>Dân tộc</span>
@@ -607,19 +595,7 @@ export default function Step3ProfileSelection({
                         placeholder="Việt Nam"
                       />
                     </label>
-                  </div>
-                </div>
 
-                {/* 4. Group 3: Địa chỉ cư trú */}
-                <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-4">
-                  <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs">
-                      3
-                    </span>
-                    <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Địa chỉ cư trú</h3>
-                  </div>
-
-                  <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
                     {/* Tỉnh / Thành phố */}
                     <label className="space-y-1 text-xs font-semibold text-slate-700">
                       <span>Tỉnh / Thành phố <span className="text-red-500">*</span></span>
@@ -847,7 +823,7 @@ export default function Step3ProfileSelection({
                                 : "bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50"
                             }`}
                           >
-                            {isSelected ? `✓ ${item}` : `+ ${item}`}
+                            {isSelected ? item : `+ ${item}`}
                           </button>
                         )
                       })}
@@ -903,7 +879,7 @@ export default function Step3ProfileSelection({
                                 : "bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50"
                             }`}
                           >
-                            {isSelected ? `✓ ${item}` : `+ ${item}`}
+                            {isSelected ? item : `+ ${item}`}
                           </button>
                         )
                       })}
@@ -938,117 +914,7 @@ export default function Step3ProfileSelection({
             )}
           </div>
         </div>
-      </div>{/* end LEFT */}
-
-      {/* RIGHT: Unified Service & Pricing Card (Image Match) - Ẩn khi thêm hồ sơ mới */}
-      {!showNewProfile && (
-        <aside className="rounded-2xl border border-emerald-200/80 bg-[#f1f6eb] p-5 shadow-xs flex flex-col justify-between h-full space-y-4">
-          <div className="space-y-3.5">
-            {/* Header: Avatar, Badge, Name, Specialty */}
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white font-bold text-sm shadow-xs">
-                {isHealthPackage ? "GK" : choosesDoctor ? "BS" : "DV"}
-              </div>
-              <div className="min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-white/90 border border-emerald-200 px-2 py-0.5 rounded">
-                  {isHealthPackage
-                    ? "Gói khám sức khỏe"
-                    : choosesDoctor
-                    ? "Bác sĩ chuyên khoa"
-                    : "Dịch vụ chuyên khoa"}
-                </span>
-                <h4 className="text-sm font-bold text-slate-900 mt-1 truncate">
-                  {isHealthPackage
-                    ? healthPackage?.name
-                    : choosesDoctor
-                    ? getDoctorName(doctor)
-                    : specialtyService?.name || "Khám chuyên khoa"}
-                </h4>
-                {!isHealthPackage && doctor && (
-                  <p className="text-xs text-slate-600 font-medium mt-0.5">Khoa {doctor.specialtyName}</p>
-                )}
-              </div>
-            </div>
-
-            {/* Time & Location details with green vertical accent bar */}
-            <div className="pt-3 border-t border-emerald-600/15 space-y-2.5 text-xs">
-              <div className="pl-3 border-l-2 border-emerald-600">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800/80 block">
-                  Thời gian khám
-                </span>
-                <strong className="text-emerald-950 font-bold text-sm block mt-0.5">
-                  {isHealthPackage && healthPackageSlot
-                    ? `${formatTime(healthPackageSlot.startTime)} – ${formatTime(healthPackageSlot.endTime)}`
-                    : time
-                    ? `${time}${slots.find((slot) => slot.startTime === time)?.endTime ? ` – ${slots.find((slot) => slot.startTime === time)?.endTime}` : ""}`
-                    : "Chưa chọn giờ"}
-                </strong>
-                <span className="text-emerald-800 text-[11px] block">
-                  {isHealthPackage && healthPackageSchedule?.examDate
-                    ? formatDate(healthPackageSchedule.examDate, true)
-                    : date
-                    ? formatDate(date, true)
-                    : "Chưa chọn ngày"}
-                </span>
-              </div>
-
-              <div className="pl-3 border-l-2 border-emerald-600">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800/80 block">
-                  Cơ sở & Địa điểm
-                </span>
-                <span className="font-semibold text-slate-900 block">
-                  {branchName
-                    ? branchName(isHealthPackage ? healthPackage?.branchId || "" : doctor?.branchId || selectedBranchId)
-                    : directory?.branches?.find((b: any) => b.id === (isHealthPackage ? healthPackage?.branchId : doctor?.branchId || selectedBranchId))?.name || "VitaCare Trung tâm"}
-                </span>
-                <span className="text-slate-600 text-[11px] block mt-0.5">
-                  {isHealthPackage && healthPackageSchedule?.room?.name
-                    ? healthPackageSchedule.room.name
-                    : slots.find((slot) => slot.startTime === time)?.room?.name || "Phòng khám Tim mạch 103"}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Pricing breakdown & VAT footer */}
-          <div className="pt-3.5 border-t border-emerald-600/20 flex-1 flex flex-col justify-between">
-            <div>
-              <h4 className="pb-2 text-xs font-bold uppercase tracking-wider text-emerald-900">Chi phí Dự kiến</h4>
-              <dl className="mt-2 space-y-2 text-xs">
-                <div className="flex justify-between gap-2">
-                  <dt className="text-emerald-900/70">
-                    {isHealthPackage ? "Phí gói khám" : "Phí khám chuyên khoa"}
-                  </dt>
-                  <dd className="font-semibold text-slate-900">
-                    {money(
-                      isHealthPackage
-                        ? Number(healthPackage?.price || 0)
-                        : specialtyService?.price ?? doctor?.consultationFee ?? 0
-                    )}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt className="text-emerald-900/70">Phí dịch vụ</dt>
-                  <dd className="font-semibold text-slate-900">{money(0)}</dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-2 border-t border-emerald-600/20 pt-2.5 mt-2">
-                  <dt className="font-bold text-slate-900 text-sm">Tổng cộng</dt>
-                  <dd className="text-lg font-extrabold text-emerald-800">
-                    {money(
-                      isHealthPackage
-                        ? Number(healthPackage?.price || 0)
-                        : specialtyService?.price ?? doctor?.consultationFee ?? 0
-                    )}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-            <div className="mt-3 pt-2 border-t border-emerald-600/15 text-center">
-              <p className="text-[11px] text-emerald-800/70">Đã bao gồm VAT nếu có · Thanh toán an toàn</p>
-            </div>
-          </div>
-        </aside>
-      )}
+      </div>
     </div>
   )
 }
