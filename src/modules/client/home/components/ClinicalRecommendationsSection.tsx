@@ -18,6 +18,7 @@ import {
   Check,
 } from "lucide-react";
 import { Button } from "@/modules/client/common/components/ui";
+import { getBranchSlug, getSpecialtySlug, toSlug } from "@/common/utils/slug";
 
 interface ClinicalRecommendationsSectionProps {
   homepage?: HomepageData | null;
@@ -253,8 +254,8 @@ export default function ClinicalRecommendationsSection({
             ) : null}
 
             <Link
-              href="/dat-lich?type=specialty"
-              className="text-xs font-bold text-[#0d6849] hover:underline flex items-center gap-1 transition-colors ml-1"
+              href="/dich-vu#health-packages"
+              className="text-xs font-bold text-emerald-700 hover:underline flex items-center gap-1 transition-colors ml-1"
             >
               Xem tất cả gói →
             </Link>
@@ -278,8 +279,13 @@ export default function ClinicalRecommendationsSection({
         ) : (
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
             {displayPackages.map((item, idx) => {
-              const bookingUrl = `/dat-lich?type=specialty&specialtyId=${item.specialtyId || ""}&serviceId=${item.packageId}${
-                selectedBranchId ? `&branchId=${selectedBranchId}` : ""
+              const branch = (homepage?.branches ?? []).find((b) => b.id === selectedBranchId);
+              const branchSlug = branch ? getBranchSlug(branch) : selectedBranchId;
+              const specialty = (homepage?.specialties ?? []).find((s) => s.id === item.specialtyId);
+              const specialtySlug = specialty ? getSpecialtySlug(specialty) : (item.specialtyId ? String(item.specialtyId) : "");
+              const serviceSlug = (item as any).slug || toSlug(item.name) || item.packageId;
+              const bookingUrl = `/dat-lich?type=specialty&specialty=${specialtySlug}&service=${serviceSlug}${
+                branchSlug ? `&branch=${branchSlug}` : ""
               }`;
               const isHeroCard = idx === 0;
               const clinicalText = formatClinicalReason(item.clinicalReason);

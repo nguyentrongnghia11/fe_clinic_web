@@ -26,6 +26,7 @@ import FamilyBookingView from "./components/FamilyBookingView"
 import { Button } from "@/modules/client/common/components/ui"
 import { getProvinces, getWards, parseAndMatchVietnamAddress } from "./utils/vietnamAddressParser"
 import type { ScannedDocument } from "./utils/documentQrParser"
+import { findBranchBySlugOrId, findSpecialtyBySlugOrId, findServicePackageBySlugOrId, toSlug } from "@/common/utils/slug"
 import {
   BOOKING_FLOWS,
   parseBookingFlow,
@@ -45,9 +46,11 @@ import Step3ProfileSelection from "./components/Step3ProfileSelection"
 import Step4BookingConfirmation from "./components/Step4BookingConfirmation"
 import Step5PaymentMethod from "./components/Step5PaymentMethod"
 import PatientProfileDetailModal from "./components/PatientProfileDetailModal"
+import { useBookingModalStore } from "./stores/bookingModal.store"
 
 export default function BookingPage() {
   const router = useRouter()
+  const { openFollowupModal } = useBookingModalStore()
   const searchParams = useSearchParams()
   const urlFlow = searchParams.get("flow") || searchParams.get("type")
   const bookingFlow = searchParams.get("doctor") && !urlFlow ? "doctor" : parseBookingFlow(urlFlow)
@@ -251,9 +254,25 @@ export default function BookingPage() {
       setLoadingDoctors(false)
       if (!result.success) return setError(result.error)
       setDoctors(result.data)
-      const requestedSpecialtyId = searchParams.get("specialtyId")
-      const requestedServiceId = searchParams.get("serviceId")
-      const requestedBranchId = searchParams.get("branchId")
+
+      const rawBranchParam = searchParams.get("branch") || searchParams.get("branchId")
+      const rawSpecialtyParam = searchParams.get("specialty") || searchParams.get("specialtyId")
+      const rawServiceParam = searchParams.get("service") || searchParams.get("serviceId")
+
+      // Resolve branch
+      const matchedBranch = findBranchBySlugOrId(directory?.branches, rawBranchParam)
+      const requestedBranchId = matchedBranch?.id || rawBranchParam
+
+      // Resolve specialty
+      const matchedSpecialty = findSpecialtyBySlugOrId(directory?.specialties, rawSpecialtyParam)
+      const requestedSpecialtyId = matchedSpecialty ? String(matchedSpecialty.id) : (
+        rawSpecialtyParam ? (
+          result.data.find(
+            (d) => d.specialtyID === rawSpecialtyParam || toSlug(d.specialtyName) === toSlug(rawSpecialtyParam)
+          )?.specialtyID || rawSpecialtyParam
+        ) : null
+      )
+
       if (bookingFlow === "specialty" && requestedSpecialtyId) {
         const assignedDoctor =
           result.data.find(
@@ -262,13 +281,14 @@ export default function BookingPage() {
         if (assignedDoctor) {
           setSpecialty(assignedDoctor.specialtyName)
           setSelectedSpecialtyId(assignedDoctor.specialtyID)
-          if (requestedBranchId) {
-            setSelectedBranchId(requestedBranchId)
+          const targetBranchId = requestedBranchId || assignedDoctor.branchId
+          if (targetBranchId) {
+            setSelectedBranchId(targetBranchId)
             setDoctor(assignedDoctor)
-            const servicesResult = await getSpecialtyServicesAction(requestedBranchId, requestedSpecialtyId)
+            const servicesResult = await getSpecialtyServicesAction(targetBranchId, assignedDoctor.specialtyID)
             if (servicesResult.success) {
               setSpecialtyServices(servicesResult.data)
-              const selectedService = servicesResult.data.find((item) => item.id === requestedServiceId) ?? null
+              const selectedService = findServicePackageBySlugOrId(servicesResult.data, rawServiceParam) ?? null
               setSpecialtyService(selectedService)
               if (selectedService) setDoctor({ ...assignedDoctor, consultationFee: selectedService.price })
             }
@@ -298,19 +318,39 @@ export default function BookingPage() {
                 setSpecialtyService(followupSrv)
                 setDoctor({ ...requested, consultationFee: followupSrv.price })
               }
+            } else if (rawServiceParam) {
+              const srv = findServicePackageBySlugOrId(servicesResult.data, rawServiceParam)
+              if (srv) {
+                setSpecialtyService(srv)
+                setDoctor({ ...requested, consultationFee: srv.price })
+              }
             }
           }
         }
       }
     })
-  }, [searchParams, bookingFlow, choosesDoctor, showsDoctorPicker, isHealthPackage, isFollowupMode])
+  }, [searchParams, bookingFlow, choosesDoctor, showsDoctorPicker, isHealthPackage, isFollowupMode, directory?.branches, directory?.specialties])
+
+  // Tự động mở modal chọn ca đã khám xong nếu ở luồng tái khám nhưng chưa chọn bác sĩ/ca khám
+  useEffect(() => {
+    if (isFollowupMode && !searchParams.get("doctor") && !searchParams.get("doctorId") && !doctor) {
+      openFollowupModal()
+    }
+  }, [isFollowupMode, searchParams, doctor, openFollowupModal])
 
   // Sync health package from URL params
   useEffect(() => {
     if (!isHealthPackage || !healthPackages.length || healthPackage || healthPackageBranchId) return
-    const requestedId = searchParams.get("packageId")
-    const requestedBranchId = searchParams.get("branchId")
-    const requested = requestedId ? healthPackages.find((item) => item.id === requestedId) : undefined
+    const rawPackageParam = searchParams.get("package") || searchParams.get("packageId")
+    const rawBranchParam = searchParams.get("branch") || searchParams.get("branchId")
+
+    const matchedBranch = findBranchBySlugOrId(directory?.branches, rawBranchParam)
+    const requestedBranchId = matchedBranch?.id || rawBranchParam
+
+    const requested = rawPackageParam
+      ? findServicePackageBySlugOrId(healthPackages, rawPackageParam)
+      : undefined
+
     const initialBranchId =
       requested?.branchId ?? (requestedBranchId && healthPackages.some((item) => item.branchId === requestedBranchId) ? requestedBranchId : "")
     if (initialBranchId) setHealthPackageBranchId(initialBranchId)
@@ -319,7 +359,7 @@ export default function BookingPage() {
       setHealthPackage(requested)
       setStep(2)
     }
-  }, [healthPackage, healthPackageBranchId, healthPackages, isHealthPackage, searchParams])
+  }, [healthPackage, healthPackageBranchId, healthPackages, isHealthPackage, searchParams, directory?.branches])
 
   // Computed data for Step 1
   const specialtyList = directory?.specialties ?? directory?.departments ?? []

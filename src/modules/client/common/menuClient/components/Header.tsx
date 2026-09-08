@@ -10,6 +10,10 @@ const BookingSelectionModal = dynamic(
   () => import("@/modules/client/booking/components/BookingSelectionModal"),
   { ssr: false }
 );
+const FollowupSelectionModal = dynamic(
+  () => import("@/modules/client/booking/components/FollowupSelectionModal"),
+  { ssr: false }
+);
 
 const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -44,6 +48,7 @@ const Header = () => {
         <MenuMobile isTransparent={isTransparent} />
       </div>
       <BookingSelectionModal />
+      <FollowupSelectionModal />
     </header>
   );
 };

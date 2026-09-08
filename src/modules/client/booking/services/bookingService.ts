@@ -29,7 +29,7 @@ export type TimeSlot = {
   doctor?: Doctor;
 }
 export type Availability = { doctorId: string; date: string; slots: TimeSlot[]; hasSchedule: boolean }
-export type SpecialtyService = { id: string; code: string; name: string; description?: string | null; price: number; durationMin: number; branchId: string; specialtyId: number; bookingMethod?: { id: string; code: string; name: string } }
+export type SpecialtyService = { id: string; code: string; slug?: string | null; name: string; description?: string | null; price: number; durationMin: number; branchId: string; specialtyId: number; bookingMethod?: { id: string; code: string; name: string } }
 export type BookingPayload =
   | { bookingType: 'SERVICE_PACKAGE'; patientProfileId: string; servicePackageId: string; scheduleSlotId: string; servicePackageScheduleSlotId?: string; note?: string; voucherCode?: string }
   | { bookingType: 'DOCTOR'; patientProfileId: string; scheduleSlotId: string; note?: string; voucherCode?: string }

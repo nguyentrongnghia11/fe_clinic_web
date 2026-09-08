@@ -10,6 +10,7 @@ import ServicePackageCard from "./ServicePackageCard";
 import PersonalizedRecommendationSection from "./PersonalizedRecommendationSection";
 import ClinicalRecommendationsSection from "./ClinicalRecommendationsSection";
 import { Button } from "@/modules/client/common/components/ui";
+import { getBranchSlug, getSpecialtySlug, getServicePackageSlug } from "@/common/utils/slug";
 import {
   Stethoscope,
   Video,
@@ -17,151 +18,23 @@ import {
   UserCheck,
   Building2,
   ArrowRight,
-  Eye,
-  Heart,
-  Activity,
-  Zap,
-  Sparkles,
-  Baby,
-  Wind,
   Star,
   Users,
   CalendarCheck,
   Search,
-  LayoutGrid,
-  RefreshCw,
   CheckCircle2,
+  ShieldCheck,
+  MapPin,
 } from "lucide-react";
 
-const getSpecialtyIcon = (name: string) => {
-  const lower = (name || "").toLowerCase();
-  if (lower.includes("mắt")) return Eye;
-  if (lower.includes("răng") || lower.includes("hàm")) return Sparkles;
-  if (lower.includes("tim")) return Heart;
-  if (lower.includes("nhi")) return Baby;
-  if (lower.includes("thần kinh")) return Zap;
-  if (lower.includes("hô hấp")) return Wind;
-  if (lower.includes("tai") || lower.includes("mũi") || lower.includes("họng")) return Activity;
-  return Stethoscope;
-};
 
+import HeroSection from "./HeroSection";
 
-type SectionDataProps = {
+export type SectionDataProps = {
   homepage: HomepageData | undefined;
   loadingHomepage: boolean;
   selectedBranchId: string;
 };
-
-type HeroSectionProps = SectionDataProps & {
-  searchQuery: string;
-  setSearchQuery: React.Dispatch<React.SetStateAction<string>>;
-  handleSearchSubmit: React.FormEventHandler<HTMLFormElement>;
-  setSelectedBranchId: (branchId: string) => void;
-};
-
-function HeroSection({ searchQuery, setSearchQuery, handleSearchSubmit, selectedBranchId, setSelectedBranchId, homepage, loadingHomepage }: HeroSectionProps) {
-  const popularKeywords = ["Tim mạch", "Nhi khoa", "Khám tổng quát", "Mắt", "Da liễu"];
-
-  return (
-    <section className="relative w-full pt-16 pb-14 sm:pt-24 sm:pb-20 flex flex-col items-center text-center overflow-hidden">
-      {/* Background Image: Không gian phòng khám hiện đại, sáng sủa, cao cấp */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <img
-          src="https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=2000&q=85"
-          alt="Không gian phòng khám hiện đại VitaCare"
-          className="w-full h-full object-cover object-center filter brightness-[1.03]"
-        />
-        {/* Lớp phủ đa tầng: giữ độ trong sáng, làm nổi bật tiền cảnh mà vẫn thấy rõ không gian y tế */}
-        <div className="absolute inset-0 bg-gradient-to-b from-white/94 via-white/85 to-[#f8fafc]" />
-        <div className="absolute inset-0 bg-gradient-to-r from-white/50 via-transparent to-white/50" />
-      </div>
-
-      <div className="relative z-10 container-luxury max-w-4xl mx-auto px-4 sm:px-6 flex flex-col items-center">
-        {/* Pill Badge */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-white/95 backdrop-blur-xs border border-emerald-200/80 rounded-full text-xs font-semibold text-[#0d6849] mb-6 shadow-xs">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-          <span>Hệ thống Phòng khám &amp; Bác sĩ Gia đình VitaCare</span>
-        </div>
-
-        {/* Headline */}
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.2] max-w-3xl">
-          Chăm sóc sức khỏe tận tâm,<br />
-          <span className="text-[#0d6849]">kết nối chuyên gia </span>đầu ngành.
-        </h1>
-
-        {/* Subtitle */}
-        <p className="text-sm sm:text-base text-slate-600 max-w-2xl mt-4 leading-relaxed font-normal">
-          VitaCare đồng hành cùng sức khỏe gia đình bạn với đội ngũ bác sĩ đầu ngành, quy trình thăm khám chuẩn mực và trải nghiệm y tế tận tâm.
-        </p>
-
-        {/* Search Bar */}
-        <form onSubmit={handleSearchSubmit} className="w-full max-w-2xl mt-8 bg-white rounded-full shadow-md shadow-emerald-950/5 border border-slate-200/90 p-1.5 sm:p-2 flex items-center gap-2">
-          <div className="flex-1 flex items-center gap-2.5 pl-3 sm:pl-4 min-w-0">
-            <Search className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 shrink-0" />
-            <input
-              className="w-full bg-transparent border-none p-0 focus:ring-0 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 outline-none font-normal truncate"
-              placeholder="Tìm tên bác sĩ, chuyên khoa hoặc triệu chứng..."
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-
-          <div className="h-6 w-px bg-slate-200 shrink-0 mx-1 hidden sm:block" />
-
-          {/* Tất cả chuyên khoa */}
-          <Link
-            href={`/bac-si${selectedBranchId ? `?branchId=${selectedBranchId}` : ""}`}
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs text-slate-600 hover:text-slate-900 font-medium shrink-0 whitespace-nowrap cursor-pointer"
-          >
-            <LayoutGrid className="w-3.5 h-3.5 text-slate-400" />
-            <span>Tất cả chuyên khoa</span>
-          </Link>
-
-          {/* Button Tìm kiếm ngay */}
-          <button
-            type="submit"
-            className="bg-[#0d6849] hover:bg-[#0a523a] text-white px-5 sm:px-6 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-xs"
-          >
-            <span>Tìm kiếm ngay</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </form>
-
-        {/* Gợi ý tìm kiếm phổ biến */}
-        <div className="flex items-center gap-1.5 sm:gap-2 mt-4 text-xs text-slate-500 flex-wrap justify-center">
-          <span className="text-slate-400 text-[11px] sm:text-xs">Tìm kiếm phổ biến:</span>
-          {popularKeywords.map((kw) => (
-            <button
-              key={kw}
-              type="button"
-              onClick={() => setSearchQuery(kw)}
-              className="px-2.5 py-0.5 rounded-full bg-white/80 hover:bg-white border border-slate-200/80 hover:border-emerald-500 text-slate-600 hover:text-[#0d6849] text-[11px] font-medium transition-colors cursor-pointer shadow-2xs"
-            >
-              {kw}
-            </button>
-          ))}
-        </div>
-
-        {/* Thanh cam kết dịch vụ chuẩn y tế */}
-        <div className="mt-8 pt-6 border-t border-emerald-200/50 flex flex-wrap items-center justify-center gap-4 sm:gap-8 text-xs text-slate-600">
-          <div className="flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-[#0d6849] shrink-0" />
-            <span>Bác sĩ CKI - CKII đầu ngành</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-[#0d6849] shrink-0" />
-            <span>Đặt lịch đúng giờ, không chờ đợi</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-[#0d6849] shrink-0" />
-            <span>Bảo mật bệnh án theo chuẩn y tế</span>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
 
 
 
@@ -177,7 +50,7 @@ function SpecialtyPackagesSection({ homepage, loadingHomepage }: Pick<SectionDat
             <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">Gói khám theo chuyên khoa</h2>
             <p className="mt-1 text-xs text-slate-500">Chọn gói có sẵn, hệ thống tự xác định chuyên khoa và phân công bác sĩ phù hợp.</p>
           </div>
-          <Link href="/dat-lich?type=specialty" className="text-xs font-bold text-emerald-700 hover:underline">
+          <Link href="/dich-vu#health-packages" className="text-xs font-bold text-emerald-700 hover:underline">
             Xem tất cả gói →
           </Link>
         </div>
@@ -189,16 +62,22 @@ function SpecialtyPackagesSection({ homepage, loadingHomepage }: Pick<SectionDat
           </div>
         ) : packages.length ? (
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-            {packages.map((pkg) => (
-              <ServicePackageCard
-                key={pkg.id}
-                category={pkg.specialty.name}
-                title={pkg.name}
-                description={pkg.description || `Thời lượng dự kiến ${pkg.durationMin} phút`}
-                price={pkg.price}
-                href={`/dat-lich?type=specialty&branchId=${pkg.branchId}&specialtyId=${pkg.specialtyId}&serviceId=${pkg.id}`}
-              />
-            ))}
+            {packages.map((pkg) => {
+              const branch = (homepage?.branches ?? []).find((b) => b.id === pkg.branchId);
+              const branchSlug = pkg.branchSlug || (branch ? getBranchSlug(branch) : pkg.branchId);
+              const specialtySlug = getSpecialtySlug(pkg.specialty || { id: pkg.specialtyId });
+              const serviceSlug = getServicePackageSlug(pkg);
+              return (
+                <ServicePackageCard
+                  key={pkg.id}
+                  category={pkg.specialty.name}
+                  title={pkg.name}
+                  description={pkg.description || `Thời lượng dự kiến ${pkg.durationMin} phút`}
+                  price={pkg.price}
+                  href={`/dat-lich?type=specialty&branch=${branchSlug}&specialty=${specialtySlug}&service=${serviceSlug}`}
+                />
+              );
+            })}
           </div>
         ) : (
           <p className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
@@ -216,9 +95,15 @@ function HealthPackagesSection({ homepage, loadingHomepage }: Pick<SectionDataPr
   return (
     <section className="bg-white py-14">
       <div className="container-luxury">
-        <div className="mb-8 text-center">
-          <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Sức khỏe · Xét nghiệm · Tầm soát</p>
-          <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">Chăm sóc sức khỏe toàn diện</h2>
+        <div className="mb-8 flex flex-col justify-between gap-3 md:flex-row md:items-end">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Sức khỏe · Xét nghiệm · Tầm soát</p>
+            <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">Chăm sóc sức khỏe toàn diện</h2>
+            <p className="mt-1 text-xs text-slate-500">Các gói đa dịch vụ được thiết kế toàn diện, chăm sóc chu đáo từ hệ thống phòng khám.</p>
+          </div>
+          <Link href="/dich-vu#health-packages" className="text-xs font-bold text-emerald-700 hover:underline">
+            Xem tất cả gói →
+          </Link>
         </div>
         {loadingHomepage ? (
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
@@ -228,16 +113,21 @@ function HealthPackagesSection({ homepage, loadingHomepage }: Pick<SectionDataPr
           </div>
         ) : packages.length ? (
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-            {packages.map((pkg) => (
-              <ServicePackageCard
-                key={pkg.id}
-                category="Gói khám sức khỏe"
-                title={pkg.name}
-                description={pkg.description || pkg.items.slice(0, 3).map((item) => item.medicalService.name).join(' · ')}
-                price={pkg.price}
-                href={`/dat-lich?type=health-package&branchId=${pkg.branchId}&packageId=${pkg.id}`}
-              />
-            ))}
+            {packages.map((pkg) => {
+              const branch = (homepage?.branches ?? []).find((b) => b.id === pkg.branchId);
+              const branchSlug = pkg.branchSlug || (branch ? getBranchSlug(branch) : pkg.branchId);
+              const packageSlug = getServicePackageSlug(pkg);
+              return (
+                <ServicePackageCard
+                  key={pkg.id}
+                  category="Gói khám sức khỏe"
+                  title={pkg.name}
+                  description={pkg.description || (Array.isArray(pkg.items) && pkg.items.length > 0 ? pkg.items.slice(0, 3).map((item) => item.medicalService.name).join(' · ') : "Gói khám sức khỏe toàn diện")}
+                  price={pkg.price}
+                  href={`/dat-lich?type=health-package&branch=${branchSlug}&package=${packageSlug}`}
+                />
+              );
+            })}
           </div>
         ) : (
           <p className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
@@ -264,6 +154,8 @@ function OnlineConsultationSection({ homepage, loadingHomepage, selectedBranchId
   }
 
   const doctors = (homepage?.featuredDoctors ?? []).slice(0, 4)
+  const currentBranch = (homepage?.branches ?? []).find((b) => b.id === selectedBranchId)
+  const branchSlug = currentBranch ? getBranchSlug(currentBranch) : (selectedBranchId || '')
 
   return (
     <section className="bg-slate-50 py-16 border-y border-slate-200">
@@ -324,7 +216,7 @@ function OnlineConsultationSection({ homepage, loadingHomepage, selectedBranchId
                     {/* Action Button */}
                     <div className="mt-4 pt-3 border-t border-slate-100">
                       <Button
-                        href={`/dat-lich?type=online-consultation&doctor=${doctor.id}${selectedBranchId ? `&branchId=${selectedBranchId}` : ''}`}
+                        href={`/dat-lich?type=online-consultation&doctor=${doctor.id}${branchSlug ? `&branch=${branchSlug}` : ''}`}
                         fullWidth
                       >
                         Tư vấn ngay
@@ -490,80 +382,84 @@ function StatsSection({ homepage }: Pick<SectionDataProps, "homepage">) {
 
 function MedicalNewsSection() {
   return (
-    <section className="py-12 container-luxury">
-      <div className="text-center mb-10 max-w-2xl mx-auto space-y-2">
-        <h2 className="text-xl sm:text-2xl font-bold text-teal-900 uppercase tracking-wide">Kiến Thức Y Khoa Mới Nhất</h2>
-        <p className="text-neutral-500 text-xs sm:text-sm">Cập nhật những thông tin y tế hữu ích từ các chuyên gia hàng đầu để bảo vệ sức khỏe gia đình bạn.</p>
-      </div>
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Featured News Card - Perfectly Balanced Height */}
-        <Link href="/tin-tuc" className="lg:col-span-7 relative group rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-end h-full min-h-[370px]">
-          <div
-            className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-            style={{
-              backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuAyBUOpr1LN4UdueyT1bCZ1gKwGsvmEOKfNQPezJPpiAimtboyK-oSN8sHy9Ss53PvDrTMX1jCx1Lkv-K4txO0nLRxfZMOXtvX-5V96g3yW3GSmtFX_oeOJRcaorM1FwZofLZC5_-nuDRUIivCH4IopgpKN_DGSfdAQfMdwP9j14JKJ3LXwzmgTLeijwryvqJSFgoTisIiJ2Q9l_GO6E6JyRJJjzZA15JiTeaEjtccZ1RLa5qiklDcDygtJXq0cmyMsgtyuFh3Z')",
-            }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
-          <div className="relative z-10 p-7 text-white space-y-3">
-            <span className="bg-brand px-3 py-1 rounded-md text-[10px] font-bold uppercase inline-block tracking-wider">Tin Nổi Bật</span>
-            <h3 className="text-xl sm:text-2xl font-bold leading-tight line-clamp-2">Ứng dụng AI trong chẩn đoán ung thư sớm: Bước tiến mới tại Việt Nam</h3>
-            <p className="text-xs sm:text-sm opacity-90 line-clamp-2">Các chuyên gia đang triển khai hệ thống phân tích hình ảnh AI giúp tăng tỉ lệ chẩn đoán chính xác lên đến 98%...</p>
-            <div className="flex items-center gap-3 text-xs opacity-80 pt-1">
-              <span>12 Th05, 2024</span>
-              <span>•</span>
-              <span>2.450 lượt xem</span>
-            </div>
-          </div>
-        </Link>
-        {/* News List Side - Perfectly matched height */}
-        <div className="lg:col-span-5 flex flex-col justify-between space-y-3.5 h-full">
-          {[
-            {
-              cat: "Dinh Dưỡng",
-              title: "Chế độ ăn Địa Trung Hải: Bí quyết cho trái tim khỏe mạnh",
-              time: "2 giờ trước",
-              img: "https://lh3.googleusercontent.com/aida-public/AB6AXuAtEqaq1g7DoduDVU7d-uN6Mq8wnhW__5jGJS8JmOyHq8mwMYA6eFfyLEr4tmG7nQXcAh_uSdIPECBZPdg8zaYpnt6TUifWAQjzQrs3_lI7TgEKP6Sqc6LAM9tLltpiBKj6VH-o7boSHKlhU1OF082maonrSbLedLpz483_6e16Wixccp5WPr7y01--xddyXQiFvbqdIPSRVqWbNtLL6NT2v1q0TPF260CvbiN-NNmufkl96Eui8PQxY3pttPdycX8iKGjBmi6F",
-            },
-            {
-              cat: "Sức Khỏe Tâm Thần",
-              title: "5 Cách giảm căng thẳng công việc cho nhân viên văn phòng",
-              time: "5 giờ trước",
-              img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDUfOn_VMRqtth4u2Jp03c3mvLxvxn5silMPgCjjpSkBVyq2_fBII7H3MH7qWJUIIv9KX7WUI5e_qwc6tGx83K2WHerLzNv0C7HbTEkcDHSBETmBGYkT2YTivYPIE5rMUIvO4lI0A4ZgMGZL3cWiR3wnt2LsUcgRlYra41nQGOzpF3HhuQVhnrcuo3XpOPcEPbN0gXIJhhvkhPTt2UxtklqgS1-FY7xWdShyScTNsrFKIP5tyxKnbKHWH7M5SoxDOQA6areYhfP",
-            },
-            {
-              cat: "Y Học Hiện Đại",
-              title: "Vắc-xin thế hệ mới và khả năng bảo vệ trọn đời",
-              time: "1 ngày trước",
-              img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCIUteIjrMbEZtyr5t7mZYgJk8vWct9HYZYGKSzCH9eg9xqqp1tvvn_F0o322cedCAbLqSqGQOtWgd5QMQMm1418Y00avd9gqaKnVBlyAuT9lj3kfV2yx6i1v2LNx4S-fWHzgrjZ5m3Gu02PD-3Jfeaj3ULqYDoHrEDYBecJ8Z7bhE0Yn2-eRcZWb4upcuBvWsklcWcIKj6V7wtnnoMf_i0Ki1Y-HqpJvJ2SdD3p8aenckf1N8SOwuDKsfcRqv8O5H9HQzzdbUX",
-            },
-          ].map((news, index) => (
-            <Link key={index} href="/tin-tuc" className="flex items-center gap-3.5 p-3.5 bg-white rounded-xl border border-slate-200/50 hover:border-emerald-600 hover:shadow-sm transition-all cursor-pointer group flex-1">
-              <div
-                className="w-22 h-22 rounded-lg flex-none bg-cover bg-center overflow-hidden"
-                style={{ backgroundImage: `url('${news.img}')` }}
-              />
-              <div className="flex flex-col justify-between min-w-0 flex-1 py-0.5 h-full">
-                <div className="space-y-1">
-                  <span className="text-emerald-700 text-[10px] font-bold uppercase tracking-wider">{news.cat}</span>
-                  <h4 className="font-bold text-xs sm:text-sm text-slate-800 group-hover:text-emerald-700 transition-colors line-clamp-2 leading-snug">
-                    {news.title}
-                  </h4>
-                </div>
-                <span className="text-[11px] text-slate-400">{news.time}</span>
+    <section className="py-12">
+      <div className="container-luxury">
+        <div className="text-center mb-10 max-w-2xl mx-auto space-y-2">
+          <h2 className="text-xl sm:text-2xl font-bold text-teal-900 uppercase tracking-wide">Kiến Thức Y Khoa Mới Nhất</h2>
+          <p className="text-neutral-500 text-xs sm:text-sm">Cập nhật những thông tin y tế hữu ích từ các chuyên gia hàng đầu để bảo vệ sức khỏe gia đình bạn.</p>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* Featured News Card - Perfectly Balanced Height */}
+          <Link href="/tin-tuc" className="lg:col-span-7 relative group rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-end h-full min-h-[370px]">
+            <div
+              className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
+              style={{
+                backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuAyBUOpr1LN4UdueyT1bCZ1gKwGsvmEOKfNQPezJPpiAimtboyK-oSN8sHy9Ss53PvDrTMX1jCx1Lkv-K4txO0nLRxfZMOXtvX-5V96g3yW3GSmtFX_oeOJRcaorM1FwZofLZC5_-nuDRUIivCH4IopgpKN_DGSfdAQfMdwP9j14JKJ3LXwzmgTLeijwryvqJSFgoTisIiJ2Q9l_GO6E6JyRJJjzZA15JiTeaEjtccZ1RLa5qiklDcDygtJXq0cmyMsgtyuFh3Z')",
+              }}
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
+            <div className="relative z-10 p-7 text-white space-y-3">
+              <span className="bg-brand px-3 py-1 rounded-md text-[10px] font-bold uppercase inline-block tracking-wider">Tin Nổi Bật</span>
+              <h3 className="text-xl sm:text-2xl font-bold leading-tight line-clamp-2">Ứng dụng AI trong chẩn đoán ung thư sớm: Bước tiến mới tại Việt Nam</h3>
+              <p className="text-xs sm:text-sm opacity-90 line-clamp-2">Các chuyên gia đang triển khai hệ thống phân tích hình ảnh AI giúp tăng tỉ lệ chẩn đoán chính xác lên đến 98%...</p>
+              <div className="flex items-center gap-3 text-xs opacity-80 pt-1">
+                <span>12 Th05, 2024</span>
+                <span>•</span>
+                <span>2.450 lượt xem</span>
               </div>
-            </Link>
-          ))}
+            </div>
+          </Link>
+          {/* News List Side - Perfectly matched height */}
+          <div className="lg:col-span-5 flex flex-col justify-between space-y-3.5 h-full">
+            {[
+              {
+                cat: "Dinh Dưỡng",
+                title: "Chế độ ăn Địa Trung Hải: Bí quyết cho trái tim khỏe mạnh",
+                time: "2 giờ trước",
+                img: "https://lh3.googleusercontent.com/aida-public/AB6AXuAtEqaq1g7DoduDVU7d-uN6Mq8wnhW__5jGJS8JmOyHq8mwMYA6eFfyLEr4tmG7nQXcAh_uSdIPECBZPdg8zaYpnt6TUifWAQjzQrs3_lI7TgEKP6Sqc6LAM9tLltpiBKj6VH-o7boSHKlhU1OF082maonrSbLedLpz483_6e16Wixccp5WPr7y01--xddyXQiFvbqdIPSRVqWbNtLL6NT2v1q0TPF260CvbiN-NNmufkl96Eui8PQxY3pttPdycX8iKGjBmi6F",
+              },
+              {
+                cat: "Sức Khỏe Tâm Thần",
+                title: "5 Cách giảm căng thẳng công việc cho nhân viên văn phòng",
+                time: "5 giờ trước",
+                img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDUfOn_VMRqtth4u2Jp03c3mvLxvxn5silMPgCjjpSkBVyq2_fBII7H3MH7qWJUIIv9KX7WUI5e_qwc6tGx83K2WHerLzNv0C7HbTEkcDHSBETmBGYkT2YTivYPIE5rMUIvO4lI0A4ZgMGZL3cWiR3wnt2LsUcgRlYra41nQGOzpF3HhuQVhnrcuo3XpOPcEPbN0gXIJhhvkhPTt2UxtklqgS1-FY7xWdShyScTNsrFKIP5tyxKnbKHWH7M5SoxDOQA6areYhfP",
+              },
+              {
+                cat: "Y Học Hiện Đại",
+                title: "Vắc-xin thế hệ mới và khả năng bảo vệ trọn đời",
+                time: "1 ngày trước",
+                img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCIUteIjrMbEZtyr5t7mZYgJk8vWct9HYZYGKSzCH9eg9xqqp1tvvn_F0o322cedCAbLqSqGQOtWgd5QMQMm1418Y00avd9gqaKnVBlyAuT9lj3kfV2yx6i1v2LNx4S-fWHzgrjZ5m3Gu02PD-3Jfeaj3ULqYDoHrEDYBecJ8Z7bhE0Yn2-eRcZWb4upcuBvWsklcWcIKj6V7wtnnoMf_i0Ki1Y-HqpJvJ2SdD3p8aenckf1N8SOwuDKsfcRqv8O5H9HQzzdbUX",
+              },
+            ].map((news, index) => (
+              <Link key={index} href="/tin-tuc" className="flex items-center gap-3.5 p-3.5 bg-white rounded-xl border border-slate-200/50 hover:border-emerald-600 hover:shadow-sm transition-all cursor-pointer group flex-1">
+                <div
+                  className="w-22 h-22 rounded-lg flex-none bg-cover bg-center overflow-hidden"
+                  style={{ backgroundImage: `url('${news.img}')` }}
+                />
+                <div className="flex flex-col justify-between min-w-0 flex-1 py-0.5 h-full">
+                  <div className="space-y-1">
+                    <span className="text-emerald-700 text-[10px] font-bold uppercase tracking-wider">{news.cat}</span>
+                    <h4 className="font-bold text-xs sm:text-sm text-slate-800 group-hover:text-emerald-700 transition-colors line-clamp-2 leading-snug">
+                      {news.title}
+                    </h4>
+                  </div>
+                  <span className="text-[11px] text-slate-400">{news.time}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
     </section>
   );
 }
 
-
-
 function FeaturedDoctorsSection({ homepage, selectedBranchId }: Pick<SectionDataProps, "homepage" | "selectedBranchId">) {
-  if (!homepage?.featuredDoctors.length) return null
+  const doctors = (homepage?.featuredDoctors ?? []).slice(0, 4)
+  const currentBranch = (homepage?.branches ?? []).find((b) => b.id === selectedBranchId)
+  const branchSlug = currentBranch ? getBranchSlug(currentBranch) : (selectedBranchId || '')
+
+  if (!doctors.length) return null
 
   const DEFAULT_DOCTOR_AVATARS = [
     'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80',
@@ -592,7 +488,7 @@ function FeaturedDoctorsSection({ homepage, selectedBranchId }: Pick<SectionData
           </Link>
         </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {homepage.featuredDoctors.map((doctor, idx) => {
+          {doctors.map((doctor, idx) => {
             const specialty = doctor.specialties.find((item) => item.isPrimary)?.specialty ?? doctor.specialties[0]?.specialty
             const displayName = formatDoctorName(doctor.fullName, doctor.academicRank)
             const avatarSrc = doctor.avatarUrl && doctor.avatarUrl.trim() ? doctor.avatarUrl : DEFAULT_DOCTOR_AVATARS[idx % DEFAULT_DOCTOR_AVATARS.length]
@@ -630,7 +526,7 @@ function FeaturedDoctorsSection({ homepage, selectedBranchId }: Pick<SectionData
 
                 <div className="mt-5 pt-3 border-t border-slate-100 flex justify-end">
                   <Button
-                    href={`/dat-lich?doctor=${doctor.id}${selectedBranchId ? `&branchId=${selectedBranchId}` : ''}`}
+                    href={`/dat-lich?doctor=${doctor.id}${branchSlug ? `&branch=${branchSlug}` : ''}`}
                     size="sm"
                   >
                     Đặt lịch ngay
@@ -657,16 +553,21 @@ const Home = () => {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams();
-    if (searchQuery) params.set("q", searchQuery);
-    if (selectedBranchId || homepage?.selectedBranch?.id) params.set("branchId", selectedBranchId || homepage?.selectedBranch?.id || '');
-    setDoctorSearch(searchQuery);
+    if (searchQuery.trim()) params.set("q", searchQuery.trim());
+    const currentBranchId = selectedBranchId || homepage?.selectedBranch?.id;
+    if (currentBranchId) {
+      const branch = (homepage?.branches ?? []).find((b) => b.id === currentBranchId);
+      const branchSlug = branch ? getBranchSlug(branch) : currentBranchId;
+      params.set("branch", branchSlug);
+    }
+    setDoctorSearch(searchQuery.trim());
     router.push(`/bac-si?${params.toString()}`);
   };
 
   return (
     <div className="bg-background text-on-background font-body-md overflow-x-hidden">
-      {/* Khối nền Neutral sang trọng, làm nổi bật các thẻ trắng và nút xanh thương hiệu */}
-      <div className="bg-gradient-to-b from-[#f8fafc] via-[#f1f5f9]/70 to-white">
+      {/* Khối nền sạch sẽ, sáng sủa, làm nổi bật các thẻ dịch vụ và hero */}
+      <div className="bg-gradient-to-b from-white via-slate-50/40 to-white">
         {/* Hero Section */}
         <HeroSection searchQuery={searchQuery} setSearchQuery={setSearchQuery} handleSearchSubmit={handleSearchSubmit} selectedBranchId={selectedBranchId} setSelectedBranchId={setSelectedBranchId} homepage={homepage} loadingHomepage={loadingHomepage} />
 

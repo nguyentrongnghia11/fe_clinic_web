@@ -24,6 +24,7 @@ import {
   Sparkles,
   Smile,
   Search,
+  RotateCcw,
 } from "lucide-react"
 import type { Doctor, SpecialtyService, TimeSlot as Slot } from "../services/bookingService"
 import { formatDate, money, getDoctorName } from "../utils/bookingHelpers"
@@ -31,6 +32,7 @@ import { calculateBranchDistances } from "../utils/locationDistanceHelper"
 import CalendarPickerModal from "./CalendarPickerModal"
 import FollowupBanner from "./FollowupBanner"
 import SmartSymptomSearch from "./SmartSymptomSearch"
+import { useBookingModalStore } from "../stores/bookingModal.store"
 
 const POPULAR_SYMPTOM_CHIPS = [
   { label: "Ợ chua, dạ dày", keyword: "ợ chua" },
@@ -158,6 +160,7 @@ export default function Step1ExactImageLayout({
   chooseDoctor,
   loadingDoctors = false,
 }: Step1ExactImageLayoutProps) {
+  const { openFollowupModal } = useBookingModalStore()
   const [openSpecialtyModal, setOpenSpecialtyModal] = useState(false)
   const [openBranchModal, setOpenBranchModal] = useState(false)
   const [specialtySearch, setSpecialtySearch] = useState("")
@@ -410,8 +413,31 @@ export default function Step1ExactImageLayout({
           onChangeDoctor={() => {
             setDoctor(null)
             setSpecialtyService(null)
+            openFollowupModal()
           }}
         />
+      )}
+
+      {isFollowupMode && !doctor && (
+        <div className="p-5 sm:p-6 rounded-2xl border-2 border-dashed border-emerald-400/80 bg-gradient-to-r from-emerald-50/70 via-emerald-50/30 to-white text-center shadow-xs">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 mx-auto flex items-center justify-center mb-2.5 shadow-2xs border border-emerald-200/60">
+            <RotateCcw className="w-5 h-5 text-emerald-700 stroke-[2.5]" />
+          </div>
+          <h4 className="text-sm sm:text-base font-extrabold text-slate-900">
+            Chọn gói khám đã hoàn thành để đặt lịch tái khám
+          </h4>
+          <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto leading-relaxed">
+            Hệ thống cần biết bạn muốn tái khám cho ca khám hoặc chuyên khoa nào bạn đã khám xong tại VitaCare để bác sĩ chuẩn bị phác đồ.
+          </p>
+          <button
+            type="button"
+            onClick={() => openFollowupModal()}
+            className="mt-3.5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold shadow-md shadow-emerald-700/20 transition-all cursor-pointer"
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            <span>Mở danh sách các gói đã khám xong</span>
+          </button>
+        </div>
       )}
 
       {/* 2. CHUYÊN KHOA ĐÃ ĐƯỢC CHUYỂN VÀO TRONG MODAL ĐỂ GIAO DIỆN NGOÀI GỌN GÀNG */}

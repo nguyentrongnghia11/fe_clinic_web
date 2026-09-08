@@ -18,6 +18,9 @@ import {
   Stethoscope,
   UserCheck,
 } from "lucide-react"
+import { useNavigationQuery } from "@/modules/client/directory/hooks/useDirectory"
+import { getBranchSlug } from "@/common/utils/slug"
+import { useBookingModalStore } from "@/modules/client/booking/stores/bookingModal.store"
 
 interface PersonalizedRecommendationSectionProps {
   selectedBranchId?: string
@@ -27,6 +30,10 @@ export default function PersonalizedRecommendationSection({
   selectedBranchId,
 }: PersonalizedRecommendationSectionProps) {
   const { isAuthenticated } = useAuth()
+  const { openFollowupModal } = useBookingModalStore()
+  const { data: navigation } = useNavigationQuery()
+  const currentBranch = navigation?.branches?.find((b) => b.id === selectedBranchId)
+  const branchSlug = currentBranch ? getBranchSlug(currentBranch) : (selectedBranchId || "")
   const [appointments, setAppointments] = useState<MyAppointment[]>([])
   const [profiles, setProfiles] = useState<PatientProfile[]>([])
   const [activeProfileId, setActiveProfileId] = useState<string>("")
@@ -116,7 +123,7 @@ export default function PersonalizedRecommendationSection({
         doctorDisplayName,
         diagnosisText: pastApp.service?.name ? `Tái khám ${pastApp.service.name}` : "Tái khám theo phác đồ",
         dueDate: dueDateFormatted,
-        bookingUrl: `/dat-lich?flow=followup&doctor=${pastApp.doctor.id}&doctorId=${pastApp.doctor.id}&specialty=${encodeURIComponent(specialtyName)}&diagnosis=${encodeURIComponent("Tái khám định kỳ")}&profileId=${activeProfile?.id || pastApp.patient?.id || ""}&appointmentId=${pastApp.id}${selectedBranchId ? `&branchId=${selectedBranchId}` : ""}`,
+        bookingUrl: `/dat-lich?flow=followup&doctor=${pastApp.doctor.id}&doctorId=${pastApp.doctor.id}&specialty=${encodeURIComponent(specialtyName)}&diagnosis=${encodeURIComponent("Tái khám định kỳ")}&profileId=${activeProfile?.id || pastApp.patient?.id || ""}&appointmentId=${pastApp.id}${branchSlug ? `&branch=${branchSlug}` : ""}`,
       }
     }
 
@@ -126,7 +133,7 @@ export default function PersonalizedRecommendationSection({
       dueDate: "Linh hoạt trong tuần",
       bookingUrl: isAuthenticated ? "/dat-lich?type=followup" : "/dang-nhap",
     }
-  }, [profileAppointments, appointments, activeProfile, selectedBranchId, isAuthenticated])
+  }, [profileAppointments, appointments, activeProfile, branchSlug, isAuthenticated])
 
   const activeAge = activeProfile ? getAge(activeProfile.dateOfBirth) : 0
 
@@ -140,7 +147,7 @@ export default function PersonalizedRecommendationSection({
       icon: Stethoscope,
       iconColor: "bg-emerald-50 text-[#0d6849]",
       image: "https://images.unsplash.com/photo-1532938911079-1b06ac7ceec7?auto=format&fit=crop&w=300&q=80",
-      href: `/dat-lich?type=specialty${selectedBranchId ? `&branchId=${selectedBranchId}` : ""}`,
+      href: `/dat-lich?type=specialty${branchSlug ? `&branch=${branchSlug}` : ""}`,
       cta: "Đặt khám ngay",
     },
     {
@@ -152,7 +159,7 @@ export default function PersonalizedRecommendationSection({
       icon: UserCheck,
       iconColor: "bg-blue-50 text-blue-700",
       image: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=300&q=80",
-      href: `/bac-si${selectedBranchId ? `?branchId=${selectedBranchId}` : ""}`,
+      href: `/bac-si${branchSlug ? `?branch=${branchSlug}` : ""}`,
       cta: "Chọn bác sĩ",
     },
     {
@@ -164,7 +171,7 @@ export default function PersonalizedRecommendationSection({
       icon: Video,
       iconColor: "bg-teal-50 text-teal-700",
       image: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=300&q=80",
-      href: `/dat-lich?type=online-consultation${selectedBranchId ? `&branchId=${selectedBranchId}` : ""}`,
+      href: `/dat-lich?type=online-consultation${branchSlug ? `&branch=${branchSlug}` : ""}`,
       cta: "Tư vấn ngay",
     },
     {
@@ -188,7 +195,7 @@ export default function PersonalizedRecommendationSection({
       icon: Users,
       iconColor: "bg-purple-50 text-purple-700",
       image: "https://images.unsplash.com/photo-1609220136736-443140cffec6?auto=format&fit=crop&w=300&q=80",
-      href: `/dat-lich?type=family${selectedBranchId ? `&branchId=${selectedBranchId}` : ""}`,
+      href: `/dat-lich?type=family${branchSlug ? `&branch=${branchSlug}` : ""}`,
       cta: "Xem gói gia đình",
     },
     {
@@ -200,21 +207,24 @@ export default function PersonalizedRecommendationSection({
       icon: Clock,
       iconColor: "bg-amber-50 text-amber-800",
       image: "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=300&q=80",
-      href: `/dat-lich?type=after-hours${selectedBranchId ? `&branchId=${selectedBranchId}` : ""}`,
+      href: `/dat-lich?type=after-hours${branchSlug ? `&branch=${branchSlug}` : ""}`,
       cta: "Đặt ngoài giờ",
     },
   ]
 
   return (
-    <section className="w-full pb-8">
-      <div className="container-luxury max-w-6xl mx-auto px-4 sm:px-6">
+    <section className="w-full py-12 sm:py-16">
+      <div className="container-luxury">
         {/* HEADER SECTION: NHẸ NHÀNG, GỌN GÀNG */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
           <div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 uppercase tracking-wide">
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+              Hình thức khám bệnh
+            </p>
+            <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">
               Dịch vụ Thăm khám &amp; Chăm sóc Sức khỏe
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="mt-1 text-xs text-slate-500">
               Lựa chọn hình thức khám phù hợp để được phục vụ chu đáo nhất
             </p>
           </div>
@@ -277,12 +287,10 @@ export default function PersonalizedRecommendationSection({
         {/* LƯỚI 6 KHỐI DỊCH VỤ CÂN ĐỐI, VỪA VẶN (2 HÀNG x 3 CỘT) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
           {services.map((item) => {
-            return (
-              <Link
-                key={item.id}
-                href={item.href}
-                className="group flex items-start gap-4 p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer min-h-[120px]"
-              >
+            const isFollowup = item.id === "followup"
+
+            const cardContent = (
+              <>
                 {/* Thumbnail ảnh thực tế */}
                 <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden shrink-0 shadow-2xs border border-slate-100 mt-0.5">
                   <img
@@ -298,9 +306,6 @@ export default function PersonalizedRecommendationSection({
                       <h3 className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-[#0d6849] transition-colors truncate">
                         {item.title}
                       </h3>
-                      {/* <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md shrink-0 ${item.tagColor}`}>
-                        {item.tag}
-                      </span> */}
                     </div>
 
                     <p className="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">
@@ -313,6 +318,29 @@ export default function PersonalizedRecommendationSection({
                     <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-700 group-hover:translate-x-1 transition-all" />
                   </div>
                 </div>
+              </>
+            )
+
+            if (isFollowup) {
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => openFollowupModal()}
+                  className="group flex items-start gap-4 p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer min-h-[120px] text-left w-full"
+                >
+                  {cardContent}
+                </button>
+              )
+            }
+
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                className="group flex items-start gap-4 p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer min-h-[120px]"
+              >
+                {cardContent}
               </Link>
             )
           })}

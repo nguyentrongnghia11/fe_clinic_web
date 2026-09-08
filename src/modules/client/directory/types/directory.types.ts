@@ -1,4 +1,4 @@
-export type Branch = { id: string; code: string; name: string; address: string | null; phoneNumber: string | null }
+export type Branch = { id: string; code: string; slug?: string | null; name: string; address: string | null; phoneNumber: string | null }
 
 export type Specialty = {
   id: number
@@ -45,7 +45,9 @@ export type BookingMethod = {
 export type HealthPackage = {
   id: string
   branchId: string
+  branchSlug?: string | null
   code: string
+  slug?: string | null
   name: string
   description?: string | null
   price: number | string
@@ -73,8 +75,10 @@ export type HealthPackageSlot = HealthPackageSchedule["slots"][number]
 export type SpecialtyPackage = {
   id: string
   branchId: string
+  branchSlug?: string | null
   specialtyId: number
   code: string
+  slug?: string | null
   name: string
   description?: string | null
   price: number | string

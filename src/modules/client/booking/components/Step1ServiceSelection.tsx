@@ -202,7 +202,7 @@ export default function Step1ServiceSelection({
                     >
                       <span className="block font-semibold text-slate-950">{item.name}</span>
                       <span className="mt-2 line-clamp-2 block text-xs leading-5 text-slate-500">
-                        {item.description || item.items.slice(0, 3).map((entry: any) => entry.medicalService.name).join(" · ")}
+                        {item.description || (Array.isArray(item.items) && item.items.length > 0 ? item.items.slice(0, 3).map((entry: any) => entry.medicalService.name).join(" · ") : "Gói khám sức khỏe toàn diện")}
                       </span>
                       <span className="mt-4 block font-bold text-green-700">{money(Number(item.price))}</span>
                     </button>

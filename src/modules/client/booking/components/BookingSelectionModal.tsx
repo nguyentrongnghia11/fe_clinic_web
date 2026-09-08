@@ -105,7 +105,7 @@ const BOOKING_OPTIONS: BookingOption[] = [
 ];
 
 export default function BookingSelectionModal() {
-  const { isOpen, closeBookingModal } = useBookingModalStore();
+  const { isOpen, closeBookingModal, openFollowupModal } = useBookingModalStore();
   const [mounted, setMounted] = useState(false);
   const router = useRouter();
 
@@ -135,9 +135,13 @@ export default function BookingSelectionModal() {
 
   if (!mounted || !isOpen) return null;
 
-  const handleSelectOption = (href: string) => {
+  const handleSelectOption = (opt: BookingOption) => {
     closeBookingModal();
-    router.push(href);
+    if (opt.id === "followup") {
+      openFollowupModal();
+      return;
+    }
+    router.push(opt.href);
   };
 
   const modalContent = (
@@ -186,7 +190,7 @@ export default function BookingSelectionModal() {
                 <button
                   key={opt.id}
                   type="button"
-                  onClick={() => handleSelectOption(opt.href)}
+                  onClick={() => handleSelectOption(opt)}
                   className="group relative flex flex-col justify-between p-4 sm:p-4.5 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 text-left cursor-pointer"
                 >
                   <div>
