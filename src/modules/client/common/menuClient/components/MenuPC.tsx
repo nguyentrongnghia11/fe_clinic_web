@@ -257,10 +257,10 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                 <div className="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-white p-2 border border-neutral-200/80 shadow-luxury opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
                   {/* User Header */}
                   <div className="px-3 py-2.5 mb-1 bg-cream-50/80 rounded-xl border border-neutral-100">
-                    <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">
+                    <p className="text-[10px] font-semibold text-neutral-400 uppercase tracking-widest">
                       Tài khoản
                     </p>
-                    <p className="text-sm font-bold text-charcoal-800 truncate">
+                    <p className="text-sm font-semibold text-charcoal-800 truncate">
                       {displayName}
                     </p>
                   </div>
@@ -269,7 +269,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                   <div className="space-y-0.5">
                     <Link
                       href="/profile"
-                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
+                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
                     >
                       <User className="w-4 h-4 text-neutral-400 group-hover:text-brand transition-colors shrink-0" />
                       <span>Thông tin tài khoản</span>
@@ -280,33 +280,33 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
 
                   {/* Patient Utilities */}
                   <div className="space-y-0.5">
-                    <p className="px-3 pt-1 pb-1 text-[11px] font-bold text-brand uppercase tracking-wider">
+                    <p className="px-3 pt-1 pb-1 text-[11px] font-semibold text-brand uppercase tracking-wider">
                       Tiện ích bệnh nhân
                     </p>
                     <Link
                       href="/profile/appointments"
-                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
+                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
                     >
                       <Calendar className="w-4 h-4 text-neutral-400 group-hover:text-brand transition-colors shrink-0" />
                       <span>Quản lý lịch khám</span>
                     </Link>
                     <Link
                       href="/profile/records"
-                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
+                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
                     >
                       <FileText className="w-4 h-4 text-neutral-400 group-hover:text-brand transition-colors shrink-0" />
                       <span>Hồ sơ bệnh án</span>
                     </Link>
                     <Link
                       href="/profile/edit"
-                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
+                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
                     >
                       <UserCog className="w-4 h-4 text-neutral-400 group-hover:text-brand transition-colors shrink-0" />
                       <span>Chỉnh sửa thông tin</span>
                     </Link>
                     <Link
                       href="/profile/change-password"
-                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
+                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
                     >
                       <Key className="w-4 h-4 text-neutral-400 group-hover:text-brand transition-colors shrink-0" />
                       <span>Đổi mật khẩu</span>
@@ -319,7 +319,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                   <div className="space-y-0.5">
                     <Link
                       href="/favorite"
-                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
+                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
                     >
                       <Heart className="w-4 h-4 text-neutral-400 group-hover:text-red-500 transition-colors shrink-0" />
                       <span>Yêu thích</span>
@@ -327,7 +327,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                     {hasAdminAccess() && (
                       <Link
                         href="/admin"
-                        className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
+                        className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
                       >
                         <ShieldCheck className="w-4 h-4 text-neutral-400 group-hover:text-brand transition-colors shrink-0" />
                         <span>Quản trị</span>
@@ -340,7 +340,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                   {/* Logout */}
                   <button
                     onClick={logout}
-                    className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-semibold text-red-600 hover:bg-red-50 transition-colors group"
+                    className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-red-600 hover:bg-red-50 transition-colors group"
                   >
                     <LogOut className="w-4 h-4 text-red-500 group-hover:text-red-600 transition-colors shrink-0" />
                     <span>Đăng xuất</span>

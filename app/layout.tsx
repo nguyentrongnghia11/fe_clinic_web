@@ -3,6 +3,7 @@ import "../src/styles/suneditor.min.css";
 import QueryProvider from "@/common/providers/QueryProvider";
 import { AuthProvider } from "@/context/AuthContext";
 import TokenHandler from "@/common/components/TokenHandler";
+import GoogleOneTap from "@/modules/auth/common/components/GoogleOneTap";
 
 import BackToTop from "@/modules/client/common/components/BackToTop";
 import MedicalChatbotWidget from "@/modules/client/ai-assistant/components/MedicalChatbotWidget";
@@ -82,6 +83,7 @@ export default function RootLayout({
           <QueryProvider>
             <AuthProvider>
               <TokenHandler />
+              <GoogleOneTap />
               {children}
               <BackToTop />
               <Toaster position="top-right" />

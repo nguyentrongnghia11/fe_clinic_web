@@ -194,11 +194,11 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                     </div>
                   </div>
                   <div className="flex flex-col gap-1.5 pt-1">
-                    <p className="px-1 text-[11px] font-bold text-emerald-800 uppercase tracking-wider">Tiện ích bệnh nhân</p>
+                    <p className="px-1 text-[11px] font-semibold text-emerald-800 uppercase tracking-wider">Tiện ích bệnh nhân</p>
                     <Link
                       href="/profile/appointments"
                       onClick={toggleMenu}
-                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-medium transition-colors"
+                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-normal transition-colors"
                     >
                       <Calendar className="w-4 h-4 text-emerald-700 shrink-0" />
                       Quản lý lịch khám
@@ -206,7 +206,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                     <Link
                       href="/profile/records"
                       onClick={toggleMenu}
-                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-medium transition-colors"
+                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-normal transition-colors"
                     >
                       <FileText className="w-4 h-4 text-emerald-700 shrink-0" />
                       Hồ sơ bệnh án
@@ -214,7 +214,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                     <Link
                       href="/profile/edit"
                       onClick={toggleMenu}
-                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-medium transition-colors"
+                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-normal transition-colors"
                     >
                       <UserCog className="w-4 h-4 text-emerald-700 shrink-0" />
                       Chỉnh sửa thông tin
@@ -222,7 +222,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                     <Link
                       href="/profile/change-password"
                       onClick={toggleMenu}
-                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-medium transition-colors"
+                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-normal transition-colors"
                     >
                       <Key className="w-4 h-4 text-emerald-700 shrink-0" />
                       Đổi mật khẩu
@@ -230,7 +230,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                     <Link
                       href="/favorite"
                       onClick={toggleMenu}
-                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-medium transition-colors"
+                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-normal transition-colors"
                     >
                       <HeartOutline className="w-4 h-4 text-red-500 shrink-0" />
                       Yêu thích
@@ -240,7 +240,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                     <Link
                       href="/admin"
                       onClick={toggleMenu}
-                      className="flex items-center gap-3 px-4 py-3 bg-emerald-50 text-brand hover:bg-emerald-100 rounded-xl text-sm font-medium transition-colors"
+                      className="flex items-center gap-3 px-4 py-3 bg-emerald-50 text-brand hover:bg-emerald-100 rounded-xl text-sm font-normal transition-colors"
                     >
                       <FaCog className="text-base" />
                       Quản trị
@@ -248,7 +248,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                   )}
                   <button
                     onClick={handleLogout}
-                    className="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 rounded-xl text-sm font-medium transition-colors"
+                    className="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 rounded-xl text-sm font-normal transition-colors"
                   >
                     <FaSignOutAlt className="text-base" />
                     Đăng xuất

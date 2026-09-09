@@ -90,7 +90,6 @@ export default function FamilyBookingView() {
   const [note, setNote] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [showScanner, setShowScanner] = useState(false);
 
   // Thông tin người đặt lịch
   const [bookerInfo, setBookerInfo] = useState({
@@ -148,7 +147,6 @@ export default function FamilyBookingView() {
           },
         ]);
       }
-      setShowScanner(false);
       alert(`Đã nhận diện hồ sơ [${existing.fullName}] có sẵn trong tài khoản và thêm vào danh sách khám!`);
       return;
     }
@@ -192,7 +190,6 @@ export default function FamilyBookingView() {
             },
           ]);
         }
-        setShowScanner(false);
         alert(`Đã trích xuất thông tin CCCD và thêm hồ sơ [${newProf.fullName}] vào danh sách khám!`);
       } else {
         setErrorMsg(createRes.error || "Không thể tự động tạo hồ sơ từ CCCD.");
@@ -742,13 +739,7 @@ export default function FamilyBookingView() {
                       Chọn người tham gia khám ({members.length}/5)
                     </h2>
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowScanner((prev) => !prev)}
-                        className="rounded-lg border border-emerald-600 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition flex items-center gap-1.5"
-                      >
-                        <QrCode className="h-3.5 w-3.5" /> {showScanner ? "Đóng quét mã" : "Quét CCCD/BHYT người thân"}
-                      </button>
+                      <DocumentCodeScanner onScanned={handleFamilyScannedDocument} />
                       <button
                         type="button"
                         onClick={() => router.push("/profile")}
@@ -758,24 +749,6 @@ export default function FamilyBookingView() {
                       </button>
                     </div>
                   </div>
-
-                  {/* Khu vực quét CCCD / BHYT */}
-                  {showScanner && (
-                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 relative">
-                      <button
-                        type="button"
-                        onClick={() => setShowScanner(false)}
-                        className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
-                        title="Đóng"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                      <p className="text-xs font-bold text-emerald-900 mb-2">
-                        Quét mã QR trên thẻ CCCD hoặc BHYT của người thân để tự động thêm vào lịch khám
-                      </p>
-                      <DocumentCodeScanner onScanned={handleFamilyScannedDocument} />
-                    </div>
-                  )}
 
 
                   {loadingProfiles ? (

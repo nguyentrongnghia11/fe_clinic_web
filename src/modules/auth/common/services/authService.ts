@@ -134,3 +134,11 @@ export async function handleGoogleCallback(token: string): Promise<LoginResponse
   const user = await fetchUserByToken(token)
   return { token, refreshToken: '', tokenExpires: 0, user }
 }
+
+export async function loginWithGoogleIdToken(idToken: string): Promise<LoginResponse> {
+  const response = await apiClient.post<NestResponse<LoginResponse> | LoginResponse>(
+    '/auth/google',
+    { idToken },
+  )
+  return unwrapNestResponse(response.data)
+}

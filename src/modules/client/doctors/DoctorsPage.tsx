@@ -136,29 +136,65 @@ export default function DoctorsPage() {
             const displayName = formatDoctorDisplayName(doctor.fullName, doctor.academicRank)
             const avatarSrc = getDoctorAvatar(doctor.avatarUrl, doctor.id, idx)
 
-            return <article key={doctor.id} className="flex min-h-64 flex-col border border-slate-300 bg-white p-5 rounded-lg transition hover:border-emerald-700 hover:shadow">
-              <div className="flex gap-4">
-                <img
-                  src={avatarSrc}
-                  alt={displayName}
-                  className="h-16 w-16 shrink-0 rounded-full object-cover border border-slate-300 shadow-sm"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">{specialty?.name ?? 'Đa khoa'}</p>
-                  <h2 className="mt-1 text-base font-bold text-slate-900 leading-snug">{displayName}</h2>
-                  <p className="mt-1 text-xs font-medium text-slate-500">{branch?.name ?? 'VitaCare'}</p>
+            return (
+              <article
+                key={doctor.id}
+                className="flex min-h-64 flex-col justify-between border border-slate-200/90 bg-white p-5 rounded-xl shadow-xs transition-all duration-300 hover:border-emerald-300 hover:shadow-md group"
+              >
+                <div>
+                  <div className="flex gap-4">
+                    <img
+                      src={avatarSrc}
+                      alt={displayName}
+                      className="h-16 w-16 shrink-0 rounded-full object-cover border border-slate-300 shadow-sm group-hover:scale-105 transition-transform"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 truncate">
+                          {specialty?.name ?? 'Đa khoa'}
+                        </p>
+                        <div className="flex items-center gap-1 text-xs font-bold text-amber-500 shrink-0 bg-amber-50/90 border border-amber-200/80 px-2 py-0.5 rounded-md">
+                          <span>★</span>
+                          <span className="text-slate-800">{doctor.ratingAverage.toFixed(1)}</span>
+                          {doctor.ratingCount > 0 && (
+                            <span className="text-[10px] text-slate-400 font-medium">({doctor.ratingCount})</span>
+                          )}
+                        </div>
+                      </div>
+                      <h2 className="mt-1 text-base font-bold text-slate-900 leading-snug group-hover:text-emerald-700 transition-colors">
+                        {displayName}
+                      </h2>
+                      <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
+                        <span>{branch?.name ?? 'VitaCare'}</span>
+                        <span className="text-slate-300">•</span>
+                        <span className="font-medium text-slate-600">
+                          {doctor.experienceYears > 0 ? `${doctor.experienceYears} năm KN` : 'Nhiều năm KN'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="mt-3.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                    {doctor.biography || 'Bác sĩ chuyên khoa có kinh nghiệm trong thăm khám và điều trị.'}
+                  </p>
                 </div>
-              </div>
-              <p className="mt-4 line-clamp-2 flex-1 text-xs leading-5 text-slate-600">{doctor.biography || 'Bác sĩ chuyên khoa có kinh nghiệm trong thăm khám và điều trị.'}</p>
-              <dl className="mt-4 grid grid-cols-2 border-y border-slate-200 py-2.5 text-xs bg-slate-50 px-3 rounded">
-                <div><dt className="text-slate-400">Kinh nghiệm</dt><dd className="mt-0.5 font-bold text-slate-800">{doctor.experienceYears > 0 ? `${doctor.experienceYears} năm` : 'Nhiều năm'}</dd></div>
-                <div><dt className="text-slate-400">Đánh giá</dt><dd className="mt-0.5 font-bold text-slate-800">{doctor.ratingAverage.toFixed(1)}/5 ({doctor.ratingCount})</dd></div>
-              </dl>
-              <div className="mt-4 flex items-center justify-between gap-3 pt-2">
-                <p className="text-xs text-slate-500">Phí khám <strong className="ml-1 text-sm font-bold text-emerald-700">{Number(doctor.consultationFee).toLocaleString('vi-VN')}đ</strong></p>
-                <Link href={`/dat-lich?type=doctor&doctor=${doctor.id}${branch?.id ? `&branchId=${branch.id}` : ''}`} className="bg-emerald-700 px-4 py-2 text-xs font-bold text-white rounded hover:bg-emerald-800 transition-colors">Chọn bác sĩ</Link>
-              </div>
-            </article>
+
+                <div className="mt-4 flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                  <p className="text-xs text-slate-500">
+                    Phí khám{' '}
+                    <strong className="ml-1 text-sm font-bold text-emerald-700">
+                      {Number(doctor.consultationFee).toLocaleString('vi-VN')}đ
+                    </strong>
+                  </p>
+                  <Link
+                    href={`/dat-lich?type=doctor&doctor=${doctor.id}${branch?.id ? `&branchId=${branch.id}` : ''}`}
+                    className="border border-emerald-200/90 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 active:bg-emerald-200/80 transition-all shadow-2xs"
+                  >
+                    Chọn bác sĩ
+                  </Link>
+                </div>
+              </article>
+            )
           })}</div>{totalPages > 1 && <div className="mt-6 flex items-center justify-center gap-3"><button disabled={page === 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Trước</button><span className="text-xs text-slate-500">Trang <strong>{page}</strong> / {totalPages}</span><button disabled={page === totalPages} onClick={() => setPage((value) => Math.min(totalPages, value + 1))} className="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Sau</button></div>}</> : <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">Không tìm thấy bác sĩ phù hợp với bộ lọc.</div>}
         </section>
       </div>

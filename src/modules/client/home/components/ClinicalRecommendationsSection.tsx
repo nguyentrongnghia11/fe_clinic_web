@@ -341,24 +341,13 @@ export default function ClinicalRecommendationsSection({
                       </div>
                     </div>
 
-                    {isHeroCard ? (
-                      <Button
-                        href={bookingUrl}
-                        fullWidth
-                        className="bg-emerald-600 text-white font-medium hover:bg-emerald-700 shadow-xs"
-                      >
-                        Đặt khám ngay
-                      </Button>
-                    ) : (
-                      <Button
-                        href={bookingUrl}
-                        variant="outline"
-                        fullWidth
-                        className="border-slate-200 text-slate-700 bg-transparent hover:border-emerald-600 hover:text-emerald-700 hover:bg-emerald-50/40 transition-colors font-medium"
-                      >
-                        Đặt khám ngay
-                      </Button>
-                    )}
+                    <Button
+                      href={bookingUrl}
+                      fullWidth
+                      variant="soft-emerald"
+                    >
+                      Đặt khám ngay
+                    </Button>
                   </div>
                 </article>
               );

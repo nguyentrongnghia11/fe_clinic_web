@@ -231,9 +231,9 @@ export default function Step3ProfileSelection({
                     setShowNewProfile(true)
                     setNewProfile((v) => ({ ...v, relationshipToAccount: "SELF" }))
                   }}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 transition cursor-pointer"
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-emerald-200/90 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800 shadow-2xs hover:bg-emerald-100 hover:border-emerald-300 transition cursor-pointer"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-4 w-4 text-emerald-700" />
                   Tạo hồ sơ bản thân
                 </button>
               </div>

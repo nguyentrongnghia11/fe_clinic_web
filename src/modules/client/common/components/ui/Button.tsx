@@ -4,7 +4,7 @@ import React, { forwardRef } from 'react'
 import Link, { LinkProps } from 'next/link'
 import { Loader2 } from 'lucide-react'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'brand'
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'brand' | 'soft-emerald'
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon'
 
 interface BaseButtonProps {
@@ -34,6 +34,7 @@ export type ButtonProps = ButtonAsButton | ButtonAsLink
 const variantClasses: Record<ButtonVariant, string> = {
   primary: 'bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800 shadow-sm',
   brand: 'bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800 shadow-sm',
+  'soft-emerald': 'border border-emerald-200/90 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-300 active:bg-emerald-200/80 shadow-2xs font-bold',
   secondary: 'bg-slate-100 text-slate-800 hover:bg-slate-200 active:bg-slate-300',
   outline: 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 active:bg-slate-100',
   ghost: 'bg-transparent text-slate-600 hover:bg-slate-100 active:bg-slate-200',

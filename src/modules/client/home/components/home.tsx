@@ -183,7 +183,7 @@ function OnlineConsultationSection({ homepage, loadingHomepage, selectedBranchId
               const avatarSrc = doctor.avatarUrl && doctor.avatarUrl.trim() ? doctor.avatarUrl : DEFAULT_DOCTOR_AVATARS[idx % DEFAULT_DOCTOR_AVATARS.length]
 
               return (
-                <article key={doctor.id} className="flex min-h-[340px] flex-col overflow-hidden rounded-xl border border-slate-300 bg-white shadow-sm transition hover:border-emerald-700 hover:shadow group">
+                <article key={doctor.id} className="flex min-h-[340px] flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-xs transition-all duration-300 hover:border-emerald-300 hover:shadow-md group">
                   {/* Top Avatar Banner */}
                   <div className="grid h-32 place-items-center bg-slate-50 border-b border-slate-200">
                     <img
@@ -218,6 +218,7 @@ function OnlineConsultationSection({ homepage, loadingHomepage, selectedBranchId
                       <Button
                         href={`/dat-lich?type=online-consultation&doctor=${doctor.id}${branchSlug ? `&branch=${branchSlug}` : ''}`}
                         fullWidth
+                        variant="soft-emerald"
                       >
                         Tư vấn ngay
                       </Button>
@@ -284,7 +285,7 @@ function FacilitiesSection({ homepage }: Pick<SectionDataProps, "homepage">) {
               rating: "5.0",
             },
           ]).map((facility, index) => (
-            <div key={index} className="bg-white rounded-xl border border-slate-300 overflow-hidden group hover:border-emerald-700 hover:shadow-sm transition-all duration-300">
+            <div key={index} className="bg-white rounded-xl border border-slate-200/90 overflow-hidden group hover:border-emerald-300 hover:shadow-md transition-all duration-300">
               <div className="h-48 overflow-hidden relative">
                 <img
                   alt={facility.title}
@@ -496,7 +497,7 @@ function FeaturedDoctorsSection({ homepage, selectedBranchId }: Pick<SectionData
             return (
               <article
                 key={doctor.id}
-                className="flex flex-col justify-between rounded-xl border border-slate-300 bg-white p-5 transition hover:border-emerald-700 hover:shadow-sm group"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs transition-all duration-300 hover:border-emerald-300 hover:shadow-md group"
               >
                 <div>
                   <div className="flex items-center gap-4">
@@ -528,6 +529,7 @@ function FeaturedDoctorsSection({ homepage, selectedBranchId }: Pick<SectionData
                   <Button
                     href={`/dat-lich?doctor=${doctor.id}${branchSlug ? `&branch=${branchSlug}` : ''}`}
                     size="sm"
+                    variant="soft-emerald"
                   >
                     Đặt lịch ngay
                   </Button>

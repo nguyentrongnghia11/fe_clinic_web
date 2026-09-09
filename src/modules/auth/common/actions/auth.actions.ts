@@ -86,6 +86,36 @@ export async function loginAction(
   }
 }
 
+export async function googleOneTapLoginAction(
+  idToken: string,
+): Promise<ActionResult<{ user: authService.AuthUser }>> {
+  try {
+    const result = await authService.loginWithGoogleIdToken(idToken)
+    const cookieStore = await cookies()
+    const isProduction = process.env.NODE_ENV === 'production'
+
+    cookieStore.set('token', result.token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: isProduction,
+      path: '/',
+      maxAge: 24 * 60 * 60,
+    })
+    if (result.refreshToken) {
+      cookieStore.set('refreshToken', result.refreshToken, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: isProduction,
+        path: '/',
+        maxAge: 7 * 24 * 60 * 60,
+      })
+    }
+    return { success: true, data: { user: result.user } }
+  } catch (error) {
+    return { success: false, error: errorMessage(error) }
+  }
+}
+
 export async function refreshTokenAction(): Promise<ActionResult<{ token: string }>> {
   try {
     const cookieStore = await cookies()

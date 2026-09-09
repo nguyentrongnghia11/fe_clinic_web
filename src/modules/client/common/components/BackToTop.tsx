@@ -12,7 +12,7 @@ const ApplyNowButton = () => {
   if (isAdmin) return null;
 
   return (
-    <div className="fixed bottom-4 right-6 sm:bottom-6 sm:right-9 z-[100000] flex flex-col items-center gap-3.5 pointer-events-none">
+    <div className="fixed bottom-4 right-6 sm:bottom-6 sm:right-9 z-40 flex flex-col items-center gap-3.5 pointer-events-none">
       {/* 1. Trợ lý Y tế AI VitaCare (5 tầng bảo mật & Gemini SSE Realtime) */}
 
       <div className="pointer-events-auto flex items-center justify-center">

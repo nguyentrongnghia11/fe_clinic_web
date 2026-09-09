@@ -1,5 +1,5 @@
 import { CheckCircle2 } from 'lucide-react'
-import { Button } from '@/modules/client/common/components/ui'
+import { Button, type ButtonVariant } from '@/modules/client/common/components/ui'
 
 type ServicePackageCardProps = {
   category: string
@@ -9,6 +9,7 @@ type ServicePackageCardProps = {
   href: string
   actionLabel?: string
   image?: string
+  buttonVariant?: ButtonVariant
 }
 
 const DEFAULT_PACKAGE_IMAGES = [
@@ -33,12 +34,13 @@ export default function ServicePackageCard({
   href,
   actionLabel = 'Đặt khám ngay',
   image,
+  buttonVariant = 'soft-emerald',
 }: ServicePackageCardProps) {
   const formattedPrice = Number(price).toLocaleString('vi-VN') + 'đ'
   const imgSrc = getPackageImage(image, title + category)
 
   return (
-    <article className="flex min-h-[360px] flex-col rounded-xl border border-slate-300 bg-white overflow-hidden shadow-sm transition hover:border-emerald-700 hover:shadow group">
+    <article className="flex min-h-[360px] flex-col rounded-xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs transition-all duration-200 hover:border-emerald-300 hover:shadow-md group">
       {/* Top Half Sample Image */}
       <div className="h-36 w-full overflow-hidden bg-slate-100 relative">
         <img
@@ -72,7 +74,7 @@ export default function ServicePackageCard({
 
         {/* Full Width Action Button */}
         <div className="mt-4 pt-3 border-t border-slate-100">
-          <Button href={href} fullWidth>
+          <Button href={href} fullWidth variant={buttonVariant}>
             {actionLabel}
           </Button>
         </div>
