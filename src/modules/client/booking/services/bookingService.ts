@@ -159,6 +159,7 @@ export type MyAppointment = {
   scheduleSlotId?: string | null; servicePackageId?: string | null; branchId?: string | null; doctorId?: string | null;
   rescheduleCount?: number;
   patient: { id: string; fullName: string }; doctor: { id: string; fullName: string } | null
+  specialty?: string | null;
   service: { id: string; name: string } | null; healthPackage: { id: string; name: string } | null
   branch: { id: string; name: string; address?: string } | null; room: RoomSummary | null
   totalAmount: number; invoiceStatus: string | null; paymentStatus: string | null

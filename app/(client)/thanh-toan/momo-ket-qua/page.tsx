@@ -212,7 +212,7 @@ function downloadTicketImage(pass: CheckInPass) {
     ctx.stroke();
 
     // Tiêu đề phòng khám & địa chỉ
-    ctx.fillStyle = "#047857";
+    ctx.fillStyle = "#475569";
     ctx.font = `bold ${10.5 * scale}px sans-serif`;
     ctx.textAlign = "center";
     ctx.fillText((pass.branch?.name || "HỆ THỐNG PHÒNG KHÁM VITACARE").toUpperCase(), width / 2, 32 * scale);
@@ -236,11 +236,11 @@ function downloadTicketImage(pass: CheckInPass) {
         ? String(pass.estimatedQueueNumber).padStart(2, "0")
         : "01";
 
-    ctx.fillStyle = "#ecfdf5";
+    ctx.fillStyle = "#f1f5f9";
     ctx.beginPath();
     ctx.roundRect((width - 150 * scale) / 2, 74 * scale, 150 * scale, 24 * scale, 12 * scale);
     ctx.fill();
-    ctx.fillStyle = "#065f46";
+    ctx.fillStyle = "#0f172a";
     ctx.font = `bold ${11 * scale}px sans-serif`;
     ctx.fillText(`STT TIẾP ĐÓN: ${queueNum}`, width / 2, 90 * scale);
 
@@ -325,7 +325,7 @@ function downloadTicketImage(pass: CheckInPass) {
       ).slice(0, 20),
       rightX,
       348 * scale,
-      "#047857"
+      "#0f172a"
     );
 
     const docName = pass.doctor
@@ -394,20 +394,20 @@ function CheckInPassCard({ pass, index }: { pass: CheckInPass; index?: number })
             <div className="md:hidden absolute -bottom-2.5 -left-2.5 w-5 h-5 rounded-full bg-white border border-slate-200/90 z-10 pointer-events-none" />
             <div className="md:hidden absolute -bottom-2.5 -right-2.5 w-5 h-5 rounded-full bg-white border border-slate-200/90 z-10 pointer-events-none" />
 
-            {/* Badge STT Khám */}
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-emerald-50 text-emerald-800 text-xs font-medium mb-2 border border-emerald-200/60">
+            {/* Badge STT Khám - Phong cách vé số thứ tự tối giản */}
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-slate-100 text-slate-600 text-xs font-medium mb-2 border border-slate-200/80">
               <span>STT TIẾP ĐÓN:</span>
-              <span className="text-base font-bold text-emerald-950">{queueDisplay}</span>
+              <span className="text-base font-extrabold text-slate-950">{queueDisplay}</span>
             </div>
 
             {/* QR Code to 125x125px (Click để phóng to) */}
             <div
               onClick={() => setShowZoom(true)}
-              className="group relative w-32 h-32 bg-white p-2 rounded-lg shadow-2xs border border-slate-200 cursor-pointer hover:border-emerald-500 transition-all flex items-center justify-center"
+              className="group relative w-32 h-32 bg-white p-2 rounded-lg shadow-2xs border border-slate-200 cursor-pointer hover:border-slate-400 transition-all flex items-center justify-center"
               title="Bấm để phóng to"
             >
               <CheckInQr value={pass.qrPayload} />
-              <div className="absolute inset-0 bg-emerald-950/20 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white font-medium text-xs gap-1 backdrop-blur-[1px]">
+              <div className="absolute inset-0 bg-slate-900/20 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white font-medium text-xs gap-1 backdrop-blur-[1px]">
                 <Maximize2 className="w-4 h-4" />
                 <span>Phóng to</span>
               </div>
@@ -416,9 +416,9 @@ function CheckInPassCard({ pass, index }: { pass: CheckInPass; index?: number })
             <button
               type="button"
               onClick={() => setShowZoom(true)}
-              className="mt-1.5 text-xs font-medium text-emerald-700 hover:underline flex items-center gap-1 cursor-pointer"
+              className="mt-1.5 text-xs font-medium text-slate-500 hover:text-slate-700 hover:underline flex items-center gap-1 cursor-pointer"
             >
-              <Maximize2 className="w-3.5 h-3.5" />
+              <Maximize2 className="w-3.5 h-3.5 text-slate-400" />
               <span>Chạm phóng to quét Kiosk</span>
             </button>
 
@@ -444,7 +444,7 @@ function CheckInPassCard({ pass, index }: { pass: CheckInPass; index?: number })
               {/* Header phiếu: Nhẹ nhàng, thanh lịch chuẩn y tế */}
               <div className="flex items-start justify-between gap-3 pb-2.5 border-b border-slate-200/80">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-emerald-600">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">
                     {pass.branch?.name || "Hệ Thống Phòng Khám VitaCare"}
                   </p>
                   <h2 className="text-base font-bold text-slate-800 leading-snug mt-0.5 truncate">
@@ -452,7 +452,7 @@ function CheckInPassCard({ pass, index }: { pass: CheckInPass; index?: number })
                   </h2>
                   {pass.branch?.address && (
                     <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-                      <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span className="truncate">{pass.branch.address}</span>
                     </p>
                   )}
@@ -476,7 +476,7 @@ function CheckInPassCard({ pass, index }: { pass: CheckInPass; index?: number })
                   <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400 block">
                     Gói khám
                   </span>
-                  <span className="font-semibold text-emerald-700 text-sm truncate block mt-0.5">
+                  <span className="font-semibold text-slate-900 text-sm truncate block mt-0.5">
                     {pass.healthPackage?.name ||
                       (pass as any).packageName ||
                       (pass as any).serviceName ||
@@ -514,7 +514,7 @@ function CheckInPassCard({ pass, index }: { pass: CheckInPass; index?: number })
                     <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400 block">
                       Chi phí đã trả
                     </span>
-                    <span className="text-sm font-bold text-emerald-600 mt-0.5 block">
+                    <span className="text-sm font-bold text-slate-900 mt-0.5 block">
                       {new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(pass.totalAmount || 0)}
                     </span>
                   </div>
@@ -533,8 +533,8 @@ function CheckInPassCard({ pass, index }: { pass: CheckInPass; index?: number })
                 variant="outline"
                 size="sm"
                 onClick={() => downloadTicketImage(pass)}
-                leftIcon={<Download className="w-3.5 h-3.5" />}
-                className="w-full text-xs font-semibold bg-emerald-50/70 border-emerald-200 text-emerald-800 hover:bg-emerald-100"
+                leftIcon={<Download className="w-3.5 h-3.5 text-slate-600" />}
+                className="w-full text-xs font-semibold"
                 title="Lưu ảnh vé PNG về máy"
               >
                 <span className="truncate">Lưu ảnh vé</span>
@@ -591,7 +591,7 @@ function CheckInPassCard({ pass, index }: { pass: CheckInPass; index?: number })
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">Mã QR Check-in Quầy / Kiosk</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-700">Mã QR Check-in Quầy / Kiosk</span>
               <button
                 type="button"
                 onClick={() => setShowZoom(false)}
@@ -601,23 +601,23 @@ function CheckInPassCard({ pass, index }: { pass: CheckInPass; index?: number })
               </button>
             </div>
 
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-md bg-emerald-100 text-emerald-900 text-xs font-bold">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-200">
               <span>STT TIẾP ĐÓN:</span>
-              <span className="text-lg font-black">{queueDisplay}</span>
+              <span className="text-lg font-black text-slate-950">{queueDisplay}</span>
             </div>
 
             {/* Mã QR phóng to 240x240px */}
-            <div className="w-60 h-60 mx-auto p-3 bg-white rounded-lg border-2 border-emerald-500 shadow-md flex items-center justify-center">
+            <div className="w-60 h-60 mx-auto p-3 bg-white rounded-lg border border-slate-200 shadow-md flex items-center justify-center">
               <CheckInQr value={pass.qrPayload} />
             </div>
 
             <div>
               <p className="text-base font-extrabold text-slate-900">{pass.patient?.fullName}</p>
               <p className="text-xs font-mono text-slate-500 mt-0.5">Mã hẹn: #{pass.bookingCode}</p>
-              <p className="text-xs font-bold text-emerald-700 mt-1">{pass.branch?.name}</p>
+              <p className="text-xs font-bold text-slate-700 mt-1">{pass.branch?.name}</p>
               {pass.branch?.address && (
                 <p className="text-xs text-slate-500 flex items-center justify-center gap-1 mt-0.5">
-                  <MapPin className="w-3 h-3 text-emerald-600 shrink-0" />
+                  <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
                   <span>{pass.branch.address}</span>
                 </p>
               )}

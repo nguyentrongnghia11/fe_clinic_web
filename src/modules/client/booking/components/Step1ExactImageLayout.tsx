@@ -121,6 +121,12 @@ export interface Step1ExactImageLayoutProps {
   filteredDoctors?: Doctor[]
   chooseDoctor?: (doc: Doctor) => void
   loadingDoctors?: boolean
+
+  // Health package props
+  isHealthPackage?: boolean
+  healthPackage?: any
+  facilityPackages?: any[]
+  onSelectHealthPackage?: (pkg: any) => void
 }
 
 export default function Step1ExactImageLayout({
@@ -159,6 +165,10 @@ export default function Step1ExactImageLayout({
   filteredDoctors = [],
   chooseDoctor,
   loadingDoctors = false,
+  isHealthPackage: isHealthPackageProp = false,
+  healthPackage = null,
+  facilityPackages = [],
+  onSelectHealthPackage,
 }: Step1ExactImageLayoutProps) {
   const { openFollowupModal } = useBookingModalStore()
   const [openSpecialtyModal, setOpenSpecialtyModal] = useState(false)
@@ -297,14 +307,36 @@ export default function Step1ExactImageLayout({
     return directMatches
   }, [specialtyList, specialtySearch])
 
-  const morningSlots = slots.filter((s) => Number(s.startTime.slice(0, 2)) < 12)
-  const afternoonSlots = slots.filter((s) => Number(s.startTime.slice(0, 2)) >= 12)
+  // Khử trùng lặp và tổng hợp các khung giờ trùng lặp (ví dụ nhiều bác sĩ cùng trực 08:00 - 08:30)
+  const uniqueSlots = useMemo(() => {
+    if (!slots || slots.length === 0) return []
+    const map = new Map<string, (typeof slots)[number]>()
+    for (const s of slots) {
+      const key = `${s.startTime}-${s.endTime}`
+      if (!map.has(key)) {
+        map.set(key, { ...s })
+      } else {
+        const existing = map.get(key)!
+        existing.capacity = (existing.capacity || 0) + (s.capacity || 0)
+        existing.occupiedCount = (existing.occupiedCount || 0) + (s.occupiedCount || 0)
+        existing.remainingCapacity = (existing.remainingCapacity || 0) + (s.remainingCapacity || 0)
+        if ((existing.remainingCapacity || 0) <= 0 && (s.remainingCapacity || 0) > 0) {
+          existing.id = s.id
+          existing.doctorSlotId = s.doctorSlotId || s.id
+        }
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.startTime.localeCompare(b.startTime))
+  }, [slots])
+
+  const morningSlots = uniqueSlots.filter((s) => Number(s.startTime.slice(0, 2)) < 12)
+  const afternoonSlots = uniqueSlots.filter((s) => Number(s.startTime.slice(0, 2)) >= 12)
 
   // Current branch address
   const branchAddress = selectedBranchId
     ? directory?.branches?.find((b: any) => b.id === selectedBranchId)?.address ||
-      appointmentBranches.find((b: any) => b.id === selectedBranchId)?.address ||
-      ""
+    appointmentBranches.find((b: any) => b.id === selectedBranchId)?.address ||
+    ""
     : ""
 
   // Profile age and gender for demographic recommendations:
@@ -333,7 +365,7 @@ export default function Step1ExactImageLayout({
   // Data-Driven Golden Slot Congestion Analysis:
   // Đánh giá mật độ lấp đầy thực tế từ bảng ScheduleSlot (occupiedCount / capacity)
   const slotCongestionAnalysis = useMemo(() => {
-    if (!slots || slots.length === 0) {
+    if (!uniqueSlots || uniqueSlots.length === 0) {
       return {
         goldSlotIds: new Set<string>(),
         getDensityLevel: (_slot: any): "low" | "normal" | "high" | "full" => "normal",
@@ -341,7 +373,7 @@ export default function Step1ExactImageLayout({
     }
 
     // Lọc các slot chưa đầy
-    const available = slots.filter((s) => s.remainingCapacity > 0)
+    const available = uniqueSlots.filter((s) => s.remainingCapacity > 0)
 
     // Sắp xếp theo tỷ lệ lấp đầy tăng dần (slot vắng nhất lên trước) và remainingCapacity giảm dần
     const sorted = [...available].sort((a, b) => {
@@ -371,17 +403,23 @@ export default function Step1ExactImageLayout({
     }
 
     return { goldSlotIds: goldIds, getDensityLevel }
-  }, [slots])
+  }, [uniqueSlots])
 
   // Progressive disclosure stages:
   const isDoctorFlow = bookingFlow === "doctor" || Boolean(choosesDoctor)
-  const isStage1Complete = isDoctorFlow
-    ? Boolean(doctor || (selectedSpecialtyId && selectedBranchId))
-    : Boolean(selectedSpecialtyId && selectedBranchId)
+  const isHealthPackage = bookingFlow === "health-package" || Boolean(isHealthPackageProp)
 
-  const isStage2Complete = isDoctorFlow
-    ? Boolean(doctor)
-    : isStage1Complete && Boolean(specialtyService)
+  const isStage1Complete = isHealthPackage
+    ? Boolean(selectedBranchId)
+    : isDoctorFlow
+      ? Boolean(doctor || (selectedSpecialtyId && selectedBranchId))
+      : Boolean(selectedSpecialtyId && selectedBranchId)
+
+  const isStage2Complete = isHealthPackage
+    ? isStage1Complete && Boolean(healthPackage)
+    : isDoctorFlow
+      ? Boolean(doctor)
+      : isStage1Complete && Boolean(specialtyService)
 
   const isStage3Complete = isStage2Complete && Boolean(date)
   const isStage4Complete = isStage3Complete && Boolean(time)
@@ -410,32 +448,27 @@ export default function Step1ExactImageLayout({
           branchName={branchName(selectedBranchId)}
           diagnosis={followupDiagnosis}
           lastVisitDate={followupLastVisitDate}
-          onChangeDoctor={() => {
-            setDoctor(null)
-            setSpecialtyService(null)
-            openFollowupModal()
-          }}
         />
       )}
 
       {isFollowupMode && !doctor && (
-        <div className="p-5 sm:p-6 rounded-2xl border-2 border-dashed border-emerald-400/80 bg-gradient-to-r from-emerald-50/70 via-emerald-50/30 to-white text-center shadow-xs">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 mx-auto flex items-center justify-center mb-2.5 shadow-2xs border border-emerald-200/60">
-            <RotateCcw className="w-5 h-5 text-emerald-700 stroke-[2.5]" />
+        <div className="p-5 sm:p-6 rounded-xl border border-dashed border-slate-300 bg-slate-50/50 text-center">
+          <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-600 mx-auto flex items-center justify-center mb-2.5 border border-slate-200">
+            <RotateCcw className="w-4 h-4 text-slate-600" />
           </div>
-          <h4 className="text-sm sm:text-base font-extrabold text-slate-900">
-            Chọn gói khám đã hoàn thành để đặt lịch tái khám
+          <h4 className="text-sm sm:text-base font-bold text-slate-900">
+            Chọn ca khám đã hoàn thành để đặt lịch tái khám
           </h4>
           <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto leading-relaxed">
-            Hệ thống cần biết bạn muốn tái khám cho ca khám hoặc chuyên khoa nào bạn đã khám xong tại VitaCare để bác sĩ chuẩn bị phác đồ.
+            Hệ thống cần biết bạn muốn tái khám cho ca khám hoặc chuyên khoa nào đã khám xong tại VitaCare để bác sĩ chuẩn bị phác đồ.
           </p>
           <button
             type="button"
             onClick={() => openFollowupModal()}
-            className="mt-3.5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold shadow-md shadow-emerald-700/20 transition-all cursor-pointer"
+            className="mt-3.5 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer"
           >
             <Calendar className="w-3.5 h-3.5" />
-            <span>Mở danh sách các gói đã khám xong</span>
+            <span>Mở danh sách ca khám đã xong</span>
           </button>
         </div>
       )}
@@ -449,57 +482,71 @@ export default function Step1ExactImageLayout({
       {/* ========================================================================= */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <span className={`flex h-4.5 w-4.5 items-center justify-center rounded-full text-[10px] font-extrabold ${
-              isStage1Complete ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-500"
-            }`}>
-              {isStage1Complete ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : "1"}
+          <div className="flex items-center gap-2">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
+              1
             </span>
-            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-              Chuyên khoa & Cơ sở y tế thăm khám
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+              {isHealthPackage ? "Cơ sở y tế & Hình thức khám" : "Chuyên khoa & Cơ sở y tế thăm khám"}
             </h3>
           </div>
-          {isStage1Complete && (
-            <span className="inline-flex items-center gap-1 text-[10px] text-emerald-800 font-bold bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
-              <Check className="w-3 h-3 text-emerald-600" />
-              Đã chọn
-            </span>
-          )}
         </div>
 
         <div className="grid gap-2.5 sm:grid-cols-2">
-          {/* CARD 1: CHUYÊN KHOA */}
-          <div
-            onClick={() => setOpenSpecialtyModal(true)}
-            className={`relative flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group ${
-              specialty ? "border-emerald-500/80 bg-[#f0fdf4]/50 shadow-2xs" : "border-slate-200/90 bg-white hover:border-emerald-500 hover:shadow-2xs"
-            }`}
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-                <Stethoscope className="h-4 w-4 stroke-[2]" />
+          {/* CARD 1: CHUYÊN KHOA HOẶC HÌNH THỨC GÓI KHÁM */}
+          {isHealthPackage ? (
+            <div className="relative flex items-center justify-between p-3 rounded-xl border border-emerald-500 bg-white shadow-xs">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                  <Activity className="h-4 w-4 stroke-[2]" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                    Hình thức đặt khám
+                  </span>
+                  <span className="block text-xs font-bold text-slate-900 truncate mt-0.5">
+                    Gói khám sức khỏe toàn diện
+                  </span>
+                  <span className="block text-[10px] text-emerald-700 font-medium truncate">
+                    Tầm soát chuyên sâu & xét nghiệm đa dịch vụ
+                  </span>
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
-                  Chuyên khoa khám bệnh
-                </span>
-                <span className="block text-xs font-bold text-slate-900 truncate mt-0.5">
-                  {specialty || "Chọn chuyên khoa"}
-                </span>
-                <span className="block text-[10px] text-slate-400 truncate">
-                  {specialty ? "Nhấn để đổi chuyên khoa" : "Nhấn để chọn chuyên khoa"}
-                </span>
-              </div>
+              <span className="inline-flex items-center gap-1 text-[9px] font-extrabold uppercase text-emerald-800 bg-emerald-100/90 px-2 py-0.5 rounded-md border border-emerald-200">
+                Gói khám
+              </span>
             </div>
-            <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0 ml-1.5 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
-          </div>
+          ) : (
+            <div
+              onClick={() => setOpenSpecialtyModal(true)}
+              className={`relative flex items-center justify-between p-3 rounded-xl transition-all cursor-pointer group ${specialty ? "border border-emerald-500 bg-white shadow-xs" : "border border-slate-200 bg-white hover:border-slate-300"
+                }`}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-lg ${specialty ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+                  <Stethoscope className="h-4 w-4 stroke-[2]" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                    Chuyên khoa khám bệnh
+                  </span>
+                  <span className="block text-xs font-bold text-slate-900 truncate mt-0.5">
+                    {specialty || "Chọn chuyên khoa"}
+                  </span>
+                  <span className="block text-[10px] text-slate-400 truncate">
+                    {specialty ? "Nhấn để đổi chuyên khoa" : "Nhấn để chọn chuyên khoa"}
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0 ml-1.5 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
+            </div>
+          )}
 
           {/* CARD 2: CƠ SỞ Y TẾ */}
           <div
             onClick={() => setOpenBranchModal(true)}
-            className={`relative flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group ${
-              selectedBranchId ? "border-emerald-500/80 bg-[#f0fdf4]/50 shadow-2xs" : "border-slate-200/90 bg-white hover:border-emerald-500 hover:shadow-2xs"
-            }`}
+            className={`relative flex items-center justify-between p-3 rounded-xl transition-all cursor-pointer group ${selectedBranchId ? "border border-emerald-500 bg-white shadow-xs" : "border border-slate-200 bg-white hover:border-slate-300"
+              }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
@@ -537,7 +584,13 @@ export default function Step1ExactImageLayout({
         {!isStage1Complete && (
           <div className="p-3 rounded-xl border border-dashed border-emerald-200/80 bg-emerald-50/40 text-center text-xs text-emerald-900 font-medium flex items-center justify-center gap-2">
             <Info className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-            <span>Vui lòng chọn <strong>Chuyên khoa</strong> và <strong>Cơ sở y tế</strong> ở trên để tiếp tục.</span>
+            <span>
+              {isHealthPackage ? (
+                <>Vui lòng chọn <strong>Cơ sở y tế</strong> ở trên để tiếp tục.</>
+              ) : (
+                <>Vui lòng chọn <strong>Chuyên khoa</strong> và <strong>Cơ sở y tế</strong> ở trên để tiếp tục.</>
+              )}
+            </span>
           </div>
         )}
       </div>
@@ -547,44 +600,30 @@ export default function Step1ExactImageLayout({
       {/* ========================================================================= */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <span
-              className={`flex h-4.5 w-4.5 items-center justify-center rounded-full text-[10px] font-extrabold ${
-                isStage2Complete
-                  ? "bg-emerald-600 text-white"
-                  : isStage1Complete
-                    ? "bg-slate-200 text-slate-700"
-                    : "bg-slate-100 text-slate-400"
-              }`}
-            >
-              {isStage2Complete ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : "2"}
+          <div className="flex items-center gap-2">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
+              2
             </span>
             <h3
-              className={`text-[11px] font-bold uppercase tracking-wider ${
-                isStage1Complete ? "text-slate-600" : "text-slate-400"
-              }`}
+              className={`text-xs font-bold uppercase tracking-wider ${isStage1Complete ? "text-slate-700" : "text-slate-400"
+                }`}
             >
-              {isDoctorFlow ? "Chọn bác sĩ phụ trách" : "Chọn gói dịch vụ khám"}{" "}
+              {isHealthPackage ? "Chọn gói khám sức khỏe" : isDoctorFlow ? "Chọn bác sĩ phụ trách" : "Chọn gói dịch vụ khám"}{" "}
               <span className={isStage1Complete ? "text-red-500" : "text-slate-400"}>*</span>
             </h3>
           </div>
-          {isStage2Complete ? (
-            <span className="inline-flex items-center gap-1 text-[10px] text-emerald-800 font-bold bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
-              <Check className="w-3 h-3 text-emerald-600" />
-              {isDoctorFlow
-                ? `Đã chọn: ${getDoctorName(doctor!)}`
-                : `Đã chọn: ${specialtyService?.name}`}
-            </span>
-          ) : !isStage1Complete ? (
-            <span className="inline-flex items-center gap-1 text-[10px] text-slate-400 font-medium bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-full">
+          {!isStage1Complete ? (
+            <span className="inline-flex items-center gap-1 text-[10px] text-slate-400 font-medium">
               <Lock className="w-2.5 h-2.5 text-slate-400" />
-              Chờ chọn chuyên khoa & cơ sở
+              {isHealthPackage ? "Chờ chọn cơ sở y tế" : "Chờ chọn chuyên khoa & cơ sở"}
             </span>
           ) : (
-            <span className="text-[10px] text-slate-400 font-medium">
-              {isDoctorFlow
-                ? `${doctorsForSelection.length} bác sĩ khả dụng`
-                : `${visibleSpecialtyServices.length} gói khả dụng`}
+            <span className="text-xs text-slate-400 font-medium">
+              {isHealthPackage
+                ? `${(facilityPackages || []).length} gói khả dụng`
+                : isDoctorFlow
+                  ? `${doctorsForSelection.length} bác sĩ khả dụng`
+                  : `${visibleSpecialtyServices.length} gói khả dụng`}
             </span>
           )}
         </div>
@@ -594,9 +633,78 @@ export default function Step1ExactImageLayout({
           <div className="p-3.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
             <Lock className="w-3.5 h-3.5 text-slate-300 shrink-0" />
             <span>
-              Vui lòng chọn <strong>Chuyên khoa</strong> và <strong>Cơ sở y tế</strong> ở trên để mở danh sách {isDoctorFlow ? "bác sĩ" : "gói khám"}.
+              Vui lòng chọn <strong>{isHealthPackage ? "Cơ sở y tế" : "Chuyên khoa và Cơ sở y tế"}</strong> ở trên để mở danh sách {isHealthPackage ? "gói khám sức khỏe" : isDoctorFlow ? "bác sĩ" : "gói khám"}.
             </span>
           </div>
+        ) : isHealthPackage ? (
+          /* HIỂN THỊ DANH SÁCH GÓI KHÁM SỨC KHỎE THEO LUXURY DESIGN CHUẨN */
+          (facilityPackages || []).length === 0 ? (
+            <div className="p-4 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+              Hiện chưa có gói khám sức khỏe khả dụng tại cơ sở này. Vui lòng chọn cơ sở y tế khác.
+            </div>
+          ) : (
+            <div className="space-y-2.5 animate-in fade-in duration-200">
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {(facilityPackages || []).map((pkg: any) => {
+                  const isSelected = healthPackage?.id === pkg.id
+                  return (
+                    <div
+                      key={pkg.id}
+                      onClick={() => {
+                        if (onSelectHealthPackage) {
+                          onSelectHealthPackage(pkg)
+                        }
+                      }}
+                      className={`p-3 rounded-xl transition-all cursor-pointer flex flex-col justify-between ${isSelected
+                          ? "border border-emerald-500 bg-white shadow-xs"
+                          : "border border-slate-200 bg-white hover:border-slate-300"
+                        }`}
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded">
+                              Gói khám định kỳ
+                            </span>
+                            <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2 mt-1">
+                              {pkg.name}
+                            </h4>
+                          </div>
+                          {isSelected ? (
+                            <div className="h-4.5 w-4.5 rounded-full bg-emerald-600 flex items-center justify-center text-white shrink-0 shadow-2xs mt-0.5">
+                              <Check className="w-2.5 h-2.5 stroke-[3]" />
+                            </div>
+                          ) : (
+                            <div className="h-4.5 w-4.5 rounded-full border border-slate-300 shrink-0 mt-0.5" />
+                          )}
+                        </div>
+
+                        {pkg.description && (
+                          <p className="mt-2 text-[11px] text-slate-500 leading-relaxed line-clamp-2">
+                            {pkg.description}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-baseline justify-between">
+                        <span className="text-[10px] text-slate-400 font-medium">Giá gói trọn gói:</span>
+                        <span className={`text-sm font-black ${isSelected ? "text-emerald-700" : "text-slate-900"}`}>
+                          {money(Number(pkg.price))}
+                        </span>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {!isStage2Complete && (
+                <div className="p-2.5 rounded-xl border border-dashed border-emerald-200/80 bg-emerald-50/40 text-center text-xs text-emerald-900 font-medium flex items-center justify-center gap-2">
+                  <Info className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  <span>Bấm chọn một gói khám sức khỏe ở trên để tiếp tục chọn ngày và khung giờ tiếp đón.</span>
+                </div>
+              )}
+            </div>
+          )
         ) : isDoctorFlow ? (
           /* HIỂN THỊ DANH SÁCH BÁC SĨ (KHI ĐẶT THEO BÁC SĨ) */
           loadingDoctors ? (
@@ -632,11 +740,10 @@ export default function Step1ExactImageLayout({
                           if (chooseBranch) chooseBranch(doc.branchId)
                         }
                       }}
-                      className={`p-3 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
-                        isSelected
-                          ? "border-emerald-600 bg-[#f0fdf4] shadow-2xs"
-                          : "border-slate-200 bg-white hover:border-slate-300"
-                      }`}
+                      className={`p-3 rounded-xl transition-all cursor-pointer flex flex-col justify-between ${isSelected
+                          ? "border border-emerald-500 bg-white shadow-xs"
+                          : "border border-slate-200 bg-white hover:border-slate-300"
+                        }`}
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2">
@@ -672,11 +779,11 @@ export default function Step1ExactImageLayout({
                             </div>
                           </div>
                           {isSelected ? (
-                            <div className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white shrink-0 shadow-2xs">
+                            <div className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-emerald-600 text-white shrink-0 shadow-2xs">
                               <Check className="h-2.5 w-2.5 stroke-[3]" />
                             </div>
                           ) : (
-                            <div className="h-4 w-4 rounded-full border border-slate-300 shrink-0" />
+                            <div className="h-4.5 w-4.5 rounded-full border border-slate-300 shrink-0" />
                           )}
                         </div>
                       </div>
@@ -684,9 +791,8 @@ export default function Step1ExactImageLayout({
                       <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-baseline justify-between">
                         <span className="text-[10px] text-slate-400">Phí khám chuyên gia:</span>
                         <span
-                          className={`text-xs sm:text-sm font-black ${
-                            isSelected ? "text-emerald-700" : "text-slate-900"
-                          }`}
+                          className={`text-xs sm:text-sm font-black ${isSelected ? "text-emerald-700" : "text-slate-900"
+                            }`}
                         >
                           {money(doc.consultationFee || 200000)}
                         </span>
@@ -727,11 +833,10 @@ export default function Step1ExactImageLayout({
                           current ? { ...current, consultationFee: service.price } : current
                         )
                       }}
-                      className={`p-3 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
-                        isSelected
-                          ? "border-emerald-600 bg-[#f0fdf4] shadow-2xs"
-                          : "border-slate-200 bg-white hover:border-slate-300"
-                      }`}
+                      className={`p-3 rounded-xl transition-all cursor-pointer flex flex-col justify-between ${isSelected
+                          ? "border border-emerald-500 bg-white shadow-xs"
+                          : "border border-slate-200 bg-white hover:border-slate-300"
+                        }`}
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
@@ -762,9 +867,8 @@ export default function Step1ExactImageLayout({
                       <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-baseline justify-between">
                         <span className="text-[10px] text-slate-400">Giá niêm yết:</span>
                         <span
-                          className={`text-sm font-black ${
-                            isSelected ? "text-emerald-700" : "text-slate-900"
-                          }`}
+                          className={`text-sm font-black ${isSelected ? "text-emerald-700" : "text-slate-900"
+                            }`}
                         >
                           {money(service.price)}
                         </span>
@@ -790,37 +894,23 @@ export default function Step1ExactImageLayout({
       {/* ========================================================================= */}
       <div className="space-y-2">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-          <div className="flex items-center gap-1.5">
-            <span
-              className={`flex h-4.5 w-4.5 items-center justify-center rounded-full text-[10px] font-extrabold ${
-                isStage4Complete
-                  ? "bg-emerald-600 text-white"
-                  : isStage2Complete
-                    ? "bg-slate-200 text-slate-700"
-                    : "bg-slate-100 text-slate-400"
-              }`}
-            >
-              {isStage4Complete ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : "3"}
+          <div className="flex items-center gap-2">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
+              3
             </span>
             <h3
-              className={`text-[11px] font-bold uppercase tracking-wider ${
-                isStage2Complete ? "text-slate-600" : "text-slate-400"
-              }`}
+              className={`text-xs font-bold uppercase tracking-wider ${isStage2Complete ? "text-slate-700" : "text-slate-400"
+                }`}
             >
-              {isDoctorFlow ? "Thời gian tiếp đón" : "Thời gian tiếp đón & Bác sĩ phụ trách"}
+              {isHealthPackage ? "Thời gian tiếp đón tại cơ sở" : isDoctorFlow ? "Thời gian tiếp đón" : "Thời gian tiếp đón & Bác sĩ phụ trách"}
             </h3>
           </div>
-          {isStage4Complete ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#f0fdf4] border border-emerald-200 text-emerald-800 text-[10px] font-bold self-start sm:self-auto">
-              <Check className="w-3 h-3 text-emerald-600" />
-              Đã chọn: {formatDate(date)} • {time}
-            </span>
-          ) : !isStage2Complete ? (
-            <span className="inline-flex items-center gap-1 text-[10px] text-slate-400 font-medium bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-full self-start sm:self-auto">
+          {!isStage2Complete && (
+            <span className="inline-flex items-center gap-1 text-[10px] text-slate-400 font-medium self-start sm:self-auto">
               <Lock className="w-2.5 h-2.5 text-slate-400" />
-              {isDoctorFlow ? "Chờ chọn bác sĩ phụ trách" : "Chờ chọn gói dịch vụ khám"}
+              {isHealthPackage ? "Chờ chọn gói khám sức khỏe" : isDoctorFlow ? "Chờ chọn bác sĩ phụ trách" : "Chờ chọn gói dịch vụ khám"}
             </span>
-          ) : null}
+          )}
         </div>
 
         {/* NỘI DUNG KHỐI 3 */}
@@ -828,7 +918,7 @@ export default function Step1ExactImageLayout({
           <div className="p-3.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
             <Lock className="w-3.5 h-3.5 text-slate-300 shrink-0" />
             <span>
-              Vui lòng chọn <strong>{isDoctorFlow ? "Bác sĩ phụ trách" : "Gói dịch vụ khám"}</strong> ở bước 2 để xem ngày và giờ tiếp đón còn trống.
+              Vui lòng chọn <strong>{isHealthPackage ? "Gói khám sức khỏe" : isDoctorFlow ? "Bác sĩ phụ trách" : "Gói dịch vụ khám"}</strong> ở bước 2 để xem ngày và giờ tiếp đón còn trống.
             </span>
           </div>
         ) : (
@@ -844,7 +934,7 @@ export default function Step1ExactImageLayout({
                   onClick={() => setShowCalendarModal(true)}
                   className="text-[10px] font-bold text-emerald-700 hover:text-emerald-800 hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <Calendar className="w-3 h-3" />
+                  <Calendar className="w-3.5 h-3.5" />
                   <span>Xem lịch tháng</span>
                 </button>
               </div>
@@ -871,31 +961,27 @@ export default function Step1ExactImageLayout({
                         key={item.dateStr}
                         type="button"
                         onClick={() => chooseDate(item.dateStr)}
-                        className={`py-1.5 px-1 rounded-xl border text-center transition cursor-pointer flex flex-col items-center justify-center relative ${
-                          isSelected
-                            ? "border-emerald-600 bg-[#f0fdf4] shadow-xs scale-102 z-10"
+                        className={`py-1.5 px-1 rounded-xl border text-center transition cursor-pointer flex flex-col items-center justify-center relative ${isSelected
+                            ? "border border-emerald-500 bg-white shadow-xs z-10"
                             : "bg-white hover:bg-slate-50/80 border-slate-200 text-slate-700 hover:border-slate-300"
-                        }`}
+                          }`}
                       >
                         <span
-                          className={`text-[9px] font-bold uppercase tracking-tight ${
-                            isSelected ? "text-emerald-700" : "text-slate-400"
-                          }`}
+                          className={`text-[9px] font-bold uppercase tracking-tight ${isSelected ? "text-emerald-700" : "text-slate-400"
+                            }`}
                         >
                           {item.dayLabel}
                         </span>
                         <span
-                          className={`text-xs mt-0.5 ${
-                            isSelected ? "font-black text-emerald-950" : "font-bold text-slate-800"
-                          }`}
+                          className={`text-xs mt-0.5 ${isSelected ? "font-black text-slate-900" : "font-bold text-slate-800"
+                            }`}
                         >
                           {item.dateLabel}
                         </span>
                         {item.hasSchedule && (
                           <span
-                            className={`h-1 w-1 rounded-full mt-0.5 ${
-                              isSelected ? "bg-emerald-600 ring-2 ring-emerald-200/60" : "bg-emerald-500"
-                            }`}
+                            className={`h-1 w-1 rounded-full mt-0.5 ${isSelected ? "bg-emerald-600 ring-2 ring-emerald-200/60" : "bg-emerald-500"
+                              }`}
                           />
                         )}
                       </button>
@@ -906,21 +992,18 @@ export default function Step1ExactImageLayout({
                   <button
                     type="button"
                     onClick={() => setShowCalendarModal(true)}
-                    className={`py-1.5 px-1 rounded-xl border text-center transition cursor-pointer flex flex-col items-center justify-center ${
-                      isOtherDateSelected
-                        ? "border-emerald-600 bg-[#f0fdf4] text-emerald-950 shadow-xs scale-102 z-10"
+                    className={`py-1.5 px-1 rounded-xl border text-center transition cursor-pointer flex flex-col items-center justify-center ${isOtherDateSelected
+                        ? "border border-emerald-500 bg-white text-slate-900 shadow-xs z-10"
                         : "bg-white hover:bg-slate-50/80 border-dashed border-slate-300 hover:border-emerald-500 text-slate-600 hover:text-emerald-700"
-                    }`}
+                      }`}
                   >
                     <Calendar
-                      className={`w-3.5 h-3.5 mb-0.5 ${
-                        isOtherDateSelected ? "text-emerald-700" : "text-slate-400"
-                      }`}
+                      className={`w-3.5 h-3.5 mb-0.5 ${isOtherDateSelected ? "text-emerald-700" : "text-slate-400"
+                        }`}
                     />
                     <span
-                      className={`text-[10px] ${
-                        isOtherDateSelected ? "font-black text-emerald-950" : "font-bold"
-                      }`}
+                      className={`text-[10px] ${isOtherDateSelected ? "font-black text-slate-900" : "font-bold"
+                        }`}
                     >
                       {isOtherDateSelected && date
                         ? `${date.slice(8, 10)}/${date.slice(5, 7)}`
@@ -953,28 +1036,6 @@ export default function Step1ExactImageLayout({
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {/* Thanh Trạng Thái Tiếp Nhận Theo Khung Giờ (Data-Driven Crowd Density Legend) */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200/80 rounded-lg text-[10.5px]">
-                    <div className="flex items-center gap-1.5 font-semibold text-slate-700">
-                      <Activity className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Trạng thái tiếp nhận:</span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3 text-slate-600">
-                      <span className="inline-flex items-center gap-1.5 font-medium">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                        <span>Vắng (Tiếp đón nhanh)</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 font-medium">
-                        <span className="w-2 h-2 rounded-full bg-amber-400"></span>
-                        <span>Vừa phải</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 font-medium">
-                        <span className="w-2 h-2 rounded-full bg-rose-500"></span>
-                        <span>Cao điểm</span>
-                      </span>
-                    </div>
-                  </div>
-
                   <div className="grid gap-4 sm:grid-cols-2 items-start">
                     {/* CỘT TRÁI: BUỔI SÁNG */}
                     <div className="space-y-1.5">
@@ -997,14 +1058,7 @@ export default function Step1ExactImageLayout({
                           {morningSlots.map((slot) => {
                             const isSelected = time === slot.startTime
                             const isFull = slot.remainingCapacity <= 0
-                            const density = slotCongestionAnalysis.getDensityLevel(slot)
                             const remainingPct = Math.round((slot.remainingCapacity / (slot.capacity || 1)) * 100)
-                            const congestionText =
-                              density === "low"
-                                ? `Vắng (${remainingPct}% trống - còn ${slot.remainingCapacity}/${slot.capacity} chỗ, tiếp đón nhanh)`
-                                : density === "high"
-                                  ? `Cao điểm (sắp hết chỗ, chỉ còn ${slot.remainingCapacity}/${slot.capacity} lượt)`
-                                  : `Vừa phải (còn ${slot.remainingCapacity}/${slot.capacity} chỗ)`
 
                             return (
                               <button
@@ -1012,28 +1066,16 @@ export default function Step1ExactImageLayout({
                                 type="button"
                                 disabled={isFull}
                                 onClick={() => selectTimeSlot(slot.startTime)}
-                                title={congestionText}
-                                className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                                  isSelected
-                                    ? "border-emerald-600 bg-[#f0fdf4] text-emerald-900 shadow-2xs"
+                                title={`Còn ${slot.remainingCapacity}/${slot.capacity} chỗ (${remainingPct}% trống)`}
+                                className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${isSelected
+                                    ? "border border-emerald-500 bg-white text-slate-900 shadow-xs"
                                     : isFull
                                       ? "border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed"
-                                      : "border-slate-200 bg-white hover:border-emerald-400 text-slate-700"
-                                }`}
+                                      : "border border-slate-200 bg-white hover:border-slate-300 text-slate-700"
+                                  }`}
                               >
                                 {isSelected && (
                                   <Check className="h-3 w-3 text-emerald-600 stroke-[2.5]" />
-                                )}
-                                {!isSelected && !isFull && (
-                                  <span
-                                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                      density === "low"
-                                        ? "bg-emerald-500 ring-1 ring-emerald-300"
-                                        : density === "high"
-                                          ? "bg-rose-500 ring-1 ring-rose-300"
-                                          : "bg-amber-400"
-                                    }`}
-                                  />
                                 )}
                                 <span>
                                   {slot.startTime} - {slot.endTime}
@@ -1067,15 +1109,8 @@ export default function Step1ExactImageLayout({
                           {afternoonSlots.map((slot) => {
                             const isSelected = time === slot.startTime
                             const isFull = slot.remainingCapacity <= 0
-                            const density = slotCongestionAnalysis.getDensityLevel(slot)
                             const isAfterHours = Number(slot.startTime.slice(0, 2)) >= 16
                             const remainingPct = Math.round((slot.remainingCapacity / (slot.capacity || 1)) * 100)
-                            const congestionText =
-                              density === "low"
-                                ? `Vắng (${remainingPct}% trống - còn ${slot.remainingCapacity}/${slot.capacity} chỗ, tiếp đón nhanh)`
-                                : density === "high"
-                                  ? `Cao điểm (sắp hết chỗ, chỉ còn ${slot.remainingCapacity}/${slot.capacity} lượt)`
-                                  : `Vừa phải (còn ${slot.remainingCapacity}/${slot.capacity} chỗ)`
 
                             return (
                               <button
@@ -1083,28 +1118,16 @@ export default function Step1ExactImageLayout({
                                 type="button"
                                 disabled={isFull}
                                 onClick={() => selectTimeSlot(slot.startTime)}
-                                title={`${congestionText}${isAfterHours ? " - Ngoài giờ làm việc" : ""}`}
-                                className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                                  isSelected
-                                    ? "border-emerald-600 bg-[#f0fdf4] text-emerald-900 shadow-2xs"
+                                title={`Còn ${slot.remainingCapacity}/${slot.capacity} chỗ (${remainingPct}% trống)${isAfterHours ? " - Ngoài giờ" : ""}`}
+                                className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${isSelected
+                                    ? "border border-emerald-500 bg-white text-slate-900 shadow-xs"
                                     : isFull
                                       ? "border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed"
-                                      : "border-slate-200 bg-white hover:border-emerald-400 text-slate-700"
-                                }`}
+                                      : "border border-slate-200 bg-white hover:border-slate-300 text-slate-700"
+                                  }`}
                               >
                                 {isSelected && (
                                   <Check className="h-3 w-3 text-emerald-600 stroke-[2.5]" />
-                                )}
-                                {!isSelected && !isFull && (
-                                  <span
-                                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                      density === "low"
-                                        ? "bg-emerald-500 ring-1 ring-emerald-300"
-                                        : density === "high"
-                                          ? "bg-rose-500 ring-1 ring-rose-300"
-                                          : "bg-amber-400"
-                                    }`}
-                                  />
                                 )}
                                 <span>
                                   {slot.startTime} - {slot.endTime}
@@ -1118,21 +1141,32 @@ export default function Step1ExactImageLayout({
                     </div>
                   </div>
 
-                  {/* BÁC SĨ PHỤ TRÁCH THĂM KHÁM (CHỈ HIỆN Ở FLOW CHUYÊN KHOA KHI ĐÃ CHỌN GIỜ, FLOW BÁC SĨ ĐÃ CHỌN Ở KHỐI 2) */}
-                  {isStage4Complete && !isDoctorFlow && (
+
+                  {/* THÔNG BÁO TIẾP ĐÓN ĐỐI VỚI GÓI KHÁM SỨC KHỎE */}
+                  {isStage4Complete && isHealthPackage && (
+                    <div className="pt-2.5 border-t border-slate-100 flex items-center gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium animate-in fade-in duration-200">
+                      <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>
+                        Hệ thống đã tự động giữ chỗ tiếp đón lúc <strong>{time}</strong> tại cơ sở. Bác sĩ chuyên khoa phụ trách thăm khám và tư vấn kết quả sẽ do phòng khám điều phối theo ca trực.
+                      </span>
+                    </div>
+                  )}
+
+                  {/* BÁC SĨ PHỤ TRÁCH THĂM KHÁM (CHỈ HIỆN Ở FLOW CHUYÊN KHOA KHI ĐÃ CHỌN GIỜ, FLOW BÁC SĨ ĐÃ CHỌN Ở KHỐI 2, HEALTH PACKAGE KHÔNG CẦN CHỌN BÁC SĨ) */}
+                  {isStage4Complete && !isDoctorFlow && !isHealthPackage && (
                     <div className="pt-3 border-t border-slate-100 space-y-1.5 animate-in fade-in duration-200">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
                           Bác sĩ phụ trách thăm khám
                         </span>
-                        <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                          Khung giờ: {time}
+                        <span className="text-[11px] text-slate-500 font-medium">
+                          Khung giờ: <strong className="text-slate-800">{time}</strong>
                         </span>
                       </div>
 
                       {/* Card Bác Sĩ */}
                       {doctor ? (
-                        <div className="p-2.5 rounded-xl border border-emerald-500 bg-[#f0fdf4] flex items-center justify-between shadow-2xs">
+                        <div className="p-2.5 rounded-xl border border-emerald-500 bg-white flex items-center justify-between shadow-xs">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <div className="h-8.5 w-8.5 rounded-full bg-emerald-200/80 text-emerald-900 font-extrabold text-[11px] flex items-center justify-center shrink-0">
                               {doctor.avatarUrl ? (
@@ -1245,11 +1279,10 @@ export default function Step1ExactImageLayout({
                       key={chip.label}
                       type="button"
                       onClick={() => setSpecialtySearch(isActive ? "" : chip.keyword)}
-                      className={`shrink-0 px-2 py-0.5 rounded-md text-[10.5px] font-medium transition cursor-pointer ${
-                        isActive
+                      className={`shrink-0 px-2 py-0.5 rounded-md text-[10.5px] font-medium transition cursor-pointer ${isActive
                           ? "bg-emerald-600 text-white font-semibold shadow-2xs"
                           : "bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
-                      }`}
+                        }`}
                     >
                       {chip.label}
                     </button>
@@ -1280,19 +1313,17 @@ export default function Step1ExactImageLayout({
                         chooseSpecialty(String(item.id), item.name)
                         setOpenSpecialtyModal(false)
                       }}
-                      className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-left transition text-xs font-semibold cursor-pointer ${
-                        isSelected
+                      className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-left transition text-xs font-semibold cursor-pointer ${isSelected
                           ? "bg-emerald-50 text-emerald-900 font-bold"
                           : "hover:bg-slate-50 text-slate-700"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0 pr-2">
                         <div
-                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                            isSelected
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors ${isSelected
                               ? "bg-emerald-600 text-white"
                               : "bg-slate-100 text-slate-500 group-hover:bg-emerald-100/80 group-hover:text-emerald-700"
-                          }`}
+                            }`}
                         >
                           <Icon className="h-3.5 w-3.5 stroke-[2]" />
                         </div>
@@ -1402,13 +1433,13 @@ export default function Step1ExactImageLayout({
                       chooseBranch(branch.id)
                       setOpenBranchModal(false)
                     }}
-                    className={`w-full flex items-start gap-3 p-3.5 rounded-xl border text-left transition cursor-pointer ${isSelected
-                      ? "border-emerald-600 bg-[#f0fdf4] text-emerald-950 shadow-2xs"
-                      : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50 text-slate-800"
+                    className={`w-full flex items-start gap-3 p-3.5 rounded-xl transition text-left cursor-pointer ${isSelected
+                      ? "border border-emerald-500 bg-white text-slate-900 shadow-xs"
+                      : "border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50 text-slate-800"
                       }`}
                   >
                     <div
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg mt-0.5 ${isSelected ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-500"
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg mt-0.5 ${isSelected ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
                         }`}
                     >
                       <MapPin className="h-4 w-4" />
@@ -1417,12 +1448,11 @@ export default function Step1ExactImageLayout({
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="block text-xs font-bold truncate">{branch.name}</span>
                         {distInfo && distInfo.distanceKm !== null && (
-                          <span className={`rounded-full border px-2 py-0.5 text-[9px] font-extrabold ${
-                            isNearest
+                          <span className={`rounded-full border px-2 py-0.5 text-[9px] font-extrabold ${isNearest
                               ? "bg-emerald-100 border-emerald-300 text-emerald-800 shadow-2xs"
                               : "bg-slate-100 border-slate-200 text-slate-600"
-                          }`}>
-                            {isNearest ? `📍 Gần bạn nhất (${distInfo.formattedDistance})` : `Cách ${distInfo.formattedDistance}`}
+                            }`}>
+                            {isNearest ? `Gần bạn nhất (${distInfo.formattedDistance})` : `Cách ${distInfo.formattedDistance}`}
                           </span>
                         )}
                       </div>

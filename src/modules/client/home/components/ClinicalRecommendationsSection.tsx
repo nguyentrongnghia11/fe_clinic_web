@@ -12,10 +12,12 @@ import {
 import type { HomepageData } from "@/modules/client/directory/types/directory.types";
 import {
   ChevronDown,
+  ChevronUp,
   Clock,
   RefreshCw,
   User,
   Check,
+  Stethoscope,
 } from "lucide-react";
 import { Button } from "@/modules/client/common/components/ui";
 import { getBranchSlug, getSpecialtySlug, toSlug } from "@/common/utils/slug";
@@ -45,6 +47,47 @@ const formatClinicalReason = (reason?: string): string => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
+const PACKAGE_IMAGES_BY_SPECIALTY: Record<string, string> = {
+  tim_mach: "https://images.unsplash.com/photo-1628348068343-c6a848d2b6dd?w=500&auto=format&fit=crop&q=80",
+  tieu_hoa: "https://images.unsplash.com/photo-1579154204601-01588f351e67?w=500&auto=format&fit=crop&q=80",
+  co_xuong_khop: "https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?w=500&auto=format&fit=crop&q=80",
+  tong_quat: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=500&auto=format&fit=crop&q=80",
+  nhi_khoa: "https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?w=500&auto=format&fit=crop&q=80",
+  da_lieu: "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=500&auto=format&fit=crop&q=80",
+};
+
+const DEFAULT_RECOMMENDATION_IMAGES = [
+  "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=500&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1579154204601-01588f351e67?w=500&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=500&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1628348068343-c6a848d2b6dd?w=500&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?w=500&auto=format&fit=crop&q=80",
+];
+
+const getRecommendationImage = (name: string, specialtyName?: string): string => {
+  const combined = (name + " " + (specialtyName || "")).toLowerCase();
+  if (combined.includes("tim") || combined.includes("mạch") || combined.includes("huyết áp")) {
+    return PACKAGE_IMAGES_BY_SPECIALTY.tim_mach;
+  }
+  if (combined.includes("tiêu hóa") || combined.includes("gan") || combined.includes("mật") || combined.includes("dạ dày")) {
+    return PACKAGE_IMAGES_BY_SPECIALTY.tieu_hoa;
+  }
+  if (combined.includes("ngoại") || combined.includes("chấn thương") || combined.includes("khớp") || combined.includes("xương")) {
+    return PACKAGE_IMAGES_BY_SPECIALTY.co_xuong_khop;
+  }
+  if (combined.includes("nhi")) {
+    return PACKAGE_IMAGES_BY_SPECIALTY.nhi_khoa;
+  }
+  if (combined.includes("da") || combined.includes("liễu")) {
+    return PACKAGE_IMAGES_BY_SPECIALTY.da_lieu;
+  }
+  if (combined.includes("tổng quát") || combined.includes("cơ bản") || combined.includes("đa khoa")) {
+    return PACKAGE_IMAGES_BY_SPECIALTY.tong_quat;
+  }
+  const hash = combined.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  return DEFAULT_RECOMMENDATION_IMAGES[hash % DEFAULT_RECOMMENDATION_IMAGES.length];
+};
+
 export default function ClinicalRecommendationsSection({
   homepage,
   selectedBranchId,
@@ -53,10 +96,12 @@ export default function ClinicalRecommendationsSection({
   const { isAuthenticated } = useAuth();
   const [profiles, setProfiles] = useState<PatientProfile[]>([]);
   const [activeProfileId, setActiveProfileId] = useState<string>("");
+  const [showAll, setShowAll] = useState(false);
   const [recommendedPackages, setRecommendedPackages] = useState<RecommendedPackageItem[]>([]);
   const [loadingRecs, setLoadingRecs] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
+  const [activeReasonId, setActiveReasonId] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Đóng dropdown khi click ngoài
@@ -143,9 +188,10 @@ export default function ClinicalRecommendationsSection({
   }, [profiles, activeProfileId]);
 
   // 4. Danh sách hiển thị: Ưu tiên gói AI gợi ý, nếu không có thì lấy gói tiêu biểu từ homepage
+  // Trả về TOÀN BỘ danh sách - giao diện sẽ tự cắt 4 card đầu và cho phép expand
   const displayPackages = useMemo(() => {
     if (recommendedPackages.length > 0) {
-      return recommendedPackages.slice(0, 4);
+      return recommendedPackages; // Không slice - trả toàn bộ
     }
 
     // Fallback sạch sẽ từ homepage.specialtyPackages hoặc healthPackages
@@ -277,82 +323,134 @@ export default function ClinicalRecommendationsSection({
             Hiện chưa có gói khám đề xuất phù hợp tại cơ sở này. Vui lòng chọn cơ sở khác hoặc xem toàn bộ danh mục gói khám.
           </div>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-            {displayPackages.map((item, idx) => {
-              const branch = (homepage?.branches ?? []).find((b) => b.id === selectedBranchId);
-              const branchSlug = branch ? getBranchSlug(branch) : selectedBranchId;
-              const specialty = (homepage?.specialties ?? []).find((s) => s.id === item.specialtyId);
-              const specialtySlug = specialty ? getSpecialtySlug(specialty) : (item.specialtyId ? String(item.specialtyId) : "");
-              const serviceSlug = (item as any).slug || toSlug(item.name) || item.packageId;
-              const bookingUrl = `/dat-lich?type=specialty&specialty=${specialtySlug}&service=${serviceSlug}${
-                branchSlug ? `&branch=${branchSlug}` : ""
-              }`;
-              const isHeroCard = idx === 0;
-              const clinicalText = formatClinicalReason(item.clinicalReason);
+          <>
+            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+{(showAll ? displayPackages : displayPackages.slice(0, 4)).map((item, idx) => {
+                const branch = (homepage?.branches ?? []).find((b) => b.id === selectedBranchId);
+                const branchSlug = branch ? getBranchSlug(branch) : selectedBranchId;
+                const specialty = (homepage?.specialties ?? []).find((s) => s.id === item.specialtyId);
+                const specialtySlug = specialty ? getSpecialtySlug(specialty) : (item.specialtyId ? String(item.specialtyId) : "");
+                const serviceSlug = (item as any).slug || toSlug(item.name) || item.packageId;
+                const bookingUrl = `/dat-lich?type=specialty&specialty=${specialtySlug}&service=${serviceSlug}${
+                  branchSlug ? `&branch=${branchSlug}` : ""
+                }`;
+                const isHeroCard = idx === 0;
+                const clinicalText = formatClinicalReason(item.clinicalReason);
 
-              return (
-                <article
-                  key={item.packageId}
-                  className={`flex min-h-[370px] flex-col justify-between rounded-xl p-5 shadow-xs hover:shadow-md transition-all duration-200 group ${
-                    isHeroCard
-                      ? "border border-emerald-300/90 bg-white hover:border-emerald-500"
-                      : "border border-slate-200 bg-white hover:border-slate-300"
-                  }`}
-                >
-                  <div>
-                    {/* Header: Chuyên khoa & Nhãn phân loại lâm sàng */}
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 truncate max-w-[160px]">
-                        {item.specialtyName}
-                      </span>
-
-                      {isHeroCard ? (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80 shrink-0">
-                          Ưu tiên khám sớm
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200/80 shrink-0">
-                          {item.badge || "Theo dõi định kỳ"}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Tên dịch vụ / Gói khám */}
-                    <h3 className="mt-2.5 text-sm sm:text-base font-bold text-slate-900 leading-snug line-clamp-2 min-h-[44px] group-hover:text-emerald-700 transition-colors">
-                      {item.name}
-                    </h3>
-
-                    {/* Khối Phù hợp với gọn gàng, tự nhiên */}
-                    <div className="bg-slate-50 border border-slate-100 rounded-lg p-3 my-3 text-xs text-slate-600 leading-relaxed">
-                      <span className="font-semibold text-slate-800 mr-1.5">Phù hợp với:</span>
-                      <span>{clinicalText}</span>
-                    </div>
-                  </div>
-
-                  {/* Phần chân thẻ: Thời lượng, Giá tiền & Nút CTA */}
-                  <div className="mt-auto pt-3 border-t border-slate-100">
-                    <div className="flex items-baseline justify-between mb-3">
-                      <div className="flex items-center gap-1 text-xs text-slate-500 font-medium">
-                        <Clock className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{item.durationMin || 30} phút</span>
-                      </div>
-                      <div className="text-base sm:text-lg font-bold text-slate-900">
-                        {Number(item.price).toLocaleString("vi-VN")} đ
-                      </div>
-                    </div>
-
-                    <Button
-                      href={bookingUrl}
-                      fullWidth
-                      variant="soft-emerald"
+                return (
+                  <article
+                    key={item.packageId}
+                    className="flex min-h-[380px] flex-col rounded-xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs transition-all duration-200 group hover:border-slate-300 hover:shadow-md"
+                  >
+                    {/* Ảnh đầu thẻ & Lớp phủ hiển thị lý do phù hợp khi hover */}
+                    <div
+                      className="h-40 w-full overflow-hidden bg-slate-100 relative cursor-pointer"
+                      onClick={() =>
+                        setActiveReasonId((prev) => (prev === item.packageId ? null : item.packageId))
+                      }
                     >
-                      Đặt khám ngay
-                    </Button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                      <img
+                        src={getRecommendationImage(item.name, item.specialtyName)}
+                        alt={item.name}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+
+                      {/* 1 Nhãn phân loại duy nhất ở góc trên bên phải */}
+                      <div className="absolute top-2.5 right-2.5 pointer-events-none z-10 transition-opacity duration-200 group-hover:opacity-0">
+                        {isHeroCard ? (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80 shadow-2xs">
+                            Ưu tiên khám sớm
+                          </span>
+                        ) : item.badge ? (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-white/95 text-slate-700 backdrop-blur-xs shadow-2xs border border-slate-200/80">
+                            {item.badge}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      {/* HOVER OVERLAY: Hiển thị lý do phù hợp khi hover chuột hoặc chạm trên mobile */}
+                      <div
+                        className={`absolute inset-0 z-20 bg-slate-900/90 backdrop-blur-[2px] p-3.5 flex flex-col justify-between text-white transition-all duration-300 ${
+                          activeReasonId === item.packageId
+                            ? "opacity-100 pointer-events-auto"
+                            : "opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto"
+                        }`}
+                      >
+                        <div className="overflow-y-auto pr-1">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-200 mb-1.5">
+                            <Stethoscope className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <span>Chỉ định phù hợp:</span>
+                          </div>
+                          <p className="text-xs text-slate-200 leading-relaxed font-normal select-none">
+                            {clinicalText}
+                          </p>
+                        </div>
+                        <div className="text-[10.5px] text-slate-400 font-medium flex items-center gap-1 pt-1.5 border-t border-slate-800 shrink-0">
+                          <span>💡 Dựa trên hồ sơ bệnh án cá nhân</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Dải thông tin Meta Ribbon đồng bộ với ServicePackageCard */}
+                    <div className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs flex justify-between items-center text-slate-500 font-medium">
+                      <span className="text-slate-600 font-medium flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        {item.durationMin || 30} phút
+                      </span>
+                      <span className="font-bold text-slate-900">
+                        {Number(item.price).toLocaleString("vi-VN")} đ
+                      </span>
+                    </div>
+
+                    {/* Nội dung thông tin gói */}
+                    <div className="flex flex-1 flex-col p-4 justify-between">
+                      <div>
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                          {item.specialtyName}
+                        </span>
+                        <h3 className="mt-1 text-sm sm:text-base font-bold text-slate-900 line-clamp-2 leading-snug group-hover:text-emerald-700 transition-colors min-h-[44px]">
+                          {item.name}
+                        </h3>
+                        <p className="mt-2 text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                          Gói khám chuyên sâu được hệ thống đề xuất dựa trên tiền sử sức khỏe và chỉ định y khoa.
+                        </p>
+                      </div>
+
+                      {/* Nút Đặt khám ngay */}
+                      <div className="mt-4 pt-3 border-t border-slate-100">
+                        <Button href={bookingUrl} fullWidth variant="soft-emerald">
+                          Đặt khám ngay
+                        </Button>
+                      </div>
+                    </div>
+                  </article>
+                  );
+                })}
+            </div>
+
+            {/* Nút Xem đầy đủ / Thu gọn — chỉ hiện khi có > 4 gói */}
+            {displayPackages.length > 4 && (
+              <div className="mt-8 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setShowAll((prev) => !prev)}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm font-semibold hover:bg-emerald-100 hover:border-emerald-300 transition-all duration-200 cursor-pointer shadow-xs"
+                >
+                  {showAll ? (
+                    <>
+                      <ChevronUp className="w-4 h-4" />
+                      Thu gọn
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-4 h-4" />
+                      Xem đầy đủ ({displayPackages.length} gói khám)
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </section>

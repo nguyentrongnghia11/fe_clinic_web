@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { BarcodeFormat, QRCodeWriter } from "@zxing/library";
 import { CalendarPlus, Download, AlertTriangle, X, RotateCcw } from "lucide-react";
 import { getCheckInPassAction, getMyAppointmentsAction, getMyClinicalOrderPassAction, getGoogleCalendarUrlAction, downloadIcsAction, cancelMyAppointmentAction } from "@/modules/client/booking/actions/booking.actions";
 import type { CheckInPass, ClinicalOrderPass, MyAppointment } from "@/modules/client/booking/services/bookingService";
+import { getDoctorSlug, getBranchSlug } from "@/common/utils/slug";
 import { RescheduleModal } from "./RescheduleModal";
 
 const statusInfo: Record<string, { label: string; style: string }> = {
@@ -35,6 +37,25 @@ export function ProfileAppointments() {
   const [cancelModalItem, setCancelModalItem] = useState<MyAppointment | null>(null);
   const [rescheduleModalItem, setRescheduleModalItem] = useState<MyAppointment | null>(null);
   const [successToast, setSuccessToast] = useState("");
+  const router = useRouter();
+
+  // Tạo URL đặt lại lịch từ thông tin lịch đã hủy
+  const buildRebookUrl = (item: MyAppointment): string => {
+    const params = new URLSearchParams();
+    if (item.doctor?.id) {
+      params.set("type", "doctor");
+      params.set("doctorId", item.doctor.id);
+    } else if (item.healthPackage?.id) {
+      params.set("type", "package");
+      params.set("packageId", item.healthPackage.id);
+    } else {
+      params.set("type", "specialty");
+    }
+    if (item.branch?.id) params.set("branchId", item.branch.id);
+    if (item.patient?.id) params.set("profileId", item.patient.id);
+    if (item.service?.id) params.set("serviceId", item.service.id);
+    return `/dat-lich?${params.toString()}`;
+  };
 
   const refreshList = () => {
     void getMyAppointmentsAction().then((result) => {
@@ -76,7 +97,7 @@ export function ProfileAppointments() {
     {error && <div className="mb-5 border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
     {loading ? <div className="space-y-4">{[1, 2, 3].map(i => <div key={i} className="h-48 animate-pulse bg-slate-100" />)}</div> : visible.length === 0 ? <div className="border border-dashed border-slate-300 bg-white py-16 text-center"><p className="font-semibold text-slate-700">Chưa có lịch khám phù hợp</p></div> : <div className="space-y-4">{visible.map(item => {
       const status = statusInfo[item.status] ?? { label: item.status, style: "bg-slate-100 text-slate-600" };
-      const title = item.healthPackage?.name || item.service?.name || "Lịch khám";
+      const title = item.healthPackage?.name || item.service?.name || (item.specialty ? `Khám chuyên khoa ${item.specialty}` : (item.doctor ? `Khám với ${item.doctor.fullName}` : "Lịch khám"));
       return (
         <article key={item.id} className="border border-slate-200 bg-white transition hover:border-slate-300">
           <div className="grid gap-4 p-4 sm:p-5 md:grid-cols-[1fr_220px] md:items-center">
@@ -150,21 +171,12 @@ export function ProfileAppointments() {
                   </button>
                 )}
                 {["CHECKED_IN", "IN_EXAMINATION", "COMPLETED"].includes(item.status) && (
-                  <button
-                    disabled={clinicalLoading === item.id}
-                    onClick={() => void showClinicalPass(item.id)}
-                    className="w-full border border-emerald-700 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50 disabled:opacity-50"
-                  >
-                    {clinicalLoading === item.id ? "Đang tải..." : "Phiếu cận lâm sàng"}
-                  </button>
-                )}
-                {item.status === "COMPLETED" && (
                   <Link
-                    href={`/dat-lich?flow=followup&doctorId=${item.doctorId || item.doctor?.id || ""}&branchId=${item.branchId || item.branch?.id || ""}&profileId=${item.patient?.id || ""}&lastVisit=${encodeURIComponent(item.appointmentDate ? dateLabel(item.appointmentDate) : "")}`}
-                    className="inline-flex w-full items-center justify-center gap-1.5 border border-emerald-600 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 hover:border-emerald-700 rounded"
+                    href={`/dat-lich?flow=followup&doctor=${item.doctor ? getDoctorSlug(item.doctor) : item.doctorId || ""}&branch=${item.branch ? getBranchSlug(item.branch) : item.branchId || ""}&profileId=${item.patient?.id || ""}&appointmentId=${item.id}&lastVisit=${item.appointmentDate ? item.appointmentDate.slice(0, 10).split("-").reverse().join("-") : ""}`}
+                    className="inline-flex w-full items-center justify-center gap-1.5 border border-emerald-700 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    Đặt lịch tái khám
+                    <RotateCcw className="w-3.5 h-3.5 text-emerald-700" />
+                    Tái khám
                   </Link>
                 )}
                 {item.status === "PENDING_PAYMENT" && (
@@ -191,6 +203,16 @@ export function ProfileAppointments() {
                     className="w-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 hover:border-red-200 rounded"
                   >
                     Hủy lịch hẹn
+                  </button>
+                )}
+                {["CANCELLED", "EXPIRED"].includes(item.status) && (
+                  <button
+                    type="button"
+                    onClick={() => router.push(buildRebookUrl(item))}
+                    className="w-full flex items-center justify-center gap-1.5 border border-emerald-600 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 hover:border-emerald-700 rounded"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Đặt lại lịch
                   </button>
                 )}
               </div>
@@ -269,7 +291,7 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
 
         {/* Header */}
         <div className="border-b border-slate-200 pb-3">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
             {pass.branch?.name || "Hệ Thống Phòng Khám Đa Khoa VitaCare"}
           </p>
           <h2 className="mt-0.5 text-xl font-black text-slate-900">Phiếu khám bệnh điện tử</h2>
@@ -305,7 +327,7 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
             <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block">
               STT khám
             </span>
-            <span className="text-3xl sm:text-4xl font-black text-emerald-600 block leading-tight">
+            <span className="text-3xl sm:text-4xl font-black text-slate-900 block leading-tight">
               {queueDisplay}
             </span>
           </div>
@@ -322,7 +344,7 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
 
           <div>
             <span className="text-[10.5px] uppercase font-semibold text-slate-400 block">Dịch vụ / Gói khám</span>
-            <span className="font-bold text-emerald-800 text-[12.5px] mt-0.5 block truncate">
+            <span className="font-semibold text-slate-900 text-[12.5px] mt-0.5 block truncate">
               {pass.healthPackage?.name || (pass as any).packageName || (pass as any).serviceName || "Khám chuyên khoa tiêu chuẩn"}
             </span>
           </div>

@@ -168,16 +168,16 @@ export default function Step5PaymentMethod({
               </div>
             )}
 
-            <div className="flex items-end justify-between border-t border-slate-200 pt-3">
-              <dt className="font-semibold text-slate-900">Tổng cộng</dt>
-              <dd className="text-lg font-bold text-green-700">{money(totalAmount)}</dd>
+            <div className="flex items-end justify-between border-t border-slate-100 pt-3">
+              <dt className="font-bold text-slate-900 text-sm">Tổng cộng</dt>
+              <dd className="text-lg font-black text-slate-900">{money(totalAmount)}</dd>
             </div>
 
           </dl>
         </section>
 
-        <section className="rounded-md border border-[#dce7cf] bg-[#f1f6eb] p-5">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-green-800">Hướng dẫn thanh toán</h2>
+        <section className="rounded-xl border border-slate-200 bg-slate-50/70 p-5">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">Hướng dẫn thanh toán</h2>
           <ol className="mt-3 list-inside list-decimal space-y-2 text-xs leading-5 text-slate-600">
             <li>Nhấn “Tiến hành thanh toán”.</li>
             <li>Thanh toán trên cổng MoMo.</li>

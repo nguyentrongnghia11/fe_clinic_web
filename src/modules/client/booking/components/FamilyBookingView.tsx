@@ -1166,11 +1166,13 @@ export default function FamilyBookingView() {
 
                 {/* Khối Voucher & Chi phí chi tiết */}
                 <div className="mt-5 grid gap-4 md:grid-cols-2 items-start">
-                  <VoucherInputSection
-                    subtotal={subtotal}
-                    appliedVoucher={appliedVoucher}
-                    onApplyVoucher={setAppliedVoucher}
-                  />
+                  <div className="rounded-xl border border-slate-200 bg-white p-4">
+                    <VoucherInputSection
+                      subtotal={subtotal}
+                      appliedVoucher={appliedVoucher}
+                      onApplyVoucher={setAppliedVoucher}
+                    />
+                  </div>
 
                   <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2 text-xs">
                     <h4 className="font-bold text-slate-900 uppercase tracking-wider text-[11px] pb-1 border-b border-slate-200">

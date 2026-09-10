@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState } from "react"
-import { ChevronLeft, ChevronRight, Calendar, Clock, User, ChevronDown, Info, Check } from "lucide-react"
+import { ChevronLeft, ChevronRight, Calendar, Clock, User, ChevronDown, Info, Check, Stethoscope } from "lucide-react"
 import type { Doctor, SpecialtyService, TimeSlot as Slot } from "../services/bookingService"
 import type { HealthPackage, HealthPackageSchedule, HealthPackageSlot } from "@/modules/client/directory/types/directory.types"
 import { formatDate, formatTime, money, getDoctorName } from "../utils/bookingHelpers"
@@ -293,35 +293,35 @@ export default function Step2TimeSelection({
 
         {/* RIGHT: Unified Service & Pricing Card (Image Match) */}
         {!hideSidebar && (
-          <aside className="rounded-2xl border border-emerald-200/80 bg-[#f1f6eb] p-5 shadow-xs flex flex-col justify-between h-full space-y-4">
+          <aside className="rounded-2xl border border-[#dbe7d5] bg-[#f1f6eb] p-5 shadow-xs flex flex-col justify-between h-full space-y-4">
           <div className="space-y-3.5">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white font-bold text-sm shadow-xs">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white border border-[#d2e0cb] text-slate-700 font-bold text-sm shadow-2xs">
                 GK
               </div>
               <div className="min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-white/90 border border-emerald-200 px-2 py-0.5 rounded">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-white/80 border border-[#dbe7d5] px-2 py-0.5 rounded-md">
                   Gói khám sức khỏe
                 </span>
                 <h4 className="text-sm font-bold text-slate-900 mt-1 truncate">{healthPackage.name}</h4>
               </div>
             </div>
 
-            <div className="pt-3 border-t border-emerald-600/15 space-y-2.5 text-xs">
-              <div className="pl-3 border-l-2 border-emerald-600">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800/80 block">Thời gian khám</span>
-                <strong className="text-emerald-950 font-bold text-sm block mt-0.5">
+            <div className="pt-3 border-t border-[#dbe7d5] space-y-2.5 text-xs">
+              <div className="pl-3 border-l-2 border-slate-300">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Thời gian khám</span>
+                <strong className="text-slate-900 font-bold text-sm block mt-0.5">
                   {healthPackageSlotsForDate.find((slot) => slot.id === healthPackageScheduleId)
                     ? `${formatTime(healthPackageSlotsForDate.find((slot) => slot.id === healthPackageScheduleId)!.startTime)} – ${formatTime(healthPackageSlotsForDate.find((slot) => slot.id === healthPackageScheduleId)!.endTime)}`
                     : time || "Chưa chọn giờ"}
                 </strong>
-                <span className="text-emerald-800 text-[11px] block">
+                <span className="text-slate-600 text-[11px] block mt-0.5">
                   {date ? formatDate(date, true) : "Chưa chọn ngày"}
                 </span>
               </div>
 
-              <div className="pl-3 border-l-2 border-emerald-600">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800/80 block">Cơ sở & Địa điểm</span>
+              <div className="pl-3 border-l-2 border-slate-300">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Cơ sở & Địa điểm</span>
                 <span className="font-semibold text-slate-900 block">{branchName(healthPackage.branchId)}</span>
                 <span className="text-slate-600 text-[11px] block mt-0.5">
                   {healthPackageSlotsForDate.find((slot) => slot.id === healthPackageScheduleId)?.schedule.room.name || "Phòng khám sàng lọc"}
@@ -330,26 +330,26 @@ export default function Step2TimeSelection({
             </div>
           </div>
 
-          <div className="pt-3.5 border-t border-emerald-600/20 flex-1 flex flex-col justify-between">
+          <div className="pt-3.5 border-t border-[#dbe7d5] flex-1 flex flex-col justify-between">
             <div>
-              <h4 className="pb-2 text-xs font-bold uppercase tracking-wider text-emerald-900">Chi phí Dự kiến</h4>
+              <h4 className="pb-2 text-xs font-bold uppercase tracking-wider text-slate-700">Chi phí Dự kiến</h4>
               <dl className="mt-2 space-y-2 text-xs">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-emerald-900/70">Phí gói khám</dt>
+                  <dt className="text-slate-600">Phí gói khám</dt>
                   <dd className="font-semibold text-slate-900">{money(Number(healthPackage.price))}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-emerald-900/70">Phí dịch vụ</dt>
+                  <dt className="text-slate-600">Phí dịch vụ</dt>
                   <dd className="font-semibold text-slate-900">{money(0)}</dd>
                 </div>
-                <div className="flex items-baseline justify-between gap-2 border-t border-emerald-600/20 pt-2.5 mt-2">
+                <div className="flex items-baseline justify-between gap-2 border-t border-[#dbe7d5] pt-2.5 mt-2">
                   <dt className="font-bold text-slate-900 text-sm">Tổng cộng</dt>
-                  <dd className="text-lg font-extrabold text-emerald-800">{money(Number(healthPackage.price))}</dd>
+                  <dd className="text-lg font-black text-slate-900">{money(Number(healthPackage.price))}</dd>
                 </div>
               </dl>
             </div>
-            <div className="mt-3 pt-2 border-t border-emerald-600/15 text-center">
-              <p className="text-[11px] text-emerald-800/70">Đã bao gồm VAT nếu có · Thanh toán an toàn</p>
+            <div className="mt-3 pt-2 border-t border-[#dbe7d5] text-center">
+              <p className="text-[11px] text-slate-500">Đã bao gồm VAT nếu có · Thanh toán an toàn</p>
             </div>
           </div>
         </aside>
@@ -647,14 +647,27 @@ export default function Step2TimeSelection({
 
         {/* RIGHT: Unified Service & Pricing Card (Image Match) */}
         {!hideSidebar && (
-          <aside className="rounded-2xl border border-emerald-200/80 bg-[#f1f6eb] p-5 shadow-xs flex flex-col justify-between h-full space-y-4">
+          <aside className="rounded-2xl border border-[#dbe7d5] bg-[#f1f6eb] p-5 shadow-xs flex flex-col justify-between h-full space-y-4">
             <div className="space-y-3.5">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white font-bold text-sm shadow-xs">
-                  {choosesDoctor ? "BS" : "DV"}
-                </div>
+                {choosesDoctor && doctor ? (
+                  <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-[#d2e0cb] bg-white shadow-2xs">
+                    <img
+                      src={doctor.avatarUrl || "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=300"}
+                      alt={getDoctorName(doctor)}
+                      className="h-full w-full object-cover"
+                      onError={(e) => {
+                        e.currentTarget.src = "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=300"
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white border border-[#d2e0cb] text-slate-700 font-bold text-sm shadow-2xs">
+                    <Stethoscope className="h-5 w-5 text-slate-500" strokeWidth={1.75} />
+                  </div>
+                )}
                 <div className="min-w-0">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-white/90 border border-emerald-200 px-2 py-0.5 rounded">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-white/80 border border-[#dbe7d5] px-2 py-0.5 rounded-md">
                     {choosesDoctor ? "Bác sĩ chuyên khoa" : "Dịch vụ chuyên khoa"}
                   </span>
                   <h4 className="text-sm font-bold text-slate-900 mt-1 truncate">
@@ -666,23 +679,23 @@ export default function Step2TimeSelection({
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-emerald-600/15 space-y-2.5 text-xs">
-                <div className="pl-3 border-l-2 border-emerald-600">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800/80 block">
+              <div className="pt-3 border-t border-[#dbe7d5] space-y-2.5 text-xs">
+                <div className="pl-3 border-l-2 border-slate-300">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
                     Thời gian khám
                   </span>
-                  <strong className="text-emerald-950 font-bold text-sm block mt-0.5">
+                  <strong className="text-slate-900 font-bold text-sm block mt-0.5">
                     {time
                       ? `${time}${slots.find((s) => s.startTime === time)?.endTime ? ` – ${slots.find((s) => s.startTime === time)?.endTime}` : ""}`
                       : "Chưa chọn giờ"}
                   </strong>
-                  <span className="text-emerald-800 text-[11px] block">
+                  <span className="text-slate-600 text-[11px] block mt-0.5">
                     {date ? formatDate(date, true) : "Chưa chọn ngày"}
                   </span>
                 </div>
 
-                <div className="pl-3 border-l-2 border-emerald-600">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800/80 block">
+                <div className="pl-3 border-l-2 border-slate-300">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
                     Cơ sở & Địa điểm
                   </span>
                   <span className="font-semibold text-slate-900 block">
@@ -695,30 +708,30 @@ export default function Step2TimeSelection({
               </div>
             </div>
 
-            <div className="pt-3.5 border-t border-emerald-600/20 flex-1 flex flex-col justify-between">
+            <div className="pt-3.5 border-t border-[#dbe7d5] flex-1 flex flex-col justify-between">
               <div>
-                <h4 className="pb-2 text-xs font-bold uppercase tracking-wider text-emerald-900">Chi phí Dự kiến</h4>
+                <h4 className="pb-2 text-xs font-bold uppercase tracking-wider text-slate-700">Chi phí Dự kiến</h4>
                 <dl className="mt-2 space-y-2 text-xs">
                   <div className="flex justify-between gap-2">
-                    <dt className="text-emerald-900/70">Phí khám chuyên khoa</dt>
+                    <dt className="text-slate-600">Phí khám chuyên khoa</dt>
                     <dd className="font-semibold text-slate-900">
                       {money(specialtyService?.price ?? doctor?.consultationFee ?? 0)}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-emerald-900/70">Phí dịch vụ</dt>
-                    <dd className="font-semibold text-slate-900">{money(0)}</dd>
+                    <dt className="text-slate-600">Phí tiện ích dịch vụ</dt>
+                    <dd className="font-semibold text-slate-900">{money(10000)}</dd>
                   </div>
-                  <div className="flex items-baseline justify-between gap-2 border-t border-emerald-600/20 pt-2.5 mt-2">
+                  <div className="flex items-baseline justify-between gap-2 border-t border-[#dbe7d5] pt-2.5 mt-2">
                     <dt className="font-bold text-slate-900 text-sm">Tổng cộng</dt>
-                    <dd className="text-lg font-extrabold text-emerald-800">
-                      {money(specialtyService?.price ?? doctor?.consultationFee ?? 0)}
+                    <dd className="text-lg font-black text-slate-900">
+                      {money((specialtyService?.price ?? doctor?.consultationFee ?? 0) + 10000)}
                     </dd>
                   </div>
                 </dl>
               </div>
-              <div className="mt-3 pt-2 border-t border-emerald-600/15 text-center">
-                <p className="text-[11px] text-emerald-800/70">Đã bao gồm VAT nếu có · Thanh toán an toàn</p>
+              <div className="mt-3 pt-2 border-t border-[#dbe7d5] text-center">
+                <p className="text-[11px] text-slate-500">Đã bao gồm VAT nếu có · Thanh toán an toàn</p>
               </div>
             </div>
           </aside>

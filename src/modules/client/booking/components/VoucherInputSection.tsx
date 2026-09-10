@@ -81,17 +81,17 @@ export default function VoucherInputSection({
   }
 
   return (
-    <div className="rounded-xl border border-emerald-600/20 bg-emerald-50/40 p-3.5 space-y-3">
+    <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
-          <Tag className="h-3.5 w-3.5 text-emerald-600" />
+        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+          <Tag className="h-3.5 w-3.5 text-slate-500" />
           <span>Mã ưu đãi / Voucher</span>
         </div>
         {availableVouchers.length > 0 && (
           <button
             type="button"
             onClick={() => setShowVoucherList((prev) => !prev)}
-            className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 transition cursor-pointer"
+            className="flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer"
           >
             <span>{availableVouchers.length} mã khả dụng</span>
             {showVoucherList ? (

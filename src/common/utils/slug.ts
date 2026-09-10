@@ -101,3 +101,56 @@ export function findServicePackageBySlugOrId<T extends SlugServicePackage>(packa
   );
 }
 
+export type SlugDoctor = {
+  id: string;
+  slug?: string | null;
+  displayName?: string | null;
+  fullName?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+};
+
+/**
+ * Lấy slug đại diện cho bác sĩ:
+ * Ưu tiên doctor.slug -> slug tạo từ displayName / fullName / họ tên -> fallback id.
+ * Tự động thêm tiền tố "bs-" nếu chưa có để URL rõ nghĩa, chuẩn SEO y tế.
+ */
+export function getDoctorSlug(doctor: SlugDoctor): string {
+  if (doctor.slug && doctor.slug.trim()) return doctor.slug.trim().toLowerCase();
+  const rawName = (doctor.displayName || doctor.fullName || `${doctor.lastName || ''} ${doctor.firstName || ''}`).trim();
+  if (rawName) {
+    const slug = toSlug(rawName);
+    if (!slug) return doctor.id;
+    return slug.startsWith('bs-') || slug.startsWith('bac-si-') ? slug : `bs-${slug}`;
+  }
+  return doctor.id;
+}
+
+/**
+ * Tìm bác sĩ tương ứng từ param trên URL (hỗ trợ cả slug, tiền tố bs-, tên hoặc UUID).
+ */
+export function findDoctorBySlugOrId<T extends SlugDoctor>(doctors: T[] | undefined | null, param: string | null | undefined): T | null {
+  if (!doctors || !param) return null;
+  const cleanParam = param.trim().toLowerCase();
+  const paramWithoutBs = cleanParam.replace(/^(bs-|bac-si-)/, '');
+
+  return (
+    doctors.find((d) => d.id.toLowerCase() === cleanParam) ||
+    doctors.find((d) => getDoctorSlug(d) === cleanParam) ||
+    doctors.find((d) => d.slug && d.slug.trim().toLowerCase() === cleanParam) ||
+    doctors.find((d) => {
+      const rawName = (d.displayName || d.fullName || `${d.lastName || ''} ${d.firstName || ''}`).trim();
+      if (!rawName) return false;
+      const slug = toSlug(rawName);
+      const slugWithoutBs = slug.replace(/^(bs-|bac-si-)/, '');
+      return (
+        slug === cleanParam ||
+        `bs-${slug}` === cleanParam ||
+        slugWithoutBs === paramWithoutBs
+      );
+    }) ||
+    null
+  );
+}
+
+

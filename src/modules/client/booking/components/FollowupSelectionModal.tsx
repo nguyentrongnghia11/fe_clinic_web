@@ -10,6 +10,7 @@ import {
   getPatientProfilesAction,
 } from "../actions/booking.actions";
 import type { MyAppointment, PatientProfile } from "../services/bookingService";
+import { getDoctorSlug, getBranchSlug, toSlug } from "@/common/utils/slug";
 import {
   RotateCcw,
   X,
@@ -108,34 +109,45 @@ export default function FollowupSelectionModal() {
   if (!mounted || !isFollowupOpen) return null;
 
   const handleSelectAppointment = (item: MyAppointment) => {
-    const doctorId = item.doctorId || item.doctor?.id || "";
-    const branchId = item.branchId || item.branch?.id || "";
+    const doctorSlug = item.doctor ? getDoctorSlug(item.doctor) : item.doctorId || "";
+    const branchSlug = item.branch ? getBranchSlug(item.branch) : item.branchId || "";
     const profileId = item.patient?.id || "";
     const appointmentId = item.id;
-    const specialtyName = item.service?.name || item.healthPackage?.name || "Khám chuyên khoa";
 
-    let lastVisitStr = "";
+    // Rút gọn tên chuyên khoa chuẩn, loại bỏ các cụm "(VitaCare...)" hoặc "trong giờ"
+    let specialtyText = item.specialty || "";
+    if (!specialtyText && item.service?.name) {
+      specialtyText = item.service.name
+        .replace(/\([^)]*\)/g, "")
+        .replace(/trong giờ|ngoài giờ/gi, "")
+        .replace(/^Khám\s+/i, "")
+        .trim();
+    }
+    if (!specialtyText && item.healthPackage?.name) {
+      specialtyText = item.healthPackage.name.replace(/\([^)]*\)/g, "").trim();
+    }
+    const specialtySlug = toSlug(specialtyText || "chuyen-khoa");
+
+    let lastVisitParam = "";
     if (item.appointmentDate) {
       const d = new Date(item.appointmentDate);
       if (!Number.isNaN(d.getTime())) {
-        lastVisitStr = d.toLocaleDateString("vi-VN", {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-        });
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const yyyy = d.getFullYear();
+        lastVisitParam = `${dd}-${mm}-${yyyy}`;
       }
     }
 
-    const params = new URLSearchParams({
-      flow: "followup",
-      doctorId,
-      branchId,
-      profileId,
-      appointmentId,
-      lastVisit: lastVisitStr,
-      diagnosis: specialtyName,
-      specialty: specialtyName,
-    });
+    const params = new URLSearchParams();
+    params.set("flow", "followup");
+    if (doctorSlug) params.set("doctor", doctorSlug);
+    if (branchSlug) params.set("branch", branchSlug);
+    if (specialtySlug) params.set("specialty", specialtySlug);
+    if (profileId) params.set("profileId", profileId);
+    if (appointmentId) params.set("appointmentId", appointmentId);
+    if (lastVisitParam) params.set("lastVisit", lastVisitParam);
+    if (specialtyText) params.set("diagnosis", `Theo dõi ${specialtyText}`);
 
     closeFollowupModal();
     router.push(`/dat-lich?${params.toString()}`);
@@ -166,7 +178,7 @@ export default function FollowupSelectionModal() {
 
         {/* Tiêu đề Modal */}
         <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3.5 pr-8">
-          <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/60 flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center justify-center shrink-0">
             <RotateCcw className="w-4 h-4 text-emerald-700" />
           </div>
           <div>
@@ -187,7 +199,7 @@ export default function FollowupSelectionModal() {
           {/* Trường hợp 1: Chưa đăng nhập */}
           {!isAuthenticated ? (
             <div className="py-6 text-center">
-              <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 mx-auto flex items-center justify-center mb-3 border border-emerald-100">
+              <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 mx-auto flex items-center justify-center mb-3 border border-emerald-200/60">
                 <LogIn className="w-5 h-5 text-emerald-600" />
               </div>
               <h4 className="text-sm font-bold text-slate-900">
@@ -258,10 +270,10 @@ export default function FollowupSelectionModal() {
                   <button
                     type="button"
                     onClick={() => setSelectedProfileId("ALL")}
-                    className={`px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
                       selectedProfileId === "ALL"
-                        ? "bg-emerald-600 text-white"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        ? "bg-emerald-600 text-white shadow-xs font-semibold"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900"
                     }`}
                   >
                     Tất cả ({completedAppointments.length})
@@ -273,10 +285,10 @@ export default function FollowupSelectionModal() {
                         key={p.id}
                         type="button"
                         onClick={() => setSelectedProfileId(p.id)}
-                        className={`px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
                           selectedProfileId === p.id
-                            ? "bg-emerald-600 text-white"
-                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                            ? "bg-emerald-600 text-white shadow-xs font-semibold"
+                            : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900"
                         }`}
                       >
                         {p.fullName} {p.isMainProfile && "(Tôi)"} ({count})
@@ -313,11 +325,11 @@ export default function FollowupSelectionModal() {
                       <div
                         key={item.id}
                         onClick={() => handleSelectAppointment(item)}
-                        className="flex items-center justify-between gap-3 p-3.5 rounded-lg border border-slate-200 hover:border-emerald-600 hover:bg-emerald-50/20 bg-white transition cursor-pointer group"
+                        className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400/80 hover:bg-emerald-50/15 bg-white transition cursor-pointer group"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-emerald-800 transition truncate">
+                            <span className="text-xs sm:text-sm font-semibold text-slate-900 group-hover:text-slate-950 transition truncate">
                               {packageName}
                             </span>
                             <span className="text-[10px] text-slate-400 font-mono shrink-0">
@@ -343,7 +355,7 @@ export default function FollowupSelectionModal() {
 
                         <button
                           type="button"
-                          className="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1 transition shadow-2xs"
+                          className="shrink-0 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-2xs cursor-pointer"
                         >
                           <RotateCcw className="w-3 h-3" />
                           <span>Tái khám</span>

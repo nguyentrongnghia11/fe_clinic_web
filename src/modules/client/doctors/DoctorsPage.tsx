@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useDoctorsQuery, useNavigationQuery } from '@/modules/client/directory/hooks/useDirectory'
 import { useDirectoryStore } from '@/modules/client/directory/stores/directory.store'
-import { findBranchBySlugOrId, getBranchSlug } from '@/common/utils/slug'
+import { findBranchBySlugOrId, getBranchSlug, getDoctorSlug } from '@/common/utils/slug'
 
 const DEFAULT_DOCTOR_AVATARS = [
   'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80',
@@ -187,7 +187,7 @@ export default function DoctorsPage() {
                     </strong>
                   </p>
                   <Link
-                    href={`/dat-lich?type=doctor&doctor=${doctor.id}${branch?.id ? `&branchId=${branch.id}` : ''}`}
+                    href={`/dat-lich?type=doctor&doctor=${getDoctorSlug(doctor)}${branch ? `&branch=${getBranchSlug(branch)}` : ''}`}
                     className="border border-emerald-200/90 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 active:bg-emerald-200/80 transition-all shadow-2xs"
                   >
                     Chọn bác sĩ

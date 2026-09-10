@@ -19,7 +19,7 @@ import {
   UserCheck,
 } from "lucide-react"
 import { useNavigationQuery } from "@/modules/client/directory/hooks/useDirectory"
-import { getBranchSlug } from "@/common/utils/slug"
+import { getBranchSlug, getDoctorSlug, toSlug } from "@/common/utils/slug"
 import { useBookingModalStore } from "@/modules/client/booking/stores/bookingModal.store"
 
 interface PersonalizedRecommendationSectionProps {
@@ -101,39 +101,49 @@ export default function PersonalizedRecommendationSection({
     return appointments.filter((a) => a.patient?.id === activeProfile.id)
   }, [appointments, activeProfile])
 
-  // Thẻ Tái khám theo hẹn
+  // Ca khám ĐÃ HOÀN TẤT gần nhất của hồ sơ hiện tại (chỉ khi hoàn tất mới có tái khám)
+  const completedPastApp = useMemo(() => {
+    return profileAppointments.find((a) => a.status === "COMPLETED" && a.doctor?.id)
+  }, [profileAppointments])
+
+  // Thẻ Tái khám theo hẹn: Chỉ xuất hiện khi bệnh nhân đã từng khám xong (COMPLETED)
   const followUpCard = useMemo(() => {
-    const pastApp = profileAppointments.find((a) => a.doctor?.id) || appointments.find((a) => a.doctor?.id && a.patient?.id === activeProfile?.id)
+    if (!completedPastApp || !completedPastApp.doctor) {
+      return null
+    }
 
-    if (pastApp && pastApp.doctor) {
-      let doctorClean = pastApp.doctor.fullName.replace(/^(Bác sĩ CKI|Bác sĩ CKII|Bác sĩ|BS\.|BS|\s)+/gi, "").trim()
-      const doctorDisplayName = `BS. CKI ${doctorClean || pastApp.doctor.fullName}`
-      const specialtyName = pastApp.service?.name || "Chuyên khoa khám"
+    let doctorClean = completedPastApp.doctor.fullName.replace(/^(Bác sĩ CKI|Bác sĩ CKII|Bác sĩ|BS\.|BS|\s)+/gi, "").trim()
+    const doctorDisplayName = `BS. CKI ${doctorClean || completedPastApp.doctor.fullName}`
+    const specialtyName = completedPastApp.service?.name || "Chuyên khoa khám"
 
-      let dueDateFormatted = "Trong 7 ngày tới"
-      if (pastApp.appointmentDate) {
-        const appDate = new Date(pastApp.appointmentDate)
-        if (!Number.isNaN(appDate.getTime())) {
-          const targetDate = new Date(appDate.getTime() + 30 * 24 * 60 * 60 * 1000)
-          dueDateFormatted = `Trước ${targetDate.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" })}`
-        }
-      }
-
-      return {
-        doctorDisplayName,
-        diagnosisText: pastApp.service?.name ? `Tái khám ${pastApp.service.name}` : "Tái khám theo phác đồ",
-        dueDate: dueDateFormatted,
-        bookingUrl: `/dat-lich?flow=followup&doctor=${pastApp.doctor.id}&doctorId=${pastApp.doctor.id}&specialty=${encodeURIComponent(specialtyName)}&diagnosis=${encodeURIComponent("Tái khám định kỳ")}&profileId=${activeProfile?.id || pastApp.patient?.id || ""}&appointmentId=${pastApp.id}${branchSlug ? `&branch=${branchSlug}` : ""}`,
+    let dueDateFormatted = "Trong 7 ngày tới"
+    if (completedPastApp.appointmentDate) {
+      const appDate = new Date(completedPastApp.appointmentDate)
+      if (!Number.isNaN(appDate.getTime())) {
+        const targetDate = new Date(appDate.getTime() + 30 * 24 * 60 * 60 * 1000)
+        dueDateFormatted = `Trước ${targetDate.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" })}`
       }
     }
+
+    const doctorSlug = getDoctorSlug(completedPastApp.doctor)
+    const specSlug = toSlug(specialtyName)
+    const params = new URLSearchParams()
+    params.set("flow", "followup")
+    if (doctorSlug) params.set("doctor", doctorSlug)
+    if (branchSlug) params.set("branch", branchSlug)
+    if (specSlug) params.set("specialty", specSlug)
+    params.set("diagnosis", "Tái khám định kỳ")
+    const pId = activeProfile?.id || completedPastApp.patient?.id || ""
+    if (pId) params.set("profileId", pId)
+    if (completedPastApp.id) params.set("appointmentId", completedPastApp.id)
 
     return {
-      doctorDisplayName: "Theo chỉ định bác sĩ",
-      diagnosisText: "Theo sát hồi phục & điều chỉnh đơn thuốc",
-      dueDate: "Linh hoạt trong tuần",
-      bookingUrl: isAuthenticated ? "/dat-lich?type=followup" : "/dang-nhap",
+      doctorDisplayName,
+      diagnosisText: completedPastApp.service?.name ? `Tái khám ${completedPastApp.service.name}` : "Tái khám theo phác đồ",
+      dueDate: dueDateFormatted,
+      bookingUrl: `/dat-lich?${params.toString()}`,
     }
-  }, [profileAppointments, appointments, activeProfile, branchSlug, isAuthenticated])
+  }, [completedPastApp, activeProfile, branchSlug])
 
   const activeAge = activeProfile ? getAge(activeProfile.dateOfBirth) : 0
 
@@ -176,14 +186,16 @@ export default function PersonalizedRecommendationSection({
     },
     {
       id: "followup",
-      title: "Tái Khám Theo Hẹn",
-      desc: followUpCard.doctorDisplayName ? `${followUpCard.diagnosisText} · ${followUpCard.dueDate}` : "Theo sát hồi phục & điều chỉnh đơn thuốc",
-      tag: "Theo hẹn",
+      title: "Tái Khám",
+      desc: followUpCard
+        ? `${followUpCard.diagnosisText} · ${followUpCard.dueDate}`
+        : "Đặt lịch tái khám với bác sĩ đã điều trị để theo dõi sức khỏe định kỳ",
+      tag: followUpCard ? "Theo hẹn" : "Tái khám",
       tagColor: "bg-rose-50 text-rose-700",
       icon: CalendarClock,
       iconColor: "bg-rose-50 text-rose-700",
       image: "https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=300&q=80",
-      href: followUpCard.bookingUrl,
+      href: followUpCard?.bookingUrl || `/dat-lich?flow=followup${branchSlug ? `&branch=${branchSlug}` : ""}`,
       cta: "Đặt tái khám",
     },
     {

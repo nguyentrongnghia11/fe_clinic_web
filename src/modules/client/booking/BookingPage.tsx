@@ -26,7 +26,7 @@ import FamilyBookingView from "./components/FamilyBookingView"
 import { Button } from "@/modules/client/common/components/ui"
 import { getProvinces, getWards, parseAndMatchVietnamAddress } from "./utils/vietnamAddressParser"
 import type { ScannedDocument } from "./utils/documentQrParser"
-import { findBranchBySlugOrId, findSpecialtyBySlugOrId, findServicePackageBySlugOrId, toSlug } from "@/common/utils/slug"
+import { findBranchBySlugOrId, findSpecialtyBySlugOrId, findServicePackageBySlugOrId, findDoctorBySlugOrId, getDoctorSlug, toSlug } from "@/common/utils/slug"
 import {
   BOOKING_FLOWS,
   parseBookingFlow,
@@ -40,8 +40,6 @@ import {
 
 // Step Components
 import Step1ExactImageLayout from "./components/Step1ExactImageLayout"
-import Step1ServiceSelection from "./components/Step1ServiceSelection"
-import Step2TimeSelection from "./components/Step2TimeSelection"
 import Step3ProfileSelection from "./components/Step3ProfileSelection"
 import Step4BookingConfirmation from "./components/Step4BookingConfirmation"
 import Step5PaymentMethod from "./components/Step5PaymentMethod"
@@ -56,7 +54,8 @@ export default function BookingPage() {
   const bookingFlow = searchParams.get("doctor") && !urlFlow ? "doctor" : parseBookingFlow(urlFlow)
   const isFollowupMode = bookingFlow === "followup" || searchParams.get("flow") === "followup"
   const followupDiagnosis = searchParams.get("diagnosis") || ""
-  const followupLastVisitDate = searchParams.get("lastVisit") || searchParams.get("date") || ""
+  const rawLastVisit = searchParams.get("lastVisit") || searchParams.get("date") || ""
+  const followupLastVisitDate = rawLastVisit.replace(/-/g, "/")
   const flowConfig = BOOKING_FLOWS.find((item) => item.id === bookingFlow) ?? BOOKING_FLOWS[0]
   const choosesDoctor = bookingFlow === "online-consultation" || bookingFlow === "doctor" || isFollowupMode
   const showsDoctorPicker = choosesDoctor
@@ -297,8 +296,8 @@ export default function BookingPage() {
         }
       }
       if (bookingFlow === "facility" && requestedBranchId) setSelectedBranchId(requestedBranchId)
-      const requestedId = searchParams.get("doctor") || searchParams.get("doctorId")
-      const requested = requestedId ? result.data.find((item) => item.id === requestedId) : undefined
+      const requestedDoctorParam = searchParams.get("doctor") || searchParams.get("doctorId")
+      const requested = findDoctorBySlugOrId(result.data, requestedDoctorParam) ?? undefined
       const requestedProfileId = searchParams.get("profileId")
       if (requestedProfileId) setSelectedProfileId(requestedProfileId)
       if (requested) {
@@ -353,11 +352,18 @@ export default function BookingPage() {
 
     const initialBranchId =
       requested?.branchId ?? (requestedBranchId && healthPackages.some((item) => item.branchId === requestedBranchId) ? requestedBranchId : "")
-    if (initialBranchId) setHealthPackageBranchId(initialBranchId)
+    if (initialBranchId) {
+      setHealthPackageBranchId(initialBranchId)
+      setSelectedBranchId(initialBranchId)
+    }
     if (requested) {
       setHealthPackageCode(requested.code)
       setHealthPackage(requested)
-      setStep(2)
+      setSpecialtyService(requested as any)
+      startTransition(async () => {
+        const res = await getSpecialtyScheduleDatesAction(requested.id)
+        if (res.success) setDates(res.data)
+      })
     }
   }, [healthPackage, healthPackageBranchId, healthPackages, isHealthPackage, searchParams, directory?.branches])
 
@@ -375,18 +381,34 @@ export default function BookingPage() {
     (item) => !flowConfig.backendCode || !item.bookingMethod?.code || item.bookingMethod.code === flowConfig.backendCode
   )
   const facilityBranches = (directory?.branches ?? []).filter((branch: any) =>
-    healthPackages.some((item) => item.branchId === branch.id)
+    healthPackages.length === 0 || healthPackages.some((item) => item.branchId === branch.id)
   )
-  const facilityPackages = healthPackageBranchId ? healthPackages.filter((item) => item.branchId === healthPackageBranchId) : []
+  const facilityPackages = (healthPackageBranchId || selectedBranchId)
+    ? healthPackages.filter((item) => item.branchId === (healthPackageBranchId || selectedBranchId))
+    : []
   const healthPackageBranches = healthPackages.filter((item) => item.code === healthPackageCode)
-  const healthPackageSchedule = healthPackage?.schedules.find((item) =>
-    item.slots.some((slot) => slot.id === healthPackageScheduleId)
-  )
-  const healthPackageSlot = healthPackageSchedule?.slots.find((slot) => slot.id === healthPackageScheduleId)
-  const healthPackageDates = [...new Set((healthPackage?.schedules ?? []).map((item) => item.examDate.slice(0, 10)))]
+  const healthPackageSchedule = (healthPackage?.schedules ?? []).find((item) =>
+    (item.slots ?? []).some((slot) => slot.id === healthPackageScheduleId)
+  ) || (date && time ? ({
+    id: "sched-" + date,
+    examDate: date,
+    room: { id: "room-default", code: "PHONG-TIEP-DON", name: "Phòng tiếp đón / Khám tổng quát" },
+    branchId: healthPackageBranchId || selectedBranchId,
+    branch: directory?.branches?.find((item: any) => item.id === (healthPackageBranchId || selectedBranchId)),
+    slots: []
+  } as any) : null)
+
+  const healthPackageSlot = ((healthPackageSchedule?.slots ?? []) as any[]).find((slot: any) => slot.id === healthPackageScheduleId)
+    || (time ? {
+      id: healthPackageScheduleId || selectedDoctorSlotId || slots.find((s) => s.startTime === time)?.id || "slot",
+      startTime: time,
+      endTime: slots.find((s) => s.startTime === time)?.endTime || "",
+      schedule: healthPackageSchedule
+    } : null)
+  const healthPackageDates = [...new Set((healthPackage?.schedules ?? []).map((item) => item.examDate?.slice(0, 10)).filter(Boolean))]
   const healthPackageSlotsForDate = (healthPackage?.schedules ?? [])
-    .filter((item) => item.examDate.slice(0, 10) === date)
-    .flatMap((schedule) => schedule.slots.map((slot) => ({ ...slot, schedule })))
+    .filter((item) => item.examDate?.slice(0, 10) === date)
+    .flatMap((schedule) => (schedule.slots ?? []).map((slot) => ({ ...slot, schedule })))
   const branchName = (bId: string) => (!bId ? "" : directory?.branches?.find((item: any) => item.id === bId)?.name || "")
 
   // Calendar calculations for Step 2
@@ -624,10 +646,6 @@ export default function BookingPage() {
     setSlots([])
     setError("")
 
-    if (isHealthPackage) {
-      return
-    }
-
     setLoadingSlots(true)
     startTransition(async () => {
       if (bookingFlow === "doctor" && doctor) {
@@ -639,7 +657,7 @@ export default function BookingPage() {
         return
       }
 
-      const serviceId = explicitServiceId || specialtyService?.id
+      const serviceId = explicitServiceId || specialtyService?.id || healthPackage?.id
       if (!serviceId) {
         setLoadingSlots(false)
         return
@@ -656,6 +674,24 @@ export default function BookingPage() {
           const doctorSlot = doctorResult.data.slots.find((item) => item.startTime === packageSlot.startTime)
           return doctorSlot ? [{ ...packageSlot, doctorSlotId: doctorSlot.id }] : []
         })
+      } else {
+        const slotMap = new Map<string, (typeof availableSlots)[number]>()
+        for (const s of availableSlots) {
+          const key = `${s.startTime}-${s.endTime}`
+          if (!slotMap.has(key)) {
+            slotMap.set(key, { ...s })
+          } else {
+            const existing = slotMap.get(key)!
+            existing.capacity = (existing.capacity || 0) + (s.capacity || 0)
+            existing.occupiedCount = (existing.occupiedCount || 0) + (s.occupiedCount || 0)
+            existing.remainingCapacity = (existing.remainingCapacity || 0) + (s.remainingCapacity || 0)
+            if ((existing.remainingCapacity || 0) <= 0 && (s.remainingCapacity || 0) > 0) {
+              existing.id = s.id
+              existing.doctorSlotId = s.doctorSlotId || s.id
+            }
+          }
+        }
+        availableSlots = Array.from(slotMap.values()).sort((a, b) => a.startTime.localeCompare(b.startTime))
       }
       setSlots(availableSlots)
       if (!availableSlots.length) setError("Ngày này đã hết khung giờ trống.")
@@ -667,6 +703,9 @@ export default function BookingPage() {
     const currentSlot = slots.find((s) => s.startTime === timeString)
     const slotIdFallback = currentSlot?.doctorSlotId || currentSlot?.id || ""
     setSelectedDoctorSlotId(slotIdFallback)
+    if (isHealthPackage && slotIdFallback) {
+      setHealthPackageScheduleId(slotIdFallback)
+    }
     setOpenTimeDropdown(false)
     if (hasDoctorStep) {
       setOpenDoctorDropdown(true)
@@ -702,9 +741,9 @@ export default function BookingPage() {
     setError("")
     if (step === 1) {
       if (isHealthPackage) {
-        if (!healthPackageBranchId) return setError("Vui lòng chọn cơ sở y tế.")
+        if (!healthPackageBranchId && !selectedBranchId) return setError("Vui lòng chọn cơ sở y tế.")
         if (!healthPackage) return setError("Vui lòng chọn gói khám tại cơ sở.")
-        if (!healthPackageSlot) return setError("Vui lòng chọn ngày và giờ khám.")
+        if (!date || !time) return setError("Vui lòng chọn ngày và giờ khám.")
       } else {
         if (choosesDoctor && !doctor) return setError("Vui lòng chọn bác sĩ.")
         if (!choosesDoctor && (!selectedBranchId || !selectedSpecialtyId)) return setError("Vui lòng chọn chuyên khoa và cơ sở.")
@@ -810,12 +849,12 @@ export default function BookingPage() {
     startTransition(async () => {
       if (!selectedProfileId) return setError("Hồ sơ người bệnh chưa được chọn.")
       const result = isHealthPackage
-        ? healthPackage && healthPackageSlot
+        ? healthPackage && (healthPackageSlot?.id || healthPackageScheduleId || selectedDoctorSlotId || slots.find((s) => s.startTime === time)?.id)
           ? await createBookingAction({
             bookingType: "SERVICE_PACKAGE",
             patientProfileId: selectedProfileId,
             servicePackageId: healthPackage.id,
-            scheduleSlotId: healthPackageSlot.id,
+            scheduleSlotId: healthPackageSlot?.id || healthPackageScheduleId || selectedDoctorSlotId || slots.find((s) => s.startTime === time)!.id,
             voucherCode: appliedVoucher?.code,
           })
           : null
@@ -860,12 +899,12 @@ export default function BookingPage() {
       if (!currentPaymentId) {
         if (!selectedProfileId) return setError("Hồ sơ người bệnh chưa được chọn.")
         const result = isHealthPackage
-          ? healthPackage && healthPackageSlot
+          ? healthPackage && (healthPackageSlot?.id || healthPackageScheduleId || selectedDoctorSlotId || slots.find((s) => s.startTime === time)?.id)
             ? await createBookingAction({
               bookingType: "SERVICE_PACKAGE",
               patientProfileId: selectedProfileId,
               servicePackageId: healthPackage.id,
-              scheduleSlotId: healthPackageSlot.id,
+              scheduleSlotId: healthPackageSlot?.id || healthPackageScheduleId || selectedDoctorSlotId || slots.find((s) => s.startTime === time)!.id,
               voucherCode: appliedVoucher?.code,
             })
             : null
@@ -930,415 +969,328 @@ export default function BookingPage() {
   return (
     <div className="min-h-screen bg-[#f6f8f7] px-4 pb-20 pt-3 sm:pt-5 text-slate-900 sm:px-6 lg:px-8">
       <div className={`mx-auto transition-all duration-300 ${step === 3 && showNewProfile ? "max-w-3xl" : "max-w-[1000px]"}`}>
-              {step < 6 && (
-                <div
-                  className={`mx-auto mb-5 px-1 py-1 sm:px-2 transition-all duration-300 ${step === 3 && showNewProfile ? "max-w-3xl" : "max-w-[1000px]"
-                    }`}
-                >
-                  <h1
-                    className={`mb-4 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl ${step === 3 && showNewProfile ? "text-center" : "text-left"
+        {step < 6 && (
+          <div
+            className={`mx-auto mb-5 px-1 py-1 sm:px-2 transition-all duration-300 ${step === 3 && showNewProfile ? "max-w-3xl" : "max-w-[1000px]"
+              }`}
+          >
+            <h1
+              className={`mb-4 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl ${step === 3 && showNewProfile ? "text-center" : "text-left"
+                }`}
+            >
+              {step === 3 && showNewProfile
+                ? "Thêm hồ sơ bệnh nhân mới"
+                : step <= 1
+                  ? bookingFlow === "health-package"
+                    ? "Chọn gói khám sức khỏe & thời gian tiếp đón"
+                    : `${flowConfig.title} & Thời gian tiếp đón`
+                  : step === 3
+                    ? "Chọn hồ sơ bệnh nhân"
+                    : step === 4
+                      ? "Xác nhận thông tin lịch khám"
+                      : "Thanh toán qua MoMo"}
+            </h1>
+            <div className="relative grid grid-cols-4">
+              <div className="absolute left-[12%] right-[12%] top-3.5 h-px -translate-y-1/2 bg-slate-200" />
+              <div
+                className="absolute left-[12%] top-3.5 h-px -translate-y-1/2 bg-emerald-200 transition-all duration-500"
+                style={{
+                  width: `${((step <= 1 ? 0 : step === 3 ? 1 : step === 4 ? 2 : 3) / 3) * 76
+                    }%`,
+                }}
+              />
+              {steps.map((label, index) => {
+                const currentIdx = step <= 1 ? 0 : step === 3 ? 1 : step === 4 ? 2 : 3
+                const number = index + 1
+                const done = index < currentIdx
+                const active = index === currentIdx
+                return (
+                  <div className="relative z-10 flex flex-col items-center gap-1.5" key={label}>
+                    <span
+                      className={`flex h-7 w-7 shrink-0 aspect-square items-center justify-center rounded-full text-xs transition-all ${
+                        active
+                          ? "border-2 border-emerald-600 bg-white text-emerald-700 font-bold shadow-2xs"
+                          : done
+                            ? "border border-emerald-200 bg-emerald-50 text-emerald-600 font-medium"
+                            : "border border-slate-200 bg-white text-slate-400 font-medium"
                       }`}
-                  >
-                    {step === 3 && showNewProfile
-                      ? "Thêm hồ sơ bệnh nhân mới"
-                      : step === 1
-                        ? bookingFlow === "health-package"
-                          ? "Chọn gói khám sức khỏe & thời gian tiếp đón"
-                          : `${flowConfig.title} & Thời gian tiếp đón`
-                        : step === 3
-                          ? "Chọn hồ sơ bệnh nhân"
-                          : step === 4
-                            ? "Xác nhận thông tin lịch khám"
-                            : "Thanh toán qua MoMo"}
-                  </h1>
-                  <div className="relative grid grid-cols-4">
-                    <div className="absolute left-[12%] right-[12%] top-3.5 h-0.5 -translate-y-1/2 bg-slate-200" />
-                    <div
-                      className="absolute left-[12%] top-3.5 h-0.5 -translate-y-1/2 bg-emerald-600 transition-all duration-500"
-                      style={{
-                        width: `${((step === 1 ? 0 : step === 3 ? 1 : step === 4 ? 2 : 3) / 3) * 76
-                          }%`,
-                      }}
-                    />
-                    {steps.map((label, index) => {
-                      const currentIdx = step === 1 ? 0 : step === 3 ? 1 : step === 4 ? 2 : 3
-                      const number = index + 1
-                      const done = index < currentIdx
-                      const active = index === currentIdx
-                      return (
-                        <div className="relative z-10 flex flex-col items-center gap-1.5" key={label}>
-                          <span
-                            className={`flex h-7 w-7 shrink-0 aspect-square items-center justify-center rounded-full border text-xs font-bold transition-all ${
-                              active
-                                ? "border-emerald-600 bg-emerald-600 text-white shadow-xs ring-4 ring-emerald-100/80"
-                                : done
-                                ? "border-emerald-600 bg-emerald-600 text-white shadow-xs"
-                                : "border-slate-300 bg-white text-slate-500"
-                            }`}
-                          >
-                            {done ? <Check className="w-3.5 h-3.5 stroke-[2.8]" /> : number}
-                          </span>
-                          <span
-                            className={`text-center text-[10px] font-semibold sm:text-[11px] transition-colors ${
-                              active ? "text-emerald-700 font-bold" : done ? "text-slate-700" : "text-slate-400"
-                            }`}
-                          >
-                            {label}
-                          </span>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
-
-              <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-                <div className="min-h-[380px] p-4 sm:p-5 lg:p-6">
-                  {error && !isAuthenticationError(error) && (
-                    <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-                      {error}
-                    </div>
-                  )}
-
-                  {/* BƯỚC 1: CHỌN DỊCH VỤ / BÁC SĨ & THỜI GIAN TIẾP ĐÓN (CHUẨN THEO BỐ CỤC ẢNH) */}
-                  {step === 1 && (
-                    <>
-                      {bookingFlow === "health-package" ? (
-                        <div className="space-y-8">
-                          <Step1ServiceSelection
-                            bookingFlow={bookingFlow}
-                            facilityBranches={facilityBranches}
-                            healthPackageBranchId={healthPackageBranchId}
-                            setHealthPackageBranchId={setHealthPackageBranchId}
-                            healthPackage={healthPackage}
-                            setHealthPackage={setHealthPackage}
-                            setHealthPackageCode={setHealthPackageCode}
-                            setDate={setDate}
-                            setTime={setTime}
-                            setHealthPackageScheduleId={setHealthPackageScheduleId}
-                            setError={setError}
-                            branchName={branchName}
-                            facilityPackages={facilityPackages}
-                            isFacilityFirst={isFacilityFirst}
-                            openBranchDropdown={openBranchDropdown}
-                            setOpenBranchDropdown={setOpenBranchDropdown}
-                            openSpecialtyDropdown={openSpecialtyDropdown}
-                            setOpenSpecialtyDropdown={setOpenSpecialtyDropdown}
-                            selectedBranchId={selectedBranchId}
-                            appointmentBranches={appointmentBranches}
-                            chooseBranch={chooseBranch}
-                            directory={directory}
-                            selectedSpecialtyId={selectedSpecialtyId}
-                            chooseSpecialty={chooseSpecialty}
-                            specialtyList={specialtyList}
-                            specialty={specialty}
-                            showsDoctorPicker={showsDoctorPicker}
-                            loadingDoctors={loadingDoctors}
-                            pending={pending}
-                            doctors={doctors}
-                            filteredDoctors={filteredDoctors}
-                            doctor={doctor}
-                            chooseDoctor={chooseDoctor}
-                            specialtyServices={specialtyServices}
-                            visibleSpecialtyServices={visibleSpecialtyServices}
-                            specialtyService={specialtyService}
-                            setSpecialtyService={setSpecialtyService}
-                            setDoctor={setDoctor}
-                          />
-                          <div className="border-t border-slate-100 pt-6">
-                            <Step2TimeSelection
-                              isHealthPackage={isHealthPackage}
-                              healthPackage={healthPackage}
-                              setHealthPackage={setHealthPackage}
-                              healthPackageBranches={healthPackageBranches}
-                              healthPackageScheduleId={healthPackageScheduleId}
-                              setHealthPackageScheduleId={setHealthPackageScheduleId}
-                              branchName={branchName}
-                              hpMonthIndex={hpMonthIndex}
-                              setHpMonthIndex={setHpMonthIndex}
-                              hpAvailableMonths={hpAvailableMonths}
-                              hpActiveMonth={hpActiveMonth}
-                              hpCalendarGrid={hpCalendarGrid}
-                              healthPackageDates={healthPackageDates}
-                              healthPackageSlotsForDate={healthPackageSlotsForDate}
-                              todayStr={todayStr}
-                              monthIndex={monthIndex}
-                              setMonthIndex={setMonthIndex}
-                              availableMonths={availableMonths}
-                              activeMonth={activeMonth}
-                              calendarGrid={calendarGrid}
-                              dates={dates}
-                              date={date}
-                              setDate={setDate}
-                              time={time}
-                              setTime={setTime}
-                              slots={slots}
-                              loadingSlots={loadingSlots}
-                              chooseDate={chooseDate}
-                              selectTimeSlot={selectTimeSlot}
-                              openTimeDropdown={openTimeDropdown}
-                              setOpenTimeDropdown={setOpenTimeDropdown}
-                              hasDoctorStep={hasDoctorStep}
-                              choosesDoctor={choosesDoctor}
-                              doctor={doctor}
-                              setDoctor={setDoctor}
-                              specialty={specialty}
-                              specialtyService={specialtyService}
-                              selectedBranchId={selectedBranchId}
-                              directory={directory}
-                              openDoctorDropdown={openDoctorDropdown}
-                              setOpenDoctorDropdown={setOpenDoctorDropdown}
-                              loadingAvailableDoctors={loadingAvailableDoctors}
-                              availableDoctors={availableDoctors}
-                              selectedDoctorSlotId={selectedDoctorSlotId}
-                              setSelectedDoctorSlotId={setSelectedDoctorSlotId}
-                              setError={setError}
-                              hideSidebar={true}
-                            />
-                          </div>
-                        </div>
-                      ) : (
-                        <Step1ExactImageLayout
-                          specialty={specialty}
-                          selectedSpecialtyId={selectedSpecialtyId}
-                          specialtyList={specialtyList}
-                          chooseSpecialty={chooseSpecialty}
-                          selectedBranchId={selectedBranchId}
-                          appointmentBranches={appointmentBranches}
-                          chooseBranch={chooseBranch}
-                          branchName={branchName}
-                          directory={directory}
-                          specialtyServices={specialtyServices}
-                          visibleSpecialtyServices={visibleSpecialtyServices}
-                          specialtyService={specialtyService}
-                          setSpecialtyService={setSpecialtyService}
-                          monthIndex={monthIndex}
-                          setMonthIndex={setMonthIndex}
-                          availableMonths={availableMonths}
-                          activeMonth={activeMonth}
-                          calendarGrid={calendarGrid}
-                          dates={dates}
-                          date={date}
-                          chooseDate={chooseDate}
-                          todayStr={todayStr}
-                          slots={slots}
-                          time={time}
-                          selectTimeSlot={selectTimeSlot}
-                          doctor={doctor}
-                          setDoctor={setDoctor}
-                          availableDoctors={availableDoctors}
-                          selectedDoctorSlotId={selectedDoctorSlotId}
-                          setSelectedDoctorSlotId={setSelectedDoctorSlotId}
-                          isFollowupMode={isFollowupMode}
-                          followupDiagnosis={followupDiagnosis}
-                          followupLastVisitDate={followupLastVisitDate}
-                          activeProfile={activeProfile}
-                          bookingFlow={bookingFlow}
-                          choosesDoctor={choosesDoctor}
-                          doctors={doctors}
-                          filteredDoctors={filteredDoctors}
-                          chooseDoctor={chooseDoctor}
-                          loadingDoctors={loadingDoctors}
-                        />
-                      )}
-                    </>
-                  )}
-
-                  {/* BƯỚC 3: CHỌN HỒ SƠ BỆNH NHÂN */}
-                  {step === 3 && (
-                    <Step3ProfileSelection
-                      profiles={profiles}
-                      selectedProfileId={selectedProfileId}
-                      setSelectedProfileId={setSelectedProfileId}
-                      profileGroup={profileGroup}
-                      setProfileGroup={setProfileGroup}
-                      showNewProfile={showNewProfile}
-                      setShowNewProfile={setShowNewProfile}
-                      newProfile={newProfile}
-                      setNewProfile={setNewProfile}
-                      createProfile={createProfile}
-                      pending={pending}
-                      handleScannedDocument={handleScannedDocument}
-                      onViewProfile={(p) => setViewingProfile(p)}
-                      provincesList={provincesList}
-                      wardsList={wardsList}
-                      handleProvinceChange={handleProvinceChange}
-                      handleWardChange={handleWardChange}
-                      doctor={doctor}
-                      specialty={specialty}
-                      specialtyService={specialtyService}
-                      isHealthPackage={isHealthPackage}
-                      healthPackage={healthPackage}
-                      selectedBranchId={selectedBranchId}
-                      directory={directory}
-                      date={date}
-                      time={time}
-                      slots={slots}
-                      choosesDoctor={choosesDoctor}
-                      branchName={branchName}
-                      healthPackageSchedule={healthPackageSchedule || null}
-                      healthPackageSlot={healthPackageSlot || null}
-                    />
-                  )}
-
-                  {/* BƯỚC 4: XÁC NHẬN LỊCH HẸN */}
-                  {step === 4 && (
-                    <Step4BookingConfirmation
-                      isHealthPackage={isHealthPackage}
-                      healthPackage={healthPackage}
-                      healthPackageSchedule={healthPackageSchedule || null}
-                      healthPackageSlot={healthPackageSlot || null}
-                      selectedProfile={selectedProfile}
-                      doctor={doctor}
-                      specialtyService={specialtyService}
-                      choosesDoctor={choosesDoctor}
-                      date={date}
-                      time={time}
-                      slots={slots}
-                      branchName={branchName}
-                      onEditProfile={() => setStep(3)}
-                      appliedVoucher={appliedVoucher}
-                      onApplyVoucher={setAppliedVoucher}
-                    />
-                  )}
-
-                  {/* BƯỚC 5: PHƯƠNG THỨC THANH TOÁN */}
-                  {step === 5 && (
-                    <Step5PaymentMethod
-                      isHealthPackage={isHealthPackage}
-                      healthPackage={healthPackage}
-                      healthPackageSchedule={healthPackageSchedule || null}
-                      healthPackageSlot={healthPackageSlot || null}
-                      doctor={doctor}
-                      specialtyService={specialtyService}
-                      selectedProfile={selectedProfile}
-                      choosesDoctor={choosesDoctor}
-                      date={date}
-                      time={time}
-                      paymentMethod={paymentMethod}
-                      setPaymentMethod={setPaymentMethod}
-                      appliedVoucher={appliedVoucher}
-                    />
-                  )}
-
-                  {/* BƯỚC 6: CHUYỂN HƯỚNG MOMO */}
-                  {step === 6 && (
-                    <section className="py-10 text-center">
-                      <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-pink-100 text-2xl font-black text-[#a50064]">
-                        MoMo
-                      </div>
-                      <h1 className="mt-6 text-3xl font-bold">Đang chuyển đến MoMo</h1>
-                      <p className="mt-2 text-slate-500">Lịch được giữ tối đa 10 phút và chỉ xác nhận sau khi backend nhận kết quả từ MoMo.</p>
-                      <div className="mx-auto mt-7 max-w-lg rounded-2xl border border-amber-200 bg-amber-50 p-6">
-                        <p className="text-xs font-bold uppercase tracking-widest text-amber-700">Mã lịch tạm</p>
-                        <p className="mt-2 break-all font-mono text-sm font-black">{ticket}</p>
-                      </div>
-                      <div className="mt-8 flex flex-wrap justify-center gap-3">
-                        <Link href="/" className="rounded-xl bg-slate-100 px-6 py-3 font-semibold">
-                          Trang chủ
-                        </Link>
-                        {paymentId && (
-                          <button
-                            type="button"
-                            disabled={pending}
-                            onClick={retryMomoPayment}
-                            className="rounded-xl bg-[#a50064] px-6 py-3 font-bold text-white disabled:opacity-60"
-                          >
-                            {pending ? "Đang kết nối..." : "Thử lại thanh toán MoMo"}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          disabled={pending}
-                          onClick={handleSimulatePayment}
-                          className="rounded-xl bg-emerald-600 px-6 py-3 font-bold text-white shadow-md transition hover:bg-emerald-700 disabled:opacity-60"
-                        >
-                          {pending ? "Đang xử lý..." : "⚡ Xác nhận thanh toán Demo (Tức thì)"}
-                        </button>
-                      </div>
-                    </section>
-                  )}
-                </div>
-
-                {/* FOOTER ACTIONS */}
-                {step < 6 && !(step === 3 && showNewProfile) && (
-                  <footer className="flex items-center justify-between border-t border-slate-200 bg-white px-4 py-3 sm:px-6">
-                    <Button
-                      variant="ghost"
-                      disabled={step === 1 || pending}
-                      onClick={() => {
-                        setError("")
-                        if (step === 3) {
-                          setStep(1)
-                        } else {
-                          setStep((value) => value - 1)
-                        }
-                      }}
-                      className="disabled:invisible text-slate-600 hover:text-slate-900 cursor-pointer"
                     >
-                      ← Quay lại
-                    </Button>
-                    <div className="flex items-center gap-3">
-                      {step === 1 && !isAuthenticated && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (typeof window !== "undefined") {
-                              const url = new URL(window.location.href)
-                              if (bookingFlow) url.searchParams.set("flow", bookingFlow)
-                              if (selectedBranchId) url.searchParams.set("branchId", selectedBranchId)
-                              if (selectedSpecialtyId) url.searchParams.set("specialtyId", selectedSpecialtyId)
-                              if (specialtyService?.id) url.searchParams.set("serviceId", specialtyService.id)
-                              if (doctor?.id) url.searchParams.set("doctor", doctor.id)
-                              if (date) url.searchParams.set("date", date)
-                              if (healthPackageCode) url.searchParams.set("packageId", healthPackageCode)
-                              const redirectPath = url.pathname + url.search
-                              router.push(`/login?redirect=${encodeURIComponent(redirectPath)}`)
-                            } else {
-                              router.push(`/login?redirect=${encodeURIComponent("/dat-lich")}`)
-                            }
-                          }}
-                          className="text-sm font-semibold text-emerald-700 hover:underline cursor-pointer"
-                        >
-                          Đăng nhập để tiếp tục
-                        </button>
-                      )}
-                      {step === 5 && (
-                        <button
-                          type="button"
-                          disabled={pending}
-                          onClick={handleSimulatePayment}
-                          className="rounded-lg bg-amber-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-amber-600 disabled:opacity-50"
-                        >
-                          {pending ? "Đang xử lý..." : "⚡ Thanh toán Demo"}
-                        </button>
-                      )}
-                      <Button
-                        disabled={
-                          pending ||
-                          (step === 1 &&
-                            (isHealthPackage
-                              ? !healthPackageSlot || !healthPackageBranchId
-                              : !date || !time || (choosesDoctor && !doctor) || (bookingFlow !== "doctor" && !specialtyService))) ||
-                          (step === 3 && !selectedProfileId)
-                        }
-                        onClick={step === 5 ? submit : next}
-                        isLoading={pending}
-                        size="md"
-                        className="px-7 py-2.5"
-                      >
-                        {step === 1
-                          ? "Tiếp tục chọn hồ sơ →"
-                          : step === 4
-                            ? "Xác nhận & Thanh toán →"
-                            : step === 5
-                              ? "Tiến hành thanh toán MoMo →"
-                              : "Tiếp tục →"}
-                      </Button>
-                    </div>
-                  </footer>
-                )}
+                      {done ? <Check className="w-3.5 h-3.5 stroke-[2]" /> : number}
+                    </span>
+                    <span
+                      className={`text-center text-[10px] sm:text-[11px] transition-colors ${
+                        active
+                          ? "text-slate-900 font-bold"
+                          : done
+                            ? "text-slate-600 font-medium"
+                            : "text-slate-400 font-normal"
+                      }`}
+                    >
+                      {label}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+          <div className="min-h-[380px] p-4 sm:p-5 lg:p-6">
+            {error && !isAuthenticationError(error) && (
+              <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+                {error}
               </div>
+            )}
+
+            {/* BƯỚC 1: CHỌN DỊCH VỤ / BÁC SĨ & THỜI GIAN TIẾP ĐÓN (CHUẨN THEO BỐ CỤC ẢNH) */}
+            {step === 1 && (
+              <Step1ExactImageLayout
+                specialty={specialty}
+                selectedSpecialtyId={selectedSpecialtyId}
+                specialtyList={specialtyList}
+                chooseSpecialty={chooseSpecialty}
+                selectedBranchId={isHealthPackage ? (selectedBranchId || healthPackageBranchId) : selectedBranchId}
+                appointmentBranches={isHealthPackage ? facilityBranches : appointmentBranches}
+                chooseBranch={(bId) => {
+                  chooseBranch(bId)
+                  setHealthPackageBranchId(bId)
+                  if (isHealthPackage) {
+                    setHealthPackage(null)
+                    setHealthPackageCode("")
+                    setSpecialtyService(null)
+                    setDate("")
+                    setTime("")
+                    setSelectedDoctorSlotId("")
+                    setSlots([])
+                    setDates([])
+                  }
+                }}
+                branchName={branchName}
+                directory={directory}
+                specialtyServices={specialtyServices}
+                visibleSpecialtyServices={visibleSpecialtyServices}
+                specialtyService={specialtyService}
+                setSpecialtyService={setSpecialtyService}
+                monthIndex={monthIndex}
+                setMonthIndex={setMonthIndex}
+                availableMonths={availableMonths}
+                activeMonth={activeMonth}
+                calendarGrid={calendarGrid}
+                dates={dates}
+                date={date}
+                chooseDate={chooseDate}
+                todayStr={todayStr}
+                slots={slots}
+                time={time}
+                selectTimeSlot={selectTimeSlot}
+                doctor={doctor}
+                setDoctor={setDoctor}
+                availableDoctors={availableDoctors}
+                selectedDoctorSlotId={selectedDoctorSlotId}
+                setSelectedDoctorSlotId={setSelectedDoctorSlotId}
+                isFollowupMode={isFollowupMode}
+                followupDiagnosis={followupDiagnosis}
+                followupLastVisitDate={followupLastVisitDate}
+                activeProfile={activeProfile}
+                bookingFlow={bookingFlow}
+                choosesDoctor={choosesDoctor}
+                doctors={doctors}
+                filteredDoctors={filteredDoctors}
+                chooseDoctor={chooseDoctor}
+                loadingDoctors={loadingDoctors}
+                isHealthPackage={isHealthPackage}
+                healthPackage={healthPackage}
+                facilityPackages={facilityPackages}
+                onSelectHealthPackage={(pkg) => {
+                  setHealthPackage(pkg)
+                  setHealthPackageCode(pkg.code)
+                  setSpecialtyService(pkg as any)
+                  setHealthPackageBranchId(pkg.branchId)
+                  setSelectedBranchId(pkg.branchId)
+                  setDate("")
+                  setTime("")
+                  setSelectedDoctorSlotId("")
+                  setSlots([])
+                  startTransition(async () => {
+                    const res = await getSpecialtyScheduleDatesAction(pkg.id)
+                    if (res.success) setDates(res.data)
+                  })
+                }}
+              />
+            )}
+
+            {/* BƯỚC 3: CHỌN HỒ SƠ BỆNH NHÂN */}
+            {step === 3 && (
+              <Step3ProfileSelection
+                profiles={profiles}
+                selectedProfileId={selectedProfileId}
+                setSelectedProfileId={setSelectedProfileId}
+                profileGroup={profileGroup}
+                setProfileGroup={setProfileGroup}
+                showNewProfile={showNewProfile}
+                setShowNewProfile={setShowNewProfile}
+                newProfile={newProfile}
+                setNewProfile={setNewProfile}
+                createProfile={createProfile}
+                pending={pending}
+                handleScannedDocument={handleScannedDocument}
+                onViewProfile={(p) => setViewingProfile(p)}
+                provincesList={provincesList}
+                wardsList={wardsList}
+                handleProvinceChange={handleProvinceChange}
+                handleWardChange={handleWardChange}
+                doctor={doctor}
+                specialty={specialty}
+                specialtyService={specialtyService}
+                isHealthPackage={isHealthPackage}
+                healthPackage={healthPackage}
+                selectedBranchId={selectedBranchId}
+                directory={directory}
+                date={date}
+                time={time}
+                slots={slots}
+                choosesDoctor={choosesDoctor}
+                branchName={branchName}
+                healthPackageSchedule={healthPackageSchedule || null}
+                healthPackageSlot={healthPackageSlot || null}
+              />
+            )}
+
+            {/* BƯỚC 4: XÁC NHẬN LỊCH HẸN */}
+            {step === 4 && (
+              <Step4BookingConfirmation
+                isHealthPackage={isHealthPackage}
+                healthPackage={healthPackage}
+                healthPackageSchedule={healthPackageSchedule || null}
+                healthPackageSlot={healthPackageSlot || null}
+                selectedProfile={selectedProfile}
+                doctor={doctor}
+                specialtyService={specialtyService}
+                choosesDoctor={choosesDoctor}
+                date={date}
+                time={time}
+                slots={slots}
+                branchName={branchName}
+                onEditProfile={() => setStep(3)}
+                appliedVoucher={appliedVoucher}
+                onApplyVoucher={setAppliedVoucher}
+              />
+            )}
+
+            {/* BƯỚC 5: PHƯƠNG THỨC THANH TOÁN */}
+            {step === 5 && (
+              <Step5PaymentMethod
+                isHealthPackage={isHealthPackage}
+                healthPackage={healthPackage}
+                healthPackageSchedule={healthPackageSchedule || null}
+                healthPackageSlot={healthPackageSlot || null}
+                doctor={doctor}
+                specialtyService={specialtyService}
+                selectedProfile={selectedProfile}
+                choosesDoctor={choosesDoctor}
+                date={date}
+                time={time}
+                paymentMethod={paymentMethod}
+                setPaymentMethod={setPaymentMethod}
+                appliedVoucher={appliedVoucher}
+              />
+            )}
+
+            {/* BƯỚC 6: CHUYỂN HƯỚNG MOMO */}
+            {step === 6 && (
+              <section className="py-10 text-center">
+                <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-pink-100 text-2xl font-black text-[#a50064]">
+                  MoMo
+                </div>
+                <h1 className="mt-6 text-3xl font-bold">Đang chuyển đến MoMo</h1>
+                <p className="mt-2 text-slate-500">Lịch được giữ tối đa 10 phút và chỉ xác nhận sau khi backend nhận kết quả từ MoMo.</p>
+                <div className="mx-auto mt-7 max-w-lg rounded-2xl border border-amber-200 bg-amber-50 p-6">
+                  <p className="text-xs font-bold uppercase tracking-widest text-amber-700">Mã lịch tạm</p>
+                  <p className="mt-2 break-all font-mono text-sm font-black">{ticket}</p>
+                </div>
+                <div className="mt-8 flex flex-wrap justify-center gap-3">
+                  <Link href="/" className="rounded-xl bg-slate-100 px-6 py-3 font-semibold">
+                    Trang chủ
+                  </Link>
+                  {paymentId && (
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={retryMomoPayment}
+                      className="rounded-xl bg-[#a50064] px-6 py-3 font-bold text-white disabled:opacity-60"
+                    >
+                      {pending ? "Đang kết nối..." : "Thử lại thanh toán MoMo"}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={handleSimulatePayment}
+                    className="rounded-xl bg-emerald-600 px-6 py-3 font-bold text-white shadow-md transition hover:bg-emerald-700 disabled:opacity-60"
+                  >
+                    {pending ? "Đang xử lý..." : "⚡ Xác nhận thanh toán Demo (Tức thì)"}
+                  </button>
+                </div>
+              </section>
+            )}
+          </div>
+
+          {/* FOOTER ACTIONS */}
+          {step < 6 && !(step === 3 && showNewProfile) && (
+            <footer className="flex items-center justify-between border-t border-slate-200 bg-white px-4 py-3 sm:px-6">
+              <Button
+                variant="ghost"
+                disabled={step === 1 || pending}
+                onClick={() => {
+                  setError("")
+                  if (step === 3) {
+                    setStep(1)
+                  } else {
+                    setStep((value) => value - 1)
+                  }
+                }}
+                className="disabled:invisible text-slate-600 hover:text-slate-900 cursor-pointer"
+              >
+                ← Quay lại
+              </Button>
+              <div className="flex items-center gap-3">
+                {step === 5 && (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={handleSimulatePayment}
+                    className="rounded-lg bg-amber-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-amber-600 disabled:opacity-50"
+                  >
+                    {pending ? "Đang xử lý..." : "⚡ Thanh toán Demo"}
+                  </button>
+                )}
+                <Button
+                  disabled={
+                    pending ||
+                    (step === 1 &&
+                      (isHealthPackage
+                        ? !healthPackage || (!healthPackageBranchId && !selectedBranchId) || !date || !time
+                        : !date || !time || (choosesDoctor && !doctor) || (bookingFlow !== "doctor" && !specialtyService))) ||
+                    (step === 3 && !selectedProfileId)
+                  }
+                  onClick={step === 5 ? submit : next}
+                  isLoading={pending}
+                  size="md"
+                  className="px-7 py-2.5"
+                >
+                  {step === 1
+                    ? "Chọn hồ sơ →"
+                    : step === 4
+                      ? "Thanh toán →"
+                      : step === 5
+                        ? "Tiến hành thanh toán MoMo →"
+                        : "Tiếp tục →"}
+                </Button>
+              </div>
+            </footer>
+          )}
+        </div>
       </div>
 
       {/* POPUP MODAL: CHI TIẾT & CHỈNH SỬA HỒ SƠ */}

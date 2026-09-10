@@ -10,7 +10,7 @@ import ServicePackageCard from "./ServicePackageCard";
 import PersonalizedRecommendationSection from "./PersonalizedRecommendationSection";
 import ClinicalRecommendationsSection from "./ClinicalRecommendationsSection";
 import { Button } from "@/modules/client/common/components/ui";
-import { getBranchSlug, getSpecialtySlug, getServicePackageSlug } from "@/common/utils/slug";
+import { getBranchSlug, getSpecialtySlug, getServicePackageSlug, getDoctorSlug } from "@/common/utils/slug";
 import {
   Stethoscope,
   Video,
@@ -216,7 +216,7 @@ function OnlineConsultationSection({ homepage, loadingHomepage, selectedBranchId
                     {/* Action Button */}
                     <div className="mt-4 pt-3 border-t border-slate-100">
                       <Button
-                        href={`/dat-lich?type=online-consultation&doctor=${doctor.id}${branchSlug ? `&branch=${branchSlug}` : ''}`}
+                        href={`/dat-lich?type=online-consultation&doctor=${getDoctorSlug(doctor)}${branchSlug ? `&branch=${branchSlug}` : ''}`}
                         fullWidth
                         variant="soft-emerald"
                       >
@@ -527,7 +527,7 @@ function FeaturedDoctorsSection({ homepage, selectedBranchId }: Pick<SectionData
 
                 <div className="mt-5 pt-3 border-t border-slate-100 flex justify-end">
                   <Button
-                    href={`/dat-lich?doctor=${doctor.id}${branchSlug ? `&branch=${branchSlug}` : ''}`}
+                    href={`/dat-lich?doctor=${getDoctorSlug(doctor)}${branchSlug ? `&branch=${branchSlug}` : ''}`}
                     size="sm"
                     variant="soft-emerald"
                   >

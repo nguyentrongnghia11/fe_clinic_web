@@ -16,6 +16,7 @@ import {
   Plus,
   RotateCcw,
 } from "lucide-react";
+import { getDoctorSlug, getBranchSlug, toSlug } from "@/common/utils/slug";
 
 interface PatientProfile {
   id: string;
@@ -189,12 +190,6 @@ export function ProfileMedicalRecords() {
               Theo dõi tiền sử sức khỏe, kết quả chẩn đoán và diễn tiến lịch sử khám.
             </p>
           </div>
-          <Link
-            href="/dat-lich"
-            className="bg-brand px-5 py-2.5 text-center text-sm font-semibold text-white hover:bg-emerald-800 shrink-0"
-          >
-            + Đặt lịch khám mới
-          </Link>
         </div>
       </div>
 
@@ -208,11 +203,10 @@ export function ProfileMedicalRecords() {
             <button
               key={p.id}
               onClick={() => handleSelectProfile(p.id)}
-              className={`px-4 py-2 text-sm font-semibold border ${
-                selectedProfileId === p.id
-                  ? "border-brand bg-emerald-50 text-brand font-bold"
-                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-              }`}
+              className={`px-4 py-2 text-sm font-semibold border ${selectedProfileId === p.id
+                ? "border-brand bg-emerald-50 text-brand font-bold"
+                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                }`}
             >
               {p.fullName} {p.isMainProfile && "(Hồ sơ chính)"}
             </button>
@@ -501,13 +495,37 @@ export function ProfileMedicalRecords() {
 
                         {appt?.doctor?.id && (
                           <div className="mt-3 flex justify-end pt-2 border-t border-slate-100">
-                            <Link
-                              href={`/dat-lich?flow=followup&doctorId=${appt.doctor.id}&branchId=${appt.branch?.id || ""}&profileId=${selectedProfileId}&diagnosis=${encodeURIComponent(visit.finalDiagnosis || visit.preliminaryDiagnosis || serviceName)}&lastVisit=${encodeURIComponent(visitDate)}`}
-                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 px-3 py-1.5 rounded transition"
-                            >
-                              <RotateCcw className="w-3.5 h-3.5" />
-                              Đặt tái khám ca này
-                            </Link>
+                            {(() => {
+                              const docSlug = getDoctorSlug(appt.doctor);
+                              const brSlug = appt.branch ? getBranchSlug(appt.branch) : "";
+                              const cleanSpec = appt?.servicePackage?.name?.replace(/\([^)]*\)/g, "").replace(/trong giờ|ngoài giờ/gi, "").replace(/^Khám\s+/i, "").trim() || "";
+                              const specSlug = cleanSpec ? toSlug(cleanSpec) : "";
+                              const diag = visit.finalDiagnosis || visit.preliminaryDiagnosis || (cleanSpec ? `Theo dõi ${cleanSpec}` : "Tái khám theo phác đồ");
+                              const dObj = rawDate ? new Date(rawDate) : null;
+                              const visitDateParam = dObj && !Number.isNaN(dObj.getTime())
+                                ? `${String(dObj.getDate()).padStart(2, "0")}-${String(dObj.getMonth() + 1).padStart(2, "0")}-${dObj.getFullYear()}`
+                                : "";
+
+                              const params = new URLSearchParams();
+                              params.set("flow", "followup");
+                              if (docSlug) params.set("doctor", docSlug);
+                              if (brSlug) params.set("branch", brSlug);
+                              if (specSlug) params.set("specialty", specSlug);
+                              if (selectedProfileId) params.set("profileId", selectedProfileId);
+                              if (appt.id) params.set("appointmentId", appt.id);
+                              if (visitDateParam) params.set("lastVisit", visitDateParam);
+                              if (diag) params.set("diagnosis", diag);
+
+                              return (
+                                <Link
+                                  href={`/dat-lich?${params.toString()}`}
+                                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 px-3 py-1.5 rounded transition"
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5" />
+                                  Đặt tái khám ca này
+                                </Link>
+                              );
+                            })()}
                           </div>
                         )}
                       </div>

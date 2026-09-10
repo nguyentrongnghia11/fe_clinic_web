@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { Html5Qrcode, Html5QrcodeSupportedFormats, type CameraDevice } from 'html5-qrcode'
 import { parseDocumentCode, type ScannedDocument } from '../utils/documentQrParser'
-import { Button } from '@/modules/client/common/components/ui/Button'
 import {
   Camera,
   Upload,
@@ -56,6 +55,7 @@ export function DocumentCodeScanner({ onScanned }: Props) {
 
   const scannerRef = useRef<Html5Qrcode | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const fileInputOutsideRef = useRef<HTMLInputElement | null>(null)
   const hasDecodedRef = useRef<boolean>(false)
 
   useEffect(() => {
@@ -227,15 +227,64 @@ export function DocumentCodeScanner({ onScanned }: Props) {
 
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => setOpen(true)}
-        className="flex items-center gap-2 border-emerald-600 bg-emerald-50/50 text-emerald-800 hover:bg-emerald-100/70 hover:border-emerald-700 font-semibold px-4 py-2 text-sm rounded-xl transition-all active:scale-95"
-      >
-        <QrCode className="w-4 h-4 text-emerald-600" />
-        <span>Quét QR CCCD / BHYT</span>
-      </Button>
+      {/* Input file ẩn dùng cho cả 2 nút (trong modal và ngoài) */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileUpload}
+        accept="image/*"
+        className="hidden"
+      />
+
+      {/* Input file riêng cho nút bên ngoài */}
+      <input
+        type="file"
+        ref={fileInputOutsideRef}
+        onChange={async (e) => {
+          const file = e.target.files?.[0]
+          if (!file) return
+          // Mở modal trước để render viewport (cần cho Html5Qrcode)
+          setOpen(true)
+          // Đợi DOM render xong rồi scan
+          await new Promise((r) => setTimeout(r, 200))
+          const scanner = scannerRef.current ||
+            new Html5Qrcode('qr-reader-viewport', {
+              formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE, Html5QrcodeSupportedFormats.CODE_128],
+              verbose: false,
+            })
+          try {
+            const decoded = await scanner.scanFile(file, false)
+            if (decoded) void handleDecodedText(decoded)
+          } catch {
+            setStatusType('error')
+            setMessage('Không tìm thấy mã QR/mã vạch rõ nét trên ảnh. Vui lòng thử ảnh khác.')
+          } finally {
+            if (fileInputOutsideRef.current) fileInputOutsideRef.current.value = ''
+          }
+        }}
+        accept="image/*"
+        className="hidden"
+      />
+
+      {/* 2 nút trigger: Quét camera | Tải ảnh */}
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex items-center justify-center gap-2 h-9 px-3.5 text-sm font-semibold rounded-xl border border-emerald-600 bg-emerald-50/70 text-emerald-800 hover:bg-emerald-100/80 hover:border-emerald-700 transition-all active:scale-95 cursor-pointer shadow-xs whitespace-nowrap"
+        >
+          <QrCode className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>Quét QR</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => fileInputOutsideRef.current?.click()}
+          className="inline-flex items-center justify-center gap-2 h-9 px-3.5 text-sm font-semibold rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 transition-all active:scale-95 cursor-pointer shadow-xs whitespace-nowrap"
+        >
+          <Upload className="w-4 h-4 text-slate-500 shrink-0" />
+          <span>Tải ảnh CCCD</span>
+        </button>
+      </div>
 
       {open && mounted && createPortal(
         <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-4">
@@ -343,25 +392,14 @@ export function DocumentCodeScanner({ onScanned }: Props) {
                 </div>
               )}
 
-              {/* Nút tải ảnh chụp từ máy */}
-              <input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleFileUpload}
-                accept="image/*"
-                className="hidden"
-              />
-
-              <Button
+              <button
                 type="button"
-                variant="outline"
-                size="sm"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full flex items-center justify-center gap-2 border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700 hover:text-white rounded-xl py-2.5 text-xs font-semibold transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 border border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700 hover:text-white rounded-xl py-2.5 text-xs font-semibold transition-colors cursor-pointer"
               >
-                <Upload className="w-4 h-4 text-slate-400" />
+                <Upload className="w-4 h-4 text-slate-400 shrink-0" />
                 <span>Tải ảnh CCCD / BHYT từ máy</span>
-              </Button>
+              </button>
 
               <p className="text-[11px] text-slate-400 text-center">
                 💡 Nếu webcam khó bắt nét, bạn có thể dùng điện thoại chụp rõ rồi bấm <strong className="text-slate-300">Tải ảnh</strong>.
