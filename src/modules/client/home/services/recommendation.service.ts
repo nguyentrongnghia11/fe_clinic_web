@@ -23,6 +23,23 @@ export interface ProfileRecommendationResponse {
   packages: RecommendedPackageItem[];
 }
 
+export interface SemanticSearchResultItem {
+  id: string;
+  code: string;
+  name: string;
+  price: number;
+  durationMin?: number;
+  specialtyName: string;
+  similarityScore: number;
+  description: string;
+}
+
+export interface SemanticSearchResponse {
+  query: string;
+  total: number;
+  packages: SemanticSearchResultItem[];
+}
+
 export const recommendationService = {
   async getProfileRecommendations(
     profileId: string,
@@ -46,5 +63,15 @@ export const recommendationService = {
       }
     );
     return unwrapNestResponse<ProfileRecommendationResponse>(data);
+  },
+
+  async semanticSearch(
+    query: string,
+    branchId?: string
+  ): Promise<SemanticSearchResponse> {
+    const { data } = await apiClient.get('/recommendations/semantic-search', {
+      params: { q: query, ...(branchId ? { branchId } : {}) },
+    });
+    return unwrapNestResponse<SemanticSearchResponse>(data);
   },
 };

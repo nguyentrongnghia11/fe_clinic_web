@@ -380,7 +380,7 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
 
         {/* Footer Note */}
         <p className="mt-3.5 rounded-xl bg-amber-50/80 p-2.5 text-left text-[11px] leading-relaxed text-amber-900">
-          💡 <strong className="font-semibold">Lưu ý:</strong> Quý khách vui lòng đến trước 10–15 phút và xuất trình mã QR này tại quầy tiếp đón.
+          <strong className="font-semibold">Lưu ý:</strong> Quý khách vui lòng đến trước 10–15 phút và xuất trình mã QR này tại quầy tiếp đón.
         </p>
 
         {/* Calendar Sync Buttons */}

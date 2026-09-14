@@ -844,10 +844,6 @@ export default function Step1ExactImageLayout({
                             <h4 className="font-bold text-xs text-slate-900 truncate">
                               {service.name}
                             </h4>
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[9px] font-bold shrink-0">
-                              <Clock className="w-2.5 h-2.5" />
-                              {service.durationMin}p
-                            </span>
                           </div>
                           {isSelected ? (
                             <div className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white shrink-0 shadow-2xs">

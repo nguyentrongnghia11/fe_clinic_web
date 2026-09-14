@@ -377,13 +377,12 @@ export function DocumentCodeScanner({ onScanned }: Props) {
             <div className="p-4 bg-slate-900 border-t border-slate-800 space-y-3">
               {message && (
                 <div
-                  className={`flex items-center gap-2 p-2.5 rounded-xl text-xs font-medium transition-all ${
-                    statusType === 'success'
+                  className={`flex items-center gap-2 p-2.5 rounded-xl text-xs font-medium transition-all ${statusType === 'success'
                       ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
                       : statusType === 'error'
                         ? 'bg-red-500/15 text-red-300 border border-red-500/30'
                         : 'bg-slate-800 text-slate-300 border border-slate-700'
-                  }`}
+                    }`}
                 >
                   {statusType === 'success' && <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />}
                   {statusType === 'error' && <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />}
@@ -402,7 +401,7 @@ export function DocumentCodeScanner({ onScanned }: Props) {
               </button>
 
               <p className="text-[11px] text-slate-400 text-center">
-                💡 Nếu webcam khó bắt nét, bạn có thể dùng điện thoại chụp rõ rồi bấm <strong className="text-slate-300">Tải ảnh</strong>.
+                Nếu webcam khó bắt nét, bạn có thể dùng điện thoại chụp rõ rồi bấm <strong className="text-slate-300">Tải ảnh</strong>.
               </p>
             </div>
           </div>

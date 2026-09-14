@@ -1,93 +1,74 @@
 "use client";
 import { useState } from "react";
 import type React from "react";
-
-import { checkEmailAction, registerAction } from "../common/actions/auth.actions";
-import validator from "validator";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { EnvelopeSimple, Phone, Lock, Eye, EyeSlash, User, GoogleLogo, FirstAid, ShieldCheck, Clock, ArrowRight } from "@phosphor-icons/react";
+import validator from "validator";
+import {
+  User,
+  EnvelopeSimple,
+  Phone,
+  Lock,
+  Eye,
+  EyeSlash,
+  GoogleLogo,
+  ShieldCheck,
+} from "@phosphor-icons/react";
+import { registerAction, loginAction } from "../common/actions/auth.actions";
 import { initiateGoogleLogin } from "../common/services/authService";
+import { useAuth } from "@/context/AuthContext";
 
 const RegisterForm = () => {
   const router = useRouter();
+  const { login: authLogin } = useAuth();
 
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const [account, setAccount] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
 
-  const [validationError, setValidationError] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [emailError, setEmailError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
 
-  const isValidEmailFormat = (email: string): boolean => {
-    const atIndex = email.indexOf("@");
-    if (atIndex === -1) return false;
-    const domainPart = email.slice(atIndex + 1);
-    return domainPart.includes(".");
-  };
-
-  const checkEmail = async (value: string) => {
-    try {
-      const result = await checkEmailAction(value);
-      if (!result.success) throw new Error(result.error);
-      setEmailError(result.data.isValid ? "" : "Email đã được sử dụng.");
-    } catch (err) {
-      setEmailError("Lỗi kiểm tra email. Vui lòng thử lại.");
-      console.error("Lỗi kiểm tra email:", err);
-    }
-  };
-
-  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setEmail(e.target.value);
-    setEmailError("");
-  };
-
-  const handleEmailBlur = () => {
-    if (!email) return;
-    if (!isValidEmailFormat(email)) {
-      setEmailError("Email không hợp lệ");
-      return;
-    }
-    checkEmail(email);
-  };
+  // Nhận biết nhanh người dùng đang nhập Số điện thoại hay Email
+  const isInputEmail = account.includes("@");
+  const isPhoneLikely = !isInputEmail && /^[0-9+]+$/.test(account.replace(/[\s.-]/g, ""));
 
   const validateForm = (): boolean => {
-    if (!fullName.trim()) {
-      setValidationError("Vui lòng nhập họ và tên.");
+    setError("");
+
+    if (!fullName.trim() || fullName.trim().length < 2) {
+      setError("Vui lòng nhập họ và tên đầy đủ.");
       return false;
     }
-    if (!email) {
-      setValidationError("Vui lòng nhập email.");
+
+    const cleanAccount = account.trim();
+    if (!cleanAccount) {
+      setError("Vui lòng nhập số điện thoại hoặc email.");
       return false;
     }
-    if (!isValidEmailFormat(email)) {
-      setValidationError("Email không hợp lệ");
+
+    if (cleanAccount.includes("@")) {
+      if (!validator.isEmail(cleanAccount)) {
+        setError("Định dạng email không hợp lệ (Ví dụ: name@example.com).");
+        return false;
+      }
+    } else {
+      const cleanPhone = cleanAccount.replace(/[\s.-]/g, "");
+      const phoneRegex = /^(0|\+84)[3|5|7|8|9][0-9]{8}$/;
+      if (!phoneRegex.test(cleanPhone)) {
+        setError("Số điện thoại không hợp lệ (Ví dụ: 0912345678 hoặc +84912345678).");
+        return false;
+      }
+    }
+
+    if (password.length < 8) {
+      setError("Mật khẩu phải có tối thiểu 8 ký tự.");
       return false;
     }
-    if (emailError) {
-      setValidationError(emailError);
-      return false;
-    }
-    if (!phone.trim()) {
-      setValidationError("Vui lòng nhập số điện thoại.");
-      return false;
-    }
-    if (!validator.isLength(password, { min: 8 })) {
-      setValidationError("Mật khẩu phải có ít nhất 8 ký tự.");
-      return false;
-    }
-    if (!validator.equals(password, confirmPassword)) {
-      setValidationError("Mật khẩu xác nhận không khớp.");
-      return false;
-    }
-    setValidationError("");
+
     return true;
   };
 
@@ -98,14 +79,45 @@ const RegisterForm = () => {
     try {
       setLoading(true);
       setError("");
-      const result = await registerAction({ email, password, fullName });
-      if (!result.success) throw new Error(result.error);
-      localStorage.setItem("verificationEmail", email.trim().toLowerCase());
-      localStorage.setItem("verificationTimeLeft", "60");
-      router.push("/verify-email");
+      setSuccessMsg("");
+
+      const cleanAccount = account.trim();
+      const isEmail = cleanAccount.includes("@");
+
+      // Gọi API đăng ký
+      const result = await registerAction({
+        email: cleanAccount,
+        password,
+        fullName: fullName.trim(),
+      });
+
+      if (!result.success) {
+        throw new Error(result.error);
+      }
+
+      // Xử lý luồng sau khi đăng ký thành công
+      if (isEmail) {
+        localStorage.setItem("verificationEmail", cleanAccount.toLowerCase());
+        localStorage.setItem("verificationTimeLeft", "60");
+        router.push("/verify-email");
+      } else {
+        // Đăng ký bằng Số điện thoại: Tự động đăng nhập luôn
+        setSuccessMsg("Đăng ký thành công! Đang tự động đăng nhập...");
+        try {
+          const loginRes = await loginAction({ email: cleanAccount, password });
+          if (loginRes.success && loginRes.data?.user) {
+            await authLogin(loginRes.data.user as any);
+            router.push("/");
+            return;
+          }
+        } catch {
+          // fallback sang trang login
+        }
+        router.push("/login");
+      }
     } catch (err) {
       console.error("Registration error:", err);
-      setError(err instanceof Error ? err.message : "Đăng ký thất bại.");
+      setError(err instanceof Error ? err.message : "Đăng ký thất bại. Vui lòng thử lại.");
     } finally {
       setLoading(false);
     }
@@ -116,89 +128,73 @@ const RegisterForm = () => {
   };
 
   return (
-    <div className="h-screen w-full flex items-center justify-center bg-neutral-50 px-4 py-4 overflow-y-auto">
+    <div className="min-h-screen w-full flex items-center justify-center bg-neutral-100/70 px-4 py-6">
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="w-full max-w-[800px] bg-white rounded-3xl shadow-luxury border border-neutral-200/50 overflow-hidden flex flex-col md:flex-row my-auto"
+        transition={{ duration: 0.4 }}
+        className="w-full max-w-[850px] bg-white rounded-xl shadow-xl border border-neutral-200/80 overflow-hidden flex flex-col md:flex-row my-auto"
       >
-        {/* Left Side: Graphic/Info (Desktop Only) */}
-        <div className="hidden md:flex md:w-1/2 bg-neutral-100 p-6 lg:p-8 flex-col justify-between relative overflow-hidden self-stretch">
-          <div className="z-10">
-            <div className="mb-4 flex items-center">
-              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-10 w-auto object-contain" />
+        {/* Khối trái: Hình ảnh tự nhiên, không ám xanh */}
+        <div
+          className="hidden md:flex md:w-1/2 relative bg-neutral-100 bg-cover bg-center self-stretch"
+          style={{
+            backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuBoNc2luxMnnRcJNoZH89NqgxpnolVxAO2XLtPMwJXUdZhbMCJZIslE4I3_9e_gVSGWcGkwb-yB3X_FXK-SmXZANMvx15Kjv4S9uhOkngGICXNmbiZLe6MACLOhKWXtIhcO9_m32smyGVOpu5va4c4sfInsWo9icw7eThOWm-MmNKf40cAWbeY5Rr4XUEhocVCdULwcA9zsntwzX3Kmt7qiFkxvRH6GiCw2UB-sTIhthm7XznEe2g')"
+          }}
+        >
+          {/* Lớp phủ tối tự nhiên trong suốt, hoàn toàn không bị ám màu xanh */}
+          <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/85 via-neutral-900/30 to-transparent flex flex-col justify-end p-7 lg:p-9">
+            <div className="inline-flex items-center gap-2 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-lg mb-3 shadow-sm w-fit">
+              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-6 w-auto object-contain" />
             </div>
-            <p className="font-sans text-xs lg:text-sm text-neutral-600 mb-5 leading-relaxed">
-              Nền tảng chăm sóc sức khỏe kỹ thuật số và đặt lịch khám bệnh thông minh. Ưu tiên sự tin cậy lâm sàng, hiệu quả hoạt động và sự an tâm của bệnh nhân.
+            <p className="font-sans text-xs lg:text-sm text-neutral-200 leading-relaxed max-w-xs">
+              Đồng hành cùng sức khỏe gia đình bạn với tiêu chuẩn lâm sàng và công nghệ y tế tiên tiến.
             </p>
-            
-            <div className="space-y-4">
-              <div className="flex items-start gap-3">
-                <div className="bg-emerald-100 text-emerald-700 w-9 h-9 rounded-full flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-5 h-5" weight="bold" />
-                </div>
-                <div>
-                  <h3 className="text-xs lg:text-sm font-bold text-neutral-800 uppercase tracking-wider mb-0.5">
-                    Bảo mật dữ liệu
-                  </h3>
-                  <p className="text-xs lg:text-sm text-neutral-500 leading-relaxed">
-                    Hệ thống đạt chuẩn an toàn y tế quốc tế, bảo vệ thông tin hồ sơ bệnh án tuyệt đối.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="bg-emerald-100 text-emerald-700 w-9 h-9 rounded-full flex items-center justify-center shrink-0">
-                  <Clock className="w-5 h-5" weight="bold" />
-                </div>
-                <div>
-                  <h3 className="text-xs lg:text-sm font-bold text-neutral-800 uppercase tracking-wider mb-0.5">
-                    Tiết kiệm thời gian
-                  </h3>
-                  <p className="text-xs lg:text-sm text-neutral-500 leading-relaxed">
-                    Đặt lịch khám nhanh chóng, quản lý hồ sơ điện tử tiện lợi từ bất kỳ đâu.
-                  </p>
-                </div>
-              </div>
-            </div>
           </div>
-
-          <div className="mt-6 z-10 text-neutral-500 font-semibold text-xs lg:text-sm flex items-center gap-1.5">
-            <Phone className="w-3.5 h-3.5 text-emerald-600" />
-            Hỗ trợ 24/7: 1900 1234
-          </div>
-
-          {/* Decorative background elements */}
-          <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-primary-100/30 rounded-full blur-3xl pointer-events-none"></div>
-          <div className="absolute -top-24 -right-24 w-52 h-52 bg-emerald-100/20 rounded-full blur-3xl pointer-events-none"></div>
         </div>
 
-        {/* Right Side: Registration Form */}
-        <div className="w-full md:w-1/2 p-6 md:p-8 flex flex-col justify-center bg-white self-stretch">
-          <div className="w-full max-w-[330px] mx-auto">
-            {/* Mobile Header (Hidden on Desktop) */}
+        {/* Khối phải: Form đăng ký 3 trường tinh gọn */}
+        <div className="w-full md:w-1/2 p-7 md:p-9 flex flex-col justify-center bg-white self-stretch">
+          <div className="w-full max-w-[340px] mx-auto">
+            {/* Mobile Branding */}
             <div className="md:hidden flex items-center justify-center mb-5">
-              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-9 w-auto object-contain" />
+              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-8 w-auto object-contain" />
             </div>
 
-            <div className="mb-4">
-              <h2 className="text-xl font-bold text-neutral-800 mb-1">
+            <div className="mb-5">
+              <h1 className="text-xl lg:text-2xl font-bold text-neutral-800 mb-1 tracking-tight">
                 Đăng ký tài khoản
-              </h2>
+              </h1>
               <p className="text-xs text-neutral-500">
-                Vui lòng điền thông tin để tạo hồ sơ bệnh nhân điện tử.
+                Tạo tài khoản nhanh chóng chỉ với 1 bước đơn giản.
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3">
-              {/* Họ và tên */}
+            {/* Thông báo lỗi / thành công */}
+            {error && (
+              <div className="mb-4 flex items-center gap-2 p-2.5 bg-red-50 border border-red-200/80 rounded-lg text-xs text-red-600">
+                <svg className="w-4 h-4 shrink-0 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                </svg>
+                <span>{error}</span>
+              </div>
+            )}
+
+            {successMsg && (
+              <div className="mb-4 flex items-center gap-2 p-2.5 bg-emerald-50 border border-emerald-200/80 rounded-lg text-xs text-emerald-700">
+                <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-600" weight="bold" />
+                <span>{successMsg}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-3.5">
+              {/* Trường 1: Họ và tên */}
               <div>
-                <label htmlFor="fullName" className="block text-[10px] font-bold text-neutral-400 uppercase tracking-wider mb-1">
+                <label htmlFor="fullName" className="block text-[11px] font-semibold text-neutral-600 uppercase tracking-wider mb-1.5">
                   Họ và tên
                 </label>
                 <div className="relative">
-                  <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
+                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                   <input
                     id="fullName"
                     name="name"
@@ -207,69 +203,44 @@ const RegisterForm = () => {
                     placeholder="Nhập họ và tên đầy đủ"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="w-full pl-12 pr-4 py-2 bg-white border border-neutral-200 rounded-md text-sm text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition-all duration-200"
+                    className="w-full pl-10 pr-4 py-2.5 bg-neutral-50/50 border border-neutral-200 rounded-lg text-sm text-neutral-800 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/10 transition-all duration-200"
                     required
                   />
                 </div>
               </div>
 
-              {/* Số điện thoại */}
+              {/* Trường 2: Số điện thoại hoặc Email (1 ô duy nhất) */}
               <div>
-                <label htmlFor="phone" className="block text-[10px] font-bold text-neutral-400 uppercase tracking-wider mb-1">
-                  Số điện thoại
+                <label htmlFor="account" className="block text-[11px] font-semibold text-neutral-600 uppercase tracking-wider mb-1.5">
+                  Số điện thoại hoặc Email
                 </label>
                 <div className="relative">
-                  <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
+                  {isPhoneLikely ? (
+                    <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-600 transition-colors" />
+                  ) : (
+                    <EnvelopeSimple className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400 transition-colors" />
+                  )}
                   <input
-                    id="phone"
-                    name="tel"
-                    type="tel"
-                    autoComplete="tel"
-                    placeholder="09xx xxx xxx"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full pl-12 pr-4 py-2 bg-white border border-neutral-200 rounded-md text-sm text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition-all duration-200"
+                    id="account"
+                    name="account"
+                    type="text"
+                    autoComplete="username"
+                    placeholder="09xx xxx xxx hoặc email@..."
+                    value={account}
+                    onChange={(e) => setAccount(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2.5 bg-neutral-50/50 border border-neutral-200 rounded-lg text-sm text-neutral-800 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/10 transition-all duration-200"
                     required
                   />
                 </div>
               </div>
 
-              {/* Email */}
+              {/* Trường 3: Mật khẩu (có icon mắt, không ô xác nhận) */}
               <div>
-                <label htmlFor="email" className="block text-[10px] font-bold text-neutral-400 uppercase tracking-wider mb-1">
-                  Email
-                </label>
-                <div className="relative">
-                  <EnvelopeSimple className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
-                  <input
-                    id="email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="email@example.com"
-                    value={email}
-                    onChange={handleEmailChange}
-                    onBlur={handleEmailBlur}
-                    className={`w-full pl-12 pr-4 py-2 bg-white border border-neutral-200 rounded-md text-sm text-neutral-800 placeholder:text-neutral-400 focus:outline-none ${
-                      emailError 
-                        ? "border-red-400 focus:border-red-400 focus:ring-red-400/10" 
-                        : "focus:border-brand focus:ring-brand/10"
-                    } transition-all duration-200`}
-                    required
-                  />
-                </div>
-                {emailError && (
-                  <p className="mt-1 text-[10px] text-red-500">{emailError}</p>
-                )}
-              </div>
-
-              {/* Mật khẩu */}
-              <div>
-                <label htmlFor="password" className="block text-[10px] font-bold text-neutral-400 uppercase tracking-wider mb-1">
+                <label htmlFor="password" className="block text-[11px] font-semibold text-neutral-600 uppercase tracking-wider mb-1.5">
                   Mật khẩu
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                   <input
                     id="password"
                     name="password"
@@ -278,99 +249,62 @@ const RegisterForm = () => {
                     placeholder="Tối thiểu 8 ký tự"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-12 pr-12 py-2 bg-white border border-neutral-200 rounded-md text-sm text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition-all duration-200"
+                    className="w-full pl-10 pr-10 py-2.5 bg-neutral-50/50 border border-neutral-200 rounded-lg text-sm text-neutral-800 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/10 transition-all duration-200"
                     required
                   />
                   <button
                     type="button"
+                    tabIndex={-1}
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-neutral-400 hover:text-neutral-600 focus:outline-none"
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-neutral-400 hover:text-neutral-600 transition-colors"
+                    aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                   >
-                    {showPassword ? <EyeSlash className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    {showPassword ? <EyeSlash className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
 
-              {/* Xác nhận mật khẩu */}
-              <div>
-                <label htmlFor="confirmPassword" className="block text-[10px] font-bold text-neutral-400 uppercase tracking-wider mb-1">
-                  Xác nhận mật khẩu
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
-                  <input
-                    id="confirmPassword"
-                    name="confirmPassword"
-                    type={showConfirmPassword ? "text" : "password"}
-                    autoComplete="new-password"
-                    placeholder="Nhập lại mật khẩu"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full pl-12 pr-12 py-2 bg-white border border-neutral-200 rounded-md text-sm text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition-all duration-200"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-neutral-400 hover:text-neutral-600 focus:outline-none"
-                  >
-                    {showConfirmPassword ? <EyeSlash className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                  </button>
-                </div>
-              </div>
-
-              {/* Điều khoản */}
-              <div className="flex items-start pt-1">
-                <div className="flex items-center h-5">
-                  <input
-                    id="terms"
-                    type="checkbox"
-                    required
-                    className="w-4 h-4 rounded border border-neutral-300 checked:bg-brand checked:border-brand focus:ring-2 focus:ring-brand/20 cursor-pointer"
-                  />
-                </div>
-                <div className="ml-2.5 text-xs text-neutral-500 leading-normal">
-                  Tôi đồng ý với các <a href="#" className="text-emerald-700 font-bold hover:underline">Điều khoản</a> và <a href="#" className="text-emerald-700 font-bold hover:underline">Chính sách bảo mật</a> của VitaCare.
-                </div>
-              </div>
-
-              {/* Validation & Auth API errors */}
-              {(validationError || error) && (
-                <div className="flex items-center gap-2 p-2 bg-red-50 border border-red-100 rounded-md text-[11px] text-red-600">
-                  <svg className="w-3.5 h-3.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                  </svg>
-                  {validationError || error}
-                </div>
-              )}
-
-              {/* Submit */}
-              <button
-                type="submit"
-                disabled={loading || !!emailError}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-2 bg-brand text-white text-sm font-semibold rounded-md shadow-md hover:bg-primary-700 hover:shadow-lift transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {loading ? (
-                  <>
-                    <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                    </svg>
-                    Đang đăng ký...
-                  </>
-                ) : (
-                  <>
+              {/* Nút Đăng ký ngay: Màu xanh nhẹ mỏng (Soft Emerald) thanh thoát */}
+              <div className="pt-1.5">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-sm rounded-lg border border-emerald-200/90 hover:border-emerald-300 shadow-2xs active:bg-emerald-200/70 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {loading ? (
+                    <>
+                      <svg className="animate-spin h-4 w-4 text-emerald-700" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                      </svg>
+                      <span>Đang xử lý...</span>
+                    </>
+                  ) : (
                     <span>Đăng ký ngay</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
+                  )}
+                </button>
+              </div>
+
+              {/* Điều khoản mờ dưới nút */}
+              <p className="text-[11px] text-neutral-400 text-center leading-relaxed">
+                Bằng việc bấm Đăng ký, bạn đồng ý với{" "}
+                <Link href="/terms" className="text-neutral-600 hover:text-emerald-700 underline underline-offset-2">
+                  Điều khoản
+                </Link>{" "}
+                &{" "}
+                <Link href="/privacy" className="text-neutral-600 hover:text-emerald-700 underline underline-offset-2">
+                  Chính sách
+                </Link>{" "}
+                của VitaCare.
+              </p>
             </form>
 
             {/* Divider */}
             <div className="flex items-center gap-3 my-4">
               <div className="flex-1 h-px bg-neutral-200"></div>
-              <span className="text-[9px] font-semibold text-neutral-400 uppercase tracking-wider">hoặc đăng ký với</span>
+              <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">
+                hoặc đăng ký với
+              </span>
               <div className="flex-1 h-px bg-neutral-200"></div>
             </div>
 
@@ -378,16 +312,17 @@ const RegisterForm = () => {
             <button
               type="button"
               onClick={handleGoogleRegister}
-              className="w-full flex items-center justify-center gap-2.5 px-4 py-2 bg-white border border-neutral-200 rounded-md text-neutral-700 font-semibold text-sm hover:bg-neutral-50 hover:border-neutral-300 transition-all duration-200 mb-4"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-neutral-200 rounded-lg text-neutral-700 font-medium text-sm hover:bg-neutral-50 hover:border-neutral-300 transition-all duration-200 shadow-sm mb-4"
             >
-              <GoogleLogo className="w-4 h-4 text-red-500" />
-              Đăng ký với Google
+              <GoogleLogo className="w-4 h-4 text-red-500" weight="bold" />
+              <span>Đăng ký với Google</span>
             </button>
 
-            <div className="text-center pt-3.5 border-t border-neutral-200">
+            {/* Chuyển sang đăng nhập */}
+            <div className="text-center pt-3 border-t border-neutral-100">
               <p className="text-xs text-neutral-500">
                 Đã có tài khoản?{" "}
-                <Link href="/login" className="font-bold text-brand hover:underline">
+                <Link href="/login" className="font-semibold text-emerald-700 hover:text-emerald-800 hover:underline">
                   Đăng nhập ngay
                 </Link>
               </p>

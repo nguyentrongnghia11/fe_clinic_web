@@ -72,7 +72,7 @@ function SpecialtyPackagesSection({ homepage, loadingHomepage }: Pick<SectionDat
                   key={pkg.id}
                   category={pkg.specialty.name}
                   title={pkg.name}
-                  description={pkg.description || `Thời lượng dự kiến ${pkg.durationMin} phút`}
+                  description={pkg.description || "Gói khám và tư vấn chuyên khoa toàn diện"}
                   price={pkg.price}
                   href={`/dat-lich?type=specialty&branch=${branchSlug}&specialty=${specialtySlug}&service=${serviceSlug}`}
                 />

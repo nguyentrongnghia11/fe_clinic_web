@@ -79,40 +79,41 @@ const LoginForm = () => {
   };
 
   return (
-    <div className="h-screen w-full flex items-center justify-center bg-neutral-50 px-4 py-4 overflow-y-auto">
+    <div className="min-h-screen w-full flex items-center justify-center bg-neutral-100/70 px-4 py-6">
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="w-full max-w-[850px] bg-white rounded-3xl shadow-luxury border border-neutral-200/50 overflow-hidden flex flex-col md:flex-row my-auto"
+        transition={{ duration: 0.4 }}
+        className="w-full max-w-[850px] bg-white rounded-xl shadow-xl border border-neutral-200/80 overflow-hidden flex flex-col md:flex-row my-auto"
       >
-        {/* Left Side: Branding / Image */}
+        {/* Left Side: Clean Natural Photo (Không ám xanh) */}
         <div
           className="hidden md:flex md:w-1/2 relative bg-neutral-100 bg-cover bg-center self-stretch"
           style={{
             backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuBoNc2luxMnnRcJNoZH89NqgxpnolVxAO2XLtPMwJXUdZhbMCJZIslE4I3_9e_gVSGWcGkwb-yB3X_FXK-SmXZANMvx15Kjv4S9uhOkngGICXNmbiZLe6MACLOhKWXtIhcO9_m32smyGVOpu5va4c4sfInsWo9icw7eThOWm-MmNKf40cAWbeY5Rr4XUEhocVCdULwcA9zsntwzX3Kmt7qiFkxvRH6GiCw2UB-sTIhthm7XznEe2g')"
           }}
         >
-          <div className="absolute inset-0 bg-gradient-to-t from-primary-950/85 via-primary-900/40 to-transparent flex flex-col justify-end p-6 lg:p-8">
-            <div className="flex items-center mb-3">
-              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-10 w-auto object-contain brightness-0 invert" />
+          {/* Lớp phủ tối tự nhiên trong suốt, hoàn toàn không bị ám màu xanh */}
+          <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/85 via-neutral-900/30 to-transparent flex flex-col justify-end p-7 lg:p-9">
+            <div className="inline-flex items-center gap-2 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-lg mb-3 shadow-sm w-fit">
+              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-6 w-auto object-contain" />
             </div>
-            <p className="font-sans text-xs lg:text-sm text-white/90 leading-relaxed max-w-xs">
+            <p className="font-sans text-xs lg:text-sm text-neutral-200 leading-relaxed max-w-xs">
               Hệ thống chăm sóc sức khỏe và đặt lịch khám thông minh, an toàn và hiệu quả hàng đầu.
             </p>
           </div>
         </div>
 
         {/* Right Side: Login Form */}
-        <div className="w-full md:w-1/2 p-6 md:p-8 flex flex-col justify-center bg-white self-stretch">
-          <div className="w-full max-w-[350px] mx-auto">
+        <div className="w-full md:w-1/2 p-7 md:p-9 flex flex-col justify-center bg-white self-stretch">
+          <div className="w-full max-w-[340px] mx-auto">
             {/* Mobile Branding */}
             <div className="md:hidden flex items-center justify-center mb-5">
-              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-9 w-auto object-contain" />
+              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-8 w-auto object-contain" />
             </div>
 
-            <div className="mb-5 text-center md:text-left">
-              <h1 className="text-xl lg:text-2xl font-bold text-neutral-800 mb-1">
+            <div className="mb-6">
+              <h1 className="text-xl lg:text-2xl font-bold text-neutral-800 mb-1 tracking-tight">
                 Đăng nhập
               </h1>
               <p className="text-xs text-neutral-500">
@@ -126,8 +127,8 @@ const LoginForm = () => {
                   role={formMessage.type === "error" ? "alert" : "status"}
                   aria-live="polite"
                   className={`rounded-md border px-3 py-2 text-xs font-medium ${formMessage.type === "error"
-                      ? "border-red-200 bg-red-50 text-red-700"
-                      : "border-green-200 bg-green-50 text-green-700"
+                    ? "border-red-200 bg-red-50 text-red-700"
+                    : "border-green-200 bg-green-50 text-green-700"
                     }`}
                 >
                   {formMessage.text}
@@ -136,11 +137,11 @@ const LoginForm = () => {
 
               {/* Email */}
               <div>
-                <label htmlFor="email" className="block text-[10px] font-bold text-neutral-400 uppercase tracking-wider mb-1">
+                <label htmlFor="email" className="block text-[11px] font-semibold text-neutral-600 uppercase tracking-wider mb-1.5">
                   Email hoặc Số điện thoại
                 </label>
                 <div className="relative">
-                  <EnvelopeSimple className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
+                  <EnvelopeSimple className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                   <input
                     id="email"
                     name="username"
@@ -150,26 +151,26 @@ const LoginForm = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="w-full pl-12 pr-4 py-2 bg-white border border-neutral-200 rounded-md text-sm text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition-all duration-200"
+                    className="w-full pl-10 pr-4 py-2.5 bg-neutral-50/50 border border-neutral-200 rounded-lg text-sm text-neutral-800 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/10 transition-all duration-200"
                   />
                 </div>
               </div>
 
               {/* Password */}
               <div>
-                <div className="flex justify-between items-center mb-1">
-                  <label htmlFor="password" className="block text-[10px] font-bold text-neutral-400 uppercase tracking-wider">
+                <div className="flex justify-between items-center mb-1.5">
+                  <label htmlFor="password" className="block text-[11px] font-semibold text-neutral-600 uppercase tracking-wider">
                     Mật khẩu
                   </label>
                   <Link
                     href="/forgot-password"
-                    className="text-[11px] font-semibold text-brand hover:underline"
+                    className="text-[11px] font-medium text-brand hover:underline"
                   >
                     Quên mật khẩu?
                   </Link>
                 </div>
                 <div className="relative">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                   <input
                     id="password"
                     name="password"
@@ -179,24 +180,24 @@ const LoginForm = () => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="w-full pl-12 pr-11 py-2 bg-white border border-neutral-200 rounded-md text-sm text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition-all duration-200"
+                    className="w-full pl-10 pr-10 py-2.5 bg-neutral-50/50 border border-neutral-200 rounded-lg text-sm text-neutral-800 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/10 transition-all duration-200"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-neutral-400 hover:text-neutral-600 transition-colors"
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-neutral-400 hover:text-neutral-600 transition-colors"
                   >
                     {showPassword ? (
-                      <EyeSlash className="w-5 h-5" />
+                      <EyeSlash className="w-4 h-4" />
                     ) : (
-                      <Eye className="w-5 h-5" />
+                      <Eye className="w-4 h-4" />
                     )}
                   </button>
                 </div>
               </div>
 
               {/* Remember me */}
-              <div className="flex items-center">
+              <div className="flex items-center pt-0.5">
                 <label className="flex items-center gap-2 cursor-pointer select-none">
                   <input
                     id="remember-me"
@@ -204,25 +205,25 @@ const LoginForm = () => {
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="w-3.5 h-3.5 rounded border border-neutral-300 checked:bg-brand checked:border-brand focus:ring-2 focus:ring-brand/20 cursor-pointer"
+                    className="w-3.5 h-3.5 rounded border border-neutral-300 checked:bg-emerald-600 checked:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 cursor-pointer"
                   />
                   <span className="text-xs text-neutral-600">Ghi nhớ đăng nhập</span>
                 </label>
               </div>
 
-              {/* Submit */}
+              {/* Submit: Màu xanh nhẹ mỏng (Soft Emerald) thanh thoát */}
               <button
                 type="submit"
                 disabled={isLoggingIn}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-2 bg-brand text-white text-sm font-semibold rounded-md shadow-md hover:bg-primary-700 hover:shadow-lift transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-sm rounded-lg border border-emerald-200/90 hover:border-emerald-300 shadow-2xs active:bg-emerald-200/70 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isLoggingIn ? (
                   <>
-                    <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24">
+                    <svg className="animate-spin h-4 w-4 text-emerald-700" viewBox="0 0 24 24">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                     </svg>
-                    Đang đăng nhập...
+                    <span>Đang đăng nhập...</span>
                   </>
                 ) : (
                   "Đăng nhập"
@@ -231,7 +232,7 @@ const LoginForm = () => {
             </form>
 
             {/* Divider */}
-            <div className="flex items-center gap-3 my-5">
+            <div className="flex items-center gap-3 my-4">
               <div className="flex-1 h-px bg-neutral-200"></div>
               <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">hoặc đăng nhập với</span>
               <div className="flex-1 h-px bg-neutral-200"></div>
@@ -241,10 +242,10 @@ const LoginForm = () => {
             <button
               type="button"
               onClick={handleGoogleLogin}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-neutral-200 rounded-md text-neutral-700 font-semibold text-sm hover:bg-neutral-50 hover:border-neutral-300 transition-all duration-200 mb-5"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-neutral-200 rounded-lg text-neutral-700 font-medium text-sm hover:bg-neutral-50 hover:border-neutral-300 transition-all duration-200 mb-4 shadow-sm"
             >
-              <GoogleLogo className="w-5 h-5 text-red-500" />
-              Đăng nhập với Google
+              <GoogleLogo className="w-4 h-4 text-red-500" weight="bold" />
+              <span>Đăng nhập với Google</span>
             </button>
 
             {/* Register Link */}
@@ -252,7 +253,7 @@ const LoginForm = () => {
               Chưa có tài khoản?{" "}
               <Link
                 href="/register"
-                className="font-bold text-brand hover:underline"
+                className="font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
               >
                 Đăng ký tài khoản mới
               </Link>

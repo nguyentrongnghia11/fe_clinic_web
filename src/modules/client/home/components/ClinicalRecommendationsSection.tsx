@@ -325,15 +325,14 @@ export default function ClinicalRecommendationsSection({
         ) : (
           <>
             <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-{(showAll ? displayPackages : displayPackages.slice(0, 4)).map((item, idx) => {
+              {(showAll ? displayPackages : displayPackages.slice(0, 4)).map((item, idx) => {
                 const branch = (homepage?.branches ?? []).find((b) => b.id === selectedBranchId);
                 const branchSlug = branch ? getBranchSlug(branch) : selectedBranchId;
                 const specialty = (homepage?.specialties ?? []).find((s) => s.id === item.specialtyId);
                 const specialtySlug = specialty ? getSpecialtySlug(specialty) : (item.specialtyId ? String(item.specialtyId) : "");
                 const serviceSlug = (item as any).slug || toSlug(item.name) || item.packageId;
-                const bookingUrl = `/dat-lich?type=specialty&specialty=${specialtySlug}&service=${serviceSlug}${
-                  branchSlug ? `&branch=${branchSlug}` : ""
-                }`;
+                const bookingUrl = `/dat-lich?type=specialty&specialty=${specialtySlug}&service=${serviceSlug}${branchSlug ? `&branch=${branchSlug}` : ""
+                  }`;
                 const isHeroCard = idx === 0;
                 const clinicalText = formatClinicalReason(item.clinicalReason);
 
@@ -370,11 +369,10 @@ export default function ClinicalRecommendationsSection({
 
                       {/* HOVER OVERLAY: Hiển thị lý do phù hợp khi hover chuột hoặc chạm trên mobile */}
                       <div
-                        className={`absolute inset-0 z-20 bg-slate-900/90 backdrop-blur-[2px] p-3.5 flex flex-col justify-between text-white transition-all duration-300 ${
-                          activeReasonId === item.packageId
+                        className={`absolute inset-0 z-20 bg-slate-900/90 backdrop-blur-[2px] p-3.5 flex flex-col justify-between text-white transition-all duration-300 ${activeReasonId === item.packageId
                             ? "opacity-100 pointer-events-auto"
                             : "opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto"
-                        }`}
+                          }`}
                       >
                         <div className="overflow-y-auto pr-1">
                           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-200 mb-1.5">
@@ -386,16 +384,16 @@ export default function ClinicalRecommendationsSection({
                           </p>
                         </div>
                         <div className="text-[10.5px] text-slate-400 font-medium flex items-center gap-1 pt-1.5 border-t border-slate-800 shrink-0">
-                          <span>💡 Dựa trên hồ sơ bệnh án cá nhân</span>
+                          <span>Dựa trên hồ sơ bệnh án cá nhân</span>
                         </div>
                       </div>
                     </div>
 
                     {/* Dải thông tin Meta Ribbon đồng bộ với ServicePackageCard */}
                     <div className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs flex justify-between items-center text-slate-500 font-medium">
-                      <span className="text-slate-600 font-medium flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        {item.durationMin || 30} phút
+                      <span className="text-emerald-700 font-medium flex items-center gap-1.5">
+                        <Stethoscope className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        Gói khám đề xuất
                       </span>
                       <span className="font-bold text-slate-900">
                         {Number(item.price).toLocaleString("vi-VN")} đ
@@ -424,8 +422,8 @@ export default function ClinicalRecommendationsSection({
                       </div>
                     </div>
                   </article>
-                  );
-                })}
+                );
+              })}
             </div>
 
             {/* Nút Xem đầy đủ / Thu gọn — chỉ hiện khi có > 4 gói */}

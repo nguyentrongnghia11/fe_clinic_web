@@ -736,9 +736,6 @@ export default function Step1ServiceSelection({
                               <span className={`text-xs font-bold truncate ${isSelected ? "text-emerald-950" : "text-slate-900"}`}>
                                 {service.name}
                               </span>
-                              <span className="text-[10px] text-slate-400 font-medium whitespace-nowrap">
-                                • {service.durationMin}p
-                              </span>
                             </div>
                             <span className="text-xs font-black text-emerald-700 block mt-0.5">
                               {money(service.price)}
