@@ -121,6 +121,45 @@ export default function Step2TimeSelection({
             </div>
           )}
 
+          {healthPackage.sessionType === "MORNING" && (
+            <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900">
+              <span className="text-base leading-none mt-0.5">☀️</span>
+              <div>
+                <p className="font-bold">Gói khám chỉ tiếp nhận vào buổi sáng (07:30 – 11:30)</p>
+                <p className="mt-0.5 text-[11px] text-amber-700 font-normal">
+                  Khuyến cáo: Quý khách vui lòng nhịn ăn sáng ít nhất 6–8 tiếng để kết quả xét nghiệm máu và siêu âm đạt độ chính xác cao nhất.
+                </p>
+              </div>
+            </div>
+          )}
+          {healthPackage.sessionType === "AFTERNOON" && (
+            <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-900">
+              <span className="text-base leading-none mt-0.5">🌤️</span>
+              <div>
+                <p className="font-bold">Gói khám tiếp nhận vào buổi chiều (13:30 – 17:00)</p>
+              </div>
+            </div>
+          )}
+          {healthPackage.sessionType === "EVENING" && (
+            <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs text-indigo-900">
+              <span className="text-base leading-none mt-0.5">🌙</span>
+              <div>
+                <p className="font-bold">Gói khám ngoài giờ buổi tối (17:00 – 20:30)</p>
+                <p className="mt-0.5 text-[11px] text-indigo-700 font-normal">
+                  Phù hợp cho bệnh nhân bận rộn cần thăm khám sau giờ làm việc hành chính.
+                </p>
+              </div>
+            </div>
+          )}
+          {healthPackage.sessionType === "OFFICE_HOURS" && (
+            <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-800">
+              <span className="text-base leading-none mt-0.5">🕒</span>
+              <div>
+                <p className="font-bold">Tiếp nhận trong giờ hành chính (07:30 – 17:00)</p>
+              </div>
+            </div>
+          )}
+
           {/* Branch selector if applicable */}
           {healthPackageBranches.length > 1 && (
             <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50/60 p-4">

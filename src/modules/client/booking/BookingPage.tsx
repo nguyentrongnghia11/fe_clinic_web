@@ -667,6 +667,16 @@ export default function BookingPage() {
       setLoadingSlots(false)
       if (!result.success) return handleActionError(result.error)
       let availableSlots = result.data.slots
+      const pkgSessionType = (healthPackage as any)?.sessionType || (specialtyService as any)?.sessionType
+      if (pkgSessionType === "MORNING") {
+        availableSlots = availableSlots.filter((s) => s.startTime < "12:00")
+      } else if (pkgSessionType === "AFTERNOON") {
+        availableSlots = availableSlots.filter((s) => s.startTime >= "12:00" && s.startTime < "17:00")
+      } else if (pkgSessionType === "EVENING") {
+        availableSlots = availableSlots.filter((s) => s.startTime >= "17:00")
+      } else if (pkgSessionType === "OFFICE_HOURS") {
+        availableSlots = availableSlots.filter((s) => s.startTime < "17:00")
+      }
       if (choosesDoctor && doctor) {
         const doctorResult = await getAvailabilityAction(doctor.id, doctor.branchId, value)
         if (!doctorResult.success) return handleActionError(doctorResult.error)

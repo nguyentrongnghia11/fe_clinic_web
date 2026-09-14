@@ -51,6 +51,8 @@ export type HealthPackage = {
   name: string
   description?: string | null
   price: number | string
+  sessionType?: 'MORNING' | 'AFTERNOON' | 'EVENING' | 'OFFICE_HOURS' | 'ALL_DAY' | null
+  activeDaysOfWeek?: number[] | null
   items: Array<{
     quantity: number
     medicalService: { id: string; code: string; name: string; category: string }
@@ -83,6 +85,8 @@ export type SpecialtyPackage = {
   description?: string | null
   price: number | string
   durationMin: number
+  sessionType?: 'MORNING' | 'AFTERNOON' | 'EVENING' | 'OFFICE_HOURS' | 'ALL_DAY' | null
+  activeDaysOfWeek?: number[] | null
   specialty: Specialty
 }
 
