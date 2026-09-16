@@ -141,10 +141,9 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                           <Link
                             key={item.label}
                             href={item.href}
-                            className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 font-medium transition-colors"
+                            className="block rounded-lg px-2.5 py-1.5 text-xs text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 font-medium transition-colors"
                           >
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 shrink-0" />
-                            <span>{item.label}</span>
+                            {item.label}
                           </Link>
                         ))}
                       </div>
@@ -171,16 +170,15 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                     Tất cả chuyên khoa →
                   </Link>
                 </div>
-                <div className="grid grid-cols-3 gap-x-5 gap-y-3.5">
+                <div className="grid grid-cols-3 gap-x-5 gap-y-2">
                   {(navigation?.specialties ?? navigation?.departments ?? []).map((specialty) => (
                     <div key={specialty.id} className="min-w-0">
                       <Link
                         href={`/bac-si?specialtyId=${specialty.id}`}
-                        className="flex items-center gap-2 rounded-lg p-2 text-xs font-semibold text-slate-800 hover:bg-emerald-50 hover:text-emerald-800 transition-colors"
+                        className="block truncate rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-emerald-50 hover:text-emerald-800 transition-colors"
                         title={specialty.name}
                       >
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 shrink-0" />
-                        <span className="truncate">{specialty.name}</span>
+                        {specialty.name}
                       </Link>
                     </div>
                   ))}

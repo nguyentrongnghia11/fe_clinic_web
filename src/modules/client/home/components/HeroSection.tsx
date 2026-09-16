@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React from "react";
 import Link from "next/link";
-import { CheckCircle2, UserCheck, MapPin, Search, Calendar, ChevronDown, Sparkles, ArrowRight, Loader2 } from "lucide-react";
+import { Calendar, ArrowRight } from "lucide-react";
 import type { HomepageData } from "@/modules/client/directory/types/directory.types";
-import { recommendationService, SemanticSearchResultItem } from "@/modules/client/home/services/recommendation.service";
 
 export type HeroSectionProps = {
   homepage: HomepageData | undefined;
@@ -25,282 +24,145 @@ export type HeroSectionProps = {
 };
 
 export default function HeroSection({
-  searchQuery = "",
-  setSearchQuery,
-  handleSearchSubmit,
-  selectedBranchId,
-  setSelectedBranchId,
   homepage,
   loadingHomepage,
   badgeText = "Hệ thống y tế đạt chuẩn quốc tế",
   title,
-  description = "VitaCare giúp bạn tiếp cận dễ dàng với đội ngũ bác sĩ giỏi nhất, trang thiết bị hiện đại và dịch vụ y tế chuẩn 5 sao ngay tại Việt Nam.",
-  searchLabel = "Dịch vụ / Gói khám / Bác sĩ",
-  searchPlaceholder = "Nhập triệu chứng (vd: tức ngực, khó tiêu...), bác sĩ, gói khám...",
-  popularKeywords = ["Tức ngực, khó thở", "Khám tổng quát", "Đau dạ dày, ợ chua", "Đau mỏi vai gáy", "Nhi khoa", "Da liễu"],
-  hideSearchBar = false,
-  customActions,
+  description = "Kết nối hơn 350+ bác sĩ chuyên khoa giỏi. Đặt lịch khám trực tuyến nhanh chóng chỉ trong 1 phút, chủ động thời gian và không cần chờ đợi.",
 }: HeroSectionProps) {
-  const [semanticResults, setSemanticResults] = useState<SemanticSearchResultItem[]>([]);
-  const [isSearchingSemantic, setIsSearchingSemantic] = useState(false);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const searchContainerRef = useRef<HTMLDivElement>(null);
 
-  // Lắng nghe click ra ngoài để ẩn popover gợi ý
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
-        setShowSuggestions(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  // Debounced semantic search khi người dùng gõ triệu chứng dài >= 3 ký tự
-  useEffect(() => {
-    const q = searchQuery.trim();
-    if (q.length < 3) {
-      setSemanticResults([]);
-      setShowSuggestions(false);
-      return;
-    }
-
-    const timer = setTimeout(async () => {
-      setIsSearchingSemantic(true);
-      try {
-        const res = await recommendationService.semanticSearch(q, selectedBranchId);
-        if (res?.packages && res.packages.length > 0) {
-          setSemanticResults(res.packages);
-          setShowSuggestions(true);
-        } else {
-          setSemanticResults([]);
-        }
-      } catch (err) {
-        // Im lặng nếu API gặp lỗi, không ảnh hưởng gõ phím
-        setSemanticResults([]);
-      } finally {
-        setIsSearchingSemantic(false);
-      }
-    }, 350);
-
-    return () => clearTimeout(timer);
-  }, [searchQuery, selectedBranchId]);
   return (
-    <section className="relative w-full min-h-[85vh] md:min-h-screen -mt-16 md:-mt-18 flex flex-col justify-center overflow-hidden bg-white">
-      {/* Background Image: Không gian phòng khám kính lớn hiện đại nhìn ra cây xanh */}
-      <div className="absolute inset-0 z-0">
-        <img
-          src="/imgs/home/hero-hospital-bg.jpg"
-          alt="Không gian phòng khám hiện đại chuẩn quốc tế"
-          className="w-full h-full object-cover object-right md:object-center"
-        />
-        {/* Dải gradient che mờ bên trái: Trắng đục phía chữ, trong suốt dần sang bên phải để lộ khung cảnh kính xanh */}
-        <div className="absolute inset-0 bg-gradient-to-r from-white via-white/95 to-transparent w-full md:w-[72%] lg:w-[62%]" />
-        <div className="absolute inset-0 bg-white/40 md:bg-transparent" />
-      </div>
+    <section className="relative w-full min-h-[90vh] md:min-h-screen -mt-16 md:-mt-18 flex flex-col justify-end overflow-hidden bg-gradient-to-br from-[#fcfefe] via-[#f3faf6] to-[#e7f7ee] pt-20 sm:pt-24 pb-0">
+      {/* Vầng sáng nền mềm mại tông xanh lá chủ đạo (Emerald glow) */}
+      <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[600px] lg:w-[800px] h-[600px] lg:h-[800px] bg-gradient-to-br from-emerald-200/45 via-teal-100/25 to-transparent rounded-full blur-3xl pointer-events-none -z-0" />
+      <div className="absolute left-[-80px] top-24 w-72 h-72 bg-emerald-100/30 rounded-full blur-3xl pointer-events-none -z-0" />
 
-      <div className="relative z-10 w-full container-luxury flex-1 flex flex-col justify-center pt-24 sm:pt-28 pb-14 sm:pb-18 text-left">
-        {/* Khối nội dung chính phía trên - Căn lề trái hoàn toàn */}
-        <div className="max-w-3xl text-left">
-          {/* Top Pill Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EBF7F2] text-[#0d6849] border border-emerald-200/80 text-[11px] sm:text-xs font-bold uppercase tracking-wider shadow-2xs">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#0d6849]" />
-            <span>{badgeText}</span>
+      <div className="relative z-10 w-full container-luxury flex-1 flex flex-col justify-end text-left">
+        {/* KHỐI 2 CỘT CHÍNH: Cột chữ & Cột Bác sĩ (Chạm đáy khớp mép) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-end">
+
+          {/* CỘT TRÁI (7 COLS): Tiêu đề chuẩn ĐẶT LỊCH, Nút bấm & 3 Chỉ số uy tín */}
+          <div className="lg:col-span-7 xl:col-span-7 text-left pb-12 sm:pb-16 lg:pb-20 pt-4">
+            {/* Tiêu đề ngắn gọn, giãn dòng hoàn toàn không bị đè chữ */}
+            {title ? (
+              title
+            ) : (
+              <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] xl:text-[3.25rem] font-extrabold text-slate-900 tracking-tight leading-normal flex flex-col gap-2.5 sm:gap-3.5">
+                <span>Đặt Lịch Khám Bệnh</span>
+                <span className="text-emerald-600">Nhanh Chóng &amp; Dễ Dàng</span>
+              </h1>
+            )}
+
+            {/* Đoạn mô tả thoáng đãng, 2 dòng tự nhiên */}
+            <p className="mt-5 sm:mt-7 text-base sm:text-lg text-slate-500 max-w-xl leading-relaxed font-normal">
+              {description}
+            </p>
+
+            {/* Cặp nút hành động rộng rãi */}
+            <div className="mt-8 sm:mt-10 flex items-center gap-6 flex-wrap">
+              <Link
+                href="/dat-lich"
+                className="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white px-8 py-3.5 rounded-xl font-bold text-sm shadow-lg shadow-emerald-600/25 active:scale-95 transition-all cursor-pointer flex items-center gap-2"
+              >
+                <Calendar className="w-4 h-4" />
+                <span>Đặt Lịch Khám Ngay</span>
+              </Link>
+              <a
+                href="#dich-vu"
+                className="text-slate-700 hover:text-emerald-700 font-semibold text-sm transition-colors cursor-pointer py-2 flex items-center gap-1.5"
+              >
+                <span>Xem Gói Khám &amp; Bảng Giá</span>
+                <ArrowRight className="w-4 h-4" />
+              </a>
+            </div>
+
+            {/* DẢI 3 CHỈ SỐ THỐNG KÊ (Stats Counter) - Rộng rãi, không viền, không vách ngăn gò bó (Chuẩn Mẫu gốc) */}
+            <div className="mt-12 sm:mt-16 flex items-center gap-10 sm:gap-14 lg:gap-16 flex-wrap">
+              <div>
+                <div className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">50k+</div>
+                <div className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Bệnh nhân tin tưởng</div>
+              </div>
+              <div>
+                <div className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">350+</div>
+                <div className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Bác sĩ chuyên khoa</div>
+              </div>
+              <div>
+                <div className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">98%</div>
+                <div className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Hài lòng dịch vụ</div>
+              </div>
+            </div>
           </div>
 
-          {/* Tiêu đề chính */}
-          {title ? (
-            title
-          ) : (
-            <h1 className="mt-4 sm:mt-5 text-3xl sm:text-4xl md:text-5xl lg:text-[3.15rem] font-bold text-slate-900 leading-[1.18] tracking-tight">
-              Chăm sóc sức khỏe tận<br />
-              tâm, kết nối chuyên gia<br />
-              đầu ngành.
-            </h1>
-          )}
+          {/* CỘT PHẢI (5 COLS): Ảnh Bác sĩ khớp đáy hoàn toàn chuẩn Mẫu gốc */}
+          <div className="relative flex lg:col-span-5 xl:col-span-5 items-end justify-center self-end pt-4 lg:pt-0">
+            {/* Vầng sáng radial xanh emerald sau lưng bác sĩ */}
+            <div className="absolute w-80 h-80 sm:w-[500px] sm:h-[500px] rounded-full bg-gradient-to-br from-emerald-200/50 via-teal-100/30 to-transparent blur-3xl top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -z-0" />
 
-          {/* Đoạn mô tả y tế */}
-          <p className="mt-3 sm:mt-4 text-sm sm:text-base text-slate-600 max-w-xl leading-relaxed font-normal">
-            {description}
-          </p>
+            {/* Ảnh Bác sĩ đã tách nền (Chạm đáy hoàn toàn không có khoảng hở) */}
+            <div className="relative z-10 w-full flex justify-center items-end">
+              <img
+                src="/imgs/home/doctor-hero-exact-removebg-preview.png"
+                alt="Bác sĩ chuyên khoa VitaCare - Đặt lịch khám dễ dàng"
+                className="w-full h-auto max-h-[580px] lg:max-h-[660px] xl:max-h-[720px] max-w-md lg:max-w-lg xl:max-w-[540px] object-contain object-bottom drop-shadow-[0_25px_40px_rgba(5,150,105,0.15)] pointer-events-none select-none block align-bottom"
+              />
+            </div>
 
-          {!hideSearchBar ? (
-            <>
-              {/* Cụm thanh tìm kiếm cao cấp */}
-              <div
-                ref={searchContainerRef}
-                className="relative mt-7 sm:mt-8 w-full max-w-2xl sm:max-w-3xl bg-white/95 backdrop-blur-md rounded-xl sm:rounded-2xl p-2 sm:p-2.5 shadow-[0_16px_40px_-6px_rgba(0,0,0,0.12),0_4px_16px_rgba(0,0,0,0.06)] border border-slate-200/90 hover:border-emerald-500/40 focus-within:border-emerald-600 focus-within:shadow-[0_20px_45px_-8px_rgba(16,185,129,0.18)] transition-all"
+            {/* Thanh Social Media dọc ở mép phải */}
+            <div className="hidden xl:flex flex-col items-center gap-3 absolute -right-2 top-1/2 -translate-y-1/2 z-20">
+              <div className="w-[2px] h-10 bg-emerald-400 rounded-full" />
+              {/* Facebook */}
+              <a
+                href="https://facebook.com"
+                target="_blank"
+                rel="noreferrer"
+                className="w-8 h-8 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-md hover:scale-110 transition-transform cursor-pointer"
+                title="Facebook"
               >
-                <form onSubmit={handleSearchSubmit} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-1.5">
-                  {/* Cột 1: Ô tìm kiếm Dịch vụ / Gói khám / Bác sĩ */}
-                  <div className="flex-1 flex items-center gap-3 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-lg hover:bg-slate-50/80 transition-colors group">
-                    <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100/80 group-hover:scale-105 transition-transform">
-                      <UserCheck className="w-4 h-4 text-emerald-600" />
-                    </div>
-                    <div className="flex-1 min-w-0 text-left">
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-none">
-                        {searchLabel}
-                      </label>
-                      <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery?.(e.target.value)}
-                        onFocus={() => {
-                          if (semanticResults.length > 0) setShowSuggestions(true);
-                        }}
-                        placeholder={searchPlaceholder}
-                        className="w-full bg-transparent border-none p-0 text-xs sm:text-sm font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal outline-none mt-0.5 focus:ring-0"
-                      />
-                    </div>
-                  </div>
+                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                  <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z" />
+                </svg>
+              </a>
+              {/* Twitter */}
+              <a
+                href="https://twitter.com"
+                target="_blank"
+                rel="noreferrer"
+                className="w-8 h-8 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-md hover:scale-110 transition-transform cursor-pointer"
+                title="Twitter"
+              >
+                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+                  <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z" />
+                </svg>
+              </a>
+              {/* Instagram */}
+              <a
+                href="https://instagram.com"
+                target="_blank"
+                rel="noreferrer"
+                className="w-8 h-8 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-md hover:scale-110 transition-transform cursor-pointer"
+                title="Instagram"
+              >
+                <svg className="w-3.5 h-3.5 stroke-current fill-none stroke-2" viewBox="0 0 24 24">
+                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                </svg>
+              </a>
+              {/* Youtube */}
+              <a
+                href="https://youtube.com"
+                target="_blank"
+                rel="noreferrer"
+                className="w-8 h-8 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-md hover:scale-110 transition-transform cursor-pointer"
+                title="YouTube"
+              >
+                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+                  <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+                </svg>
+              </a>
+            </div>
+          </div>
 
-                  {/* Vách ngăn dọc mỏng giữa 2 ô (chỉ hiển thị trên desktop) */}
-                  <div className="hidden sm:block w-px h-9 bg-slate-200 shrink-0 mx-0.5" />
-
-                  {/* Cột 2: Chọn Cơ sở / Chi nhánh */}
-                  <div className="sm:w-56 md:w-64 flex items-center gap-3 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-lg hover:bg-slate-50/80 transition-colors group">
-                    <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100/80 group-hover:scale-105 transition-transform">
-                      <MapPin className="w-4 h-4 text-emerald-600" />
-                    </div>
-                    <div className="flex-1 min-w-0 text-left">
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-none">
-                        Khu vực / Chi nhánh
-                      </label>
-                      <select
-                        value={selectedBranchId || ""}
-                        onChange={(e) => setSelectedBranchId(e.target.value)}
-                        className="w-full bg-transparent border-none p-0 text-xs sm:text-sm font-semibold text-slate-900 outline-none mt-0.5 cursor-pointer focus:ring-0 truncate"
-                      >
-                        <option value="">Tất cả chi nhánh</option>
-                        {(homepage?.branches ?? []).map((b) => (
-                          <option key={b.id} value={b.id}>
-                            {b.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Nút Tìm Kiếm nổi bật */}
-                  <button
-                    type="submit"
-                    className="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white px-6 sm:px-7 py-3 sm:py-3.5 rounded-lg sm:rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-md hover:shadow-lg shadow-emerald-700/20 active:scale-[0.98] transition-all"
-                  >
-                    <Search className="w-4 h-4" />
-                    <span>Tìm Kiếm</span>
-                  </button>
-                </form>
-
-                {/* Dropdown Gợi ý Gói khám Ngữ nghĩa Theo Triệu chứng (Semantic Natural Language Search) */}
-                {showSuggestions && semanticResults.length > 0 && (
-                  <div className="absolute top-[calc(100%+8px)] left-0 right-0 bg-white/98 backdrop-blur-md rounded-2xl shadow-2xl border border-emerald-100/90 p-3 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-                    <div className="flex items-center justify-between px-2 pb-2 mb-2 border-b border-slate-100">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
-                        <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>Gói khám phù hợp theo triệu chứng (Semantic Search)</span>
-                      </div>
-                      {isSearchingSemantic && (
-                        <div className="flex items-center gap-1 text-[11px] text-slate-400">
-                          <Loader2 className="w-3 h-3 animate-spin text-emerald-600" />
-                          <span>Đang phân tích...</span>
-                        </div>
-                      )}
-                    </div>
-                    <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
-                      {semanticResults.map((pkg) => {
-                        const scorePercent = Math.min(99, Math.max(50, Math.round(pkg.similarityScore * 100)));
-                        return (
-                          <Link
-                            key={pkg.id}
-                            href={`/dat-lich?package=${pkg.id}${selectedBranchId ? `&branch=${selectedBranchId}` : ''}`}
-                            onClick={() => setShowSuggestions(false)}
-                            className="flex items-center justify-between p-2.5 rounded-xl hover:bg-emerald-50/70 border border-transparent hover:border-emerald-200/70 transition group"
-                          >
-                            <div className="flex-1 min-w-0 pr-3 text-left">
-                              <div className="flex items-center gap-2">
-                                <span className="font-bold text-xs sm:text-sm text-slate-900 group-hover:text-emerald-700 truncate">
-                                  {pkg.name}
-                                </span>
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100/80 text-emerald-800 shrink-0">
-                                  {scorePercent}% phù hợp
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 truncate">
-                                <span className="text-emerald-600 font-semibold">{pkg.specialtyName}</span>
-                                {pkg.description && (
-                                  <>
-                                    <span>·</span>
-                                    <span className="truncate max-w-[280px]">{pkg.description}</span>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                            <div className="text-right shrink-0 flex items-center gap-2">
-                              <div>
-                                <span className="block text-xs sm:text-sm font-extrabold text-emerald-700">
-                                  {Number(pkg.price).toLocaleString('vi-VN')} đ
-                                </span>
-                              </div>
-                              <div className="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 group-hover:bg-emerald-600 group-hover:text-white flex items-center justify-center transition">
-                                <ArrowRight className="w-3.5 h-3.5" />
-                              </div>
-                            </div>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Từ khóa tìm kiếm phổ biến */}
-              <div className="flex items-center gap-1.5 sm:gap-2 mt-3.5 text-xs text-slate-500 flex-wrap justify-start">
-                <span className="text-slate-400 text-[11px] sm:text-xs">Tìm kiếm phổ biến:</span>
-                {popularKeywords.map((kw) => (
-                  <button
-                    key={kw}
-                    type="button"
-                    onClick={() => setSearchQuery?.(kw)}
-                    className="px-2.5 py-1 rounded-full bg-white/90 hover:bg-white border border-slate-200/80 hover:border-emerald-500 text-slate-600 hover:text-[#0d6849] text-[11px] font-medium transition-colors cursor-pointer shadow-2xs"
-                  >
-                    {kw}
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : (
-            customActions || (
-              <div className="mt-7 flex flex-wrap items-center gap-3.5">
-                <Link
-                  href="/dat-lich"
-                  className="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white px-6 py-3 rounded-xl font-bold text-sm shadow-md hover:shadow-lg shadow-emerald-700/20 transition-all cursor-pointer"
-                >
-                  <Calendar className="w-4 h-4" />
-                  <span>Đặt lịch khám ngay</span>
-                </Link>
-                {(homepage?.branches ?? []).length > 0 && (
-                  <div className="relative inline-flex items-center bg-white/95 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 shadow-2xs hover:border-emerald-500/40 transition">
-                    <MapPin className="w-4 h-4 text-emerald-600 mr-2 shrink-0" />
-                    <span className="text-xs text-slate-400 mr-1.5 hidden sm:inline">Cơ sở:</span>
-                    <select
-                      value={selectedBranchId || ""}
-                      onChange={(e) => setSelectedBranchId(e.target.value)}
-                      className="bg-transparent text-slate-900 text-xs sm:text-sm font-semibold outline-none cursor-pointer pr-4 appearance-none"
-                    >
-                      <option value="">Tất cả chi nhánh</option>
-                      {homepage?.branches?.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute right-2.5" />
-                  </div>
-                )}
-              </div>
-            )
-          )}
         </div>
       </div>
     </section>

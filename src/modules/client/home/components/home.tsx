@@ -50,7 +50,7 @@ function SpecialtyPackagesSection({ homepage, loadingHomepage }: Pick<SectionDat
             <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">Gói khám theo chuyên khoa</h2>
             <p className="mt-1 text-xs text-slate-500">Chọn gói có sẵn, hệ thống tự xác định chuyên khoa và phân công bác sĩ phù hợp.</p>
           </div>
-          <Link href="/dich-vu#health-packages" className="text-xs font-bold text-emerald-700 hover:underline">
+          <Link href="/dich-vu#health-packages" className="text-xs font-bold text-slate-900 hover:text-black hover:underline">
             Xem tất cả gói →
           </Link>
         </div>
@@ -101,7 +101,7 @@ function HealthPackagesSection({ homepage, loadingHomepage }: Pick<SectionDataPr
             <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">Chăm sóc sức khỏe toàn diện</h2>
             <p className="mt-1 text-xs text-slate-500">Các gói đa dịch vụ được thiết kế toàn diện, chăm sóc chu đáo từ hệ thống phòng khám.</p>
           </div>
-          <Link href="/dich-vu#health-packages" className="text-xs font-bold text-emerald-700 hover:underline">
+          <Link href="/dich-vu#health-packages" className="text-xs font-bold text-slate-900 hover:text-black hover:underline">
             Xem tất cả gói →
           </Link>
         </div>

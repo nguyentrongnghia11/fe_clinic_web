@@ -211,7 +211,7 @@ export default function BookingSelectionModal() {
                         >
                           {opt.badge}
                         </span> */}
-                        <h4 className="text-sm font-bold text-slate-800 group-hover:text-emerald-700 transition-colors mt-1 leading-snug line-clamp-1">
+                        <h4 className="text-sm font-bold text-slate-800 transition-colors mt-1 leading-snug line-clamp-1">
                           {opt.title}
                         </h4>
                       </div>
@@ -224,9 +224,9 @@ export default function BookingSelectionModal() {
                   </div>
 
                   {/* Bottom Action Indicator (clean, no divider border) */}
-                  <div className="mt-3.5 flex items-center justify-between text-xs font-semibold text-slate-600 group-hover:text-emerald-700 transition-colors">
+                  <div className="mt-3.5 flex items-center justify-between text-xs font-semibold text-slate-600 group-hover:text-slate-900 transition-colors">
                     <span>{opt.ctaText}</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-700 transform group-hover:translate-x-1 transition-all" />
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-900 transform group-hover:translate-x-1 transition-all" />
                   </div>
                 </button>
             ))}

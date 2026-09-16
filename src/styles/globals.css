@@ -54,7 +54,10 @@
   }
 
   body {
-    @apply bg-cream-100 text-neutral-800 font-jakarta leading-relaxed;
+    @apply font-sans leading-relaxed font-[450];
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   /* Custom scrollbar - luxury theme */

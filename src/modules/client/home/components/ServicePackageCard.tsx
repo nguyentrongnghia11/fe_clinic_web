@@ -1,4 +1,3 @@
-import { CheckCircle2 } from 'lucide-react'
 import { Button, type ButtonVariant } from '@/modules/client/common/components/ui'
 
 type ServicePackageCardProps = {
@@ -40,41 +39,39 @@ export default function ServicePackageCard({
   const imgSrc = getPackageImage(image, title + category)
 
   return (
-    <article className="flex min-h-[360px] flex-col rounded-xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs transition-all duration-200 hover:border-emerald-300 hover:shadow-md group">
-      {/* Top Half Sample Image */}
-      <div className="h-36 w-full overflow-hidden bg-slate-100 relative">
+    <article className="flex flex-col rounded-xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs transition-all duration-300 hover:border-emerald-300 hover:shadow-md group">
+      {/* Top Image: Chiếm tỉ lệ 4/10 của card */}
+      <div className="h-36 sm:h-38 w-full overflow-hidden bg-slate-100 relative">
         <img
           src={imgSrc}
           alt={title}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
       </div>
 
-      {/* Meta Ribbon */}
-      <div className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs flex justify-between items-center text-slate-500 font-medium">
-        <span className="text-emerald-700 font-bold flex items-center gap-1">
-          <CheckCircle2 className="w-3.5 h-3.5" /> Gói chuẩn Y tế
-        </span>
-        <span className="font-bold text-slate-800">{formattedPrice}</span>
-      </div>
-
       {/* Body Content */}
-      <div className="flex flex-1 flex-col p-4 justify-between">
+      <div className="flex flex-1 flex-col p-3.5 sm:p-4 justify-between">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+          <span className="text-[10.5px] font-bold uppercase tracking-wider text-emerald-700">
             {category}
           </span>
-          <h3 className="mt-1 text-sm sm:text-base font-bold text-slate-900 line-clamp-2 leading-snug group-hover:text-emerald-700 transition-colors">
+          <h3 className="mt-0.5 text-sm sm:text-[15px] font-bold text-slate-900 line-clamp-2 leading-snug">
             {title}
           </h3>
-          <p className="mt-2 text-xs text-slate-500 line-clamp-2 leading-relaxed">
+          <p className="mt-1.5 text-xs text-slate-500 line-clamp-2 leading-relaxed">
             {description}
           </p>
         </div>
 
-        {/* Full Width Action Button */}
-        <div className="mt-4 pt-3 border-t border-slate-100">
-          <Button href={href} fullWidth variant={buttonVariant}>
+        {/* Footer Area: Giá dịch vụ & Nút bấm Full-width gọn gàng */}
+        <div className="mt-3 pt-2.5 border-t border-slate-100">
+          <div className="flex items-baseline justify-between mb-2">
+            <span className="text-[11px] font-medium text-slate-400">Chi phí trọn gói</span>
+            <span className="text-base font-extrabold text-emerald-700 tracking-tight">
+              {formattedPrice}
+            </span>
+          </div>
+          <Button href={href} fullWidth size="sm" variant={buttonVariant} className="py-2 text-xs font-bold rounded-lg">
             {actionLabel}
           </Button>
         </div>

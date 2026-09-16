@@ -7,40 +7,29 @@ export const NAV_LINKS = [
 export const SERVICE_GROUPS = [
   {
     number: 1,
-    label: 'Đặt lịch khám bệnh',
+    label: 'Hình thức đặt khám',
     items: [
-      { label: 'Đặt khám tại cơ sở', href: '/dat-lich?type=facility' },
-      { label: 'Đặt khám chuyên khoa', href: '/dat-lich?type=specialty' },
-      { label: 'Đặt khám theo Bác sĩ', href: '/bac-si' },
+      { label: 'Đặt khám theo chuyên khoa', href: '/dat-lich?type=specialty' },
+      { label: 'Gói khám sức khỏe', href: '/dat-lich?type=health-package' },
+      { label: 'Bác sĩ tư vấn trực tuyến', href: '/dat-lich?type=online-consultation' },
       { label: 'Đặt khám ngoài giờ', href: '/dat-lich?type=after-hours' },
     ],
   },
   {
     number: 2,
-    label: 'Dịch vụ y tế thông minh',
+    label: 'Gói khám sức khỏe',
     items: [
-      { label: 'Khám từ xa (Gọi Video)', href: '/kham-tu-xa?channel=video' },
-      { label: 'Khám từ xa (Chat tư vấn)', href: '/kham-tu-xa?channel=chat' },
-      { label: 'Đặt khám gia đình (Nhiều người)', href: '/dat-lich?type=family' },
+      { label: 'Gói khám tổng quát', href: '/dich-vu#health-packages' },
+      { label: 'Gói tầm soát chuyên sâu', href: '/dich-vu#health-packages' },
     ],
   },
   {
     number: 3,
-    label: 'Gói khám sức khỏe',
-    items: [
-      { label: 'Gói khám tổng quát', href: '/dich-vu?view=health-packages' },
-      { label: 'Gói tầm soát chuyên sâu', href: '/dich-vu?view=health-packages' },
-      { label: 'Gói sức khỏe doanh nghiệp', href: '/dich-vu?view=health-packages' },
-    ],
-  },
-  {
-    number: 4,
     label: 'Hồ sơ & Trực tuyến',
     items: [
-      { label: 'Lịch hẹn & Mã QR vé', href: '/profile?tab=appointments' },
-      { label: 'Tra cứu Đơn thuốc', href: '/profile?tab=prescriptions' },
-      { label: 'Hồ sơ sức khỏe cá nhân', href: '/profile?tab=medical-record' },
-      { label: 'Thanh toán trực tuyến', href: '/profile/transactions' },
+      { label: 'Lịch hẹn & Mã QR vé', href: '/profile/appointments' },
+      { label: 'Hồ sơ sức khỏe cá nhân', href: '/profile/records' },
+      { label: 'Lịch sử thanh toán', href: '/profile/transactions' },
     ],
   },
 ] as const;

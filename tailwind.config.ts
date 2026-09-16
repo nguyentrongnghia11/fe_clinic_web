@@ -121,8 +121,8 @@ const config: Config = {
 
       /* ---------- TYPOGRAPHY ---------- */
       fontFamily: {
-        sans: ["var(--font-be-vietnam-pro)", "Arial", "sans-serif"],
-        jakarta: ["var(--font-be-vietnam-pro)", "Arial", "sans-serif"],
+        sans: ["var(--font-sans)", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        jakarta: ["var(--font-sans)", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
       },
       fontSize: {
         "2xs": ["0.625rem", { lineHeight: "0.875rem" }],

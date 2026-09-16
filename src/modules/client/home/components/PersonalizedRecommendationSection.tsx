@@ -315,7 +315,7 @@ export default function PersonalizedRecommendationSection({
                 <div className="flex-1 min-w-0 flex flex-col justify-between h-full">
                   <div>
                     <div className="flex items-center justify-between gap-1.5">
-                      <h3 className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-[#0d6849] transition-colors truncate">
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">
                         {item.title}
                       </h3>
                     </div>
@@ -325,9 +325,9 @@ export default function PersonalizedRecommendationSection({
                     </p>
                   </div>
 
-                  <div className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-slate-600 group-hover:text-emerald-700 transition-colors">
+                  <div className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-slate-600 group-hover:text-slate-900 transition-colors">
                     <span>{item.cta}</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-700 group-hover:translate-x-1 transition-all" />
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-900 group-hover:translate-x-1 transition-all" />
                   </div>
                 </div>
               </>
