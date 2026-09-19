@@ -34,10 +34,30 @@ export interface SemanticSearchResultItem {
   description: string;
 }
 
+export interface SearchDoctorItem {
+  id: string;
+  fullName: string;
+  academicRank: string;
+  specialties: string[];
+  experienceYears: number;
+  avatarUrl?: string | null;
+  ratingAverage: number;
+}
+
+export interface SearchBranchItem {
+  id: string;
+  code: string;
+  name: string;
+  address: string;
+  phoneNumber?: string;
+}
+
 export interface SemanticSearchResponse {
   query: string;
   total: number;
   packages: SemanticSearchResultItem[];
+  doctors?: SearchDoctorItem[];
+  branches?: SearchBranchItem[];
 }
 
 export const recommendationService = {

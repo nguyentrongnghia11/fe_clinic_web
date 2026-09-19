@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Calendar, ArrowRight } from "lucide-react";
 import type { HomepageData } from "@/modules/client/directory/types/directory.types";
+import AiSearchBar from "@/modules/client/services/components/AiSearchBar";
 
 export type HeroSectionProps = {
   homepage: HomepageData | undefined;
@@ -26,16 +27,20 @@ export type HeroSectionProps = {
 export default function HeroSection({
   homepage,
   loadingHomepage,
+  selectedBranchId = "",
+  hideSearchBar = false,
   badgeText = "Hệ thống y tế đạt chuẩn quốc tế",
   title,
-  description = "Kết nối hơn 350+ bác sĩ chuyên khoa giỏi. Đặt lịch khám trực tuyến nhanh chóng chỉ trong 1 phút, chủ động thời gian và không cần chờ đợi.",
+  description = "Hơn 350+ bác sĩ chuyên khoa giỏi. Đặt lịch khám nhanh chóng, chủ động thời gian.",
 }: HeroSectionProps) {
 
   return (
-    <section className="relative w-full min-h-[90vh] md:min-h-screen -mt-16 md:-mt-18 flex flex-col justify-end overflow-hidden bg-gradient-to-br from-[#fcfefe] via-[#f3faf6] to-[#e7f7ee] pt-20 sm:pt-24 pb-0">
-      {/* Vầng sáng nền mềm mại tông xanh lá chủ đạo (Emerald glow) */}
-      <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[600px] lg:w-[800px] h-[600px] lg:h-[800px] bg-gradient-to-br from-emerald-200/45 via-teal-100/25 to-transparent rounded-full blur-3xl pointer-events-none -z-0" />
-      <div className="absolute left-[-80px] top-24 w-72 h-72 bg-emerald-100/30 rounded-full blur-3xl pointer-events-none -z-0" />
+    <section className="relative z-20 w-full min-h-[90vh] md:min-h-screen -mt-16 md:-mt-18 flex flex-col justify-end bg-gradient-to-br from-[#fcfefe] via-[#f3faf6] to-[#e7f7ee] pt-20 sm:pt-24 pb-0">
+      {/* Vầng sáng nền mềm mại tông xanh lá chủ đạo (Emerald glow) - Bọc trong overflow-hidden để không tràn trang */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none -z-0">
+        <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[600px] lg:w-[800px] h-[600px] lg:h-[800px] bg-gradient-to-br from-emerald-200/45 via-teal-100/25 to-transparent rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute left-[-80px] top-24 w-72 h-72 bg-emerald-100/30 rounded-full blur-3xl pointer-events-none" />
+      </div>
 
       <div className="relative z-10 w-full container-luxury flex-1 flex flex-col justify-end text-left">
         {/* KHỐI 2 CỘT CHÍNH: Cột chữ & Cột Bác sĩ (Chạm đáy khớp mép) */}
@@ -75,6 +80,17 @@ export default function HeroSection({
                 <ArrowRight className="w-4 h-4" />
               </a>
             </div>
+
+            {/* AI SEMANTIC SYMPTOM SEARCH BAR */}
+            {!hideSearchBar && (
+              <div className="mt-8 max-w-xl relative z-40">
+                <AiSearchBar
+                  showDropdown={true}
+                  selectedBranchId={selectedBranchId}
+                  placeholder="Mô tả triệu chứng (ví dụ: tức ngực, mất ngủ... AI gợi ý ngay)"
+                />
+              </div>
+            )}
 
             {/* DẢI 3 CHỈ SỐ THỐNG KÊ (Stats Counter) - Rộng rãi, không viền, không vách ngăn gò bó (Chuẩn Mẫu gốc) */}
             <div className="mt-12 sm:mt-16 flex items-center gap-10 sm:gap-14 lg:gap-16 flex-wrap">

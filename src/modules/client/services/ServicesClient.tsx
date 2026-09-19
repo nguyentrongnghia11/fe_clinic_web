@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Stethoscope,
@@ -30,12 +31,18 @@ import {
   RotateCcw,
   ChevronDown,
   Filter,
+  Loader2,
+  Bot,
 } from "lucide-react";
 import { useHomepageQuery } from "@/modules/client/directory/hooks/useDirectory";
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
 import { getBranchSlug, getSpecialtySlug, getServicePackageSlug } from "@/common/utils/slug";
 import ServicePackageCard from "@/modules/client/home/components/ServicePackageCard";
 import HeroSection from "@/modules/client/home/components/HeroSection";
+import AiSearchBar from "./components/AiSearchBar";
+import { recommendationService, type SemanticSearchResultItem } from "@/modules/client/home/services/recommendation.service";
+
+const formatVND = (price: number) => Number(price).toLocaleString("vi-VN") + " đ";
 
 type ServiceSectionTab = "all" | "health-packages" | "specialties" | "booking-methods" | "extended" | "standards";
 type PriceRangeFilter = "all" | "under-1m" | "1m-3m" | "above-3m";
@@ -132,13 +139,40 @@ const ServicesClient = () => {
   const setSelectedBranchId = useDirectoryStore((state) => state.setSelectedBranchId);
   const { data: homepage, isLoading: loadingHomepage, isError } = useHomepageQuery(selectedBranchId);
 
+  const searchParams = useSearchParams();
+  const urlAiQuery = searchParams.get("ai_q") || searchParams.get("q") || "";
+
   const [activeSection, setActiveSection] = useState<ServiceSectionTab>("all");
   const [selectedSpecialtyId, setSelectedSpecialtyId] = useState<number | null>(null);
   const [isSpecialtiesExpanded, setIsSpecialtiesExpanded] = useState<boolean>(true);
+  const [searchMode, setSearchMode] = useState<"ai" | "basic">("ai");
+  const [aiQuery, setAiQuery] = useState<string>(urlAiQuery);
+  const [aiResults, setAiResults] = useState<SemanticSearchResultItem[]>([]);
+  const [loadingAi, setLoadingAi] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [priceRange, setPriceRange] = useState<PriceRangeFilter>("all");
   const [sortBy, setSortBy] = useState<SortOption>("default");
   const [showMobileFilter, setShowMobileFilter] = useState(false);
+
+  // Trigger AI search if urlAiQuery is present
+  useEffect(() => {
+    if (urlAiQuery.trim()) {
+      setSearchMode("ai");
+      setAiQuery(urlAiQuery);
+      setLoadingAi(true);
+      recommendationService
+        .semanticSearch(urlAiQuery, selectedBranchId || undefined)
+        .then((res) => {
+          setAiResults(res?.packages || []);
+        })
+        .catch((err) => {
+          console.error("AI initial search error:", err);
+        })
+        .finally(() => {
+          setLoadingAi(false);
+        });
+    }
+  }, [urlAiQuery, selectedBranchId]);
 
   useEffect(() => {
     if (!selectedBranchId && homepage?.selectedBranch?.id) {
@@ -280,11 +314,18 @@ const ServicesClient = () => {
   }, [specialtyPackages, selectedSpecialtyId, searchQuery, priceRange, sortBy]);
 
   const hasActiveFilters = Boolean(
-    searchQuery.trim() || priceRange !== "all" || sortBy !== "default" || selectedBranchId || selectedSpecialtyId !== null
+    searchQuery.trim() ||
+    aiQuery.trim() ||
+    priceRange !== "all" ||
+    sortBy !== "default" ||
+    selectedBranchId ||
+    selectedSpecialtyId !== null
   );
 
   const handleResetFilters = () => {
     setSearchQuery("");
+    setAiQuery("");
+    setAiResults([]);
     setPriceRange("all");
     setSortBy("default");
     setSelectedBranchId("");
@@ -362,24 +403,69 @@ const ServicesClient = () => {
                 )}
               </div>
 
-              {/* Tìm kiếm (Không bị đè chữ) */}
-              <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm gói khám, chuyên khoa..."
-                  className="w-full h-10 pl-10 pr-8 rounded-xl bg-white border border-emerald-200/80 focus:border-emerald-600 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 outline-none transition shadow-2xs"
-                />
-                {searchQuery && (
+              {/* Chế độ tìm kiếm: AI Semantic vs Tìm kiếm tên cơ bản */}
+              <div className="space-y-3">
+                <div className="flex rounded-xl bg-white/90 p-1 border border-emerald-200/80 text-xs font-semibold shadow-2xs">
                   <button
                     type="button"
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
+                    onClick={() => setSearchMode("ai")}
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg transition cursor-pointer ${
+                      searchMode === "ai"
+                        ? "bg-emerald-800 text-white font-bold shadow-xs"
+                        : "text-slate-600 hover:text-emerald-950"
+                    }`}
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
+                    <span>Tìm thông minh</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setSearchMode("basic")}
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg transition cursor-pointer ${
+                      searchMode === "basic"
+                        ? "bg-emerald-800 text-white font-bold shadow-xs"
+                        : "text-slate-600 hover:text-emerald-950"
+                    }`}
+                  >
+                    <Search className="w-3.5 h-3.5 text-slate-400" />
+                    <span>Tìm thường</span>
+                  </button>
+                </div>
+
+                {searchMode === "ai" ? (
+                  <AiSearchBar
+                    initialQuery={aiQuery}
+                    selectedBranchId={selectedBranchId}
+                    onSearch={(q, res) => {
+                      setAiQuery(q);
+                      setAiResults(res);
+                    }}
+                    onClear={() => {
+                      setAiQuery("");
+                      setAiResults([]);
+                    }}
+                    placeholder="Mô tả triệu chứng của bạn..."
+                  />
+                ) : (
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Tìm gói khám, chuyên khoa..."
+                      className="w-full h-10 pl-10 pr-8 rounded-xl bg-white border border-emerald-200/80 focus:border-emerald-600 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 outline-none transition shadow-2xs"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery("")}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -619,6 +705,21 @@ const ServicesClient = () => {
                         </button>
                       </span>
                     )}
+                    {aiQuery && searchMode === "ai" && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-semibold shadow-2xs">
+                        <Sparkles className="w-3 h-3 text-emerald-700" />
+                        AI: &quot;{aiQuery}&quot;
+                        <button
+                          onClick={() => {
+                            setAiQuery("");
+                            setAiResults([]);
+                          }}
+                          className="hover:text-emerald-950 p-0.5 cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    )}
                     {searchQuery && (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-700 text-xs shadow-2xs">
                         &quot;{searchQuery}&quot;
@@ -681,6 +782,114 @@ const ServicesClient = () => {
                 </div>
               </div>
             </div>
+
+            {/* KHỐI KẾT QUẢ TÌM KIẾM BẰNG AI (SEMANTIC SEARCH RESULTS) */}
+            {searchMode === "ai" && (aiQuery.trim() || loadingAi) && (
+              <section className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/80 via-[#f3faf6] to-white p-5 sm:p-6 shadow-xs space-y-4 animate-in fade-in duration-200">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-emerald-200/80">
+                  <div className="flex items-start gap-3">
+                    <span className="p-2 rounded-xl bg-emerald-700 text-white shadow-xs shrink-0 mt-0.5">
+                      <Sparkles className="w-5 h-5 animate-pulse" />
+                    </span>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-base sm:text-lg font-bold text-slate-900">
+                          Kết quả gợi ý y khoa từ Gemini AI
+                        </h3>
+                        {aiQuery && (
+                          <span className="text-xs bg-emerald-100 text-emerald-900 px-2.5 py-0.5 rounded-full font-bold">
+                            &quot;{aiQuery}&quot;
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        Mô hình phân tích triệu chứng tự động và xếp hạng theo mức độ tương thích y khoa.
+                      </p>
+                    </div>
+                  </div>
+
+                  {aiQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAiQuery("");
+                        setAiResults([]);
+                      }}
+                      className="text-xs font-semibold text-slate-500 hover:text-rose-700 transition underline self-start sm:self-center cursor-pointer"
+                    >
+                      Xóa kết quả AI
+                    </button>
+                  )}
+                </div>
+
+                {loadingAi ? (
+                  <div className="py-12 text-center space-y-3">
+                    <Loader2 className="w-7 h-7 text-emerald-700 animate-spin mx-auto" />
+                    <p className="text-xs font-semibold text-emerald-900">
+                      Mô hình y khoa đang đối soát triệu chứng với danh mục gói khám...
+                    </p>
+                  </div>
+                ) : aiResults.length > 0 ? (
+                  <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                    {aiResults.map((pkg) => {
+                      const scorePct = Math.round(pkg.similarityScore * 100);
+                      const branch = branches.find((b) => b.id === (pkg as any).branchId);
+                      const branchSlug = branch ? getBranchSlug(branch) : (selectedBranchId || "all");
+                      const pkgSlug = getServicePackageSlug(pkg as any);
+                      return (
+                        <div
+                          key={pkg.id}
+                          className="relative rounded-2xl bg-white border border-emerald-200 p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between group"
+                        >
+                          <div className="space-y-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                                {pkg.specialtyName}
+                              </span>
+                              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-800 bg-emerald-100/90 border border-emerald-300 px-2.5 py-0.5 rounded-full shadow-2xs">
+                                <Sparkles className="w-3 h-3 text-emerald-700" />
+                                <span>{scorePct}% phù hợp</span>
+                              </span>
+                            </div>
+
+                            <h4 className="font-bold text-base text-slate-900 group-hover:text-emerald-800 transition line-clamp-2">
+                              {pkg.name}
+                            </h4>
+
+                            {pkg.description && (
+                              <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                                {pkg.description}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="mt-5 pt-3.5 border-t border-slate-100 flex items-center justify-between">
+                            <div>
+                              <p className="text-[10px] uppercase font-bold text-slate-400">Chi phí gói</p>
+                              <p className="text-base font-extrabold text-emerald-800">
+                                {pkg.price > 0 ? formatVND(pkg.price) : "Liên hệ"}
+                              </p>
+                            </div>
+
+                            <Link
+                              href={`/dat-lich?type=specialty&branch=${branchSlug}&package=${pkgSlug}`}
+                              className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-xs flex items-center gap-1 cursor-pointer"
+                            >
+                              <span>Đặt lịch ngay</span>
+                              <ChevronRight className="w-3.5 h-3.5" />
+                            </Link>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="py-8 text-center text-xs text-slate-500 bg-white/70 rounded-xl border border-dashed border-emerald-200">
+                    Không tìm thấy gói khám có mức tương đồng cao với triệu chứng này. Hãy thử diễn đạt triệu chứng cụ thể hơn hoặc chọn gợi ý nhanh bên dưới.
+                  </div>
+                )}
+              </section>
+            )}
 
             {/* SECTION A: HÌNH THỨC ĐẶT KHÁM */}
             {(activeSection === "all" || activeSection === "booking-methods") && (

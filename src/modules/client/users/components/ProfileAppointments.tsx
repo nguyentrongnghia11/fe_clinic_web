@@ -12,14 +12,12 @@ import { getDoctorSlug, getBranchSlug } from "@/common/utils/slug";
 import { RescheduleModal } from "./RescheduleModal";
 
 const statusInfo: Record<string, { label: string; style: string }> = {
-  PENDING_PAYMENT: { label: "Chờ thanh toán", style: "bg-amber-50 text-amber-700" },
-  BOOKED: { label: "Đã xác nhận", style: "bg-emerald-50 text-emerald-700" },
+  HOLD: { label: "Chờ thanh toán", style: "bg-amber-50 text-amber-700" },
+  CONFIRMED: { label: "Đã xác nhận", style: "bg-emerald-50 text-emerald-700" },
   CHECKED_IN: { label: "Đã check-in", style: "bg-blue-50 text-blue-700" },
-  IN_EXAMINATION: { label: "Đang khám", style: "bg-indigo-50 text-indigo-700" },
   COMPLETED: { label: "Hoàn thành", style: "bg-slate-100 text-slate-700" },
   CANCELLED: { label: "Đã hủy", style: "bg-red-50 text-red-700" },
-  EXPIRED: { label: "Hết hạn", style: "bg-slate-100 text-slate-500" },
-  REFUND_REQUIRED: { label: "Chờ hoàn tiền", style: "bg-orange-50 text-orange-700" },
+  NO_SHOW: { label: "Không đến", style: "bg-slate-100 text-slate-500" },
 };
 
 const money = (value: number) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(value);
@@ -70,8 +68,8 @@ export function ProfileAppointments() {
 
 
   const visible = useMemo(() => (Array.isArray(items) ? items : []).filter((item) => {
-    if (filter === "upcoming") return ["PENDING_PAYMENT", "BOOKED", "CHECKED_IN", "IN_EXAMINATION"].includes(item.status);
-    if (filter === "history") return ["COMPLETED", "CANCELLED", "EXPIRED", "REFUND_REQUIRED"].includes(item.status);
+    if (filter === "upcoming") return ["HOLD", "CONFIRMED", "CHECKED_IN"].includes(item.status);
+    if (filter === "history") return ["COMPLETED", "CANCELLED", "NO_SHOW"].includes(item.status);
     return true;
   }), [filter, items]);
 
@@ -161,7 +159,7 @@ export function ProfileAppointments() {
                 <p className="text-base font-bold text-emerald-700">{money(item.totalAmount)}</p>
               </div>
               <div className="mt-2.5 flex w-auto flex-col gap-1.5 md:w-full">
-                {["BOOKED", "CHECKED_IN"].includes(item.status) && (
+                {["CONFIRMED", "CHECKED_IN"].includes(item.status) && (
                   <button
                     disabled={passLoading === item.id}
                     onClick={() => void showQr(item.id)}
@@ -170,7 +168,7 @@ export function ProfileAppointments() {
                     {passLoading === item.id ? "Đang tải..." : "Xem chi tiết phiếu khám"}
                   </button>
                 )}
-                {["CHECKED_IN", "IN_EXAMINATION", "COMPLETED"].includes(item.status) && (
+                {["CHECKED_IN", "COMPLETED"].includes(item.status) && (
                   <Link
                     href={`/dat-lich?flow=followup&doctor=${item.doctor ? getDoctorSlug(item.doctor) : item.doctorId || ""}&branch=${item.branch ? getBranchSlug(item.branch) : item.branchId || ""}&profileId=${item.patient?.id || ""}&appointmentId=${item.id}&lastVisit=${item.appointmentDate ? item.appointmentDate.slice(0, 10).split("-").reverse().join("-") : ""}`}
                     className="inline-flex w-full items-center justify-center gap-1.5 border border-emerald-700 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50"
@@ -179,7 +177,7 @@ export function ProfileAppointments() {
                     Tái khám
                   </Link>
                 )}
-                {item.status === "PENDING_PAYMENT" && (
+                {item.status === "HOLD" && (
                   <Link
                     href={`/thanh-toan/momo-ket-qua?appointmentId=${item.id}`}
                     className="block w-full border border-amber-400 px-3.5 py-2 text-center text-xs font-semibold text-amber-700 hover:bg-amber-50 rounded"
@@ -187,7 +185,7 @@ export function ProfileAppointments() {
                     Kiểm tra thanh toán
                   </Link>
                 )}
-                {item.status === "BOOKED" && (item.rescheduleCount ?? 0) < 2 && (
+                {item.status === "CONFIRMED" && (item.rescheduleCount ?? 0) < 2 && (
                   <button
                     type="button"
                     onClick={() => setRescheduleModalItem(item)}
@@ -196,7 +194,7 @@ export function ProfileAppointments() {
                     Đổi lịch khám {(item.rescheduleCount ?? 0) > 0 ? `(${item.rescheduleCount}/2)` : ""}
                   </button>
                 )}
-                {["BOOKED", "PENDING_PAYMENT"].includes(item.status) && (
+                {["CONFIRMED", "HOLD"].includes(item.status) && (
                   <button
                     type="button"
                     onClick={() => setCancelModalItem(item)}

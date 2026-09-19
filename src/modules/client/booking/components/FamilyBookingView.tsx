@@ -370,7 +370,7 @@ export default function FamilyBookingView() {
   // Kiểm tra xung đột / trùng lịch khám real-time
   const memberConflicts = useMemo(() => {
     const conflicts: Record<string, { type: "EXISTING_BOOKING" | "DUPLICATE_PROFILE"; message: string }> = {};
-    const activeStatuses = ["PENDING_PAYMENT", "CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"];
+    const activeStatuses = ["HOLD", "CONFIRMED", "CHECKED_IN"];
 
     members.forEach((m, idx) => {
       const prof = profiles.find((p) => p.id === m.profileId);

@@ -66,7 +66,7 @@ export type BookingResult = {
   appointmentId: string
   invoiceId: string
   paymentId: string
-  status: 'PENDING_PAYMENT'
+  status: 'HOLD'
   holdStartedAt: string
   holdExpiresAt: string
   subtotal?: number

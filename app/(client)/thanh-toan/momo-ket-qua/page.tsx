@@ -45,8 +45,8 @@ export default function MomoPaymentResultPage() {
       }
       setPayment(result.data);
       const isPaid =
-        ["SUCCESS", "LATE_SUCCESS"].includes(result.data.paymentStatus || "") &&
-        (result.data.status === "BOOKED" || (result.data.status as any) === "PAID");
+        result.data.paymentStatus === "SUCCESS" &&
+        (result.data.status === "CONFIRMED" || (result.data.status as any) === "PAID");
 
       if (isPaid) {
         setState("success");
@@ -76,7 +76,7 @@ export default function MomoPaymentResultPage() {
         return;
       }
 
-      if (["FAILED", "EXPIRED", "CANCELLED", "REFUND_REQUIRED", "MANUAL_REVIEW"].includes(result.data.paymentStatus || "")) {
+      if (["FAILED", "CANCELLED", "REFUNDED"].includes(result.data.paymentStatus || "")) {
         setState("failed");
         setMessage(result.data.paymentStatus === "FAILED" ? "Giao dịch MoMo không thành công." : "Giao dịch cần được kiểm tra thêm.");
         return;

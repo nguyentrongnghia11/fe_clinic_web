@@ -68,7 +68,7 @@ export class UserService {
 
   // Get medical record details for a specific patient profile
   static async getMedicalRecord(patientProfileId: string): Promise<any> {
-    const response = await api.get(`/medical-records/${patientProfileId}`);
+    const response = await api.get(`/patient-profiles/${patientProfileId}/medical-records`);
     return unwrapNestResponse<any>(response.data);
   }
 }
