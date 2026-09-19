@@ -133,7 +133,7 @@ export default function Step3ProfileSelection({
                 <button
                   type="button"
                   onClick={() => setShowNewProfile(false)}
-                  className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition"
+                  className="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   <span>Quay lại</span>
@@ -155,7 +155,7 @@ export default function Step3ProfileSelection({
                       const selfProfile = profiles.find((p) => isSelfProfile(p))
                       if (selfProfile) setSelectedProfileId(selfProfile.id)
                     }}
-                    className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer ${
+                    className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer ${
                       profileGroup === "self"
                         ? "bg-white text-slate-900 shadow-xs font-bold"
                         : "text-slate-600 hover:text-slate-900"
@@ -185,7 +185,7 @@ export default function Step3ProfileSelection({
                         else setSelectedProfileId("")
                       }
                     }}
-                    className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer ${
+                    className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer ${
                       profileGroup === "relative"
                         ? "bg-white text-slate-900 shadow-xs font-bold"
                         : "text-slate-600 hover:text-slate-900"
@@ -214,14 +214,14 @@ export default function Step3ProfileSelection({
             {pending && !profiles.length && !showNewProfile && (
               <div className="grid gap-4 sm:grid-cols-2">
                 {[1, 2].map((i) => (
-                  <div key={i} className="h-40 animate-pulse rounded-2xl bg-slate-100" />
+                  <div key={i} className="h-40 animate-pulse rounded-xl bg-slate-100" />
                 ))}
               </div>
             )}
 
             {/* Empty profiles prompt */}
             {!pending && !profiles.length && !showNewProfile && (
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-8 text-center">
+              <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-8 text-center">
                 <User className="mx-auto h-8 w-8 text-slate-350" />
                 <p className="mt-3 text-sm font-semibold text-slate-700">Chưa có hồ sơ bệnh nhân nào</p>
                 <p className="mt-1 text-xs text-slate-500">Tạo hồ sơ đầu tiên để tiếp tục đặt lịch khám bệnh.</p>
@@ -231,7 +231,7 @@ export default function Step3ProfileSelection({
                     setShowNewProfile(true)
                     setNewProfile((v) => ({ ...v, relationshipToAccount: "SELF" }))
                   }}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-emerald-200/90 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800 shadow-2xs hover:bg-emerald-100 hover:border-emerald-300 transition cursor-pointer"
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-emerald-200/90 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800 shadow-2xs hover:bg-emerald-100 hover:border-emerald-300 transition cursor-pointer"
                 >
                   <Plus className="h-4 w-4 text-emerald-700" />
                   Tạo hồ sơ bản thân
@@ -280,7 +280,7 @@ export default function Step3ProfileSelection({
                                   {p.fullName}
                                 </span>
                                 <span
-                                  className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                                  className={`inline-flex items-center rounded-lg px-1.5 py-0.5 text-[10px] font-semibold ${
                                     self
                                       ? "bg-emerald-100/90 text-emerald-800 border border-emerald-200/80"
                                       : "bg-slate-100 text-slate-700 border border-slate-200"
@@ -319,7 +319,7 @@ export default function Step3ProfileSelection({
                                 e.stopPropagation()
                                 onViewProfile(p)
                               }}
-                              className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 hover:underline px-1.5 py-1 rounded cursor-pointer"
+                              className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 hover:underline px-1.5 py-1 rounded-lg cursor-pointer"
                             >
                               Chi tiết
                             </button>
@@ -366,19 +366,19 @@ export default function Step3ProfileSelection({
                           )}
 
                           {p.bloodGroup && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                               Nhóm máu: {p.bloodGroup}
                             </span>
                           )}
 
                           {p.allergies && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10.5px] font-medium bg-amber-50 text-amber-800 border border-amber-200 truncate max-w-[200px]" title={p.allergies}>
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10.5px] font-medium bg-amber-50 text-amber-800 border border-amber-200 truncate max-w-[200px]" title={p.allergies}>
                               ⚠️ Dị ứng: {p.allergies}
                             </span>
                           )}
 
                           {p.medicalHistory && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10.5px] font-medium bg-blue-50 text-blue-800 border border-blue-200 truncate max-w-[200px]" title={p.medicalHistory}>
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10.5px] font-medium bg-blue-50 text-blue-800 border border-blue-200 truncate max-w-[200px]" title={p.medicalHistory}>
                               Bệnh nền: {p.medicalHistory}
                             </span>
                           )}
@@ -413,7 +413,7 @@ export default function Step3ProfileSelection({
                           setShowNewProfile(true)
                           setNewProfile((v) => ({ ...v, relationshipToAccount: "SELF" }))
                         }}
-                        className="group flex flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/40 p-5 text-center transition-all duration-150 hover:border-emerald-500 hover:bg-emerald-50/20 min-h-[140px] cursor-pointer"
+                        className="group flex flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/40 p-5 text-center transition-all duration-150 hover:border-emerald-500 hover:bg-emerald-50/20 min-h-[140px] cursor-pointer"
                       >
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-emerald-600 shadow-xs border border-slate-200/80 group-hover:border-emerald-400 group-hover:bg-emerald-600 group-hover:text-white transition-all">
                           <Plus className="h-5 w-5 stroke-[2.5]" />
@@ -462,7 +462,7 @@ export default function Step3ProfileSelection({
                 <DocumentCodeScanner onScanned={handleScannedDocument} />
 
                 {/* 2. Group 1: Thông tin cá nhân & Hành chính */}
-                <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-4">
+                <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-4">
                   <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
                     <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs">
                       <User className="w-3.5 h-3.5" />
@@ -638,7 +638,7 @@ export default function Step3ProfileSelection({
 
                 {/* 5. Giám hộ nếu dưới 15 tuổi */}
                 {isMinor && (
-                  <div className="rounded-2xl border border-amber-200/80 bg-amber-50/30 p-5 shadow-2xs space-y-3.5">
+                  <div className="rounded-xl border border-amber-200/80 bg-amber-50/30 p-5 shadow-2xs space-y-3.5">
                     <div>
                       <p className="text-xs font-bold text-amber-950">Thông tin người giám hộ (Bệnh nhân dưới 15 tuổi)</p>
                       <p className="text-[11px] text-amber-800/80 mt-0.5 font-medium">Quy định y tế bắt buộc khai báo người bảo hộ đối với bệnh nhân dưới 15 tuổi.</p>
@@ -683,7 +683,7 @@ export default function Step3ProfileSelection({
                 )}
 
                 {/* 5. Thông tin sức khỏe & Tiền sử bệnh lý (Tùy chọn) */}
-                <div className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-5 shadow-2xs space-y-4">
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-5 shadow-2xs space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
@@ -694,7 +694,7 @@ export default function Step3ProfileSelection({
                         Không bắt buộc · Giúp bác sĩ nắm bắt tiền sử y khoa và đưa ra chẩn đoán chính xác hơn
                       </p>
                     </div>
-                    <span className="text-[10px] font-semibold text-slate-500 bg-slate-200/60 px-2 py-0.5 rounded">
+                    <span className="text-[10px] font-semibold text-slate-500 bg-slate-200/60 px-2 py-0.5 rounded-md">
                       Tùy chọn
                     </span>
                   </div>
@@ -766,7 +766,7 @@ export default function Step3ProfileSelection({
                         <div className="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-200/80 text-xs">
                           <span className="text-slate-500 font-medium">Chỉ số BMI ước tính:</span>
                           <span className="font-bold text-slate-900 font-mono text-sm">{bmi}</span>
-                          <span className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${badge.color}`}>
+                          <span className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${badge.color}`}>
                             {badge.text}
                           </span>
                         </div>
@@ -817,7 +817,7 @@ export default function Step3ProfileSelection({
                                 }
                               })
                             }}
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer border ${
+                            className={`px-2.5 py-1 rounded-xl text-[11px] font-medium transition cursor-pointer border ${
                               isSelected
                                 ? "bg-emerald-100 text-emerald-800 border-emerald-300 font-semibold"
                                 : "bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50"
@@ -873,7 +873,7 @@ export default function Step3ProfileSelection({
                                 }
                               })
                             }}
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer border ${
+                            className={`px-2.5 py-1 rounded-xl text-[11px] font-medium transition cursor-pointer border ${
                               isSelected
                                 ? "bg-amber-100 text-amber-900 border-amber-300 font-semibold"
                                 : "bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50"
@@ -894,7 +894,7 @@ export default function Step3ProfileSelection({
                     variant="ghost"
                     size="md"
                     onClick={() => setShowNewProfile(false)}
-                    className="text-slate-600 hover:text-slate-900"
+                    className="text-slate-600 hover:text-slate-900 !rounded-xl"
                   >
                     ← Hủy bỏ
                   </Button>
@@ -905,7 +905,7 @@ export default function Step3ProfileSelection({
                     disabled={pending}
                     onClick={createProfile}
                     isLoading={pending}
-                    className="px-7"
+                    className="px-7 !rounded-xl"
                   >
                     Lưu hồ sơ bệnh nhân
                   </Button>
