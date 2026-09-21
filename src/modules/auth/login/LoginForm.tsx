@@ -6,7 +6,8 @@ import { loginAction } from "../common/actions/auth.actions";
 import { useAuth } from "@/context/AuthContext";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { EnvelopeSimple, Lock, Eye, EyeSlash, GoogleLogo, FirstAid } from "@phosphor-icons/react";
+import { Mail, Lock, Eye, EyeOff, Loader2 } from "lucide-react";
+import { GoogleLogo } from "@phosphor-icons/react";
 import { initiateGoogleLogin } from "../common/services/authService";
 
 const LoginForm = () => {
@@ -84,7 +85,7 @@ const LoginForm = () => {
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="w-full max-w-[850px] bg-white rounded-xl shadow-xl border border-neutral-200/80 overflow-hidden flex flex-col md:flex-row my-auto"
+        className="w-full max-w-[850px] bg-white rounded-lg shadow-xl border border-neutral-200/80 overflow-hidden flex flex-col md:flex-row my-auto"
       >
         {/* Left Side: Clean Natural Photo (Không ám xanh) */}
         <div
@@ -141,7 +142,7 @@ const LoginForm = () => {
                   Email hoặc Số điện thoại
                 </label>
                 <div className="relative">
-                  <EnvelopeSimple className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                   <input
                     id="email"
                     name="username"
@@ -187,11 +188,7 @@ const LoginForm = () => {
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-neutral-400 hover:text-neutral-600 transition-colors"
                   >
-                    {showPassword ? (
-                      <EyeSlash className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
@@ -211,7 +208,7 @@ const LoginForm = () => {
                 </label>
               </div>
 
-              {/* Submit: Màu xanh nhẹ mỏng (Soft Emerald) thanh thoát */}
+              {/* Submit */}
               <button
                 type="submit"
                 disabled={isLoggingIn}
@@ -219,10 +216,7 @@ const LoginForm = () => {
               >
                 {isLoggingIn ? (
                   <>
-                    <svg className="animate-spin h-4 w-4 text-emerald-700" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                    </svg>
+                    <Loader2 className="w-4 h-4 animate-spin text-emerald-700" />
                     <span>Đang đăng nhập...</span>
                   </>
                 ) : (

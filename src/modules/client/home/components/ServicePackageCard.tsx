@@ -39,7 +39,7 @@ export default function ServicePackageCard({
   const imgSrc = getPackageImage(image, title + category)
 
   return (
-    <article className="flex flex-col rounded-xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs transition-all duration-300 hover:border-emerald-300 hover:shadow-md group">
+    <article className="flex flex-col rounded-lg border border-slate-200/90 bg-white overflow-hidden shadow-2xs transition-all duration-300 hover:border-emerald-300 hover:shadow-md group">
       {/* Top Image: Chiếm tỉ lệ 4/10 của card */}
       <div className="h-36 sm:h-38 w-full overflow-hidden bg-slate-100 relative">
         <img

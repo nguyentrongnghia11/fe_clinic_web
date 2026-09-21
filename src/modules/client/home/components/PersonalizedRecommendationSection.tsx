@@ -259,7 +259,7 @@ export default function PersonalizedRecommendationSection({
               </button>
 
               {showProfileDropdown && (
-                <div className="absolute right-0 mt-1.5 w-60 bg-white border border-slate-200 rounded-xl shadow-lg z-50 py-1.5 divide-y divide-slate-100">
+                <div className="absolute right-0 mt-1.5 w-60 bg-white border border-slate-200 rounded-lg shadow-lg z-50 py-1.5 divide-y divide-slate-100">
                   <div className="px-3 py-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                     Chọn hồ sơ thăm khám
                   </div>
@@ -304,7 +304,7 @@ export default function PersonalizedRecommendationSection({
             const cardContent = (
               <>
                 {/* Thumbnail ảnh thực tế */}
-                <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden shrink-0 shadow-2xs border border-slate-100 mt-0.5">
+                <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-lg overflow-hidden shrink-0 shadow-2xs border border-slate-100 mt-0.5">
                   <img
                     src={item.image}
                     alt={item.title}

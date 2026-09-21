@@ -84,7 +84,7 @@ export const ChangePassword: React.FC = () => {
     }
   };
 
-  const inputClass = "w-full px-4 py-3 border border-gray-200 rounded-xl text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-gold-500/30 focus:border-gold-400 transition-colors";
+  const inputClass = "w-full px-4 py-3 border border-gray-200 rounded-lg text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-gold-500/30 focus:border-gold-400 transition-colors";
   const labelClass = "block text-sm font-semibold text-gray-700 mb-2";
   const errorClass = "text-xs text-red-500 mt-1";
 
@@ -153,7 +153,7 @@ export const ChangePassword: React.FC = () => {
         </Link>
 
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 rounded-xl bg-green-500/10 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-lg bg-green-500/10 flex items-center justify-center">
             <ShieldCheck weight="fill" className="text-green-500" size={24} />
           </div>
           <div>
@@ -240,7 +240,7 @@ export const ChangePassword: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-gold-500 text-white py-3 rounded-xl font-semibold hover:bg-gold-600 shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="w-full bg-gold-500 text-white py-3 rounded-lg font-semibold hover:bg-gold-600 shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {loading ? (
                 <>
@@ -257,7 +257,7 @@ export const ChangePassword: React.FC = () => {
           </div>
         </form>
 
-        <div className="mt-6 p-4 bg-blue-50 rounded-xl">
+        <div className="mt-6 p-4 bg-blue-50 rounded-lg">
           <p className="text-xs text-blue-700">
             <strong>Mẹo bảo mật:</strong> Sử dụng mật khẩu mạnh với ít nhất 8 ký tự, bao gồm chữ hoa, chữ thường, số và ký tự đặc biệt. Không sử dụng mật khẩu đã dùng ở nơi khác.
           </p>

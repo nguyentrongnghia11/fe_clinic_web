@@ -141,12 +141,12 @@
 
   /* ── BUTTON - PRIMARY (Gold) ── */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-gold-600 to-gold-500 text-white text-sm font-semibold rounded-xl shadow-lg hover:shadow-gold-glow hover:from-gold-500 hover:to-gold-400 active:from-gold-700 active:to-gold-600 transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-gold-500 focus:ring-offset-2;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-gold-600 to-gold-500 text-white text-sm font-semibold rounded-lg shadow-lg hover:shadow-gold-glow hover:from-gold-500 hover:to-gold-400 active:from-gold-700 active:to-gold-600 transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-gold-500 focus:ring-offset-2;
   }
 
   /* ── BUTTON - SECONDARY (Outline) ── */
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-charcoal-800 text-sm font-semibold rounded-xl border-2 border-neutral-200 hover:border-gold-500 hover:text-gold-600 transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-gold-500 focus:ring-offset-2;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-charcoal-800 text-sm font-semibold rounded-lg border-2 border-neutral-200 hover:border-gold-500 hover:text-gold-600 transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-gold-500 focus:ring-offset-2;
   }
 
   /* ── BUTTON - GHOST ── */
@@ -156,22 +156,22 @@
 
   /* ── BUTTON - BRAND (Green) ── */
   .btn-brand {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-brand text-white text-sm font-semibold rounded-xl shadow-lg hover:bg-primary-700 hover:shadow-lift transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-brand text-white text-sm font-semibold rounded-lg shadow-lg hover:bg-primary-700 hover:shadow-lift transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2;
   }
 
   /* ── BUTTON - DANGER ── */
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-danger text-white text-sm font-semibold rounded-xl hover:bg-red-600 transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-danger text-white text-sm font-semibold rounded-lg hover:bg-red-600 transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2;
   }
 
   /* ── BUTTON - ICON ── */
   .btn-icon {
-    @apply inline-flex items-center justify-center w-10 h-10 rounded-xl bg-neutral-100 text-neutral-600 hover:bg-gold-100 hover:text-gold-600 transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-gold-500;
+    @apply inline-flex items-center justify-center w-10 h-10 rounded-lg bg-neutral-100 text-neutral-600 hover:bg-gold-100 hover:text-gold-600 transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-gold-500;
   }
 
   /* ── INPUT - LUXURY ── */
   .luxury-input {
-    @apply w-full px-4 py-3.5 bg-white border-2 border-neutral-200 rounded-xl text-sm text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:border-gold-500 focus:ring-4 focus:ring-gold-500/10 transition-all duration-200 disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed;
+    @apply w-full px-4 py-3.5 bg-white border-2 border-neutral-200 rounded-lg text-sm text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:border-gold-500 focus:ring-4 focus:ring-gold-500/10 transition-all duration-200 disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed;
   }
 
   .luxury-label {

@@ -22,8 +22,6 @@ type UserRole =
   | "admin"
   | "branch_manager"
   | "doctor"
-  | "pharmacist"
-  | "cashier"
   | "receptionist"
   | "patient";
 

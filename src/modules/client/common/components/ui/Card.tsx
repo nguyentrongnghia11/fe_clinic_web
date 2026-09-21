@@ -11,10 +11,10 @@ interface CardProps {
 }
 
 const variantClasses: Record<string, string> = {
-  default: 'bg-white rounded-xl shadow-card border border-neutral-100 p-6',
+  default: 'bg-white rounded-lg shadow-card border border-neutral-100 p-6',
   luxury: 'luxury-card',
   glass: 'glass-card p-6',
-  outline: 'bg-white rounded-xl border-2 border-neutral-200 p-6',
+  outline: 'bg-white rounded-lg border-2 border-neutral-200 p-6',
 };
 
 export function Card({

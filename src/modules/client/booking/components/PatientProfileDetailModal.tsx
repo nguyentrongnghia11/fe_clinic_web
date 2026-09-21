@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useMemo, useEffect } from "react"
-import { X, Pencil, Activity } from "lucide-react"
+import { X, Pencil, Activity, AlertCircle } from "lucide-react"
 import { Button } from "../../common/components/ui/Button"
 import type { PatientProfile } from "../services/bookingService"
 import { updatePatientProfileAction } from "../actions/booking.actions"
@@ -44,6 +44,59 @@ interface EditProfileForm {
   weight?: number | string | null
 }
 
+function InfoField({ label, value, mono, span2 }: { label: string; value: React.ReactNode; mono?: boolean; span2?: boolean }) {
+  return (
+    <div className={`p-3 rounded-xl bg-slate-50 border border-slate-100 ${span2 ? 'col-span-2' : ''}`}>
+      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
+      <p className={`mt-1 font-semibold text-slate-800 ${mono ? 'font-mono' : ''}`}>{value || "—"}</p>
+    </div>
+  )
+}
+
+function InputField({
+  label,
+  value,
+  onChange,
+  required,
+  type = "text",
+  placeholder,
+  mono,
+  span2,
+  note,
+}: {
+  label: string
+  value: string | number
+  onChange: (val: string) => void
+  required?: boolean
+  type?: string
+  placeholder?: string
+  mono?: boolean
+  span2?: boolean
+  note?: string
+}) {
+  return (
+    <div className={span2 ? "col-span-2" : "col-span-2 sm:col-span-1"}>
+      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+        {label} {required ? <span className="text-rose-500">*</span> : note ? <span className="text-slate-400 font-normal text-[10px]">{note}</span> : null}
+      </label>
+      <input
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className={`w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none transition focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 ${mono ? 'font-mono' : ''}`}
+      />
+    </div>
+  )
+}
+
+const RELATION_LABELS: Record<string, string> = {
+  CHILD: "Con",
+  PARENT: "Cha / Mẹ",
+  SPOUSE: "Vợ / Chồng",
+  GUARDIAN: "Người giám hộ",
+}
+
 export default function PatientProfileDetailModal({
   profile,
   isOpen,
@@ -62,11 +115,7 @@ export default function PatientProfileDetailModal({
       setIsEditing(false)
       setEditError("")
       setEditForm(profile)
-      if (profile.provinceCode) {
-        setWardsList(getWards(profile.provinceCode))
-      } else {
-        setWardsList([])
-      }
+      setWardsList(profile.provinceCode ? getWards(profile.provinceCode) : [])
     }
   }, [profile])
 
@@ -75,8 +124,7 @@ export default function PatientProfileDetailModal({
     const dob = new Date(editForm.dateOfBirth)
     if (Number.isNaN(dob.getTime())) return false
     const ageDiffMs = Date.now() - dob.getTime()
-    const ageDate = new Date(ageDiffMs)
-    return Math.abs(ageDate.getUTCFullYear() - 1970) < 15
+    return Math.abs(new Date(ageDiffMs).getUTCFullYear() - 1970) < 15
   }, [editForm.dateOfBirth])
 
   if (!isOpen || !profile) return null
@@ -84,9 +132,7 @@ export default function PatientProfileDetailModal({
   const startEdit = () => {
     setIsEditing(true)
     setEditError("")
-    const dobFormatted = profile.dateOfBirth
-      ? new Date(profile.dateOfBirth).toISOString().slice(0, 10)
-      : ""
+    const dobFormatted = profile.dateOfBirth ? new Date(profile.dateOfBirth).toISOString().slice(0, 10) : ""
     setEditForm({
       fullName: profile.fullName || "",
       dateOfBirth: dobFormatted,
@@ -107,26 +153,21 @@ export default function PatientProfileDetailModal({
       guardianName: profile.guardianName || "",
       guardianPhone: profile.guardianPhone || "",
       guardianRelationship: profile.guardianRelationship || "",
-      relationshipToAccount: profile.relationshipToAccount || "OTHER",
       medicalHistory: profile.medicalHistory || "",
       allergies: profile.allergies || "",
       bloodGroup: profile.bloodGroup || "",
       height: profile.height || "",
       weight: profile.weight || "",
     })
-    if (profile.provinceCode) {
-      setWardsList(getWards(profile.provinceCode))
-    }
   }
 
-  const handleProvinceChange = (provinceCode: string) => {
-    const province = provincesList.find((p) => p.code === provinceCode)
-    const wards = getWards(provinceCode)
-    setWardsList(wards)
-    setEditForm((prev: EditProfileForm) => ({
+  const handleProvinceChange = (code: string) => {
+    const prov = provincesList.find((p) => p.code === code)
+    setWardsList(code ? getWards(code) : [])
+    setEditForm((prev) => ({
       ...prev,
-      provinceCode,
-      provinceName: province?.name || "",
+      provinceCode: code,
+      provinceName: prov?.name || "",
       districtCode: "",
       districtName: "",
       wardCode: "",
@@ -134,45 +175,22 @@ export default function PatientProfileDetailModal({
     }))
   }
 
-  const handleWardChange = (wardCode: string) => {
-    const ward = wardsList.find((w) => w.code === wardCode)
-    setEditForm((prev: EditProfileForm) => ({
-      ...prev,
-      wardCode,
-      wardName: ward?.name || "",
-    }))
+  const handleWardChange = (code: string) => {
+    const ward = wardsList.find((w) => w.code === code)
+    setEditForm((prev) => ({ ...prev, wardCode: code, wardName: ward?.name || "" }))
   }
 
   const handleSave = async () => {
-    if (!profile) return
-    if (!editForm.fullName?.trim()) {
-      setEditError("Vui lòng nhập họ và tên bệnh nhân.")
-      return
-    }
-    if (!editForm.dateOfBirth) {
-      setEditError("Vui lòng chọn ngày sinh.")
-      return
-    }
-    if (!isMinor) {
-      if (!editForm.nationalId?.trim()) {
-        setEditError("Bệnh nhân từ 15 tuổi trở lên bắt buộc phải nhập số CCCD / Hộ chiếu.")
-        return
-      }
-      if (editForm.nationalId.trim().length !== 12 && editForm.nationalId.trim().length !== 9) {
-        setEditError("Số CCCD phải có đúng 12 chữ số (hoặc CMND 9 số).")
-        return
-      }
-    }
-    if (isMinor) {
-      if (!editForm.guardianName?.trim() || !editForm.guardianPhone?.trim() || !editForm.guardianRelationship?.trim()) {
-        setEditError("Hồ sơ trẻ em dưới 15 tuổi yêu cầu nhập đầy đủ thông tin người giám hộ.")
-        return
-      }
+    if (!editForm.fullName?.trim()) return setEditError("Vui lòng nhập họ và tên")
+    if (!editForm.dateOfBirth) return setEditError("Vui lòng chọn ngày sinh")
+    if (!isMinor && !editForm.nationalId?.trim()) return setEditError("Vui lòng nhập số CCCD / Định danh cá nhân")
+    if (isMinor && (!editForm.guardianName?.trim() || !editForm.guardianPhone?.trim() || !editForm.guardianRelationship)) {
+      return setEditError("Bệnh nhân dưới 15 tuổi bắt buộc có đầy đủ thông tin người giám hộ")
     }
 
-    setEditError("")
-    setIsSaving(true)
     try {
+      setIsSaving(true)
+      setEditError("")
       const result = await updatePatientProfileAction(profile.id, {
         fullName: editForm.fullName.trim(),
         dateOfBirth: editForm.dateOfBirth,
@@ -182,28 +200,25 @@ export default function PatientProfileDetailModal({
         healthInsuranceNumber: editForm.healthInsuranceNumber?.trim() || undefined,
         provinceCode: editForm.provinceCode || undefined,
         provinceName: editForm.provinceName || undefined,
+        districtCode: editForm.districtCode || undefined,
+        districtName: editForm.districtName || undefined,
         wardCode: editForm.wardCode || undefined,
         wardName: editForm.wardName || undefined,
         streetAddress: editForm.streetAddress?.trim() || undefined,
         ethnicity: editForm.ethnicity?.trim() || undefined,
         nationality: editForm.nationality?.trim() || undefined,
         occupation: editForm.occupation?.trim() || undefined,
-        guardianName: isMinor ? editForm.guardianName?.trim() : undefined,
-        guardianPhone: isMinor ? editForm.guardianPhone?.trim() : undefined,
-        guardianRelationship: isMinor ? editForm.guardianRelationship?.trim() : undefined,
-        relationshipToAccount: editForm.relationshipToAccount || undefined,
+        guardianName: isMinor ? editForm.guardianName?.trim() || undefined : undefined,
+        guardianPhone: isMinor ? editForm.guardianPhone?.trim() || undefined : undefined,
+        guardianRelationship: isMinor ? editForm.guardianRelationship || undefined : undefined,
         medicalHistory: editForm.medicalHistory?.trim() || undefined,
         allergies: editForm.allergies?.trim() || undefined,
-        bloodGroup: editForm.bloodGroup?.trim() || undefined,
+        bloodGroup: editForm.bloodGroup || undefined,
         height: editForm.height ? Number(editForm.height) : undefined,
         weight: editForm.weight ? Number(editForm.weight) : undefined,
       })
 
-      if (!result.success) {
-        setEditError(result.error || "Không thể lưu cập nhật hồ sơ")
-        return
-      }
-
+      if (!result.success) return setEditError(result.error || "Không thể lưu cập nhật hồ sơ")
       onProfileUpdated(result.data)
       setIsEditing(false)
     } catch (err: any) {
@@ -213,10 +228,12 @@ export default function PatientProfileDetailModal({
     }
   }
 
+  const relationLabel = isSelfProfile(profile) ? "Bản thân (Chủ tài khoản)" : RELATION_LABELS[profile.relationshipToAccount || ""] || "Người thân"
+
   return (
-    <div className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="relative w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-150 space-y-4 animate-in zoom-in-95 duration-150 max-h-[90vh] flex flex-col">
-        {/* Modal Header */}
+    <div className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn">
+      <div className="relative w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+        {/* Header */}
         <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div
@@ -233,21 +250,11 @@ export default function PatientProfileDetailModal({
                 {isEditing ? "Chỉnh sửa hồ sơ bệnh nhân" : profile.fullName}
               </h3>
               <div className="flex items-center gap-2 mt-0.5">
-                <span className="inline-block rounded-md px-2 py-0.2 text-[10px] font-semibold bg-slate-100 text-slate-600">
-                  {isSelfProfile(profile)
-                    ? "Bản thân (Chủ tài khoản)"
-                    : profile.relationshipToAccount === "CHILD"
-                    ? "Con"
-                    : profile.relationshipToAccount === "PARENT"
-                    ? "Cha / Mẹ"
-                    : profile.relationshipToAccount === "SPOUSE"
-                    ? "Vợ / Chồng"
-                    : profile.relationshipToAccount === "GUARDIAN"
-                    ? "Người giám hộ"
-                    : "Người thân"}
+                <span className="inline-block rounded-md px-2 py-0.5 text-[10px] font-semibold bg-slate-100 text-slate-600">
+                  {relationLabel}
                 </span>
                 {profile.patientCode && (
-                  <span className="font-mono text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200/50">
+                  <span className="font-mono text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200/50">
                     {profile.patientCode}
                   </span>
                 )}
@@ -257,108 +264,54 @@ export default function PatientProfileDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Modal Body: VIEW MODE */}
+        {/* VIEW MODE */}
         {!isEditing ? (
           <div className="overflow-y-auto pr-1 space-y-3 flex-1 text-xs">
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Mã hồ sơ (Mã BN)</p>
-                <p className="mt-1 font-semibold text-slate-800 font-mono">
-                  {profile.patientCode || "Chưa cấp"}
-                </p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Ngày sinh & Tuổi</p>
-                <p className="mt-1 font-semibold text-slate-800">
-                  {profile.dateOfBirth ? new Date(profile.dateOfBirth).toLocaleDateString("vi-VN") : "—"}
-                  {(() => {
-                    if (!profile.dateOfBirth) return ""
-                    const dob = new Date(profile.dateOfBirth)
-                    if (Number.isNaN(dob.getTime())) return ""
-                    const age = Math.abs(new Date(Date.now() - dob.getTime()).getUTCFullYear() - 1970)
-                    return ` (${age} tuổi)`
-                  })()}
-                </p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Giới tính</p>
-                <p className="mt-1 font-semibold text-slate-800">
-                  {profile.gender === "MALE" ? "Nam" : profile.gender === "FEMALE" ? "Nữ" : "Khác"}
-                </p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Số điện thoại</p>
-                <p className="mt-1 font-semibold text-slate-800 font-mono">
-                  {profile.phoneNumber || "Chưa cung cấp"}
-                </p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Số CCCD / Hộ chiếu</p>
-                <p className="mt-1 font-semibold text-slate-800 font-mono">
-                  {profile.nationalId || "Chưa cung cấp"}
-                </p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Mã BHYT / BHXH</p>
-                <p className="mt-1 font-semibold text-slate-800 font-mono">
-                  {profile.healthInsuranceNumber || "Chưa cung cấp"}
-                </p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Nghề nghiệp</p>
-                <p className="mt-1 font-semibold text-slate-800">
-                  {profile.occupation || "Chưa cung cấp"}
-                </p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Dân tộc / Quốc tịch</p>
-                <p className="mt-1 font-semibold text-slate-800">
-                  {profile.ethnicity || "Kinh"} / {profile.nationality || "Việt Nam"}
-                </p>
-              </div>
-              <div className="col-span-2 p-3 rounded-xl bg-slate-50/70 border border-slate-100">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Địa chỉ cư trú</p>
-                <p className="mt-1 font-semibold text-slate-800">
-                  {profile.address || profile.streetAddress || "Chưa cung cấp"}
-                </p>
-              </div>
+              <InfoField label="Mã hồ sơ (Mã BN)" value={profile.patientCode} mono />
+              <InfoField
+                label="Ngày sinh & Tuổi"
+                value={
+                  profile.dateOfBirth
+                    ? `${new Date(profile.dateOfBirth).toLocaleDateString("vi-VN")} (${Math.abs(new Date(Date.now() - new Date(profile.dateOfBirth).getTime()).getUTCFullYear() - 1970)} tuổi)`
+                    : "—"
+                }
+              />
+              <InfoField label="Giới tính" value={profile.gender === "MALE" ? "Nam" : profile.gender === "FEMALE" ? "Nữ" : "Khác"} />
+              <InfoField label="Số điện thoại" value={profile.phoneNumber} mono />
+              <InfoField label="Số CCCD / Hộ chiếu" value={profile.nationalId} mono />
+              <InfoField label="Mã BHYT / BHXH" value={profile.healthInsuranceNumber} mono />
+              <InfoField label="Nghề nghiệp" value={profile.occupation} />
+              <InfoField label="Dân tộc / Quốc tịch" value={`${profile.ethnicity || "Kinh"} / ${profile.nationality || "Việt Nam"}`} />
+              <InfoField label="Địa chỉ cư trú" value={profile.address || profile.streetAddress} span2 />
             </div>
 
-            {/* Thông tin người giám hộ nếu có */}
+            {/* Giám hộ */}
             {(profile.guardianName || profile.guardianPhone) && (
-              <div className="rounded-xl border border-dashed border-emerald-200 bg-emerald-50/30 p-3 space-y-1.5">
+              <div className="rounded-xl border border-dashed border-emerald-200 bg-emerald-50/40 p-3 space-y-1.5">
                 <p className="text-[11px] font-bold text-emerald-800">Thông tin người giám hộ</p>
                 <div className="grid grid-cols-2 gap-2 text-slate-700">
-                  <p>
-                    <span className="text-slate-400">Họ tên:</span>{" "}
-                    <span className="font-semibold">{profile.guardianName || "—"}</span>
-                  </p>
-                  <p>
-                    <span className="text-slate-400">SĐT:</span>{" "}
-                    <span className="font-semibold font-mono">{profile.guardianPhone || "—"}</span>
-                  </p>
+                  <p><span className="text-slate-400">Họ tên:</span> <span className="font-semibold">{profile.guardianName || "—"}</span></p>
+                  <p><span className="text-slate-400">SĐT:</span> <span className="font-semibold font-mono">{profile.guardianPhone || "—"}</span></p>
                   {profile.guardianRelationship && (
-                    <p className="col-span-2">
-                      <span className="text-slate-400">Quan hệ:</span>{" "}
-                      <span className="font-semibold">{profile.guardianRelationship}</span>
-                    </p>
+                    <p className="col-span-2"><span className="text-slate-400">Quan hệ:</span> <span className="font-semibold">{profile.guardianRelationship}</span></p>
                   )}
                 </div>
               </div>
             )}
 
-            {/* Thông tin thể trạng & Tiền sử y tế */}
-            <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-3">
+            {/* Thể trạng & Tiền sử */}
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
               <div className="flex items-center justify-between">
                 <p className="text-[11px] font-bold text-slate-900 flex items-center gap-1.5">
                   <Activity className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Chỉ số thể trạng &amp; Tiền sử y tế</span>
+                  <span>Chỉ số thể trạng & Tiền sử y tế</span>
                 </p>
                 {profile.bloodGroup && (
                   <span className="font-bold text-[10px] text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md">
@@ -367,7 +320,6 @@ export default function PatientProfileDetailModal({
                 )}
               </div>
 
-              {/* Thể trạng & BMI */}
               <div className="grid grid-cols-3 gap-2 text-[11px]">
                 <div className="bg-white p-2 rounded-lg border border-slate-100">
                   <span className="text-slate-400 block text-[10px]">Chiều cao</span>
@@ -379,17 +331,14 @@ export default function PatientProfileDetailModal({
                 </div>
                 <div className="bg-white p-2 rounded-lg border border-slate-100">
                   <span className="text-slate-400 block text-[10px]">BMI ước tính</span>
-                  {profile.height && profile.weight ? (
-                    <span className="font-bold text-slate-800">
-                      {(Number(profile.weight) / ((Number(profile.height) / 100) * (Number(profile.height) / 100))).toFixed(1)}
-                    </span>
-                  ) : (
-                    <span className="text-slate-400">—</span>
-                  )}
+                  <span className="font-bold text-slate-800">
+                    {profile.height && profile.weight
+                      ? (Number(profile.weight) / ((Number(profile.height) / 100) ** 2)).toFixed(1)
+                      : "—"}
+                  </span>
                 </div>
               </div>
 
-              {/* Tiền sử bệnh */}
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">Tiền sử bệnh lý</span>
                 <p className="font-medium text-slate-800 bg-white p-2 rounded-lg border border-slate-100">
@@ -397,7 +346,6 @@ export default function PatientProfileDetailModal({
                 </p>
               </div>
 
-              {/* Dị ứng */}
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">Tiền sử dị ứng</span>
                 <p className={`font-medium p-2 rounded-lg border ${
@@ -411,50 +359,25 @@ export default function PatientProfileDetailModal({
             </div>
           </div>
         ) : (
-          /* Modal Body: EDIT MODE */
+          /* EDIT MODE */
           <div className="overflow-y-auto pr-1 space-y-3.5 flex-1 text-xs">
             {editError && (
-              <div className="rounded-xl bg-red-50 border border-red-200 p-2.5 text-xs text-red-700 font-medium">
-                {editError}
+              <div className="rounded-lg bg-rose-50 border border-rose-200 p-2.5 text-xs text-rose-700 font-medium flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{editError}</span>
               </div>
             )}
 
             <div className="grid grid-cols-2 gap-3">
-              {/* Họ và tên */}
-              <div className="col-span-2 sm:col-span-1">
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  Họ và tên <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={editForm.fullName || ""}
-                  onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, fullName: e.target.value }))}
-                  placeholder="Họ và tên đầy đủ"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-                />
-              </div>
+              <InputField label="Họ và tên" value={editForm.fullName || ""} onChange={(v) => setEditForm((p) => ({ ...p, fullName: v }))} required />
+              <InputField label="Ngày sinh" type="date" value={editForm.dateOfBirth || ""} onChange={(v) => setEditForm((p) => ({ ...p, dateOfBirth: v }))} required />
 
-              {/* Ngày sinh */}
-              <div className="col-span-2 sm:col-span-1">
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  Ngày sinh <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="date"
-                  max={new Date().toISOString().slice(0, 10)}
-                  value={editForm.dateOfBirth || ""}
-                  onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, dateOfBirth: e.target.value }))}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-                />
-              </div>
-
-              {/* Giới tính */}
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">Giới tính</label>
                 <select
                   value={editForm.gender || ""}
-                  onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, gender: e.target.value as any }))}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                  onChange={(e) => setEditForm((p) => ({ ...p, gender: e.target.value as any }))}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
                 >
                   <option value="">Chọn giới tính</option>
                   <option value="MALE">Nam</option>
@@ -463,77 +386,25 @@ export default function PatientProfileDetailModal({
                 </select>
               </div>
 
-              {/* Số điện thoại */}
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Số điện thoại</label>
-                <input
-                  type="tel"
-                  value={editForm.phoneNumber || ""}
-                  onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, phoneNumber: e.target.value.replace(/\D/g, "").slice(0, 11) }))}
-                  placeholder="090..."
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-                />
-              </div>
+              <InputField label="Số điện thoại" type="tel" value={editForm.phoneNumber || ""} onChange={(v) => setEditForm((p) => ({ ...p, phoneNumber: v.replace(/\D/g, "").slice(0, 11) }))} placeholder="090..." mono />
+              <InputField
+                label="Số CCCD / Hộ chiếu"
+                value={editForm.nationalId || ""}
+                onChange={(v) => setEditForm((p) => ({ ...p, nationalId: v.replace(/\D/g, "").slice(0, 12) }))}
+                required={!isMinor}
+                note={isMinor ? "(Trẻ em không bắt buộc)" : undefined}
+                mono
+              />
+              <InputField label="Mã BHYT / BHXH" value={editForm.healthInsuranceNumber || ""} onChange={(v) => setEditForm((p) => ({ ...p, healthInsuranceNumber: v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15) }))} mono />
+              <InputField label="Nghề nghiệp" value={editForm.occupation || ""} onChange={(v) => setEditForm((p) => ({ ...p, occupation: v }))} />
+              <InputField label="Dân tộc" value={editForm.ethnicity || ""} onChange={(v) => setEditForm((p) => ({ ...p, ethnicity: v }))} />
 
-              {/* Số CCCD / Hộ chiếu */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  Số CCCD / Hộ chiếu {!isMinor ? <span className="text-red-500">*</span> : <span className="text-slate-400 font-normal text-[10px]">(Trẻ em không bắt buộc)</span>}
-                </label>
-                <input
-                  type="text"
-                  maxLength={12}
-                  value={editForm.nationalId || ""}
-                  onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, nationalId: e.target.value.replace(/\D/g, "").slice(0, 12) }))}
-                  placeholder={!isMinor ? "12 chữ số CCCD (bắt buộc)" : "12 chữ số (nếu có)"}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 font-mono"
-                />
-              </div>
-
-              {/* Mã thẻ BHYT */}
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Mã BHYT / BHXH</label>
-                <input
-                  type="text"
-                  maxLength={15}
-                  value={editForm.healthInsuranceNumber || ""}
-                  onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, healthInsuranceNumber: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15) }))}
-                  placeholder="15 ký tự"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 font-mono"
-                />
-              </div>
-
-              {/* Nghề nghiệp */}
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Nghề nghiệp</label>
-                <input
-                  type="text"
-                  value={editForm.occupation || ""}
-                  onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, occupation: e.target.value }))}
-                  placeholder="Ví dụ: Học sinh, Kỹ sư..."
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-                />
-              </div>
-
-              {/* Dân tộc */}
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Dân tộc</label>
-                <input
-                  type="text"
-                  value={editForm.ethnicity || ""}
-                  onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, ethnicity: e.target.value }))}
-                  placeholder="Kinh, Tày, Thái..."
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-                />
-              </div>
-
-              {/* Tỉnh / Thành phố */}
-              <div className="col-span-2 sm:col-span-1">
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">Tỉnh / Thành phố</label>
                 <select
                   value={editForm.provinceCode || ""}
                   onChange={(e) => handleProvinceChange(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
                 >
                   <option value="">Chọn Tỉnh/Thành</option>
                   {provincesList.map((p) => (
@@ -542,14 +413,13 @@ export default function PatientProfileDetailModal({
                 </select>
               </div>
 
-              {/* Phường / Xã */}
-              <div className="col-span-2 sm:col-span-1">
+              <div>
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">Phường / Xã</label>
                 <select
                   value={editForm.wardCode || ""}
                   disabled={!editForm.provinceCode}
                   onChange={(e) => handleWardChange(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 disabled:bg-slate-50 disabled:cursor-not-allowed"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 disabled:bg-slate-50 disabled:cursor-not-allowed"
                 >
                   <option value="">Chọn Phường/Xã</option>
                   {wardsList.map((w) => (
@@ -558,58 +428,21 @@ export default function PatientProfileDetailModal({
                 </select>
               </div>
 
-              {/* Địa chỉ cụ thể */}
-              <div className="col-span-2">
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Địa chỉ cụ thể (Số nhà, tên đường)</label>
-                <input
-                  type="text"
-                  value={editForm.streetAddress || ""}
-                  onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, streetAddress: e.target.value }))}
-                  placeholder="Số nhà, đường, thôn/xóm..."
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-                />
-              </div>
+              <InputField label="Địa chỉ cụ thể (Số nhà, tên đường)" value={editForm.streetAddress || ""} onChange={(v) => setEditForm((p) => ({ ...p, streetAddress: v }))} span2 />
 
               {/* Giám hộ nếu dưới 15 tuổi */}
               {isMinor && (
-                <div className="col-span-2 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/40 p-3.5 space-y-2.5 mt-1">
-                  <div>
-                    <p className="text-xs font-bold text-emerald-800">Thông tin người giám hộ (dưới 15 tuổi)</p>
-                    <p className="text-[11px] text-slate-500">Bắt buộc đối với bệnh nhân dưới 15 tuổi.</p>
-                  </div>
+                <div className="col-span-2 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/40 p-3.5 space-y-2 mt-1">
+                  <p className="text-xs font-bold text-emerald-800">Thông tin người giám hộ (dưới 15 tuổi)</p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <InputField label="Họ tên giám hộ" value={editForm.guardianName || ""} onChange={(v) => setEditForm((p) => ({ ...p, guardianName: v }))} required />
+                    <InputField label="SĐT giám hộ" type="tel" value={editForm.guardianPhone || ""} onChange={(v) => setEditForm((p) => ({ ...p, guardianPhone: v.replace(/\D/g, "").slice(0, 11) }))} required mono />
                     <div>
-                      <label className="block text-[10px] font-bold text-slate-700 mb-1">
-                        Họ tên giám hộ <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={editForm.guardianName || ""}
-                        onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, guardianName: e.target.value }))}
-                        placeholder="Họ tên"
-                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-bold text-slate-700 mb-1">
-                        SĐT giám hộ <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="tel"
-                        value={editForm.guardianPhone || ""}
-                        onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, guardianPhone: e.target.value.replace(/\D/g, "").slice(0, 11) }))}
-                        placeholder="SĐT"
-                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500 font-mono"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-bold text-slate-700 mb-1">
-                        Quan hệ <span className="text-red-500">*</span>
-                      </label>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Quan hệ <span className="text-rose-500">*</span></label>
                       <select
                         value={editForm.guardianRelationship || ""}
-                        onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, guardianRelationship: e.target.value }))}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500"
+                        onChange={(e) => setEditForm((p) => ({ ...p, guardianRelationship: e.target.value }))}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-emerald-600"
                       >
                         <option value="">Chọn quan hệ</option>
                         <option value="FATHER">Cha (Bố)</option>
@@ -623,103 +456,51 @@ export default function PatientProfileDetailModal({
                 </div>
               )}
 
-              {/* Thông tin thể trạng & Tiền sử sức khỏe (Tùy chọn) */}
+              {/* Thể trạng & Tiền sử */}
               <div className="col-span-2 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 space-y-3 mt-1">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                      <Activity className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Thông tin thể trạng &amp; Tiền sử sức khỏe</span>
-                    </p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      Hỗ trợ bác sĩ hội chẩn và chẩn đoán chính xác hơn
-                    </p>
-                  </div>
-                  <span className="text-[10px] font-semibold text-slate-500 bg-slate-200/60 px-2 py-0.5 rounded">
-                    Tùy chọn
-                  </span>
-                </div>
+                <p className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                  <Activity className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Thông tin thể trạng & Tiền sử sức khỏe</span>
+                  <span className="text-[10px] font-normal text-slate-400 ml-auto">(Tùy chọn)</span>
+                </p>
 
-                {/* Thể trạng & Nhóm máu */}
                 <div className="grid grid-cols-3 gap-2.5">
+                  <InputField label="Chiều cao (cm)" type="number" value={editForm.height || ""} onChange={(v) => setEditForm((p) => ({ ...p, height: v }))} placeholder="170" />
+                  <InputField label="Cân nặng (kg)" type="number" value={editForm.weight || ""} onChange={(v) => setEditForm((p) => ({ ...p, weight: v }))} placeholder="65" />
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-700 mb-1">
-                      Chiều cao (cm)
-                    </label>
-                    <input
-                      type="number"
-                      min="30"
-                      max="250"
-                      value={editForm.height || ""}
-                      onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, height: e.target.value }))}
-                      placeholder="170"
-                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-700 mb-1">
-                      Cân nặng (kg)
-                    </label>
-                    <input
-                      type="number"
-                      min="2"
-                      max="300"
-                      step="0.5"
-                      value={editForm.weight || ""}
-                      onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, weight: e.target.value }))}
-                      placeholder="65"
-                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-700 mb-1">
-                      Nhóm máu
-                    </label>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Nhóm máu</label>
                     <select
                       value={editForm.bloodGroup || ""}
-                      onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, bloodGroup: e.target.value }))}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500"
+                      onChange={(e) => setEditForm((p) => ({ ...p, bloodGroup: e.target.value }))}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs outline-none focus:border-emerald-600"
                     >
                       <option value="">Chưa rõ</option>
-                      <option value="A+">A+</option>
-                      <option value="A-">A-</option>
-                      <option value="B+">B+</option>
-                      <option value="B-">B-</option>
-                      <option value="AB+">AB+</option>
-                      <option value="AB-">AB-</option>
-                      <option value="O+">O+</option>
-                      <option value="O-">O-</option>
+                      {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((bg) => (
+                        <option key={bg} value={bg}>{bg}</option>
+                      ))}
                     </select>
                   </div>
                 </div>
 
-                {/* Tiền sử bệnh */}
-                <div className="space-y-1">
-                  <label className="block text-[10px] font-bold text-slate-700">
-                    Tiền sử bệnh lý mạn tính
-                  </label>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Tiền sử bệnh lý mạn tính</label>
                   <input
                     type="text"
                     value={editForm.medicalHistory || ""}
-                    onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, medicalHistory: e.target.value }))}
+                    onChange={(e) => setEditForm((p) => ({ ...p, medicalHistory: e.target.value }))}
                     placeholder="Tăng huyết áp, Đái tháo đường..."
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-600"
                   />
-                  <div className="flex flex-wrap gap-1 pt-0.5">
+                  <div className="flex flex-wrap gap-1 pt-1.5">
                     {["Tăng huyết áp", "Đái tháo đường", "Tim mạch", "Dạ dày", "Hen suyễn"].map((cond) => (
                       <button
                         key={cond}
                         type="button"
-                        onClick={() => {
-                          setEditForm((prev: EditProfileForm) => {
-                            const cur = prev.medicalHistory || ""
-                            if (cur.includes(cond)) return prev
-                            return { ...prev, medicalHistory: cur ? `${cur}, ${cond}` : cond }
-                          })
-                        }}
-                        className="text-[10px] px-2 py-0.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 transition"
+                        onClick={() => setEditForm((p) => {
+                          const cur = p.medicalHistory || ""
+                          return cur.includes(cond) ? p : { ...p, medicalHistory: cur ? `${cur}, ${cond}` : cond }
+                        })}
+                        className="text-[10px] px-2 py-0.5 rounded-md bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 transition cursor-pointer"
                       >
                         + {cond}
                       </button>
@@ -727,32 +508,26 @@ export default function PatientProfileDetailModal({
                   </div>
                 </div>
 
-                {/* Tiền sử dị ứng */}
-                <div className="space-y-1">
-                  <label className="block text-[10px] font-bold text-slate-700">
-                    Tiền sử dị ứng
-                  </label>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Tiền sử dị ứng</label>
                   <input
                     type="text"
                     value={editForm.allergies || ""}
-                    onChange={(e) => setEditForm((prev: EditProfileForm) => ({ ...prev, allergies: e.target.value }))}
+                    onChange={(e) => setEditForm((p) => ({ ...p, allergies: e.target.value }))}
                     placeholder="Dị ứng Penicillin, Aspirin..."
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-600"
                   />
-                  <div className="flex flex-wrap gap-1 pt-0.5">
+                  <div className="flex flex-wrap gap-1 pt-1.5">
                     {["Không có dị ứng", "Penicillin / Amoxicillin", "Aspirin / NSAID", "Hải sản"].map((allg) => (
                       <button
                         key={allg}
                         type="button"
-                        onClick={() => {
-                          setEditForm((prev: EditProfileForm) => {
-                            if (allg === "Không có dị ứng") return { ...prev, allergies: "Không có dị ứng" }
-                            let cur = (prev.allergies || "").replace("Không có dị ứng", "").trim()
-                            if (cur.includes(allg)) return prev
-                            return { ...prev, allergies: cur ? `${cur}, ${allg}` : allg }
-                          })
-                        }}
-                        className="text-[10px] px-2 py-0.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 transition"
+                        onClick={() => setEditForm((p) => {
+                          if (allg === "Không có dị ứng") return { ...p, allergies: "Không có dị ứng" }
+                          const cur = (p.allergies || "").replace("Không có dị ứng", "").trim()
+                          return cur.includes(allg) ? p : { ...p, allergies: cur ? `${cur}, ${allg}` : allg }
+                        })}
+                        className="text-[10px] px-2 py-0.5 rounded-md bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 transition cursor-pointer"
                       >
                         + {allg}
                       </button>
@@ -764,24 +539,19 @@ export default function PatientProfileDetailModal({
           </div>
         )}
 
-        {/* Modal Footer */}
+        {/* Footer */}
         <div className="pt-3 border-t border-slate-100 flex items-center justify-between shrink-0">
           {!isEditing ? (
             <>
               <button
                 type="button"
                 onClick={startEdit}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-200/80 px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100/70 transition shadow-xs"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 border border-emerald-200/80 px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100/70 transition shadow-2xs cursor-pointer"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 <span>Chỉnh sửa hồ sơ</span>
               </button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onClose}
-                className="text-xs"
-              >
+              <Button variant="outline" size="sm" onClick={onClose} className="text-xs">
                 Đóng
               </Button>
             </>
@@ -791,16 +561,11 @@ export default function PatientProfileDetailModal({
                 type="button"
                 disabled={isSaving}
                 onClick={() => setIsEditing(false)}
-                className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition"
+                className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
               >
                 Hủy bỏ
               </button>
-              <Button
-                size="sm"
-                isLoading={isSaving}
-                onClick={handleSave}
-                className="text-xs px-4"
-              >
+              <Button size="sm" isLoading={isSaving} onClick={handleSave} className="text-xs px-4">
                 Lưu thay đổi
               </Button>
             </>

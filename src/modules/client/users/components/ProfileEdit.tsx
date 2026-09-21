@@ -129,7 +129,7 @@ export const ProfileEdit: React.FC = () => {
   };
 
   const inputClass =
-    "w-full px-4 py-3 border border-gray-200 rounded-xl text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-gold-500/30 focus:border-gold-400 transition-colors";
+    "w-full px-4 py-3 border border-gray-200 rounded-lg text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-gold-500/30 focus:border-gold-400 transition-colors";
   const labelClass = "block text-sm font-semibold text-gray-700 mb-2";
   const errorClass = "text-xs text-red-500 mt-1";
 
@@ -146,7 +146,7 @@ export const ProfileEdit: React.FC = () => {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-12 bg-gray-100 rounded-xl" />
+            <div key={i} className="h-12 bg-gray-100 rounded-lg" />
           ))}
         </div>
       </div>
@@ -243,7 +243,7 @@ export const ProfileEdit: React.FC = () => {
                     key={option.value}
                     type="button"
                     onClick={() => handleRoleSelect(option.value as "personal" | "agent" | "broker")}
-                    className={`p-4 rounded-xl border-2 text-left transition-all ${
+                    className={`p-4 rounded-lg border-2 text-left transition-all ${
                       isSelected
                         ? "border-gold-400 bg-gold-50"
                         : "border-gray-100 bg-white hover:border-gray-200"
@@ -406,14 +406,14 @@ export const ProfileEdit: React.FC = () => {
           <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
             <Link
               href="/profile"
-              className="px-6 py-3 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors"
+              className="px-6 py-3 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors"
             >
               Hủy
             </Link>
             <button
               type="submit"
               disabled={updating}
-              className="bg-gold-500 text-white px-8 py-3 rounded-xl text-sm font-semibold hover:bg-gold-600 shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="bg-gold-500 text-white px-8 py-3 rounded-lg text-sm font-semibold hover:bg-gold-600 shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               {updating && (
                 <CircleNotch

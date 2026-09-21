@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
-import { FaBell, FaCheckCircle } from "react-icons/fa";
+import { Bell, CheckCircle2 } from "lucide-react";
 import {
   ContactService,
   ContactNotification,
@@ -28,25 +28,21 @@ const NotificationDropdown = ({ isTransparent = false }: { isTransparent?: boole
         const res = await ContactService.getMyNotifications();
         setNotifications(res.items || []);
       } catch (error) {
-        console.error("Lỗi khi tải thông báo:", error);
-        setNotifications([]);
+        console.error(error);
       } finally {
         setLoading(false);
       }
     };
 
     fetchNotifications();
-    // Tự động tải lại mỗi 60 giây
-    const interval = setInterval(fetchNotifications, 60000);
-    return () => clearInterval(interval);
   }, [isAuthenticated]);
 
   // Đóng dropdown khi click bên ngoài
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
+    const handleClickOutside = (event: MouseEvent) => {
       if (
         dropdownRef.current &&
-        !dropdownRef.current.contains(e.target as Node)
+        !dropdownRef.current.contains(event.target as Node)
       ) {
         setOpen(false);
       }
@@ -68,7 +64,7 @@ const NotificationDropdown = ({ isTransparent = false }: { isTransparent?: boole
         }`}
         title="Thông báo"
       >
-        <FaBell className="text-lg" />
+        <Bell className="w-5 h-5" />
         {unreadCount > 0 && (
           <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full">
             {unreadCount > 9 ? "9+" : unreadCount}
@@ -92,35 +88,35 @@ const NotificationDropdown = ({ isTransparent = false }: { isTransparent?: boole
           <div className="max-h-80 overflow-y-auto">
             {loading ? (
               <div className="p-4 text-center text-sm text-neutral-400">
-                <div className="animate-spin h-5 w-5 border-2 border-brand border-t-transparent rounded-full mx-auto mb-2" />
+                <div className="animate-spin h-5 w-5 border-2 border-emerald-600 border-t-transparent rounded-full mx-auto mb-2" />
                 Đang tải...
               </div>
             ) : !isAuthenticated ? (
               <div className="p-6 text-center text-sm text-neutral-400">
-                <FaBell className="text-neutral-300 text-3xl mx-auto mb-3" />
+                <Bell className="w-8 h-8 text-neutral-300 mx-auto mb-3" />
                 <p className="mb-4">Vui lòng đăng nhập để xem thông báo của bạn.</p>
                 <Link
                   href="/login"
                   onClick={() => setOpen(false)}
-                  className="inline-block px-5 py-2 bg-brand text-white text-xs font-bold rounded-md hover:bg-primary-700 transition-colors shadow-sm"
+                  className="inline-block px-5 py-2 bg-emerald-700 text-white text-xs font-bold rounded-lg hover:bg-emerald-800 transition-colors shadow-sm"
                 >
                   Đăng nhập
                 </Link>
               </div>
             ) : notifications.length === 0 ? (
               <div className="p-6 text-center text-sm text-neutral-400">
-                <FaCheckCircle className="text-green-400 text-2xl mx-auto mb-2" />
+                <CheckCircle2 className="w-7 h-7 text-emerald-500 mx-auto mb-2" />
                 Không có thông báo nào
               </div>
             ) : (
               notifications.map((notif) => (
                 <div
                   key={notif.id}
-                  className="p-3 border-b border-gray-50 hover:bg-blue-50/30 transition-colors"
+                  className="p-3 border-b border-gray-50 hover:bg-emerald-50/30 transition-colors"
                 >
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center shrink-0 mt-0.5">
-                      <FaCheckCircle className="text-green-600 text-sm" />
+                    <div className="w-8 h-8 bg-emerald-100 rounded-full flex items-center justify-center shrink-0 mt-0.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-700" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold text-neutral-800 mb-0.5">

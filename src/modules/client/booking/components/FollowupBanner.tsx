@@ -20,7 +20,7 @@ export default function FollowupBanner({
   if (!doctor) return null
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs">
+    <div className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs">
       <div className="flex items-start gap-3.5 min-w-0">
         {/* Clean doctor avatar or subtle medical initial */}
         {doctor.avatarUrl ? (

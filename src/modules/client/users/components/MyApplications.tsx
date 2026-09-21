@@ -109,7 +109,7 @@ export function MyApplications() {
               return (
                 <div
                   key={it.id || it._id || idx}
-                  className="rounded-xl border border-gray-100 bg-gray-50/50 p-4"
+                  className="rounded-lg border border-gray-100 bg-gray-50/50 p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>

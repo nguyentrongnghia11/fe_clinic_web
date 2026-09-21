@@ -79,7 +79,7 @@ export function RecruitmentStatusLookup() {
   return (
     <div className="rounded-3xl border border-charcoal-900/10 bg-white/70 p-6 shadow-xl shadow-charcoal-900/10 backdrop-blur-sm">
       <div className="mb-4 flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gold-500/15 text-gold-400">
+        <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-gold-500/15 text-gold-400">
           <FaSearch className="text-lg" />
         </div>
         <div>
@@ -98,12 +98,12 @@ export function RecruitmentStatusLookup() {
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           placeholder="0912345678"
-          className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-charcoal-900 placeholder:text-charcoal-900/30 focus:outline-none focus:border-gold-400 focus:bg-white/10 transition-all"
+          className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-charcoal-900 placeholder:text-charcoal-900/30 focus:outline-none focus:border-gold-400 focus:bg-white/10 transition-all"
         />
         <button
           type="submit"
           disabled={loading}
-          className="shrink-0 px-5 py-3 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-600 hover:to-gold-700 disabled:opacity-60 text-charcoal-900 font-bold rounded-xl shadow-lg shadow-gold-500/30 transition-all"
+          className="shrink-0 px-5 py-3 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-600 hover:to-gold-700 disabled:opacity-60 text-charcoal-900 font-bold rounded-lg shadow-lg shadow-gold-500/30 transition-all"
         >
           {loading ? "..." : "Tra cứu"}
         </button>
@@ -123,7 +123,7 @@ export function RecruitmentStatusLookup() {
               return (
                 <div
                   key={it.id || idx}
-                  className="rounded-xl border border-charcoal-900/10 bg-white/60 p-4"
+                  className="rounded-lg border border-charcoal-900/10 bg-white/60 p-4"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div>

@@ -57,7 +57,7 @@ function SpecialtyPackagesSection({ homepage, loadingHomepage }: Pick<SectionDat
         {loadingHomepage ? (
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
             {[1, 2, 3, 4].map((item) => (
-              <div key={item} className="h-80 animate-pulse rounded-xl bg-slate-100 border border-slate-300" />
+              <div key={item} className="h-80 animate-pulse rounded-lg bg-slate-100 border border-slate-300" />
             ))}
           </div>
         ) : packages.length ? (
@@ -80,7 +80,7 @@ function SpecialtyPackagesSection({ homepage, loadingHomepage }: Pick<SectionDat
             })}
           </div>
         ) : (
-          <p className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
+          <p className="rounded-lg border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
             Cơ sở chưa cấu hình gói khám theo chuyên khoa.
           </p>
         )}
@@ -108,7 +108,7 @@ function HealthPackagesSection({ homepage, loadingHomepage }: Pick<SectionDataPr
         {loadingHomepage ? (
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
             {[1, 2, 3, 4].map((item) => (
-              <div key={item} className="h-80 animate-pulse rounded-xl bg-slate-100 border border-slate-300" />
+              <div key={item} className="h-80 animate-pulse rounded-lg bg-slate-100 border border-slate-300" />
             ))}
           </div>
         ) : packages.length ? (
@@ -130,7 +130,7 @@ function HealthPackagesSection({ homepage, loadingHomepage }: Pick<SectionDataPr
             })}
           </div>
         ) : (
-          <p className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
+          <p className="rounded-lg border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
             Cơ sở chưa cấu hình gói khám sức khỏe.
           </p>
         )}
@@ -172,7 +172,7 @@ function OnlineConsultationSection({ homepage, loadingHomepage, selectedBranchId
         {loadingHomepage ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {[1, 2, 3, 4].map((item) => (
-              <div key={item} className="h-80 animate-pulse rounded-xl bg-white border border-slate-300" />
+              <div key={item} className="h-80 animate-pulse rounded-lg bg-white border border-slate-300" />
             ))}
           </div>
         ) : doctors.length ? (
@@ -183,7 +183,7 @@ function OnlineConsultationSection({ homepage, loadingHomepage, selectedBranchId
               const avatarSrc = doctor.avatarUrl && doctor.avatarUrl.trim() ? doctor.avatarUrl : DEFAULT_DOCTOR_AVATARS[idx % DEFAULT_DOCTOR_AVATARS.length]
 
               return (
-                <article key={doctor.id} className="flex min-h-[340px] flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-xs transition-all duration-300 hover:border-emerald-300 hover:shadow-md group">
+                <article key={doctor.id} className="flex min-h-[340px] flex-col overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow-xs transition-all duration-300 hover:border-emerald-300 hover:shadow-md group">
                   {/* Top Avatar Banner */}
                   <div className="grid h-32 place-items-center bg-slate-50 border-b border-slate-200">
                     <img
@@ -229,7 +229,7 @@ function OnlineConsultationSection({ homepage, loadingHomepage, selectedBranchId
             })}
           </div>
         ) : (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
+          <p className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
             Cơ sở chưa có bác sĩ tư vấn.
           </p>
         )}
@@ -285,7 +285,7 @@ function FacilitiesSection({ homepage }: Pick<SectionDataProps, "homepage">) {
               rating: "5.0",
             },
           ]).map((facility, index) => (
-            <div key={index} className="bg-white rounded-xl border border-slate-200/90 overflow-hidden group hover:border-emerald-300 hover:shadow-md transition-all duration-300">
+            <div key={index} className="bg-white rounded-lg border border-slate-200/90 overflow-hidden group hover:border-emerald-300 hover:shadow-md transition-all duration-300">
               <div className="h-48 overflow-hidden relative">
                 <img
                   alt={facility.title}
@@ -300,21 +300,16 @@ function FacilitiesSection({ homepage }: Pick<SectionDataProps, "homepage">) {
                 <div className="flex items-center justify-between">
                   <span className="text-neutral-400 text-xs font-semibold">CƠ SỞ Y TẾ</span>
                   <div className="flex items-center gap-1 text-amber-500">
-                    <svg className="w-4 h-4 fill-current" viewBox="0 0 20 20">
-                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                    </svg>
-                    <span className="text-sm font-bold text-charcoal-800">{facility.rating}</span>
+                    <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+                    <span className="text-sm font-bold text-slate-800">{facility.rating}</span>
                   </div>
                 </div>
-                <h4 className="font-bold text-lg text-charcoal-900 leading-tight group-hover:text-brand transition-colors">
+                <h4 className="font-bold text-lg text-slate-900 leading-tight group-hover:text-emerald-700 transition-colors">
                   {facility.title}
                 </h4>
-                <p className="text-neutral-500 text-sm">{facility.spec}</p>
-                <div className="flex items-center gap-2 text-neutral-500 text-sm pt-2 border-t border-neutral-100">
-                  <svg className="w-4 h-4 text-brand shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
+                <p className="text-slate-500 text-sm">{facility.spec}</p>
+                <div className="flex items-center gap-2 text-slate-500 text-sm pt-2 border-t border-slate-100">
+                  <MapPin className="w-4 h-4 text-emerald-700 shrink-0" />
                   <span className="truncate">{facility.addr}</span>
                 </div>
               </div>
@@ -391,7 +386,7 @@ function MedicalNewsSection() {
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* Featured News Card - Perfectly Balanced Height */}
-          <Link href="/tin-tuc" className="lg:col-span-7 relative group rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-end h-full min-h-[370px]">
+          <Link href="/tin-tuc" className="lg:col-span-7 relative group rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-end h-full min-h-[370px]">
             <div
               className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
               style={{
@@ -432,7 +427,7 @@ function MedicalNewsSection() {
                 img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCIUteIjrMbEZtyr5t7mZYgJk8vWct9HYZYGKSzCH9eg9xqqp1tvvn_F0o322cedCAbLqSqGQOtWgd5QMQMm1418Y00avd9gqaKnVBlyAuT9lj3kfV2yx6i1v2LNx4S-fWHzgrjZ5m3Gu02PD-3Jfeaj3ULqYDoHrEDYBecJ8Z7bhE0Yn2-eRcZWb4upcuBvWsklcWcIKj6V7wtnnoMf_i0Ki1Y-HqpJvJ2SdD3p8aenckf1N8SOwuDKsfcRqv8O5H9HQzzdbUX",
               },
             ].map((news, index) => (
-              <Link key={index} href="/tin-tuc" className="flex items-center gap-3.5 p-3.5 bg-white rounded-xl border border-slate-200/50 hover:border-emerald-600 hover:shadow-sm transition-all cursor-pointer group flex-1">
+              <Link key={index} href="/tin-tuc" className="flex items-center gap-3.5 p-3.5 bg-white rounded-lg border border-slate-200/50 hover:border-emerald-600 hover:shadow-sm transition-all cursor-pointer group flex-1">
                 <div
                   className="w-22 h-22 rounded-lg flex-none bg-cover bg-center overflow-hidden"
                   style={{ backgroundImage: `url('${news.img}')` }}
@@ -497,7 +492,7 @@ function FeaturedDoctorsSection({ homepage, selectedBranchId }: Pick<SectionData
             return (
               <article
                 key={doctor.id}
-                className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs transition-all duration-300 hover:border-emerald-300 hover:shadow-md group"
+                className="flex flex-col justify-between rounded-lg border border-slate-200/90 bg-white p-5 shadow-xs transition-all duration-300 hover:border-emerald-300 hover:shadow-md group"
               >
                 <div>
                   <div className="flex items-center gap-4">

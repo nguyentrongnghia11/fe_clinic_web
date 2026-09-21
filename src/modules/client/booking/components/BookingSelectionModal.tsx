@@ -177,7 +177,7 @@ export default function BookingSelectionModal() {
             type="button"
             onClick={closeBookingModal}
             aria-label="Đóng bảng chọn"
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0 ml-4"
+            className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0 ml-4"
           >
             <X className="w-5 h-5 stroke-[2.2]" />
           </button>
@@ -196,7 +196,7 @@ export default function BookingSelectionModal() {
                   <div>
                     {/* Top row: Realistic Image + Badges */}
                     <div className="flex items-start gap-3.5 mb-2.5">
-                      <div className="relative w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-slate-100 border border-slate-200/60 shadow-2xs">
+                      <div className="relative w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-slate-100 border border-slate-200/60 shadow-2xs">
                         <img
                           src={opt.image}
                           alt={opt.title}
@@ -252,7 +252,7 @@ export default function BookingSelectionModal() {
           <button
             type="button"
             onClick={closeBookingModal}
-            className="px-5 py-2 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700 hover:bg-slate-200 hover:text-slate-900 transition-colors cursor-pointer self-end sm:self-auto"
+            className="px-5 py-2 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 hover:bg-slate-200 hover:text-slate-900 transition-colors cursor-pointer self-end sm:self-auto"
           >
             Đóng
           </button>

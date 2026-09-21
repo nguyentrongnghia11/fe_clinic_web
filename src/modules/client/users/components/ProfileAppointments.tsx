@@ -299,7 +299,7 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
         </div>
 
         {/* Phía trên: QR Code & Số thứ tự */}
-        <div className="mt-4 flex items-center justify-between gap-4 bg-slate-50/80 p-3.5 rounded-xl">
+        <div className="mt-4 flex items-center justify-between gap-4 bg-slate-50/80 p-3.5 rounded-lg">
           <div className="flex items-center gap-3.5 min-w-0 flex-1">
             <div className="w-20 h-20 shrink-0 bg-white rounded-lg p-1 shadow-2xs flex items-center justify-center">
               <svg
@@ -332,7 +332,7 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
         </div>
 
         {/* Phía dưới: Thông tin chi tiết - Dạng key-value thoáng đãng, không đóng khung */}
-        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-xs text-left bg-white/70 rounded-xl p-3.5 border border-slate-100">
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-xs text-left bg-white/70 rounded-lg p-3.5 border border-slate-100">
           <div>
             <span className="text-[10.5px] uppercase font-semibold text-slate-400 block">Chuyên khoa</span>
             <span className="font-semibold text-slate-800 text-[12.5px] mt-0.5 block">
@@ -377,7 +377,7 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
         </div>
 
         {/* Footer Note */}
-        <p className="mt-3.5 rounded-xl bg-amber-50/80 p-2.5 text-left text-[11px] leading-relaxed text-amber-900">
+        <p className="mt-3.5 rounded-lg bg-amber-50/80 p-2.5 text-left text-[11px] leading-relaxed text-amber-900">
           <strong className="font-semibold">Lưu ý:</strong> Quý khách vui lòng đến trước 10–15 phút và xuất trình mã QR này tại quầy tiếp đón.
         </p>
 
@@ -389,7 +389,7 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
               const res = await getGoogleCalendarUrlAction(pass.appointmentId);
               if (res.success && res.data?.url) window.open(res.data.url, "_blank");
             }}
-            className="flex-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2 px-3 flex items-center justify-center gap-1.5 transition"
+            className="flex-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2 px-3 flex items-center justify-center gap-1.5 transition"
           >
             <CalendarPlus className="w-3.5 h-3.5 text-emerald-600" />
             <span>Thêm Google Calendar</span>
@@ -408,7 +408,7 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
                 link.remove();
               }
             }}
-            className="flex-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2 px-3 flex items-center justify-center gap-1.5 transition"
+            className="flex-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2 px-3 flex items-center justify-center gap-1.5 transition"
           >
             <Download className="w-3.5 h-3.5 text-slate-600" />
             <span>Tải file .ics</span>

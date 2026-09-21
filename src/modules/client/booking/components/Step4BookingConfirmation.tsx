@@ -151,7 +151,7 @@ export default function Step4BookingConfirmation({
         <div className="rounded-2xl border border-[#dbe7d5] bg-[#f1f6eb] p-5 shadow-xs flex flex-col justify-between space-y-4">
           <div className="space-y-3.5">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white border border-[#d2e0cb] text-slate-700 font-bold text-sm shadow-2xs">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-white border border-[#d2e0cb] text-slate-700 font-bold text-sm shadow-2xs">
                 GK
               </div>
               <div className="min-w-0">
@@ -306,7 +306,7 @@ export default function Step4BookingConfirmation({
           <div className="space-y-3.5">
             <div className="flex items-center gap-3">
               {choosesDoctor ? (
-                <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-[#d2e0cb] bg-white shadow-2xs">
+                <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-[#d2e0cb] bg-white shadow-2xs">
                   <img
                     src={doctor.avatarUrl || "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=300"}
                     alt={getDoctorName(doctor)}
@@ -317,7 +317,7 @@ export default function Step4BookingConfirmation({
                   />
                 </div>
               ) : (
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white border border-[#d2e0cb] text-slate-700 font-bold text-sm shadow-2xs">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-white border border-[#d2e0cb] text-slate-700 font-bold text-sm shadow-2xs">
                   <Stethoscope className="h-5 w-5 text-slate-500" strokeWidth={1.75} />
                 </div>
               )}

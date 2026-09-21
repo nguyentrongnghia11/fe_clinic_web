@@ -1048,7 +1048,7 @@ export default function BookingPage() {
         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
           <div className="min-h-[380px] p-4 sm:p-5 lg:p-6">
             {error && !isAuthenticationError(error) && (
-              <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+              <div className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
                 {error}
               </div>
             )}
@@ -1220,7 +1220,7 @@ export default function BookingPage() {
                   <p className="mt-2 break-all font-mono text-sm font-black">{ticket}</p>
                 </div>
                 <div className="mt-8 flex flex-wrap justify-center gap-3">
-                  <Link href="/" className="rounded-xl bg-slate-100 px-6 py-3 font-semibold">
+                  <Link href="/" className="rounded-lg bg-slate-100 px-6 py-3 font-semibold">
                     Trang chủ
                   </Link>
                   {paymentId && (
@@ -1228,7 +1228,7 @@ export default function BookingPage() {
                       type="button"
                       disabled={pending}
                       onClick={retryMomoPayment}
-                      className="rounded-xl bg-[#a50064] px-6 py-3 font-bold text-white disabled:opacity-60"
+                      className="rounded-lg bg-[#a50064] px-6 py-3 font-bold text-white disabled:opacity-60"
                     >
                       {pending ? "Đang kết nối..." : "Thử lại thanh toán MoMo"}
                     </button>
@@ -1237,7 +1237,7 @@ export default function BookingPage() {
                     type="button"
                     disabled={pending}
                     onClick={handleSimulatePayment}
-                    className="rounded-xl bg-emerald-600 px-6 py-3 font-bold text-white shadow-md transition hover:bg-emerald-700 disabled:opacity-60"
+                    className="rounded-lg bg-emerald-600 px-6 py-3 font-bold text-white shadow-md transition hover:bg-emerald-700 disabled:opacity-60"
                   >
                     {pending ? "Đang xử lý..." : "⚡ Xác nhận thanh toán Demo (Tức thì)"}
                   </button>

@@ -176,7 +176,7 @@ export default function Step5PaymentMethod({
           </dl>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-slate-50/70 p-5">
+        <section className="rounded-lg border border-slate-200 bg-slate-50/70 p-5">
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">Hướng dẫn thanh toán</h2>
           <ol className="mt-3 list-inside list-decimal space-y-2 text-xs leading-5 text-slate-600">
             <li>Nhấn “Tiến hành thanh toán”.</li>

@@ -239,7 +239,7 @@ export default function ClinicalRecommendationsSection({
                     <button
                       type="button"
                       onClick={() => setShowProfileDropdown(!showProfileDropdown)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white text-xs font-semibold text-slate-800 transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white text-xs font-semibold text-slate-800 transition cursor-pointer"
                     >
                       <User className="w-3.5 h-3.5 text-emerald-700" />
                       <span className="max-w-[130px] truncate">
@@ -249,7 +249,7 @@ export default function ClinicalRecommendationsSection({
                     </button>
 
                     {showProfileDropdown && (
-                      <div className="absolute right-0 mt-1 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg z-30 space-y-0.5 animate-in fade-in">
+                      <div className="absolute right-0 mt-1 w-56 rounded-lg border border-slate-200 bg-white p-1.5 shadow-lg z-30 space-y-0.5 animate-in fade-in">
                         <span className="px-2.5 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                           Chọn hồ sơ thành viên
                         </span>
@@ -283,7 +283,7 @@ export default function ClinicalRecommendationsSection({
                   onClick={handleRefresh}
                   disabled={isRefreshing || loadingRecs}
                   title="Phân tích lại gợi ý"
-                  className="p-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white text-slate-600 hover:text-emerald-700 transition cursor-pointer disabled:opacity-50"
+                  className="p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white text-slate-600 hover:text-emerald-700 transition cursor-pointer disabled:opacity-50"
                 >
                   <RefreshCw
                     className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-emerald-700" : ""}`}
@@ -314,12 +314,12 @@ export default function ClinicalRecommendationsSection({
             {[1, 2, 3, 4].map((i) => (
               <div
                 key={i}
-                className="h-80 animate-pulse rounded-xl bg-slate-100 border border-slate-300"
+                className="h-80 animate-pulse rounded-lg bg-slate-100 border border-slate-300"
               />
             ))}
           </div>
         ) : displayPackages.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
+          <div className="rounded-lg border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
             Hiện chưa có gói khám đề xuất phù hợp tại cơ sở này. Vui lòng chọn cơ sở khác hoặc xem toàn bộ danh mục gói khám.
           </div>
         ) : (
@@ -339,7 +339,7 @@ export default function ClinicalRecommendationsSection({
                 return (
                   <article
                     key={item.packageId}
-                    className="flex flex-col rounded-xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs transition-all duration-300 hover:border-emerald-300 hover:shadow-md group"
+                    className="flex flex-col rounded-lg border border-slate-200/90 bg-white overflow-hidden shadow-2xs transition-all duration-300 hover:border-emerald-300 hover:shadow-md group"
                   >
                     {/* Ảnh đầu thẻ & Lớp phủ hiển thị lý do phù hợp khi hover (chiếm 4/10 tỉ lệ card) */}
                     <div

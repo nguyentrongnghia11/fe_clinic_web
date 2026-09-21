@@ -275,7 +275,7 @@ const TrainingClient = () => {
                 rel="noopener noreferrer"
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="flex items-center justify-center gap-3 mt-6 px-8 py-4 bg-gradient-to-r from-gold-500 to-gold-400 text-charcoal-900 font-bold rounded-xl shadow-lg shadow-gold-500/30 transition-all"
+                className="flex items-center justify-center gap-3 mt-6 px-8 py-4 bg-gradient-to-r from-gold-500 to-gold-400 text-charcoal-900 font-bold rounded-lg shadow-lg shadow-gold-500/30 transition-all"
               >
                 <span>Xem chi tiết tại Trung tâm đào tạo</span>
                 <FaExternalLinkAlt />

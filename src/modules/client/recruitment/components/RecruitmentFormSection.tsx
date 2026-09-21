@@ -33,7 +33,7 @@ export function RecruitmentFormSection() {
           <div className="bg-white/80 backdrop-blur-sm border border-charcoal-900/10 rounded-3xl overflow-hidden shadow-xl shadow-charcoal-900/5">
             <div className="bg-gradient-to-r from-gold-500/20 to-gold-600/10 p-6 border-b border-white/5">
               <h3 className="text-xl font-bold text-charcoal-900 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gold-500/20 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-lg bg-gold-500/20 flex items-center justify-center">
                   <FaPaperPlane className="text-gold-400" />
                 </div>
                 Form đăng ký ứng tuyển

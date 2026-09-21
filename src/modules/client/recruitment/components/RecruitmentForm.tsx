@@ -62,7 +62,7 @@ export function RecruitmentForm({
             required
             minLength={2}
             placeholder="Nguyễn Văn A"
-            className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-charcoal-900 placeholder:text-charcoal-900/30 focus:outline-none focus:border-gold-400 focus:bg-white/10 transition-all"
+            className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-charcoal-900 placeholder:text-charcoal-900/30 focus:outline-none focus:border-gold-400 focus:bg-white/10 transition-all"
           />
         </div>
 
@@ -77,7 +77,7 @@ export function RecruitmentForm({
             onChange={onChange}
             required
             placeholder="0912345678"
-            className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-charcoal-900 placeholder:text-charcoal-900/30 focus:outline-none focus:border-gold-400 focus:bg-white/10 transition-all"
+            className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-charcoal-900 placeholder:text-charcoal-900/30 focus:outline-none focus:border-gold-400 focus:bg-white/10 transition-all"
           />
         </div>
       </div>
@@ -93,7 +93,7 @@ export function RecruitmentForm({
           onChange={onChange}
           required
           placeholder="email@gmail.com"
-          className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-charcoal-900 placeholder:text-charcoal-900/30 focus:outline-none focus:border-gold-400 focus:bg-white/10 transition-all"
+          className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-charcoal-900 placeholder:text-charcoal-900/30 focus:outline-none focus:border-gold-400 focus:bg-white/10 transition-all"
         />
       </div>
 
@@ -105,7 +105,7 @@ export function RecruitmentForm({
           name="position"
           value={formData.position}
           onChange={onChange}
-          className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-charcoal-900 focus:outline-none focus:border-gold-400 focus:bg-white/10 transition-all [&>option]:bg-charcoal-700"
+          className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-charcoal-900 focus:outline-none focus:border-gold-400 focus:bg-white/10 transition-all [&>option]:bg-charcoal-700"
         >
           <option value="" className="text-charcoal-900/50">
             -- Chọn vị trí --
@@ -128,7 +128,7 @@ export function RecruitmentForm({
           onChange={onChange}
           rows={4}
           placeholder="Giới thiệu ngắn về bản thân, kinh nghiệm..."
-          className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-charcoal-900 placeholder:text-charcoal-900/30 focus:outline-none focus:border-gold-400 focus:bg-white/10 transition-all resize-none"
+          className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-charcoal-900 placeholder:text-charcoal-900/30 focus:outline-none focus:border-gold-400 focus:bg-white/10 transition-all resize-none"
         />
       </div>
 
@@ -146,7 +146,7 @@ export function RecruitmentForm({
         />
 
         {cvFile ? (
-          <div className="flex items-center gap-3 px-4 py-3 bg-white/5 border border-gold-400/40 rounded-xl">
+          <div className="flex items-center gap-3 px-4 py-3 bg-white/5 border border-gold-400/40 rounded-lg">
             {cvFile.type === "application/pdf" ? (
               <FaFilePdf className="text-red-500 text-xl shrink-0" />
             ) : (
@@ -171,7 +171,7 @@ export function RecruitmentForm({
           <button
             type="button"
             onClick={() => cvInputRef.current?.click()}
-            className="w-full px-4 py-3 bg-white/5 border border-dashed border-charcoal-900/20 rounded-xl text-charcoal-900/60 hover:border-gold-400 hover:text-charcoal-900/80 transition-all text-sm"
+            className="w-full px-4 py-3 bg-white/5 border border-dashed border-charcoal-900/20 rounded-lg text-charcoal-900/60 hover:border-gold-400 hover:text-charcoal-900/80 transition-all text-sm"
           >
             Chọn file CV...
           </button>
@@ -183,7 +183,7 @@ export function RecruitmentForm({
         disabled={sending}
         whileHover={{ scale: 1.02 }}
         whileTap={{ scale: 0.98 }}
-        className="w-full py-4 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-600 hover:to-gold-700 disabled:opacity-60 disabled:cursor-not-allowed text-charcoal-900 font-bold rounded-xl shadow-lg shadow-gold-500/30 transition-all duration-200 flex items-center justify-center gap-3"
+        className="w-full py-4 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-600 hover:to-gold-700 disabled:opacity-60 disabled:cursor-not-allowed text-charcoal-900 font-bold rounded-lg shadow-lg shadow-gold-500/30 transition-all duration-200 flex items-center justify-center gap-3"
       >
         {sending ? (
           "Đang gửi thông tin..."

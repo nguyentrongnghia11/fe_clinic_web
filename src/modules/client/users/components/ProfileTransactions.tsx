@@ -63,7 +63,7 @@ const PropertyCard = ({ transaction, index }: { transaction: Transaction; index:
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.05 }}
-      className="bg-white rounded-xl border border-gray-100 overflow-hidden hover:shadow-md transition-shadow"
+      className="bg-white rounded-lg border border-gray-100 overflow-hidden hover:shadow-md transition-shadow"
     >
       <div className="flex flex-col sm:flex-row">
         {/* Thumbnail */}
@@ -141,7 +141,7 @@ const EmptyState = () => (
     <p className="text-gray-500 text-sm mb-6">Bắt đầu đăng tin bất động sản của bạn</p>
     <Link
       href="/post-property"
-      className="inline-flex items-center gap-2 px-6 py-3 bg-gold-500 text-white rounded-xl font-semibold hover:bg-gold-600 transition-colors"
+      className="inline-flex items-center gap-2 px-6 py-3 bg-gold-500 text-white rounded-lg font-semibold hover:bg-gold-600 transition-colors"
     >
       <Article weight="fill" size={18} />
       Đăng tin ngay
@@ -152,7 +152,7 @@ const EmptyState = () => (
 const LoadingSkeleton = () => (
   <div className="space-y-4">
     {Array.from({ length: 3 }).map((_, i) => (
-      <div key={i} className="bg-white rounded-xl border border-gray-100 overflow-hidden animate-pulse">
+      <div key={i} className="bg-white rounded-lg border border-gray-100 overflow-hidden animate-pulse">
         <div className="flex">
           <div className="sm:w-48 h-32 bg-gray-200" />
           <div className="flex-1 p-4 space-y-3">
@@ -256,7 +256,7 @@ export const ProfileTransactions: React.FC = () => {
         </Link>
 
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 rounded-xl bg-purple-500/10 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-lg bg-purple-500/10 flex items-center justify-center">
             <Article weight="fill" className="text-purple-500" size={24} />
           </div>
           <div>
@@ -276,7 +276,7 @@ export const ProfileTransactions: React.FC = () => {
             <button
               key={key}
               onClick={() => setStatusFilter(key)}
-              className={`p-3 rounded-xl border text-left transition-all ${
+              className={`p-3 rounded-lg border text-left transition-all ${
                 statusFilter === key
                   ? "border-gold-400 bg-gold-50"
                   : "border-gray-100 bg-white hover:border-gray-200"
@@ -299,7 +299,7 @@ export const ProfileTransactions: React.FC = () => {
             placeholder="Tìm kiếm tin đăng..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/30 focus:border-gold-400"
+            className="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/30 focus:border-gold-400"
           />
         </div>
 

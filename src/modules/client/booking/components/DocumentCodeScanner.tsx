@@ -167,12 +167,12 @@ export function DocumentCodeScanner({ onScanned }: Props) {
         className="hidden"
       />
 
-      {/* 2 nút trigger với rounded-xl */}
+      {/* 2 nút trigger với rounded-lg */}
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center justify-center gap-2 h-9 px-3.5 text-xs font-semibold rounded-xl border border-emerald-600 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition active:scale-95 cursor-pointer shadow-xs whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-2 h-9 px-3.5 text-xs font-semibold rounded-lg border border-emerald-600 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition active:scale-95 cursor-pointer shadow-xs whitespace-nowrap"
         >
           <QrCode className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>Quét mã QR / Barcode</span>
@@ -180,7 +180,7 @@ export function DocumentCodeScanner({ onScanned }: Props) {
         <button
           type="button"
           onClick={() => fileInputOutsideRef.current?.click()}
-          className="inline-flex items-center justify-center gap-2 h-9 px-3.5 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition active:scale-95 cursor-pointer shadow-xs whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-2 h-9 px-3.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition active:scale-95 cursor-pointer shadow-xs whitespace-nowrap"
         >
           <Upload className="w-4 h-4 text-slate-500 shrink-0" />
           <span>Tải ảnh CCCD</span>
@@ -222,13 +222,13 @@ export function DocumentCodeScanner({ onScanned }: Props) {
             </p>
 
             {qrErr ? (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl">
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg">
                 {qrErr}
               </div>
             ) : null}
 
             {/* Viewport */}
-            <div className="w-full bg-slate-950 rounded-xl overflow-hidden aspect-video relative flex items-center justify-center">
+            <div className="w-full bg-slate-950 rounded-lg overflow-hidden aspect-video relative flex items-center justify-center">
               <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-xs gap-2 pointer-events-none z-0">
                 <div className="w-4 h-4 border-2 border-slate-500 border-t-transparent rounded-full animate-spin" />
                 <span>Đang bật camera…</span>
@@ -263,7 +263,7 @@ export function DocumentCodeScanner({ onScanned }: Props) {
             {/* Footer Buttons */}
             <div className="flex items-center gap-3 pt-2">
               <label
-                className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer shadow-xs transition-all ${
+                className={`flex-1 py-2.5 px-4 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer shadow-xs transition-all ${
                   qrImageLoading ? 'opacity-60 pointer-events-none' : ''
                 }`}
               >
@@ -279,7 +279,7 @@ export function DocumentCodeScanner({ onScanned }: Props) {
               </label>
               <button
                 type="button"
-                className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs transition-all cursor-pointer"
+                className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs transition-all cursor-pointer"
                 onClick={() => setOpen(false)}
               >
                 Đóng

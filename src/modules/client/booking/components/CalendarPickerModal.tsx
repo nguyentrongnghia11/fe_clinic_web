@@ -102,7 +102,7 @@ export default function CalendarPickerModal({
         {/* Header Modal */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-100/80">
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-100/80">
               <Calendar className="w-4 h-4" />
             </div>
             <div>
@@ -191,7 +191,7 @@ export default function CalendarPickerModal({
                       onClose();
                     }
                   }}
-                  className={`h-9 rounded-xl flex flex-col items-center justify-center relative transition text-xs font-semibold ${
+                  className={`h-9 rounded-lg flex flex-col items-center justify-center relative transition text-xs font-semibold ${
                     item.isSelected
                       ? "bg-emerald-700 text-white shadow-xs"
                       : item.isAvailable

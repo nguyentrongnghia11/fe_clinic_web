@@ -466,7 +466,7 @@ export default function AiBookingAgentWidget({
               <button
                 type="button"
                 onClick={handleReset}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white/90 backdrop-blur-xs px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 transition shadow-2xs cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-white/90 backdrop-blur-xs px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 transition shadow-2xs cursor-pointer"
                 title="Bắt đầu hội thoại mới"
               >
                 <RotateCcw className="h-3 w-3 text-slate-500" />
@@ -514,7 +514,7 @@ export default function AiBookingAgentWidget({
                         className="group flex items-start gap-3.5 rounded-2xl border border-slate-200/80 bg-white/95 p-3.5 text-left shadow-2xs hover:border-emerald-500 hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer"
                       >
                         <div
-                          className={`w-10 h-10 rounded-xl grid place-items-center shrink-0 border ${card.colorClass} transition-transform group-hover:scale-105`}
+                          className={`w-10 h-10 rounded-lg grid place-items-center shrink-0 border ${card.colorClass} transition-transform group-hover:scale-105`}
                         >
                           <IconComp className="w-5 h-5" />
                         </div>
@@ -588,7 +588,7 @@ export default function AiBookingAgentWidget({
                               setInputMessage(sug)
                               handleSendMessage(sug)
                             }}
-                            className="rounded-xl border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-50 hover:border-emerald-400 transition cursor-pointer shadow-2xs"
+                            className="rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-50 hover:border-emerald-400 transition cursor-pointer shadow-2xs"
                           >
                             {sug}
                           </button>
@@ -640,7 +640,7 @@ export default function AiBookingAgentWidget({
                   <button
                     type="button"
                     onClick={toggleListening}
-                    className={`grid h-9 w-9 place-items-center rounded-xl transition cursor-pointer ${
+                    className={`grid h-9 w-9 place-items-center rounded-lg transition cursor-pointer ${
                       isListening
                         ? "bg-red-500 text-white animate-pulse"
                         : "bg-slate-100/90 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"
@@ -655,7 +655,7 @@ export default function AiBookingAgentWidget({
                   type="button"
                   onClick={() => handleSendMessage()}
                   disabled={!inputMessage.trim() || loading}
-                  className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-700 hover:to-teal-700 disabled:opacity-40 transition cursor-pointer shadow-xs"
+                  className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-700 hover:to-teal-700 disabled:opacity-40 transition cursor-pointer shadow-xs"
                 >
                   <Send className="h-4 w-4" />
                 </button>
@@ -717,13 +717,13 @@ export default function AiBookingAgentWidget({
                   <button
                     type="button"
                     onClick={handleReset}
-                    className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
                   >
                     Đặt ca khác
                   </button>
                   <Link
                     href="/profile?tab=appointments"
-                    className="rounded-xl bg-emerald-600 py-1.5 px-3.5 text-xs font-bold text-white hover:bg-emerald-700 transition inline-flex items-center gap-1 shadow-2xs"
+                    className="rounded-lg bg-emerald-600 py-1.5 px-3.5 text-xs font-bold text-white hover:bg-emerald-700 transition inline-flex items-center gap-1 shadow-2xs"
                   >
                     <span>Xem lịch hẹn</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -768,7 +768,7 @@ export default function AiBookingAgentWidget({
                     </div>
 
                     <div className="flex items-start gap-2.5">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 grid place-items-center shrink-0 font-bold border border-emerald-200/60">
+                      <div className="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 grid place-items-center shrink-0 font-bold border border-emerald-200/60">
                         <User className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -782,7 +782,7 @@ export default function AiBookingAgentWidget({
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
-                      <div className="rounded-xl bg-white border border-slate-100 p-2.5 flex items-center gap-2">
+                      <div className="rounded-lg bg-white border border-slate-100 p-2.5 flex items-center gap-2">
                         <Clock className="h-4 w-4 text-emerald-600 shrink-0" />
                         <div>
                           <span className="text-[10px] text-slate-400 block">Khung giờ</span>
@@ -791,7 +791,7 @@ export default function AiBookingAgentWidget({
                           </span>
                         </div>
                       </div>
-                      <div className="rounded-xl bg-white border border-slate-100 p-2.5 flex items-center gap-2">
+                      <div className="rounded-lg bg-white border border-slate-100 p-2.5 flex items-center gap-2">
                         <Calendar className="h-4 w-4 text-emerald-600 shrink-0" />
                         <div>
                           <span className="text-[10px] text-slate-400 block">Ngày khám</span>
@@ -806,7 +806,7 @@ export default function AiBookingAgentWidget({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 rounded-xl bg-white border border-slate-100 p-2.5 text-xs text-slate-700">
+                    <div className="flex items-center gap-2 rounded-lg bg-white border border-slate-100 p-2.5 text-xs text-slate-700">
                       <MapPin className="h-4 w-4 text-emerald-600 shrink-0" />
                       <span className="truncate font-medium">{latestProposal.branchName}</span>
                     </div>
@@ -831,7 +831,7 @@ export default function AiBookingAgentWidget({
                       <select
                         value={selectedProfileId}
                         onChange={(e) => setSelectedProfileId(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 font-medium focus:border-emerald-500 focus:outline-none shadow-2xs"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 font-medium focus:border-emerald-500 focus:outline-none shadow-2xs"
                       >
                         {agentResponse.availableProfiles.map((p) => (
                           <option key={p.id} value={p.id}>
@@ -848,7 +848,7 @@ export default function AiBookingAgentWidget({
                   <button
                     type="button"
                     onClick={handleReset}
-                    className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+                    className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
                   >
                     Tìm lại
                   </button>
@@ -857,7 +857,7 @@ export default function AiBookingAgentWidget({
                     type="button"
                     onClick={() => handleConfirmBooking(latestProposal)}
                     disabled={confirmLoading}
-                    className="rounded-xl bg-emerald-600 py-2 px-4 text-xs font-bold text-white shadow-2xs hover:bg-emerald-700 disabled:opacity-50 transition cursor-pointer inline-flex items-center gap-1.5"
+                    className="rounded-lg bg-emerald-600 py-2 px-4 text-xs font-bold text-white shadow-2xs hover:bg-emerald-700 disabled:opacity-50 transition cursor-pointer inline-flex items-center gap-1.5"
                   >
                     {confirmLoading ? (
                       <span>Đang tạo lịch…</span>
@@ -916,7 +916,7 @@ export default function AiBookingAgentWidget({
                           onClick={() => {
                             handleSendMessage(`Đặt giúp tôi gói ${pkg.name}`)
                           }}
-                          className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 hover:bg-emerald-600 py-2 px-3 text-xs font-semibold text-white transition-all cursor-pointer shadow-xs"
+                          className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 hover:bg-emerald-600 py-2 px-3 text-xs font-semibold text-white transition-all cursor-pointer shadow-xs"
                         >
                           <span>Đặt gói này</span>
                           <ArrowRight className="h-3.5 w-3.5" />
@@ -930,7 +930,7 @@ export default function AiBookingAgentWidget({
                   <button
                     type="button"
                     onClick={handleReset}
-                    className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-50 transition cursor-pointer"
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-50 transition cursor-pointer"
                   >
                     Tìm lại
                   </button>
@@ -943,7 +943,7 @@ export default function AiBookingAgentWidget({
 
       {/* ERROR ALERT */}
       {errorMsg && (
-        <div className="mt-3 rounded-xl border border-red-200 bg-red-50/80 p-2.5 text-xs text-red-700 flex items-center gap-2">
+        <div className="mt-3 rounded-lg border border-red-200 bg-red-50/80 p-2.5 text-xs text-red-700 flex items-center gap-2">
           <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
           <span className="font-medium flex-1">{errorMsg}</span>
           {errorMsg.toLowerCase().includes("đăng nhập") && (

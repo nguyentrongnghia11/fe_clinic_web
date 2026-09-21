@@ -2,8 +2,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { HiBars3, HiChevronDown, HiChevronRight } from "react-icons/hi2";
-import { HiSearch, HiX } from "react-icons/hi";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import { NAV_LINKS, SERVICE_GROUPS } from "../constants";
@@ -11,28 +9,26 @@ import { useHomepageQuery, useNavigationQuery } from "@/modules/client/directory
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
 import { useBookingModalStore } from "@/modules/client/booking/stores/bookingModal.store";
 import {
-  FaHome,
-  FaBuilding,
-  FaNewspaper,
-  FaEnvelope,
-  FaFacebookF,
-  FaYoutube,
-  FaLinkedinIn,
-  FaUserCircle,
-  FaSignOutAlt,
-  FaCog,
-  FaHeart,
-  FaUserEdit,
-} from "react-icons/fa";
-import {
+  Menu,
+  Search,
+  X,
+  ChevronDown,
+  ChevronRight,
+  Home,
+  Building2,
+  Newspaper,
+  Mail,
+  User,
+  LogOut,
+  Settings,
   Calendar,
   FileText,
   UserCog,
   Key,
   Heart as HeartOutline,
-  LogOut,
   Shield,
 } from "lucide-react";
+import { FacebookLogo, YoutubeLogo, LinkedinLogo } from "@phosphor-icons/react";
 
 const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const [open, setOpen] = useState(false);
@@ -82,15 +78,15 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const getIconForHref = (href: string) => {
     switch (href) {
       case "/dich-vu":
-        return <FaCog className="text-lg" />;
+        return <Settings className="w-4 h-4" />;
       case "/phong-kham":
-        return <FaHome className="text-lg" />;
+        return <Home className="w-4 h-4" />;
       case "/bac-si":
-        return <FaUserCircle className="text-lg" />;
+        return <User className="w-4 h-4" />;
       case "/tin-tuc":
-        return <FaNewspaper className="text-lg" />;
+        return <Newspaper className="w-4 h-4" />;
       default:
-        return <FaBuilding className="text-lg" />;
+        return <Building2 className="w-4 h-4" />;
     }
   };
 
@@ -105,7 +101,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
       type: "link" as const,
       label: "Liên hệ",
       href: "/contact",
-      icon: <FaEnvelope className="text-lg" />,
+      icon: <Mail className="w-4 h-4" />,
     },
   ];
 
@@ -119,11 +115,11 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
       >
         <button
           onClick={toggleMenu}
-          className={`p-2 rounded-xl shrink-0 transition-colors ${
+          className={`p-2 rounded-lg shrink-0 transition-colors ${
             isTransparent ? 'text-white hover:bg-white/15' : 'hover:bg-cream-50'
           }`}
         >
-          <HiBars3 className={`text-xl ${isTransparent ? 'text-white' : 'text-charcoal-800'}`} />
+          <Menu className={`w-5 h-5 ${isTransparent ? 'text-white' : 'text-charcoal-800'}`} />
         </button>
         <Link
           href="/"
@@ -141,11 +137,11 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
           </button>
           <button
             onClick={toggleSearch}
-            className={`p-1.5 rounded-xl shrink-0 transition-colors ${
+            className={`p-1.5 rounded-lg shrink-0 transition-colors ${
               isTransparent ? 'text-white hover:bg-white/15' : 'hover:bg-cream-50'
             }`}
           >
-            <HiSearch className={`text-lg ${isTransparent ? 'text-white' : 'text-charcoal-800'}`} />
+            <Search className={`w-5 h-5 ${isTransparent ? 'text-white' : 'text-charcoal-800'}`} />
           </button>
         </div>
       </div>
@@ -167,8 +163,8 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               >
                 <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-10 w-auto object-contain" />
               </Link>
-              <button onClick={toggleMenu} className="p-2 rounded-xl hover:bg-neutral-100 transition-colors">
-                <HiX className="text-neutral-500 text-xl" />
+              <button onClick={toggleMenu} className="p-2 rounded-lg hover:bg-neutral-100 transition-colors">
+                <X className="text-neutral-500 w-5 h-5" />
               </button>
             </div>
 
@@ -240,17 +236,17 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                     <Link
                       href="/admin"
                       onClick={toggleMenu}
-                      className="flex items-center gap-3 px-4 py-3 bg-emerald-50 text-brand hover:bg-emerald-100 rounded-xl text-sm font-normal transition-colors"
+                      className="flex items-center gap-3 px-4 py-3 bg-emerald-50 text-brand hover:bg-emerald-100 rounded-lg text-sm font-normal transition-colors"
                     >
-                      <FaCog className="text-base" />
+                      <Shield className="w-4 h-4 text-emerald-700" />
                       Quản trị
                     </Link>
                   )}
                   <button
                     onClick={handleLogout}
-                    className="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 rounded-xl text-sm font-normal transition-colors"
+                    className="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 rounded-lg text-sm font-normal transition-colors"
                   >
-                    <FaSignOutAlt className="text-base" />
+                    <LogOut className="w-4 h-4 text-rose-600" />
                     Đăng xuất
                   </button>
                 </>
@@ -259,9 +255,9 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                   <Link
                     href="/login"
                     onClick={toggleMenu}
-                    className="flex items-center justify-center gap-2 px-4 py-3 bg-brand text-white rounded-md text-sm font-semibold hover:bg-emerald-700 transition-colors"
+                    className="flex items-center justify-center gap-2 px-4 py-3 bg-emerald-700 text-white rounded-lg text-sm font-semibold hover:bg-emerald-800 transition-colors"
                   >
-                    <FaUserCircle className="text-base" />
+                    <User className="w-4 h-4" />
                     Tài khoản
                   </Link>
                 </div>
@@ -275,15 +271,15 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                 onClick={toggleMenu}
                 className="flex items-center px-5 py-4 text-brand hover:bg-emerald-50 border-b border-neutral-50 transition-colors"
               >
-                <FaHome className="mr-4 text-lg text-brand" />
+                <Home className="mr-4 w-4 h-4 text-brand" />
                 <span className="text-base font-semibold">Trang chủ</span>
               </Link>
               <button onClick={() => setExpandedMenu(expandedMenu === 'services' ? null : 'services')} className="flex w-full items-center px-5 py-4 text-charcoal-800 hover:bg-emerald-50 border-b border-neutral-50">
-                <FaCog className="mr-4 text-lg text-brand" /><span className="flex-1 text-left text-base font-semibold">Dịch vụ</span><HiChevronDown />
+                <Settings className="mr-4 w-4 h-4 text-brand" /><span className="flex-1 text-left text-base font-semibold">Dịch vụ</span><ChevronDown className="w-4 h-4" />
               </button>
               {expandedMenu === 'services' && <div className="bg-emerald-50/60 px-5 py-2">{serviceGroups.map((group) => <div key={group.label} className="border-b border-emerald-100 py-3 pl-9"><p className="mb-1 text-sm font-bold text-charcoal-800">{group.number}. {group.label}</p>{group.items.map((item) => <Link key={item.label} href={item.href} onClick={toggleMenu} className="block py-1.5 pl-3 text-sm text-neutral-600 hover:text-brand">• {item.label}</Link>)}</div>)}</div>}
               <button onClick={() => setExpandedMenu(expandedMenu === 'departments' ? null : 'departments')} className="flex w-full items-center px-5 py-4 text-charcoal-800 hover:bg-emerald-50 border-b border-neutral-50">
-                <FaBuilding className="mr-4 text-lg text-brand" /><span className="flex-1 text-left text-base font-semibold">Chuyên khoa</span><HiChevronDown />
+                <Building2 className="mr-4 w-4 h-4 text-brand" /><span className="flex-1 text-left text-base font-semibold">Chuyên khoa</span><ChevronDown className="w-4 h-4" />
               </button>
               {expandedMenu === 'departments' && <div className="max-h-72 overflow-y-auto bg-emerald-50/60 px-5 py-2">{(navigation?.specialties ?? navigation?.departments ?? []).map((specialty) => <div key={specialty.id} className="border-b border-emerald-100 py-3 pl-9"><Link href={`/bac-si?specialtyId=${specialty.id}`} onClick={toggleMenu} className="font-semibold text-brand">{specialty.name}</Link><p className="mt-1 text-xs text-neutral-500">{specialty.description || 'Chuyên khoa khám bệnh'}</p></div>)}</div>}
               {navItems.map((item) => (
@@ -293,7 +289,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                   onClick={toggleMenu}
                   className="flex items-center px-5 py-4 text-charcoal-800 hover:bg-emerald-50 border-b border-neutral-50 transition-colors"
                 >
-                  <span className="mr-4 text-lg text-brand">{item.icon}</span>
+                  <span className="mr-4 text-brand">{item.icon}</span>
                   <span className="text-base font-semibold">{item.label}</span>
                 </Link>
               ))}
@@ -303,21 +299,21 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
             <div className="p-4 border-t border-neutral-100 flex justify-center gap-3">
               <a
                 href="#"
-                className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 p-2 rounded-xl hover:shadow-lg hover:scale-105 transition-all"
+                className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 p-2 rounded-lg hover:shadow-lg hover:scale-105 transition-all flex items-center justify-center text-white"
               >
-                <FaFacebookF className="text-white text-base w-full h-full" />
+                <FacebookLogo className="w-5 h-5" weight="fill" />
               </a>
               <a
                 href="#"
-                className="w-10 h-10 bg-gradient-to-br from-red-500 to-red-600 p-2 rounded-xl hover:shadow-lg hover:scale-105 transition-all"
+                className="w-10 h-10 bg-gradient-to-br from-red-500 to-red-600 p-2 rounded-lg hover:shadow-lg hover:scale-105 transition-all flex items-center justify-center text-white"
               >
-                <FaYoutube className="text-white text-base w-full h-full" />
+                <YoutubeLogo className="w-5 h-5" weight="fill" />
               </a>
               <a
                 href="#"
-                className="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-500 p-2 rounded-xl hover:shadow-lg hover:scale-105 transition-all"
+                className="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-500 p-2 rounded-lg hover:shadow-lg hover:scale-105 transition-all flex items-center justify-center text-white"
               >
-                <FaLinkedinIn className="text-white text-base w-full h-full" />
+                <LinkedinLogo className="w-5 h-5" weight="fill" />
               </a>
             </div>
           </div>
@@ -347,7 +343,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                 <div className="p-4 border-b border-neutral-100">
                   <div className="flex items-center gap-3">
                     <div className="flex-1 relative">
-                      <HiSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400 text-xl" />
+                      <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400 w-5 h-5" />
                       <input
                         type="text"
                         placeholder="Tìm chuyên khoa, bác sĩ..."
@@ -355,14 +351,14 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                         onChange={(e) => setSearchQuery(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                         autoFocus
-                        className="w-full pl-11 pr-4 py-3.5 bg-cream-50 border-2 border-neutral-200 rounded-xl text-sm focus:ring-4 focus:ring-brand/10 focus:border-brand outline-none transition-all"
+                        className="w-full pl-11 pr-4 py-3.5 bg-cream-50 border-2 border-neutral-200 rounded-lg text-sm focus:ring-4 focus:ring-brand/10 focus:border-brand outline-none transition-all"
                       />
                     </div>
                     <button
                       onClick={toggleSearch}
-                      className="p-2 rounded-xl hover:bg-neutral-100 text-neutral-400 transition-colors"
+                      className="p-2 rounded-lg hover:bg-neutral-100 text-neutral-400 transition-colors"
                     >
-                      <HiX className="text-xl" />
+                      <X className="w-5 h-5" />
                     </button>
                   </div>
                 </div>
@@ -374,7 +370,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                       <button
                         key={item}
                         onClick={() => setSearchQuery(item)}
-                        className="px-4 py-2 bg-neutral-100 hover:bg-emerald-100 hover:text-brand text-charcoal-700 rounded-xl text-sm font-medium transition-colors"
+                        className="px-4 py-2 bg-neutral-100 hover:bg-emerald-100 hover:text-brand text-charcoal-700 rounded-lg text-sm font-medium transition-colors"
                       >
                         {item}
                       </button>
@@ -397,7 +393,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                       <button
                         key={term}
                         onClick={() => setSearchQuery(term)}
-                        className="w-full flex items-center gap-3 px-3 py-3 text-charcoal-700 hover:bg-cream-50 rounded-xl text-sm transition-colors group"
+                        className="w-full flex items-center gap-3 px-3 py-3 text-charcoal-700 hover:bg-cream-50 rounded-lg text-sm transition-colors group"
                       >
                         <HiSearch className="text-neutral-300 group-hover:text-brand text-sm" />
                         {term}

@@ -373,7 +373,7 @@ const ServicesClient = () => {
               <button
                 type="button"
                 onClick={() => setShowMobileFilter(!showMobileFilter)}
-                className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-emerald-50/60 border border-emerald-100 text-xs font-semibold text-slate-800 shadow-2xs"
+                className="w-full flex items-center justify-between px-4 py-2.5 rounded-lg bg-emerald-50/60 border border-emerald-100 text-xs font-semibold text-slate-800 shadow-2xs"
               >
                 <span className="flex items-center gap-2">
                   <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-700" />
@@ -405,7 +405,7 @@ const ServicesClient = () => {
 
               {/* Chế độ tìm kiếm: AI Semantic vs Tìm kiếm tên cơ bản */}
               <div className="space-y-3">
-                <div className="flex rounded-xl bg-white/90 p-1 border border-emerald-200/80 text-xs font-semibold shadow-2xs">
+                <div className="flex rounded-lg bg-white/90 p-1 border border-emerald-200/80 text-xs font-semibold shadow-2xs">
                   <button
                     type="button"
                     onClick={() => setSearchMode("ai")}
@@ -454,7 +454,7 @@ const ServicesClient = () => {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Tìm gói khám, chuyên khoa..."
-                      className="w-full h-10 pl-10 pr-8 rounded-xl bg-white border border-emerald-200/80 focus:border-emerald-600 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 outline-none transition shadow-2xs"
+                      className="w-full h-10 pl-10 pr-8 rounded-lg bg-white border border-emerald-200/80 focus:border-emerald-600 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 outline-none transition shadow-2xs"
                     />
                     {searchQuery && (
                       <button
@@ -501,7 +501,7 @@ const ServicesClient = () => {
                             }
                             setShowMobileFilter(false);
                           }}
-                          className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm transition text-left cursor-pointer ${
+                          className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs sm:text-sm transition text-left cursor-pointer ${
                             isActive
                               ? "bg-emerald-900 text-white font-semibold shadow-xs"
                               : "text-slate-700 hover:bg-white/80 hover:text-slate-900"
@@ -788,7 +788,7 @@ const ServicesClient = () => {
               <section className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/80 via-[#f3faf6] to-white p-5 sm:p-6 shadow-xs space-y-4 animate-in fade-in duration-200">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-emerald-200/80">
                   <div className="flex items-start gap-3">
-                    <span className="p-2 rounded-xl bg-emerald-700 text-white shadow-xs shrink-0 mt-0.5">
+                    <span className="p-2 rounded-lg bg-emerald-700 text-white shadow-xs shrink-0 mt-0.5">
                       <Sparkles className="w-5 h-5 animate-pulse" />
                     </span>
                     <div>
@@ -873,7 +873,7 @@ const ServicesClient = () => {
 
                             <Link
                               href={`/dat-lich?type=specialty&branch=${branchSlug}&package=${pkgSlug}`}
-                              className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-xs flex items-center gap-1 cursor-pointer"
+                              className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition shadow-xs flex items-center gap-1 cursor-pointer"
                             >
                               <span>Đặt lịch ngay</span>
                               <ChevronRight className="w-3.5 h-3.5" />
@@ -884,7 +884,7 @@ const ServicesClient = () => {
                     })}
                   </div>
                 ) : (
-                  <div className="py-8 text-center text-xs text-slate-500 bg-white/70 rounded-xl border border-dashed border-emerald-200">
+                  <div className="py-8 text-center text-xs text-slate-500 bg-white/70 rounded-lg border border-dashed border-emerald-200">
                     Không tìm thấy gói khám có mức tương đồng cao với triệu chứng này. Hãy thử diễn đạt triệu chứng cụ thể hơn hoặc chọn gợi ý nhanh bên dưới.
                   </div>
                 )}
@@ -915,7 +915,7 @@ const ServicesClient = () => {
                         >
                           <div>
                             <div className="flex items-center justify-between mb-3">
-                              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${style.iconBg} ${style.iconColor}`}>
+                              <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${style.iconBg} ${style.iconColor}`}>
                                 <IconComponent className="w-5 h-5" />
                               </div>
                               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${style.bgBadge}`}>
@@ -956,7 +956,7 @@ const ServicesClient = () => {
                 {loadingHomepage ? (
                   <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                     {[1, 2, 3].map((item) => (
-                      <div key={item} className="h-80 animate-pulse rounded-xl bg-slate-100 border border-slate-300" />
+                      <div key={item} className="h-80 animate-pulse rounded-lg bg-slate-100 border border-slate-300" />
                     ))}
                   </div>
                 ) : filteredHealthPackages.length > 0 ? (
@@ -984,7 +984,7 @@ const ServicesClient = () => {
                     })}
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center bg-white">
+                  <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center bg-white">
                     <p className="text-sm text-slate-500">
                       {hasActiveFilters
                         ? "Không tìm thấy gói khám sức khỏe phù hợp với tiêu chí lọc."
@@ -1072,7 +1072,7 @@ const ServicesClient = () => {
                   {/* Card 1: Telehealth */}
                   <div className="flex flex-col justify-between rounded-2xl border border-sky-200 bg-gradient-to-b from-sky-50/50 to-white p-5 shadow-xs">
                     <div>
-                      <div className="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center mb-3">
+                      <div className="w-10 h-10 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center mb-3">
                         <Video className="w-5 h-5" />
                       </div>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200 inline-block mb-2">
@@ -1088,7 +1088,7 @@ const ServicesClient = () => {
                     <div className="mt-4 pt-3 border-t border-sky-100">
                       <Link
                         href="/dat-lich?type=consultation"
-                        className="w-full inline-flex items-center justify-center gap-1.5 bg-sky-700 hover:bg-sky-800 text-white py-2 rounded-xl text-xs font-bold transition shadow-xs"
+                        className="w-full inline-flex items-center justify-center gap-1.5 bg-sky-700 hover:bg-sky-800 text-white py-2 rounded-lg text-xs font-bold transition shadow-xs"
                       >
                         <span>Đặt lịch tư vấn</span>
                         <ArrowRight className="w-3 h-3" />
@@ -1099,7 +1099,7 @@ const ServicesClient = () => {
                   {/* Card 2: After Hours */}
                   <div className="flex flex-col justify-between rounded-2xl border border-amber-200 bg-gradient-to-b from-amber-50/50 to-white p-5 shadow-xs">
                     <div>
-                      <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center mb-3">
+                      <div className="w-10 h-10 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center mb-3">
                         <Clock className="w-5 h-5" />
                       </div>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 inline-block mb-2">
@@ -1115,7 +1115,7 @@ const ServicesClient = () => {
                     <div className="mt-4 pt-3 border-t border-amber-100">
                       <Link
                         href="/dat-lich?type=after-hours"
-                        className="w-full inline-flex items-center justify-center gap-1.5 bg-amber-700 hover:bg-amber-800 text-white py-2 rounded-xl text-xs font-bold transition shadow-xs"
+                        className="w-full inline-flex items-center justify-center gap-1.5 bg-amber-700 hover:bg-amber-800 text-white py-2 rounded-lg text-xs font-bold transition shadow-xs"
                       >
                         <span>Đặt khám ngoài giờ</span>
                         <ArrowRight className="w-3 h-3" />
@@ -1126,7 +1126,7 @@ const ServicesClient = () => {
                   {/* Card 3: Enterprise & Family */}
                   <div className="flex flex-col justify-between rounded-2xl border border-emerald-200 bg-gradient-to-b from-emerald-50/50 to-white p-5 shadow-xs">
                     <div>
-                      <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center mb-3">
+                      <div className="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center mb-3">
                         <Briefcase className="w-5 h-5" />
                       </div>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 inline-block mb-2">
@@ -1142,7 +1142,7 @@ const ServicesClient = () => {
                     <div className="mt-4 pt-3 border-t border-emerald-100">
                       <Link
                         href="/contact"
-                        className="w-full inline-flex items-center justify-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white py-2 rounded-xl text-xs font-bold transition shadow-xs"
+                        className="w-full inline-flex items-center justify-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white py-2 rounded-lg text-xs font-bold transition shadow-xs"
                       >
                         <span>Liên hệ gói đoàn</span>
                         <ArrowRight className="w-3 h-3" />
@@ -1169,7 +1169,7 @@ const ServicesClient = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
                     <div className="flex flex-col items-center text-center">
-                      <div className="w-12 h-12 rounded-xl bg-emerald-50 border-2 border-emerald-600 text-emerald-700 flex items-center justify-center mb-3">
+                      <div className="w-12 h-12 rounded-lg bg-emerald-50 border-2 border-emerald-600 text-emerald-700 flex items-center justify-center mb-3">
                         <Calendar className="w-5 h-5" />
                       </div>
                       <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 mb-1">Bước 1</span>
@@ -1178,7 +1178,7 @@ const ServicesClient = () => {
                     </div>
 
                     <div className="flex flex-col items-center text-center">
-                      <div className="w-12 h-12 rounded-xl bg-emerald-50 border-2 border-emerald-600 text-emerald-700 flex items-center justify-center mb-3">
+                      <div className="w-12 h-12 rounded-lg bg-emerald-50 border-2 border-emerald-600 text-emerald-700 flex items-center justify-center mb-3">
                         <Stethoscope className="w-5 h-5" />
                       </div>
                       <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 mb-1">Bước 2</span>
@@ -1187,7 +1187,7 @@ const ServicesClient = () => {
                     </div>
 
                     <div className="flex flex-col items-center text-center">
-                      <div className="w-12 h-12 rounded-xl bg-emerald-50 border-2 border-emerald-600 text-emerald-700 flex items-center justify-center mb-3">
+                      <div className="w-12 h-12 rounded-lg bg-emerald-50 border-2 border-emerald-600 text-emerald-700 flex items-center justify-center mb-3">
                         <Brain className="w-5 h-5" />
                       </div>
                       <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 mb-1">Bước 3</span>
@@ -1196,7 +1196,7 @@ const ServicesClient = () => {
                     </div>
 
                     <div className="flex flex-col items-center text-center">
-                      <div className="w-12 h-12 rounded-xl bg-emerald-50 border-2 border-emerald-600 text-emerald-700 flex items-center justify-center mb-3">
+                      <div className="w-12 h-12 rounded-lg bg-emerald-50 border-2 border-emerald-600 text-emerald-700 flex items-center justify-center mb-3">
                         <HeartHandshake className="w-5 h-5" />
                       </div>
                       <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 mb-1">Bước 4</span>
@@ -1210,7 +1210,7 @@ const ServicesClient = () => {
                 <div className="rounded-2xl border border-slate-200 bg-slate-900 text-white p-6 sm:p-8 shadow-xs">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="flex gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
                         <Brain className="w-5 h-5" />
                       </div>
                       <div>
@@ -1220,7 +1220,7 @@ const ServicesClient = () => {
                     </div>
 
                     <div className="flex gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
                         <Users className="w-5 h-5" />
                       </div>
                       <div>
@@ -1230,7 +1230,7 @@ const ServicesClient = () => {
                     </div>
 
                     <div className="flex gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
                         <ShieldCheck className="w-5 h-5" />
                       </div>
                       <div>
@@ -1264,14 +1264,14 @@ const ServicesClient = () => {
               <div className="flex flex-col sm:flex-row gap-3.5 justify-center">
                 <Link
                   href="/dat-lich"
-                  className="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white px-7 py-3 rounded-xl font-bold text-sm shadow-md transition-all hover:shadow-lg"
+                  className="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white px-7 py-3 rounded-lg font-bold text-sm shadow-md transition-all hover:shadow-lg"
                 >
                   <Calendar className="w-4 h-4" />
                   <span>Đặt lịch hẹn trực tuyến</span>
                 </Link>
                 <Link
                   href="/contact"
-                  className="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white px-7 py-3 rounded-xl font-semibold text-sm transition-all"
+                  className="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white px-7 py-3 rounded-lg font-semibold text-sm transition-all"
                 >
                   <Headset className="w-4 h-4" />
                   <span>Tổng đài tư vấn 24/7</span>

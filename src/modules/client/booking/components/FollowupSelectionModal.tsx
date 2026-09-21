@@ -163,7 +163,7 @@ export default function FollowupSelectionModal() {
     >
       {/* Modal Container: Gọn gàng, chuẩn form y tế, không bo tròn quá mức */}
       <div
-        className="relative my-auto w-full max-w-lg rounded-xl border border-slate-200 bg-white p-5 sm:p-6 text-left shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+        className="relative my-auto w-full max-w-lg rounded-lg border border-slate-200 bg-white p-5 sm:p-6 text-left shadow-2xl animate-in fade-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Nút đóng */}
@@ -325,7 +325,7 @@ export default function FollowupSelectionModal() {
                       <div
                         key={item.id}
                         onClick={() => handleSelectAppointment(item)}
-                        className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400/80 hover:bg-emerald-50/15 bg-white transition cursor-pointer group"
+                        className="flex items-center justify-between gap-3 p-3.5 rounded-lg border border-slate-200 hover:border-emerald-400/80 hover:bg-emerald-50/15 bg-white transition cursor-pointer group"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">

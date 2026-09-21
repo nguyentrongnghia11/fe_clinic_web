@@ -5,16 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import validator from "validator";
-import {
-  User,
-  EnvelopeSimple,
-  Phone,
-  Lock,
-  Eye,
-  EyeSlash,
-  GoogleLogo,
-  ShieldCheck,
-} from "@phosphor-icons/react";
+import { User, Mail, Phone, Lock, Eye, EyeOff, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
+import { GoogleLogo } from "@phosphor-icons/react";
 import { registerAction, loginAction } from "../common/actions/auth.actions";
 import { initiateGoogleLogin } from "../common/services/authService";
 import { useAuth } from "@/context/AuthContext";
@@ -133,7 +125,7 @@ const RegisterForm = () => {
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="w-full max-w-[850px] bg-white rounded-xl shadow-xl border border-neutral-200/80 overflow-hidden flex flex-col md:flex-row my-auto"
+        className="w-full max-w-[850px] bg-white rounded-lg shadow-xl border border-neutral-200/80 overflow-hidden flex flex-col md:flex-row my-auto"
       >
         {/* Khối trái: Hình ảnh tự nhiên, không ám xanh */}
         <div
@@ -173,16 +165,14 @@ const RegisterForm = () => {
             {/* Thông báo lỗi / thành công */}
             {error && (
               <div className="mb-4 flex items-center gap-2 p-2.5 bg-red-50 border border-red-200/80 rounded-lg text-xs text-red-600">
-                <svg className="w-4 h-4 shrink-0 text-red-500" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                </svg>
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
                 <span>{error}</span>
               </div>
             )}
 
             {successMsg && (
               <div className="mb-4 flex items-center gap-2 p-2.5 bg-emerald-50 border border-emerald-200/80 rounded-lg text-xs text-emerald-700">
-                <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-600" weight="bold" />
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
                 <span>{successMsg}</span>
               </div>
             )}
@@ -218,7 +208,7 @@ const RegisterForm = () => {
                   {isPhoneLikely ? (
                     <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-600 transition-colors" />
                   ) : (
-                    <EnvelopeSimple className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400 transition-colors" />
+                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400 transition-colors" />
                   )}
                   <input
                     id="account"
@@ -259,12 +249,12 @@ const RegisterForm = () => {
                     className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-neutral-400 hover:text-neutral-600 transition-colors"
                     aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                   >
-                    {showPassword ? <EyeSlash className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
 
-              {/* Nút Đăng ký ngay: Màu xanh nhẹ mỏng (Soft Emerald) thanh thoát */}
+              {/* Nút Đăng ký ngay */}
               <div className="pt-1.5">
                 <button
                   type="submit"
@@ -273,10 +263,7 @@ const RegisterForm = () => {
                 >
                   {loading ? (
                     <>
-                      <svg className="animate-spin h-4 w-4 text-emerald-700" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                      </svg>
+                      <Loader2 className="w-4 h-4 animate-spin text-emerald-700" />
                       <span>Đang xử lý...</span>
                     </>
                   ) : (

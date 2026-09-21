@@ -31,7 +31,7 @@ const RecruitmentClient = () => {
 
             <aside className="space-y-6 lg:sticky lg:top-24">
               <div className="mb-2 flex items-center gap-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gold-500/15 text-gold-400">
+                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-gold-500/15 text-gold-400">
                   <FaBriefcase className="text-lg" />
                 </div>
                 <div>
@@ -70,14 +70,14 @@ const RecruitmentClient = () => {
                     href={`https://zalo.me/${RECRUITER.zalo.replace(/\s/g, "")}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center justify-center gap-2 rounded-xl border border-blue-800 px-4 py-3 text-base font-medium text-blue-800 transition-colors hover:bg-blue-800/10 hover:text-blue-900"
+                    className="flex items-center justify-center gap-2 rounded-lg border border-blue-800 px-4 py-3 text-base font-medium text-blue-800 transition-colors hover:bg-blue-800/10 hover:text-blue-900"
                   >
                     <FaCommentDots />
                     Zalo
                   </a>
                   <a
                     href={`tel:${RECRUITER.phone.replace(/\s/g, "")}`}
-                    className="flex items-center justify-center gap-2 rounded-xl border border-blue-800 px-4 py-3 text-base font-medium text-blue-800 transition-colors hover:bg-blue-800/10 hover:text-blue-900"
+                    className="flex items-center justify-center gap-2 rounded-lg border border-blue-800 px-4 py-3 text-base font-medium text-blue-800 transition-colors hover:bg-blue-800/10 hover:text-blue-900"
                   >
                     <FaPhoneAlt />
                     Gọi

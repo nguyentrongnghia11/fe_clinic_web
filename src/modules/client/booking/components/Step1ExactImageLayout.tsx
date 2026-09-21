@@ -452,7 +452,7 @@ export default function Step1ExactImageLayout({
       )}
 
       {isFollowupMode && !doctor && (
-        <div className="p-5 sm:p-6 rounded-xl border border-dashed border-slate-300 bg-slate-50/50 text-center">
+        <div className="p-5 sm:p-6 rounded-lg border border-dashed border-slate-300 bg-slate-50/50 text-center">
           <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-600 mx-auto flex items-center justify-center mb-2.5 border border-slate-200">
             <RotateCcw className="w-4 h-4 text-slate-600" />
           </div>
@@ -495,7 +495,7 @@ export default function Step1ExactImageLayout({
         <div className="grid gap-2.5 sm:grid-cols-2">
           {/* CARD 1: CHUYÊN KHOA HOẶC HÌNH THỨC GÓI KHÁM */}
           {isHealthPackage ? (
-            <div className="relative flex items-center justify-between p-3 rounded-xl border border-emerald-500 bg-white shadow-xs">
+            <div className="relative flex items-center justify-between p-3 rounded-lg border border-emerald-500 bg-white shadow-xs">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
                   <Activity className="h-4 w-4 stroke-[2]" />
@@ -519,7 +519,7 @@ export default function Step1ExactImageLayout({
           ) : (
             <div
               onClick={() => setOpenSpecialtyModal(true)}
-              className={`relative flex items-center justify-between p-3 rounded-xl transition-all cursor-pointer group ${specialty ? "border border-emerald-500 bg-white shadow-xs" : "border border-slate-200 bg-white hover:border-slate-300"
+              className={`relative flex items-center justify-between p-3 rounded-lg transition-all cursor-pointer group ${specialty ? "border border-emerald-500 bg-white shadow-xs" : "border border-slate-200 bg-white hover:border-slate-300"
                 }`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
@@ -545,7 +545,7 @@ export default function Step1ExactImageLayout({
           {/* CARD 2: CƠ SỞ Y TẾ */}
           <div
             onClick={() => setOpenBranchModal(true)}
-            className={`relative flex items-center justify-between p-3 rounded-xl transition-all cursor-pointer group ${selectedBranchId ? "border border-emerald-500 bg-white shadow-xs" : "border border-slate-200 bg-white hover:border-slate-300"
+            className={`relative flex items-center justify-between p-3 rounded-lg transition-all cursor-pointer group ${selectedBranchId ? "border border-emerald-500 bg-white shadow-xs" : "border border-slate-200 bg-white hover:border-slate-300"
               }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
@@ -582,7 +582,7 @@ export default function Step1ExactImageLayout({
 
         {/* Hướng dẫn nếu chưa chọn xong Khối 1 */}
         {!isStage1Complete && (
-          <div className="p-3 rounded-xl border border-dashed border-emerald-200/80 bg-emerald-50/40 text-center text-xs text-emerald-900 font-medium flex items-center justify-center gap-2">
+          <div className="p-3 rounded-lg border border-dashed border-emerald-200/80 bg-emerald-50/40 text-center text-xs text-emerald-900 font-medium flex items-center justify-center gap-2">
             <Info className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
             <span>
               {isHealthPackage ? (
@@ -630,7 +630,7 @@ export default function Step1ExactImageLayout({
 
         {/* NỘI DUNG KHỐI 2 */}
         {!isStage1Complete ? (
-          <div className="p-3.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+          <div className="p-3.5 rounded-lg border border-dashed border-slate-200 bg-slate-50/50 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
             <Lock className="w-3.5 h-3.5 text-slate-300 shrink-0" />
             <span>
               Vui lòng chọn <strong>{isHealthPackage ? "Cơ sở y tế" : "Chuyên khoa và Cơ sở y tế"}</strong> ở trên để mở danh sách {isHealthPackage ? "gói khám sức khỏe" : isDoctorFlow ? "bác sĩ" : "gói khám"}.
@@ -639,7 +639,7 @@ export default function Step1ExactImageLayout({
         ) : isHealthPackage ? (
           /* HIỂN THỊ DANH SÁCH GÓI KHÁM SỨC KHỎE THEO LUXURY DESIGN CHUẨN */
           (facilityPackages || []).length === 0 ? (
-            <div className="p-4 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+            <div className="p-4 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-lg bg-slate-50/50">
               Hiện chưa có gói khám sức khỏe khả dụng tại cơ sở này. Vui lòng chọn cơ sở y tế khác.
             </div>
           ) : (
@@ -655,7 +655,7 @@ export default function Step1ExactImageLayout({
                           onSelectHealthPackage(pkg)
                         }
                       }}
-                      className={`p-3 rounded-xl transition-all cursor-pointer flex flex-col justify-between ${isSelected
+                      className={`p-3 rounded-lg transition-all cursor-pointer flex flex-col justify-between ${isSelected
                           ? "border border-emerald-500 bg-white shadow-xs"
                           : "border border-slate-200 bg-white hover:border-slate-300"
                         }`}
@@ -698,7 +698,7 @@ export default function Step1ExactImageLayout({
               </div>
 
               {!isStage2Complete && (
-                <div className="p-2.5 rounded-xl border border-dashed border-emerald-200/80 bg-emerald-50/40 text-center text-xs text-emerald-900 font-medium flex items-center justify-center gap-2">
+                <div className="p-2.5 rounded-lg border border-dashed border-emerald-200/80 bg-emerald-50/40 text-center text-xs text-emerald-900 font-medium flex items-center justify-center gap-2">
                   <Info className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                   <span>Bấm chọn một gói khám sức khỏe ở trên để tiếp tục chọn ngày và khung giờ tiếp đón.</span>
                 </div>
@@ -710,7 +710,7 @@ export default function Step1ExactImageLayout({
           loadingDoctors ? (
             <div className="grid gap-2.5 sm:grid-cols-2">
               {[1, 2].map((i) => (
-                <div key={i} className="p-3 rounded-xl border border-slate-200 bg-white animate-pulse flex items-center gap-3">
+                <div key={i} className="p-3 rounded-lg border border-slate-200 bg-white animate-pulse flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-slate-100" />
                   <div className="space-y-1.5 flex-1">
                     <div className="h-3 w-28 bg-slate-100 rounded" />
@@ -720,7 +720,7 @@ export default function Step1ExactImageLayout({
               ))}
             </div>
           ) : doctorsForSelection.length === 0 ? (
-            <div className="p-4 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+            <div className="p-4 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-lg bg-slate-50/50">
               Hiện chưa có lịch bác sĩ cho chuyên khoa này tại cơ sở đã chọn. Vui lòng chọn cơ sở khác hoặc chuyên khoa khác.
             </div>
           ) : (
@@ -740,7 +740,7 @@ export default function Step1ExactImageLayout({
                           if (chooseBranch) chooseBranch(doc.branchId)
                         }
                       }}
-                      className={`p-3 rounded-xl transition-all cursor-pointer flex flex-col justify-between ${isSelected
+                      className={`p-3 rounded-lg transition-all cursor-pointer flex flex-col justify-between ${isSelected
                           ? "border border-emerald-500 bg-white shadow-xs"
                           : "border border-slate-200 bg-white hover:border-slate-300"
                         }`}
@@ -803,7 +803,7 @@ export default function Step1ExactImageLayout({
               </div>
 
               {!doctor && (
-                <div className="p-2.5 rounded-xl border border-dashed border-emerald-200/80 bg-emerald-50/40 text-center text-xs text-emerald-900 font-medium flex items-center justify-center gap-2">
+                <div className="p-2.5 rounded-lg border border-dashed border-emerald-200/80 bg-emerald-50/40 text-center text-xs text-emerald-900 font-medium flex items-center justify-center gap-2">
                   <Info className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                   <span>Bấm chọn bác sĩ phụ trách ở trên để mở lịch ngày và giờ tiếp đón.</span>
                 </div>
@@ -813,7 +813,7 @@ export default function Step1ExactImageLayout({
         ) : (
           /* HIỂN THỊ GÓI DỊCH VỤ KHÁM (KHI ĐẶT THEO CHUYÊN KHOA) */
           visibleSpecialtyServices.length === 0 ? (
-            <div className="p-4 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+            <div className="p-4 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-lg bg-slate-50/50">
               Hiện chưa có gói dịch vụ khám cho chuyên khoa này tại cơ sở đã chọn. Vui lòng chọn cơ sở khác.
             </div>
           ) : (
@@ -833,7 +833,7 @@ export default function Step1ExactImageLayout({
                           current ? { ...current, consultationFee: service.price } : current
                         )
                       }}
-                      className={`p-3 rounded-xl transition-all cursor-pointer flex flex-col justify-between ${isSelected
+                      className={`p-3 rounded-lg transition-all cursor-pointer flex flex-col justify-between ${isSelected
                           ? "border border-emerald-500 bg-white shadow-xs"
                           : "border border-slate-200 bg-white hover:border-slate-300"
                         }`}
@@ -875,7 +875,7 @@ export default function Step1ExactImageLayout({
               </div>
 
               {!isStage2Complete && (
-                <div className="p-2.5 rounded-xl border border-dashed border-emerald-200/80 bg-emerald-50/40 text-center text-xs text-emerald-900 font-medium flex items-center justify-center gap-2">
+                <div className="p-2.5 rounded-lg border border-dashed border-emerald-200/80 bg-emerald-50/40 text-center text-xs text-emerald-900 font-medium flex items-center justify-center gap-2">
                   <Info className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                   <span>Bấm chọn một gói dịch vụ khám ở trên để tiếp tục chọn lịch tiếp đón.</span>
                 </div>
@@ -911,14 +911,14 @@ export default function Step1ExactImageLayout({
 
         {/* NỘI DUNG KHỐI 3 */}
         {!isStage2Complete ? (
-          <div className="p-3.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+          <div className="p-3.5 rounded-lg border border-dashed border-slate-200 bg-slate-50/50 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
             <Lock className="w-3.5 h-3.5 text-slate-300 shrink-0" />
             <span>
               Vui lòng chọn <strong>{isHealthPackage ? "Gói khám sức khỏe" : isDoctorFlow ? "Bác sĩ phụ trách" : "Gói dịch vụ khám"}</strong> ở bước 2 để xem ngày và giờ tiếp đón còn trống.
             </span>
           </div>
         ) : (
-          <div className="rounded-xl border border-slate-200/90 bg-white p-3 sm:p-3.5 shadow-2xs space-y-3 animate-in fade-in duration-200">
+          <div className="rounded-lg border border-slate-200/90 bg-white p-3 sm:p-3.5 shadow-2xs space-y-3 animate-in fade-in duration-200">
             {/* CHỌN NGÀY: DẢI NGANG 1 HÀNG DUY NHẤT */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
@@ -937,7 +937,7 @@ export default function Step1ExactImageLayout({
 
               {/* Dải các ngày khả dụng + Nút Ngày khác */}
               {displayDates.length === 0 ? (
-                <div className="p-3 rounded-xl border border-dashed border-amber-200 bg-amber-50/60 text-xs text-amber-800 flex items-center justify-between gap-2">
+                <div className="p-3 rounded-lg border border-dashed border-amber-200 bg-amber-50/60 text-xs text-amber-800 flex items-center justify-between gap-2">
                   <span>Hiện chưa có ngày khám khả dụng trong thời gian tới.</span>
                   <button
                     type="button"
@@ -957,7 +957,7 @@ export default function Step1ExactImageLayout({
                         key={item.dateStr}
                         type="button"
                         onClick={() => chooseDate(item.dateStr)}
-                        className={`py-1.5 px-1 rounded-xl border text-center transition cursor-pointer flex flex-col items-center justify-center relative ${isSelected
+                        className={`py-1.5 px-1 rounded-lg border text-center transition cursor-pointer flex flex-col items-center justify-center relative ${isSelected
                             ? "border border-emerald-500 bg-white shadow-xs z-10"
                             : "bg-white hover:bg-slate-50/80 border-slate-200 text-slate-700 hover:border-slate-300"
                           }`}
@@ -988,7 +988,7 @@ export default function Step1ExactImageLayout({
                   <button
                     type="button"
                     onClick={() => setShowCalendarModal(true)}
-                    className={`py-1.5 px-1 rounded-xl border text-center transition cursor-pointer flex flex-col items-center justify-center ${isOtherDateSelected
+                    className={`py-1.5 px-1 rounded-lg border text-center transition cursor-pointer flex flex-col items-center justify-center ${isOtherDateSelected
                         ? "border border-emerald-500 bg-white text-slate-900 shadow-xs z-10"
                         : "bg-white hover:bg-slate-50/80 border-dashed border-slate-300 hover:border-emerald-500 text-slate-600 hover:text-emerald-700"
                       }`}
@@ -1022,12 +1022,12 @@ export default function Step1ExactImageLayout({
               </div>
 
               {!isStage3Complete ? (
-                <div className="p-3 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 rounded-xl bg-slate-50/50 flex items-center justify-center gap-1.5">
+                <div className="p-3 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 rounded-lg bg-slate-50/50 flex items-center justify-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                   <span>Vui lòng bấm chọn một ngày khám ở trên để xem các khung giờ tiếp đón còn trống.</span>
                 </div>
               ) : slots.length === 0 ? (
-                <div className="p-3 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+                <div className="p-3 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 rounded-lg bg-slate-50/50">
                   Không có khung giờ nhận khám trong ngày này. Vui lòng chọn ngày khác.
                 </div>
               ) : (
@@ -1140,7 +1140,7 @@ export default function Step1ExactImageLayout({
 
                   {/* THÔNG BÁO TIẾP ĐÓN ĐỐI VỚI GÓI KHÁM SỨC KHỎE */}
                   {isStage4Complete && isHealthPackage && (
-                    <div className="pt-2.5 border-t border-slate-100 flex items-center gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium animate-in fade-in duration-200">
+                    <div className="pt-2.5 border-t border-slate-100 flex items-center gap-2 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium animate-in fade-in duration-200">
                       <Check className="w-4 h-4 text-emerald-600 shrink-0" />
                       <span>
                         Hệ thống đã tự động giữ chỗ tiếp đón lúc <strong>{time}</strong> tại cơ sở. Bác sĩ chuyên khoa phụ trách thăm khám và tư vấn kết quả sẽ do phòng khám điều phối theo ca trực.
@@ -1162,7 +1162,7 @@ export default function Step1ExactImageLayout({
 
                       {/* Card Bác Sĩ */}
                       {doctor ? (
-                        <div className="p-2.5 rounded-xl border border-emerald-500 bg-white flex items-center justify-between shadow-xs">
+                        <div className="p-2.5 rounded-lg border border-emerald-500 bg-white flex items-center justify-between shadow-xs">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <div className="h-8.5 w-8.5 rounded-full bg-emerald-200/80 text-emerald-900 font-extrabold text-[11px] flex items-center justify-center shrink-0">
                               {doctor.avatarUrl ? (
@@ -1201,7 +1201,7 @@ export default function Step1ExactImageLayout({
                           </div>
                         </div>
                       ) : (
-                        <div className="p-2.5 rounded-xl border border-dashed border-slate-200 bg-slate-50 text-center text-[11px] text-slate-500">
+                        <div className="p-2.5 rounded-lg border border-dashed border-slate-200 bg-slate-50 text-center text-[11px] text-slate-500">
                           Phòng khám sẽ tự phân bổ bác sĩ chuyên khoa phù hợp theo ca trực.
                         </div>
                       )}
@@ -1250,7 +1250,7 @@ export default function Step1ExactImageLayout({
                   placeholder="Tìm tên khoa hoặc triệu chứng (đau đầu, mắt, da...)"
                   value={specialtySearch}
                   onChange={(e) => setSpecialtySearch(e.target.value)}
-                  className="w-full pl-10 pr-9 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-emerald-600 focus:outline-none transition font-medium text-slate-800 placeholder:text-slate-400"
+                  className="w-full pl-10 pr-9 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-emerald-600 focus:outline-none transition font-medium text-slate-800 placeholder:text-slate-400"
                 />
                 {specialtySearch && (
                   <button
@@ -1309,7 +1309,7 @@ export default function Step1ExactImageLayout({
                         chooseSpecialty(String(item.id), item.name)
                         setOpenSpecialtyModal(false)
                       }}
-                      className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-left transition text-xs font-semibold cursor-pointer ${isSelected
+                      className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-left transition text-xs font-semibold cursor-pointer ${isSelected
                           ? "bg-emerald-50 text-emerald-900 font-bold"
                           : "hover:bg-slate-50 text-slate-700"
                         }`}
@@ -1429,7 +1429,7 @@ export default function Step1ExactImageLayout({
                       chooseBranch(branch.id)
                       setOpenBranchModal(false)
                     }}
-                    className={`w-full flex items-start gap-3 p-3.5 rounded-xl transition text-left cursor-pointer ${isSelected
+                    className={`w-full flex items-start gap-3 p-3.5 rounded-lg transition text-left cursor-pointer ${isSelected
                       ? "border border-emerald-500 bg-white text-slate-900 shadow-xs"
                       : "border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50 text-slate-800"
                       }`}

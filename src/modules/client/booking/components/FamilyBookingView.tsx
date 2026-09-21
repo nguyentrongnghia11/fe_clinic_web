@@ -658,7 +658,7 @@ export default function FamilyBookingView() {
           {/* Body nội dung */}
           <div className="p-5 sm:p-7 space-y-6">
             {errorMsg && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 shadow-2xs">
+              <div className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 shadow-2xs">
                 <AlertCircle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
                 <div>
                   <strong className="font-semibold">Lưu ý: </strong>
@@ -690,7 +690,7 @@ export default function FamilyBookingView() {
                         <select
                           value={selectedBranchId}
                           onChange={(e) => setSelectedBranchId(e.target.value)}
-                          className="w-full appearance-none rounded-xl border border-slate-300 bg-white py-2.5 pl-3 pr-9 text-xs sm:text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30"
+                          className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2.5 pl-3 pr-9 text-xs sm:text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30"
                         >
                           {branches.map((b) => (
                             <option key={b.id} value={b.id}>
@@ -710,7 +710,7 @@ export default function FamilyBookingView() {
                         <select
                           value={selectedDate}
                           onChange={(e) => setSelectedDate(e.target.value)}
-                          className="w-full appearance-none rounded-xl border border-slate-300 bg-white py-2.5 pl-3 pr-9 text-xs sm:text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30"
+                          className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2.5 pl-3 pr-9 text-xs sm:text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30"
                         >
                           {availableDates.map((d) => (
                             <option key={d} value={d}>
@@ -758,7 +758,7 @@ export default function FamilyBookingView() {
                       ))}
                     </div>
                   ) : profiles.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-slate-300 p-5 text-center">
+                    <div className="rounded-lg border border-dashed border-slate-300 p-5 text-center">
                       <p className="text-xs font-semibold text-slate-700">Chưa có hồ sơ người thân nào.</p>
                       <button
                         type="button"
@@ -897,7 +897,7 @@ export default function FamilyBookingView() {
                           if (e.target.value.trim()) setBookerErrors((err) => ({ ...err, fullName: undefined }));
                         }}
                         placeholder="Nhập họ và tên người đặt"
-                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${bookerErrors.fullName
+                        className={`w-full rounded-lg border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${bookerErrors.fullName
                           ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
                           : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
                           }`}
@@ -918,7 +918,7 @@ export default function FamilyBookingView() {
                           setBookerInfo((prev) => ({ ...prev, relationship: e.target.value }));
                           if (e.target.value) setBookerErrors((err) => ({ ...err, relationship: undefined }));
                         }}
-                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${bookerErrors.relationship
+                        className={`w-full rounded-lg border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${bookerErrors.relationship
                           ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
                           : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
                           }`}
@@ -950,7 +950,7 @@ export default function FamilyBookingView() {
                           if (val.length >= 10) setBookerErrors((err) => ({ ...err, phoneNumber: undefined }));
                         }}
                         placeholder="Nhập số điện thoại người đặt"
-                        className={`w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${bookerErrors.phoneNumber
+                        className={`w-full rounded-lg border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${bookerErrors.phoneNumber
                           ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
                           : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
                           }`}
@@ -970,7 +970,7 @@ export default function FamilyBookingView() {
                         value={bookerInfo.email}
                         onChange={(e) => setBookerInfo((prev) => ({ ...prev, email: e.target.value }))}
                         placeholder="Nhập địa chỉ email người đặt"
-                        className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
                       />
                     </div>
                   </div>
@@ -1000,7 +1000,7 @@ export default function FamilyBookingView() {
             {currentStep === 2 && (
               <div className="space-y-6 max-w-4xl mx-auto">
                 {/* 1. Thanh thông tin buổi khám tinh gọn */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
                     <span className="flex items-center gap-1.5 font-bold text-slate-900">
                       <Building2 className="h-4 w-4 text-emerald-600 shrink-0" />
@@ -1166,7 +1166,7 @@ export default function FamilyBookingView() {
 
                 {/* Khối Voucher & Chi phí chi tiết */}
                 <div className="mt-5 grid gap-4 md:grid-cols-2 items-start">
-                  <div className="rounded-xl border border-slate-200 bg-white p-4">
+                  <div className="rounded-lg border border-slate-200 bg-white p-4">
                     <VoucherInputSection
                       subtotal={subtotal}
                       appliedVoucher={appliedVoucher}
@@ -1174,7 +1174,7 @@ export default function FamilyBookingView() {
                     />
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2 text-xs">
+                  <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 space-y-2 text-xs">
                     <h4 className="font-bold text-slate-900 uppercase tracking-wider text-[11px] pb-1 border-b border-slate-200">
                       Bảng tổng kết chi phí
                     </h4>
@@ -1403,7 +1403,7 @@ export default function FamilyBookingView() {
                       type="button"
                       disabled={isSubmitting || members.length === 0}
                       onClick={handleSimulatePayment}
-                      className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-amber-600 active:scale-[0.99] disabled:opacity-50"
+                      className="rounded-lg bg-amber-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-amber-600 active:scale-[0.99] disabled:opacity-50"
                     >
                       {isSubmitting ? "Đang xử lý..." : "⚡ Thanh toán Demo"}
                     </button>
@@ -1736,7 +1736,7 @@ function MemberRow({
             <select
               value={member.specialtyId || ""}
               onChange={(e) => handleSelectSpecialty(e.target.value)}
-              className="w-full appearance-none rounded-xl border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-semibold text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30"
+              className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-semibold text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30"
             >
               <option value="">-- Chọn chuyên khoa --</option>
               {specialties.map((s) => (
@@ -1759,7 +1759,7 @@ function MemberRow({
               value={member.serviceId || ""}
               disabled={!member.specialtyId || loadingServices}
               onChange={(e) => handleSelectService(e.target.value)}
-              className="w-full appearance-none rounded-xl border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 disabled:bg-slate-100 disabled:text-slate-400"
+              className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 disabled:bg-slate-100 disabled:text-slate-400"
             >
               {loadingServices ? (
                 <option value="">Đang tải gói khám...</option>
@@ -1788,7 +1788,7 @@ function MemberRow({
               value={member.timeSlotId || ""}
               disabled={!member.serviceId || loadingSlots}
               onChange={(e) => handleSelectSlot(e.target.value)}
-              className="w-full appearance-none rounded-xl border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 disabled:bg-slate-100 disabled:text-slate-400"
+              className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 disabled:bg-slate-100 disabled:text-slate-400"
             >
               {loadingSlots ? (
                 <option value="">Đang tải khung giờ...</option>
@@ -1823,7 +1823,7 @@ function MemberRow({
               value={member.doctorId || ""}
               disabled={!member.specialtyId}
               onChange={(e) => handleSelectDoctor(e.target.value)}
-              className="w-full appearance-none rounded-xl border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 disabled:bg-slate-100 disabled:text-slate-400"
+              className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 disabled:bg-slate-100 disabled:text-slate-400"
             >
               <option value="">Bác sĩ do phòng khám phân công</option>
               {memberDoctors.map((doc) => (
@@ -1838,7 +1838,7 @@ function MemberRow({
       </div>
 
       {conflict && (
-        <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 animate-fadeIn shadow-2xs">
+        <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 animate-fadeIn shadow-2xs">
           <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
           <span>{conflict.message}</span>
         </div>

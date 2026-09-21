@@ -179,7 +179,7 @@ export default function AiSearchBar({
               if (showDropdown && hasAny) setIsOpen(true);
             }}
             placeholder={placeholder}
-            className="w-full h-12 pl-11 pr-11 rounded-xl bg-white border border-slate-200/90 shadow-sm hover:border-slate-300 focus:border-slate-400 focus:ring-2 focus:ring-slate-100 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 outline-none transition"
+            className="w-full h-12 pl-11 pr-11 rounded-lg bg-white border border-slate-200/90 shadow-sm hover:border-slate-300 focus:border-slate-400 focus:ring-2 focus:ring-slate-100 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 outline-none transition"
           />
 
           {query && (

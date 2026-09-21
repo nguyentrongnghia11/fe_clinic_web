@@ -192,7 +192,7 @@ export default function SmartSymptomSearch({
             onChange={(e) => setQuery(e.target.value)}
             onFocus={() => setIsFocused(true)}
             placeholder="Mô tả triệu chứng (ví dụ: ợ chua, đau khớp gối, tức ngực, nổi mẩn, đau đầu...)"
-            className="w-full rounded-xl border border-emerald-200 bg-white pl-10 pr-9 py-2 text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/10 shadow-2xs transition"
+            className="w-full rounded-lg border border-emerald-200 bg-white pl-10 pr-9 py-2 text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/10 shadow-2xs transition"
           />
           {query && (
             <button
@@ -218,7 +218,7 @@ export default function SmartSymptomSearch({
                   key={specialty.id}
                   type="button"
                   onClick={() => handleChoose(specialty.id, specialty.name, mapping.label)}
-                  className="w-full flex items-start justify-between gap-3 p-2.5 rounded-xl text-left hover:bg-emerald-50/70 transition group cursor-pointer border border-transparent hover:border-emerald-200"
+                  className="w-full flex items-start justify-between gap-3 p-2.5 rounded-lg text-left hover:bg-emerald-50/70 transition group cursor-pointer border border-transparent hover:border-emerald-200"
                 >
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
