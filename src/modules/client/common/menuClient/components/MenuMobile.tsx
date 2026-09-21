@@ -395,7 +395,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                         onClick={() => setSearchQuery(term)}
                         className="w-full flex items-center gap-3 px-3 py-3 text-charcoal-700 hover:bg-cream-50 rounded-lg text-sm transition-colors group"
                       >
-                        <HiSearch className="text-neutral-300 group-hover:text-brand text-sm" />
+                        <Search className="w-4 h-4 text-neutral-300 group-hover:text-brand" />
                         {term}
                       </button>
                     ))}
@@ -406,9 +406,9 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                 <div className="px-4 py-3 bg-cream-50 border-t border-neutral-100 flex items-center justify-between">
                   <button
                     onClick={handleSearch}
-                    className="btn-primary text-sm"
+                    className="btn-primary text-sm flex items-center gap-1.5"
                   >
-                    <HiSearch className="text-base" />
+                    <Search className="w-4 h-4" />
                     Tìm kiếm ngay
                   </button>
                   <Link

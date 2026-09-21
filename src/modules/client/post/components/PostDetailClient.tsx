@@ -178,7 +178,7 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
                 </Link>
               </li>
               <li>
-                <FaChevronRight size={7} />
+                <ChevronRight className="w-2.5 h-2.5" />
               </li>
               <li>
                 <Link href="/tin-tuc" className="hover:text-[#1A1A2E] transition-colors">
@@ -186,7 +186,7 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
                 </Link>
               </li>
               <li>
-                <FaChevronRight size={7} />
+                <ChevronRight className="w-2.5 h-2.5" />
               </li>
               <li className="text-neutral-800 font-extrabold">
                 {post.name}
