@@ -4,21 +4,26 @@ import { BrowserMultiFormatReader, DecodeHintType, BarcodeFormat } from '@zxing/
 
 // 1. Thử giải mã bằng Web API gốc BarcodeDetector (Chrome/Edge/Android hỗ trợ cực tốt)
 async function decodeWithNativeBarcodeDetector(img: HTMLImageElement): Promise<string | null> {
-  if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
+  const hasBarcodeDetector = typeof window !== 'undefined' && 'BarcodeDetector' in window
+  console.log(`[QR Decoder] 👉 Kiểm tra BarcodeDetector trong trình duyệt:`, hasBarcodeDetector ? '✅ CÓ HỖ TRỢ' : '❌ KHÔNG HỖ TRỢ (undefined)')
+
+  if (hasBarcodeDetector) {
     try {
       const BarcodeDetectorClass = (window as unknown as { BarcodeDetector: any }).BarcodeDetector
       const formats: string[] = await BarcodeDetectorClass.getSupportedFormats()
+      console.log('[QR Decoder] Các định dạng BarcodeDetector hỗ trợ:', formats)
       if (formats.includes('qr_code')) {
         const barcodeDetector = new BarcodeDetectorClass({
           formats: ['qr_code'],
         })
         const barcodes = await barcodeDetector.detect(img)
         if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+          console.log('%c[QR Decoder] 🎉 THÀNH CÔNG: Đã quét bằng [Native BarcodeDetector]!', 'color: #10b981; font-weight: bold; font-size: 13px;')
           return barcodes[0].rawValue.trim()
         }
       }
-    } catch {
-      // Bỏ qua nếu thiết bị không hỗ trợ định dạng
+    } catch (err) {
+      console.warn('[QR Decoder] BarcodeDetector gặp lỗi:', err)
     }
   }
   return null
@@ -51,26 +56,38 @@ function getZxingReader(): BrowserMultiFormatReader {
 
 // 3. Hàm Export chính
 export async function decodeQrFromImageFile(file: File): Promise<string> {
+  console.group(`[QR Decoder] Bắt đầu giải mã file: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`)
+  const startTime = performance.now()
+
   const img = await loadImageFromFile(file)
+  console.log(`[QR Decoder] Kích thước ảnh: ${img.naturalWidth} x ${img.naturalHeight}px`)
 
   // Cách 1: Quét bằng Native BarcodeDetector trước (chính xác & nhẹ nhất)
+  console.log('[QR Decoder] 1️⃣ Bước 1: Thử quét bằng Native BarcodeDetector...')
   const nativeResult = await decodeWithNativeBarcodeDetector(img)
   if (nativeResult) {
+    console.log(`[QR Decoder] ⏱️ Thời gian giải mã: ${(performance.now() - startTime).toFixed(1)}ms`)
+    console.groupEnd()
     return nativeResult
   }
 
   // Cách 2: Dùng ZXing MultiFormatReader (chuyên trị ảnh mờ, chói sáng, góc nghiêng)
+  console.log('[QR Decoder] 2️⃣ Bước 2: BarcodeDetector không có/không đọc được -> Thử quét bằng [ZXing Reader]...')
   try {
     const codeReader = getZxingReader()
     const result = await codeReader.decodeFromImageElement(img)
     if (result && result.getText()) {
+      console.log('%c[QR Decoder] 🎉 THÀNH CÔNG: Đã quét bằng [ZXing MultiFormatReader]!', 'color: #3b82f6; font-weight: bold; font-size: 13px;')
+      console.log(`[QR Decoder] ⏱️ Thời gian giải mã: ${(performance.now() - startTime).toFixed(1)}ms`)
+      console.groupEnd()
       return result.getText().trim()
     }
   } catch {
-    // Thử quét lại với canvas có tăng cường độ tương phản nếu ZXing đọc trực tiếp thất bại
+    console.log('[QR Decoder] ZXing đọc ảnh trực tiếp chưa nhận diện được.')
   }
 
   // Cách 3: Fallback tăng tương phản qua Canvas (xử lý nền bảo an CCCD)
+  console.log('[QR Decoder] 3️⃣ Bước 3: Thử xử lý tương phản Grayscale/Binarization qua Canvas + ZXing...')
   try {
     const canvas = document.createElement('canvas')
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!
@@ -97,12 +114,17 @@ export async function decodeQrFromImageFile(file: File): Promise<string> {
     const canvasDataUrl = canvas.toDataURL('image/png')
     const canvasResult = await codeReader.decodeFromImageUrl(canvasDataUrl)
     if (canvasResult && canvasResult.getText()) {
+      console.log('%c[QR Decoder] 🎉 THÀNH CÔNG: Đã quét bằng [Canvas Binarization + ZXing]!', 'color: #8b5cf6; font-weight: bold; font-size: 13px;')
+      console.log(`[QR Decoder] ⏱️ Thời gian giải mã: ${(performance.now() - startTime).toFixed(1)}ms`)
+      console.groupEnd()
       return canvasResult.getText().trim()
     }
   } catch {
     // Không nhận diện được
   }
 
+  console.warn('[QR Decoder] ❌ Thất bại: Đã thử tất cả các cách nhưng không tìm thấy mã QR.')
+  console.groupEnd()
   throw new Error('QR_NOT_FOUND')
 }
 

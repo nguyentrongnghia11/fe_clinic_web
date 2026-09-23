@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
-import QrScanner from 'qr-scanner'
+import { BrowserMultiFormatReader, DecodeHintType, BarcodeFormat } from '@zxing/library'
 import { parseDocumentCode, type ScannedDocument } from '../utils/documentQrParser'
 import { DocumentImageUploader } from './DocumentImageUploader'
 import {
@@ -19,6 +19,11 @@ import {
 
 type Props = {
   onScanned: (data: ScannedDocument) => void
+}
+
+type CameraDevice = {
+  deviceId: string
+  label: string
 }
 
 function playScanChime() {
@@ -55,9 +60,18 @@ function triggerHaptic() {
   }
 }
 
+function getZxingScanner(): BrowserMultiFormatReader {
+  const hints = new Map()
+  hints.set(DecodeHintType.TRY_HARDER, true)
+  hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.QR_CODE])
+  // Tần suất 120ms: vừa mượt 60fps cho video, vừa giải mã sâu từng khung hình
+  return new BrowserMultiFormatReader(hints, 120)
+}
+
 /**
  * Luồng Quét mã QR trực tiếp qua Camera (Live Camera Scanner)
- * Được tách biệt hoàn toàn khỏi luồng Tải ảnh để đảm bảo độ nhạy và tốc độ tối đa cho camera điện thoại.
+ * Đã nâng cấp sang ZXing MultiFormatReader (chế độ TRY_HARDER quét sâu)
+ * Giúp nhận diện mã QR CCCD gắn chip tốt trên cả Laptop lẫn Điện thoại.
  */
 export function DocumentCodeScanner({ onScanned }: Props) {
   const [open, setOpen] = useState(false)
@@ -68,11 +82,11 @@ export function DocumentCodeScanner({ onScanned }: Props) {
   const [successInfo, setSuccessInfo] = useState<string | null>(null)
   const [hasFlash, setHasFlash] = useState(false)
   const [flashOn, setFlashOn] = useState(false)
-  const [cameras, setCameras] = useState<QrScanner.Camera[]>([])
+  const [cameras, setCameras] = useState<CameraDevice[]>([])
   const [currentCameraIndex, setCurrentCameraIndex] = useState(0)
 
   const videoRef = useRef<HTMLVideoElement | null>(null)
-  const scannerRef = useRef<QrScanner | null>(null)
+  const codeReaderRef = useRef<BrowserMultiFormatReader | null>(null)
   const hasDecodedRef = useRef<boolean>(false)
   const lastScannedTimeRef = useRef<number>(0)
   const lastInvalidCodeRef = useRef<string>('')
@@ -83,14 +97,22 @@ export function DocumentCodeScanner({ onScanned }: Props) {
   }, [])
 
   const stopCamera = useCallback(() => {
-    if (scannerRef.current) {
+    if (codeReaderRef.current) {
       try {
-        scannerRef.current.stop()
-        scannerRef.current.destroy()
+        codeReaderRef.current.reset()
       } catch {
         /* ignore */
       }
-      scannerRef.current = null
+      codeReaderRef.current = null
+    }
+    if (videoRef.current && videoRef.current.srcObject) {
+      try {
+        const stream = videoRef.current.srcObject as MediaStream
+        stream.getTracks().forEach((track) => track.stop())
+      } catch {
+        /* ignore */
+      }
+      videoRef.current.srcObject = null
     }
     setFlashOn(false)
     setHasFlash(false)
@@ -139,109 +161,121 @@ export function DocumentCodeScanner({ onScanned }: Props) {
     [onScanned, stopCamera]
   )
 
-  const startCamera = useCallback(async () => {
-    stopCamera()
-    setCameraErr('')
-    setWarningMsg('')
-    setSuccessInfo(null)
-    setCameraLoading(true)
-    hasDecodedRef.current = false
+  const startCamera = useCallback(
+    async (targetDeviceId?: string) => {
+      stopCamera()
+      setCameraErr('')
+      setWarningMsg('')
+      setSuccessInfo(null)
+      setCameraLoading(true)
+      hasDecodedRef.current = false
 
-    if (!videoRef.current) return
+      if (!videoRef.current) return
 
-    try {
-      const video = videoRef.current
+      try {
+        const video = videoRef.current
+        const reader = getZxingScanner()
+        codeReaderRef.current = reader
 
-      const scanner = new QrScanner(
-        video,
-        (result) => {
-          if (!hasDecodedRef.current) {
-            handleDecodedText(result.data)
+        // 1. Quét danh sách các camera
+        try {
+          const videoInputDevices = await reader.listVideoInputDevices()
+          if (videoInputDevices && videoInputDevices.length > 0) {
+            setCameras(
+              videoInputDevices.map((d, index) => ({
+                deviceId: d.deviceId,
+                label: d.label || `Camera ${index + 1}`,
+              }))
+            )
           }
-        },
-        {
-          onDecodeError: () => {
-            // Frame không chứa mã QR (bình thường)
-          },
-          preferredCamera: 'environment',
-          maxScansPerSecond: 25,
-          highlightScanRegion: false,
-          highlightCodeOutline: true,
-          // Quét toàn bộ khung hình camera (không crop) giúp bắt mã cực nhạy như app camera gốc
-          calculateScanRegion: (v) => ({
-            x: 0,
-            y: 0,
-            width: v.videoWidth,
-            height: v.videoHeight,
-          }),
-          returnDetailedScanResult: true,
+        } catch {
+          /* ignore */
         }
-      )
 
-      scannerRef.current = scanner
-      await scanner.start()
-
-      // Kiểm tra hỗ trợ đèn Flash (Torch)
-      try {
-        const flashAvailable = await scanner.hasFlash()
-        setHasFlash(flashAvailable)
-      } catch {
-        setHasFlash(false)
-      }
-
-      // Danh sách camera để hỗ trợ chuyển đổi ống kính
-      try {
-        const cameraList = await QrScanner.listCameras(false)
-        if (cameraList && cameraList.length > 1) {
-          setCameras(cameraList)
+        // 2. Thiết lập cấu hình camera (Full HD 1080p, ưu tiên camera sau)
+        const constraints: MediaStreamConstraints = {
+          video: targetDeviceId
+            ? {
+                deviceId: { exact: targetDeviceId },
+                width: { ideal: 1920 },
+                height: { ideal: 1080 },
+              }
+            : {
+                facingMode: { ideal: 'environment' },
+                width: { ideal: 1920 },
+                height: { ideal: 1080 },
+              },
+          audio: false,
         }
-      } catch {
-        /* ignore */
-      }
 
-      setCameraLoading(false)
-    } catch (err: unknown) {
-      setCameraLoading(false)
-      const isHttpInsecure =
-        typeof window !== 'undefined' &&
-        !window.isSecureContext &&
-        window.location.hostname !== 'localhost' &&
-        window.location.hostname !== '127.0.0.1'
+        // 3. Khởi chạy luồng quét liên tục của ZXing
+        await reader.decodeFromConstraints(constraints, video, (result) => {
+          if (result && !hasDecodedRef.current) {
+            console.log('[ZXing Camera] 🎉 Bắt được mã QR từ luồng video:', result.getText())
+            handleDecodedText(result.getText())
+          }
+        })
 
-      if (isHttpInsecure) {
-        setCameraErr(
-          'Trình duyệt chặn kích hoạt camera khi truy cập qua HTTP (cần HTTPS). Bạn có thể sử dụng nút "Tải ảnh thẻ CCCD" bên cạnh để nhận diện qua ảnh chụp.'
-        )
-      } else {
-        const errorMsg = err instanceof Error ? err.message : 'Không thể kết nối máy ảnh'
-        setCameraErr(
-          `Lỗi camera: ${errorMsg}. Vui lòng cấp quyền camera trong cài đặt trình duyệt hoặc sử dụng tính năng tải ảnh bên cạnh.`
-        )
+        // 4. Kiểm tra hỗ trợ đèn Flash (Torch)
+        try {
+          const stream = video.srcObject as MediaStream | null
+          const track = stream?.getVideoTracks()[0]
+          if (track) {
+            const caps = (track.getCapabilities?.() || {}) as { torch?: boolean }
+            setHasFlash(Boolean(caps.torch))
+          }
+        } catch {
+          setHasFlash(false)
+        }
+
+        setCameraLoading(false)
+      } catch (err: unknown) {
+        setCameraLoading(false)
+        const isHttpInsecure =
+          typeof window !== 'undefined' &&
+          !window.isSecureContext &&
+          window.location.hostname !== 'localhost' &&
+          window.location.hostname !== '127.0.0.1'
+
+        if (isHttpInsecure) {
+          setCameraErr(
+            'Trình duyệt chặn kích hoạt camera khi truy cập qua HTTP (cần HTTPS). Bạn có thể sử dụng nút "Tải ảnh thẻ CCCD" bên cạnh để nhận diện qua ảnh chụp.'
+          )
+        } else {
+          const errorMsg = err instanceof Error ? err.message : 'Không thể kết nối máy ảnh'
+          setCameraErr(
+            `Lỗi camera: ${errorMsg}. Vui lòng cấp quyền camera trong cài đặt trình duyệt hoặc sử dụng tính năng tải ảnh bên cạnh.`
+          )
+        }
       }
-    }
-  }, [handleDecodedText, stopCamera])
+    },
+    [handleDecodedText, stopCamera]
+  )
 
   // Chuyển đổi camera
   const handleSwitchCamera = async () => {
-    if (!scannerRef.current || cameras.length <= 1) return
+    if (cameras.length <= 1) return
     const nextIndex = (currentCameraIndex + 1) % cameras.length
     setCurrentCameraIndex(nextIndex)
-    try {
-      await scannerRef.current.setCamera(cameras[nextIndex].id)
-      const flashAvailable = await scannerRef.current.hasFlash()
-      setHasFlash(flashAvailable)
-      setFlashOn(false)
-    } catch {
-      /* ignore */
+    const nextDevice = cameras[nextIndex]
+    if (nextDevice?.deviceId) {
+      await startCamera(nextDevice.deviceId)
     }
   }
 
   // Bật/tắt đèn pin
   const handleToggleFlash = async () => {
-    if (!scannerRef.current || !hasFlash) return
+    if (!hasFlash || !videoRef.current) return
     try {
-      await scannerRef.current.toggleFlash()
-      setFlashOn(scannerRef.current.isFlashOn())
+      const stream = videoRef.current.srcObject as MediaStream | null
+      const track = stream?.getVideoTracks()[0]
+      if (track) {
+        const nextFlash = !flashOn
+        await track.applyConstraints({
+          advanced: [{ torch: nextFlash } as any],
+        })
+        setFlashOn(nextFlash)
+      }
     } catch {
       /* ignore */
     }
