@@ -39,6 +39,15 @@ export default function GoogleOneTap() {
   const scriptLoadedRef = useRef(false);
   const initializedRef = useRef(false);
 
+  // Google One Tap KHÔNG hỗ trợ IP LAN thô (192.168.x.x, 169.254.x.x, v.v.).
+  // Google chỉ hỗ trợ localhost hoặc domain (HTTPS).
+  const isSupportedOrigin =
+    typeof window !== "undefined" &&
+    (window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1" ||
+      (window.location.protocol === "https:" &&
+        !/^\d+\.\d+\.\d+\.\d+$/.test(window.location.hostname)));
+
   const clientId =
     process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
     "103191199587-dnp6rhei8la2fmnt3h5qh7bj1bbg5cug.apps.googleusercontent.com";
@@ -64,7 +73,7 @@ export default function GoogleOneTap() {
 
   const showPrompt = () => {
     if (typeof window === "undefined" || !window.google?.accounts?.id) return;
-    if (user || isInitializing) return;
+    if (user || isInitializing || !isSupportedOrigin) return;
 
     try {
       window.google.accounts.id.initialize({
@@ -89,6 +98,8 @@ export default function GoogleOneTap() {
   };
 
   useEffect(() => {
+    if (!isSupportedOrigin) return;
+
     if (user || isInitializing) {
       if (typeof window !== "undefined" && window.google?.accounts?.id?.cancel) {
         window.google.accounts.id.cancel();
@@ -99,9 +110,9 @@ export default function GoogleOneTap() {
     if (scriptLoadedRef.current) {
       showPrompt();
     }
-  }, [user, isInitializing]);
+  }, [user, isInitializing, isSupportedOrigin]);
 
-  if (user || isInitializing) {
+  if (user || isInitializing || !isSupportedOrigin) {
     return null;
   }
 

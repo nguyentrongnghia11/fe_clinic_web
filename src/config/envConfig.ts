@@ -1,7 +1,7 @@
 // /src/config/envConfig.ts
 
 export const envConfig = {
-    API_URL: process.env.NEXT_PUBLIC_API_BASE_URL,
+    API_URL: process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_BASE_URL,
     APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     ENVIRONMENT: process.env.NODE_ENV || 'development',
 };

@@ -59,8 +59,8 @@ export const ageFromDob = (dob?: string | Date | null): number | null => {
   return age >= 0 ? age : null
 }
 
-export const isAuthenticationError = (message: string) =>
-  /token|jwt|phiên đăng nhập|unauthorized|auth_required/i.test(message)
+export const isAuthenticationError = (message?: string | null) =>
+  Boolean(message && /token|jwt|phiên đăng nhập|unauthorized|auth_required|đăng nhập/i.test(message))
 
 export const receptionPlaceholder = (branchId: string, specialtyID: string, specialtyName: string): Doctor => ({
   id: "",

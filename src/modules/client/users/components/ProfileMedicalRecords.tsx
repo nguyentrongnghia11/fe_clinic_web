@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { isAuthenticationError } from "@/modules/client/booking/utils/bookingHelpers";
 import { UserService } from "../services/user.service";
 import {
   User,
@@ -101,6 +103,7 @@ const formatDate = (val?: string) => {
 };
 
 export function ProfileMedicalRecords() {
+  const router = useRouter();
   const [profiles, setProfiles] = useState<PatientProfile[]>([]);
   const [selectedProfileId, setSelectedProfileId] = useState<string>("");
   const [medicalRecord, setMedicalRecord] = useState<MedicalRecord | null>(null);
@@ -128,13 +131,17 @@ export function ProfileMedicalRecords() {
         }
       } catch (err: any) {
         console.error("Error loading patient profiles:", err);
+        if (err?.response?.status === 401 || isAuthenticationError(err?.message) || isAuthenticationError(err?.response?.data?.message)) {
+          router.replace(`/login?redirect=${encodeURIComponent("/profile/records")}`);
+          return;
+        }
         setError("Không thể tải danh sách hồ sơ bệnh nhân.");
       } finally {
         setLoadingProfiles(false);
       }
     }
     void loadProfiles();
-  }, []);
+  }, [router]);
 
   // Load medical record when selected profile changes
   useEffect(() => {

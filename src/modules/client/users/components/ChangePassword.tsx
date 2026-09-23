@@ -1,13 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 import { motion } from "framer-motion";
 import { CaretLeft, Lock, Eye, EyeSlash, CircleNotch, ShieldCheck } from "@phosphor-icons/react";
 import { UserService } from "../services/user.service";
 import { toast } from "react-hot-toast";
 
 export const ChangePassword: React.FC = () => {
+  const router = useRouter();
+  const { isAuthenticated, isInitializing } = useAuth();
   const [formData, setFormData] = useState({
     currentPassword: "",
     newPassword: "",
@@ -20,6 +24,12 @@ export const ChangePassword: React.FC = () => {
   });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!isInitializing && !isAuthenticated) {
+      router.replace(`/login?redirect=${encodeURIComponent("/profile/change-password")}`);
+    }
+  }, [isInitializing, isAuthenticated, router]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;

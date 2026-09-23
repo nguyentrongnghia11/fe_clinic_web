@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useProfile } from "../hooks/useProfile";
 import Image from "next/image";
 import { motion } from "framer-motion";
@@ -24,6 +25,7 @@ const ROLE_OPTIONS = [
 ];
 
 export const ProfileEdit: React.FC = () => {
+  const router = useRouter();
   const { user, loading, updating, updateProfile, updateAvatar } = useProfile();
   const [formData, setFormData] = useState({
     fullName: "",
@@ -133,7 +135,13 @@ export const ProfileEdit: React.FC = () => {
   const labelClass = "block text-sm font-semibold text-gray-700 mb-2";
   const errorClass = "text-xs text-red-500 mt-1";
 
-  if (loading) {
+  useEffect(() => {
+    if (!loading && !user) {
+      router.replace(`/login?redirect=${encodeURIComponent("/profile/edit")}`);
+    }
+  }, [loading, user, router]);
+
+  if (loading || !user) {
     return (
       <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-gray-100 p-8 animate-pulse motion-reduce:animate-none">
         <div className="h-6 bg-gray-200 rounded w-40 mb-8" />

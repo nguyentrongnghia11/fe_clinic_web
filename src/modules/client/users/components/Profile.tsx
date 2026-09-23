@@ -2,15 +2,25 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { useProfile } from "../hooks/useProfile";
 
 const valueOrEmpty = (value?: string) => value?.trim() || "Chưa cập nhật";
 
 export default function Profile() {
   const { user, loading } = useProfile();
+  const router = useRouter();
 
-  if (loading) return <div className="mx-auto max-w-5xl animate-pulse space-y-4"><div className="h-32 bg-slate-100"/><div className="h-72 bg-slate-100"/></div>;
-  if (!user) return <div className="mx-auto max-w-5xl border border-slate-200 bg-white px-6 py-16 text-center text-slate-500">Không tìm thấy thông tin người dùng.</div>;
+  useEffect(() => {
+    if (!loading && !user) {
+      router.replace(`/login?redirect=${encodeURIComponent("/profile")}`);
+    }
+  }, [loading, user, router]);
+
+  if (loading || !user) {
+    return <div className="mx-auto max-w-5xl animate-pulse space-y-4"><div className="h-32 bg-slate-100"/><div className="h-72 bg-slate-100"/></div>;
+  }
 
   const gender = user.gender === "male" ? "Nam" : user.gender === "female" ? "Nữ" : user.gender === "other" ? "Khác" : "Chưa cập nhật";
 

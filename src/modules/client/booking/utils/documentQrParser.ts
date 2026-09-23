@@ -88,19 +88,69 @@ export function parseDocumentCode(rawValue: string): ScannedDocument {
   const raw = fixVietnameseMojibake(rawValue).trim()
   const parts = raw.split('|').map((value) => fixVietnameseMojibake(value).trim())
 
-  // CCCD gắn chip phổ biến: CCCD | CMND cũ | họ tên | ddMMyyyy | giới tính | địa chỉ | ngày cấp.
-  if (/^\d{12}$/.test(parts[0] ?? '') && parts.length >= 5) {
-    return {
-      type: 'CCCD',
-      nationalId: parts[0],
-      fullName: parts[2] ? cleanName(parts[2]) : undefined,
-      dateOfBirth: parts[3] ? dateFromDigits(parts[3]) : undefined,
-      gender: parts[4] ? genderOf(parts[4]) : undefined,
-      address: parts[5] || undefined,
+  // 1. Nhận diện định dạng CCCD gắn chip (có chứa dấu phân cách |)
+  if (parts.length >= 2) {
+    const nationalId = parts.find((p) => /^\d{12}$/.test(p))
+    if (nationalId) {
+      const parts1HasLetters = /[a-zA-Z\u00C0-\u1EF9]/.test(parts[1] || '')
+
+      let fullName: string | undefined
+      let dateOfBirth: string | undefined
+      let gender: 'MALE' | 'FEMALE' | 'OTHER' | undefined
+      let address: string | undefined
+
+      if (parts1HasLetters) {
+        // VNeID / Căn cước mới không có trường CMND cũ: [0] CCCD, [1] Họ tên, [2] Ngày sinh, [3] Giới tính, [4] Địa chỉ...
+        fullName = cleanName(parts[1])
+        dateOfBirth = dateFromDigits(parts[2])
+        gender = genderOf(parts[3])
+        address = parts[4] || undefined
+      } else if (parts.length >= 5) {
+        // CCCD gắn chip 7 trường truyền thống: [0] CCCD, [1] CMND cũ, [2] Họ tên, [3] Ngày sinh, [4] Giới tính, [5] Địa chỉ...
+        fullName = cleanName(parts[2])
+        dateOfBirth = dateFromDigits(parts[3])
+        gender = genderOf(parts[4])
+        address = parts[5] || undefined
+      }
+
+      // Fallback linh hoạt nếu bất kỳ trường nào bị lệch index
+      if (!fullName) {
+        const nameCandidate = parts.find((p, idx) => idx > 0 && /^[\p{L}\s]{3,}$/u.test(p) && !genderOf(p))
+        if (nameCandidate) fullName = cleanName(nameCandidate)
+      }
+      if (!dateOfBirth) {
+        const dobCandidate = parts.find((p, idx) => idx > 0 && Boolean(dateFromDigits(p)))
+        if (dobCandidate) dateOfBirth = dateFromDigits(dobCandidate)
+      }
+      if (!gender) {
+        const genderCandidate = parts.find((p, idx) => idx > 0 && Boolean(genderOf(p)))
+        if (genderCandidate) gender = genderOf(genderCandidate)
+      }
+      if (!address) {
+        const addrCandidate = parts.find(
+          (p, idx) =>
+            idx > 0 &&
+            p !== fullName &&
+            !dateFromDigits(p) &&
+            !genderOf(p) &&
+            !/^\d{8,12}$/.test(p) &&
+            p.length > 5
+        )
+        if (addrCandidate) address = addrCandidate
+      }
+
+      return {
+        type: 'CCCD',
+        nationalId,
+        fullName: fullName || undefined,
+        dateOfBirth: dateOfBirth || undefined,
+        gender: gender || undefined,
+        address: address || undefined,
+      }
     }
   }
 
-  // Quét trực tiếp mã vạch 12 chữ số ở mặt sau thẻ CCCD
+  // 2. Quét trực tiếp mã vạch 12 chữ số ở mặt sau thẻ CCCD
   if (/^\d{12}$/.test(raw)) {
     return {
       type: 'CCCD',
@@ -108,13 +158,21 @@ export function parseDocumentCode(rawValue: string): ScannedDocument {
     }
   }
 
-  // Thẻ BHYT cũ thường có 15 ký tự; mã số BHXH là 10 chữ số.
+  // 3. Trích xuất mã CCCD 12 số nếu chứa trong chuỗi văn bản không phải URL
+  const embedded12Digits = raw.match(/\b\d{12}\b/)?.[0]
+  if (embedded12Digits && !raw.startsWith('http')) {
+    return {
+      type: 'CCCD',
+      nationalId: embedded12Digits,
+    }
+  }
+
+  // 4. Thẻ BHYT cũ thường có 15 ký tự; mã số BHXH là 10 chữ số
   const compact = raw.toUpperCase().replace(/[\s.-]/g, '')
-  const insurance = compact.match(/[A-Z]{2}\d{13}/)?.[0]
-    ?? compact.match(/(?<!\d)\d{10}(?!\d)/)?.[0]
+  const insurance = compact.match(/[A-Z]{2}\d{13}/)?.[0] ?? compact.match(/(?<!\d)\d{10}(?!\d)/)?.[0]
   if (insurance) return { type: 'BHYT', healthInsuranceNumber: insurance }
 
-  // Một số QR BHYT/VssID trả về nhiều trường; chỉ lấy các trường nhận diện chắc chắn.
+  // 5. Một số QR BHYT/VssID trả về nhiều trường
   const insuranceInParts = parts.find((value) => /^[A-Z]{2}\d{13}$/i.test(value) || /^\d{10}$/.test(value))
   if (insuranceInParts) {
     const dob = parts.find((value) => Boolean(dateFromDigits(value)))

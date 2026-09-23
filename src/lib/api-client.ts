@@ -1,6 +1,7 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 
 const baseURL = (
+  process.env.NEXT_PUBLIC_API_URL ||
   process.env.NEXT_PUBLIC_API_BASE_URL ||
   'http://localhost:8011/api/v1'
 ).trim().replace(/\/+$/, '')
@@ -10,6 +11,19 @@ export const apiClient = axios.create({
   timeout: 15_000,
   withCredentials: true,
   headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+})
+
+// Tự động chuyển sang relative path /api/v1 khi mở qua HTTPS (Ngrok/Domain) để tránh lỗi Mixed Content
+apiClient.interceptors.request.use((config) => {
+  if (
+    typeof window !== 'undefined' &&
+    window.location.protocol === 'https:' &&
+    config.baseURL &&
+    config.baseURL.startsWith('http://')
+  ) {
+    config.baseURL = '/api/v1'
+  }
+  return config
 })
 
 type RetryableRequest = InternalAxiosRequestConfig & { _retry?: boolean }

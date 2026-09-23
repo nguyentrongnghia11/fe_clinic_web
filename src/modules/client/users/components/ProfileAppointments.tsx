@@ -9,6 +9,7 @@ import { CalendarPlus, Download, AlertTriangle, X, RotateCcw } from "lucide-reac
 import { getCheckInPassAction, getMyAppointmentsAction, getMyClinicalOrderPassAction, getGoogleCalendarUrlAction, downloadIcsAction, cancelMyAppointmentAction } from "@/modules/client/booking/actions/booking.actions";
 import type { CheckInPass, ClinicalOrderPass, MyAppointment } from "@/modules/client/booking/services/bookingService";
 import { getDoctorSlug, getBranchSlug } from "@/common/utils/slug";
+import { isAuthenticationError } from "@/modules/client/booking/utils/bookingHelpers";
 import { RescheduleModal } from "./RescheduleModal";
 
 const statusInfo: Record<string, { label: string; style: string }> = {
@@ -35,6 +36,7 @@ export function ProfileAppointments() {
   const [cancelModalItem, setCancelModalItem] = useState<MyAppointment | null>(null);
   const [rescheduleModalItem, setRescheduleModalItem] = useState<MyAppointment | null>(null);
   const [successToast, setSuccessToast] = useState("");
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const router = useRouter();
 
   // Tạo URL đặt lại lịch từ thông tin lịch đã hủy
@@ -57,8 +59,16 @@ export function ProfileAppointments() {
 
   const refreshList = () => {
     void getMyAppointmentsAction().then((result) => {
-      if (result.success) setItems(Array.isArray(result.data) ? result.data : []);
-      else setError(result.error);
+      if (result.success) {
+        setItems(Array.isArray(result.data) ? result.data : []);
+      } else {
+        if (isAuthenticationError(result.error)) {
+          setIsRedirecting(true);
+          router.replace(`/login?redirect=${encodeURIComponent("/profile/appointments")}`);
+          return;
+        }
+        setError(result.error);
+      }
     }).finally(() => setLoading(false));
   };
 
@@ -76,15 +86,42 @@ export function ProfileAppointments() {
   const showQr = async (id: string) => {
     setPassLoading(id); setError("");
     const result = await getCheckInPassAction(id);
-    if (result.success) setPass(result.data); else setError(result.error);
+    if (result.success) {
+      setPass(result.data);
+    } else {
+      if (isAuthenticationError(result.error)) {
+        setIsRedirecting(true);
+        router.replace(`/login?redirect=${encodeURIComponent("/profile/appointments")}`);
+        return;
+      }
+      setError(result.error);
+    }
     setPassLoading("");
   };
   const showClinicalPass = async (id: string) => {
     setClinicalLoading(id); setError("");
     const result = await getMyClinicalOrderPassAction(id);
-    if (result.success) setClinicalPass(result.data); else setError(result.error);
+    if (result.success) {
+      setClinicalPass(result.data);
+    } else {
+      if (isAuthenticationError(result.error)) {
+        setIsRedirecting(true);
+        router.replace(`/login?redirect=${encodeURIComponent("/profile/appointments")}`);
+        return;
+      }
+      setError(result.error);
+    }
     setClinicalLoading("");
   };
+
+  if (isRedirecting) {
+    return (
+      <div className="mx-auto max-w-6xl py-24 text-center">
+        <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-emerald-600 border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]" />
+        <p className="mt-4 text-sm font-medium text-slate-600">Phiên đăng nhập hết hạn hoặc chưa đăng nhập. Đang chuyển hướng...</p>
+      </div>
+    );
+  }
 
   return <div className="mx-auto max-w-6xl">
     <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -92,7 +129,7 @@ export function ProfileAppointments() {
       <Link href="/dat-lich" className="bg-emerald-700 px-5 py-3 text-center text-sm font-semibold text-white hover:bg-emerald-800">Đặt lịch mới</Link>
     </div>
     <div className="mb-6 flex border border-slate-200 bg-white sm:w-fit">{([['all', 'Tất cả'], ['upcoming', 'Sắp tới'], ['history', 'Lịch sử']] as const).map(([key, label]) => <button key={key} onClick={() => setFilter(key)} className={`border-r border-slate-200 px-5 py-2.5 text-sm font-semibold last:border-r-0 ${filter === key ? "bg-emerald-50 text-emerald-800" : "text-slate-500"}`}>{label}</button>)}</div>
-    {error && <div className="mb-5 border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+    {error && !isAuthenticationError(error) && <div className="mb-5 border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
     {loading ? <div className="space-y-4">{[1, 2, 3].map(i => <div key={i} className="h-48 animate-pulse bg-slate-100" />)}</div> : visible.length === 0 ? <div className="border border-dashed border-slate-300 bg-white py-16 text-center"><p className="font-semibold text-slate-700">Chưa có lịch khám phù hợp</p></div> : <div className="space-y-4">{visible.map(item => {
       const status = statusInfo[item.status] ?? { label: item.status, style: "bg-slate-100 text-slate-600" };
       const title = item.healthPackage?.name || item.service?.name || (item.specialty ? `Khám chuyên khoa ${item.specialty}` : (item.doctor ? `Khám với ${item.doctor.fullName}` : "Lịch khám"));
@@ -440,6 +477,10 @@ function CancelAppointmentModal({
       if (res.success) {
         onSuccess(res.data?.message || "Hủy lịch khám thành công.");
       } else {
+        if (isAuthenticationError(res.error)) {
+          window.location.href = `/login?redirect=${encodeURIComponent("/profile/appointments")}`;
+          return;
+        }
         setModalError(res.error || "Không thể hủy lịch khám. Vui lòng thử lại.");
       }
     } finally {

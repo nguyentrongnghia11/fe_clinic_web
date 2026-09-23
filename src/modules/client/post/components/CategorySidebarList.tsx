@@ -133,7 +133,8 @@ const CategorySidebarList: React.FC = () => {
     const path = Array.isArray(thumbnail) ? thumbnail[0] : thumbnail;
     if (typeof path === "string" && /^(https?:\/\/)/.test(path)) return path;
     if (typeof path === "string" && path.startsWith("/uploads")) {
-      return `${process.env.NEXT_PUBLIC_API_URL}${path}`;
+      const serverUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/v1\/?$/, "");
+      return `${serverUrl}${path}`;
     }
     return path;
   };
