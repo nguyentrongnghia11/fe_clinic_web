@@ -8,21 +8,15 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import {
   Camera,
-  CircleNotch,
-  CaretLeft,
-  UserCircle,
-  Briefcase,
-  ShieldCheck,
-  Article,
-  FacebookLogo,
-  VideoCamera,
-} from "@phosphor-icons/react";
-
-const ROLE_OPTIONS = [
-  { value: "personal", label: "Cá nhân", icon: UserCircle, desc: "Tôi mua/bán bất động sản cho mục đích cá nhân" },
-  { value: "agent", label: "Môi giới", icon: Briefcase, desc: "Tôi là người môi giới bất động sản chuyên nghiệp" },
-  { value: "broker", label: "Chủ sàn", icon: ShieldCheck, desc: "Tôi sở hữu hoặc quản lý sàn giao dịch BĐS" },
-];
+  Loader2,
+  ArrowLeft,
+  User,
+  Phone,
+  Calendar,
+  MapPin,
+  FileText,
+  AlertCircle,
+} from "lucide-react";
 
 export const ProfileEdit: React.FC = () => {
   const router = useRouter();
@@ -33,13 +27,7 @@ export const ProfileEdit: React.FC = () => {
     address: "",
     birthday: "",
     gender: "other" as "male" | "female" | "other",
-    role: "personal" as "personal" | "agent" | "broker",
     bio: "",
-    socialLinks: {
-      facebook: "",
-      zalo: "",
-      youtube: "",
-    },
   });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -51,14 +39,8 @@ export const ProfileEdit: React.FC = () => {
         phone: user.phone || "",
         address: user.address || "",
         birthday: user.birthday || "",
-        gender: user.gender || "other",
-        role: (user.role as "personal" | "agent" | "broker") || "personal",
+        gender: (user.gender as "male" | "female" | "other") || "other",
         bio: user.bio || "",
-        socialLinks: {
-          facebook: user.socialLinks?.facebook || "",
-          zalo: user.socialLinks?.zalo || "",
-          youtube: user.socialLinks?.youtube || "",
-        },
       });
     }
   }, [user]);
@@ -67,22 +49,10 @@ export const ProfileEdit: React.FC = () => {
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
   ) => {
     const { name, value } = e.target;
-    if (name.startsWith("socialLinks.")) {
-      const key = name.split(".")[1];
-      setFormData((prev) => ({
-        ...prev,
-        socialLinks: { ...prev.socialLinks, [key]: value },
-      }));
-    } else {
-      setFormData((prev) => ({ ...prev, [name]: value }));
-    }
+    setFormData((prev) => ({ ...prev, [name]: value }));
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
     }
-  };
-
-  const handleRoleSelect = (role: "personal" | "agent" | "broker") => {
-    setFormData((prev) => ({ ...prev, role }));
   };
 
   const validateForm = () => {
@@ -107,15 +77,13 @@ export const ProfileEdit: React.FC = () => {
       address: formData.address,
       birthday: formData.birthday,
       gender: formData.gender,
-      role: formData.role,
       bio: formData.bio,
-      socialLinks: formData.socialLinks,
     });
 
     if (success) {
       setTimeout(() => {
-        window.location.href = "/profile";
-      }, 1000);
+        router.push("/profile");
+      }, 800);
     }
   };
 
@@ -131,9 +99,9 @@ export const ProfileEdit: React.FC = () => {
   };
 
   const inputClass =
-    "w-full px-4 py-3 border border-gray-200 rounded-lg text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-gold-500/30 focus:border-gold-400 transition-colors";
-  const labelClass = "block text-sm font-semibold text-gray-700 mb-2";
-  const errorClass = "text-xs text-red-500 mt-1";
+    "w-full px-3.5 py-2.5 border border-slate-200 rounded-lg text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 transition-colors bg-white";
+  const labelClass = "block text-xs font-bold text-slate-700 mb-1.5";
+  const errorClass = "text-xs text-rose-600 mt-1";
 
   useEffect(() => {
     if (!loading && !user) {
@@ -143,18 +111,18 @@ export const ProfileEdit: React.FC = () => {
 
   if (loading || !user) {
     return (
-      <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-gray-100 p-8 animate-pulse motion-reduce:animate-none">
-        <div className="h-6 bg-gray-200 rounded w-40 mb-8" />
+      <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-xs border border-slate-200 p-6 sm:p-8 animate-pulse">
+        <div className="h-6 bg-slate-200 rounded w-40 mb-8" />
         <div className="flex items-center gap-4 mb-8">
-          <div className="w-20 h-20 rounded-full bg-gray-200" />
+          <div className="w-20 h-20 rounded-full bg-slate-200" />
           <div className="space-y-2">
-            <div className="h-4 bg-gray-200 rounded w-32" />
-            <div className="h-3 bg-gray-200 rounded w-40" />
+            <div className="h-4 bg-slate-200 rounded w-32" />
+            <div className="h-3 bg-slate-200 rounded w-40" />
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-12 bg-gray-100 rounded-lg" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-10 bg-slate-100 rounded-lg" />
           ))}
         </div>
       </div>
@@ -162,31 +130,31 @@ export const ProfileEdit: React.FC = () => {
   }
 
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="max-w-2xl mx-auto px-1 sm:px-0">
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8"
+        className="bg-white rounded-2xl shadow-xs border border-slate-200 p-5 sm:p-8"
       >
         <Link
           href="/profile"
-          className="inline-flex items-center gap-1 text-sm text-gray-400 hover:text-gold-500 transition-colors mb-6"
+          className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-emerald-700 hover:underline mb-6"
         >
-          <CaretLeft weight="bold" size={14} />
-          Quay lại
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Hồ sơ cá nhân</span>
         </Link>
 
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mb-1">
           Chỉnh sửa hồ sơ
-        </h2>
-        <p className="text-gray-500 text-sm mb-8">
-          Cập nhật thông tin cá nhân của bạn
+        </h1>
+        <p className="text-slate-500 text-xs sm:text-sm mb-6">
+          Cập nhật thông tin bệnh nhân dùng khi đăng ký khám tại VitaCare
         </p>
 
         {/* Avatar Section */}
-        <div className="flex items-center mb-8 pb-8 border-b border-gray-100">
+        <div className="flex items-center gap-4 mb-6 pb-6 border-b border-slate-100">
           <div className="relative shrink-0">
-            <div className="w-24 h-24 rounded-2xl overflow-hidden bg-gray-100 ring-4 ring-gray-50 shadow-lg">
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden bg-slate-50 border border-slate-200 shadow-2xs">
               {user?.avatar ? (
                 <Image
                   src={user.avatar}
@@ -196,8 +164,8 @@ export const ProfileEdit: React.FC = () => {
                   className="object-cover w-full h-full"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-3xl font-bold bg-gold-50 text-gold-500">
-                  {user?.fullName?.[0]?.toUpperCase() || "U"}
+                <div className="w-full h-full flex items-center justify-center text-2xl sm:text-3xl font-bold bg-emerald-50 text-emerald-700">
+                  {user?.fullName?.[0]?.toUpperCase() || "BN"}
                 </div>
               )}
             </div>
@@ -205,9 +173,9 @@ export const ProfileEdit: React.FC = () => {
               type="button"
               onClick={handleAvatarClick}
               aria-label="Đổi ảnh đại diện"
-              className="absolute -bottom-2 -right-2 bg-gold-500 text-white p-2 rounded-full shadow-lg hover:bg-gold-600 transition-colors"
+              className="absolute -bottom-1 -right-1 bg-emerald-700 text-white p-2 rounded-full shadow-md hover:bg-emerald-800 transition-colors cursor-pointer"
             >
-              <Camera weight="fill" size={16} />
+              <Camera className="w-3.5 h-3.5" />
             </button>
             <input
               ref={fileInputRef}
@@ -217,15 +185,15 @@ export const ProfileEdit: React.FC = () => {
               onChange={handleAvatarChange}
             />
           </div>
-          <div className="ml-5">
-            <h3 className="font-bold text-gray-900 text-lg">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-bold text-slate-900 text-base sm:text-lg truncate">
               {user?.fullName || "Chưa cập nhật"}
-            </h3>
-            <p className="text-gray-500 text-sm">{user?.email}</p>
+            </h2>
+            <p className="text-slate-500 text-xs truncate">{user?.email}</p>
             <button
               type="button"
               onClick={handleAvatarClick}
-              className="text-gold-500 text-sm font-medium hover:text-gold-600 transition-colors mt-1"
+              className="text-emerald-700 text-xs font-semibold hover:underline mt-1.5 cursor-pointer block"
             >
               Đổi ảnh đại diện
             </button>
@@ -233,47 +201,8 @@ export const ProfileEdit: React.FC = () => {
         </div>
 
         {/* Profile Form */}
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Role Selection */}
-          <div>
-            <label className={labelClass}>
-              <span className="flex items-center gap-2">
-                <Briefcase weight="bold" size={16} className="text-gold-500" />
-                Vai trò của bạn
-              </span>
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {ROLE_OPTIONS.map((option) => {
-                const Icon = option.icon;
-                const isSelected = formData.role === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => handleRoleSelect(option.value as "personal" | "agent" | "broker")}
-                    className={`p-4 rounded-lg border-2 text-left transition-all ${
-                      isSelected
-                        ? "border-gold-400 bg-gold-50"
-                        : "border-gray-100 bg-white hover:border-gray-200"
-                    }`}
-                  >
-                    <Icon
-                      weight={isSelected ? "fill" : "regular"}
-                      size={24}
-                      className={`mb-2 ${isSelected ? "text-gold-500" : "text-gray-400"}`}
-                    />
-                    <p className={`font-semibold text-sm ${isSelected ? "text-gold-700" : "text-gray-700"}`}>
-                      {option.label}
-                    </p>
-                    <p className="text-xs text-gray-400 mt-1 line-clamp-2">{option.desc}</p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Basic Info */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Họ và tên *</label>
               <input
@@ -281,8 +210,8 @@ export const ProfileEdit: React.FC = () => {
                 name="fullName"
                 value={formData.fullName}
                 onChange={handleInputChange}
-                className={`${inputClass} ${errors.fullName ? "border-red-400 focus:border-red-400 focus:ring-red-500/30" : ""}`}
-                placeholder="Nhập họ và tên"
+                className={`${inputClass} ${errors.fullName ? "border-rose-400 focus:border-rose-400" : ""}`}
+                placeholder="Nhập họ và tên đầy đủ"
               />
               {errors.fullName && <p className={errorClass}>{errors.fullName}</p>}
             </div>
@@ -294,8 +223,8 @@ export const ProfileEdit: React.FC = () => {
                 name="phone"
                 value={formData.phone}
                 onChange={handleInputChange}
-                className={`${inputClass} ${errors.phone ? "border-red-400 focus:border-red-400 focus:ring-red-500/30" : ""}`}
-                placeholder="Nhập số điện thoại"
+                className={`${inputClass} ${errors.phone ? "border-rose-400 focus:border-rose-400" : ""}`}
+                placeholder="Ví dụ: 0912345678"
               />
               {errors.phone && <p className={errorClass}>{errors.phone}</p>}
             </div>
@@ -325,111 +254,50 @@ export const ProfileEdit: React.FC = () => {
               </select>
             </div>
 
-            <div className="md:col-span-2">
-              <label className={labelClass}>Địa chỉ</label>
+            <div className="sm:col-span-2">
+              <label className={labelClass}>Địa chỉ thường trú</label>
               <input
                 type="text"
                 name="address"
                 value={formData.address}
                 onChange={handleInputChange}
                 className={inputClass}
-                placeholder="Nhập địa chỉ của bạn"
+                placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành..."
               />
             </div>
           </div>
 
-          {/* Bio */}
+          {/* Ghi chú sức khỏe / Bio */}
           <div>
-            <label className={labelClass}>
-              <span className="flex items-center gap-2">
-                <Article weight="bold" size={16} className="text-gold-500" />
-                Giới thiệu bản thân
-              </span>
-            </label>
+            <label className={labelClass}>Ghi chú sức khỏe / Tiền sử cơ bản</label>
             <textarea
               name="bio"
               value={formData.bio}
               onChange={handleInputChange}
-              rows={4}
+              rows={3}
               className={inputClass}
-              placeholder="Viết vài dòng giới thiệu về bạn, kinh nghiệm trong lĩnh vực bất động sản..."
+              placeholder="Ví dụ: Dị ứng penicillin, huyết áp cao nhẹ, nhóm máu O..."
             />
-            <p className="text-xs text-gray-400 mt-1">
+            <p className="text-[11px] text-slate-400 mt-1">
               {formData.bio.length}/500 ký tự
             </p>
           </div>
 
-          {/* Social Links */}
-          <div>
-            <label className={labelClass}>
-              <span className="flex items-center gap-2">
-                <FacebookLogo weight="bold" size={16} className="text-gold-500" />
-                Liên kết mạng xã hội
-              </span>
-            </label>
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
-                  <FacebookLogo weight="fill" size={18} className="text-blue-600" />
-                </div>
-                <input
-                  type="url"
-                  name="socialLinks.facebook"
-                  value={formData.socialLinks.facebook}
-                  onChange={handleInputChange}
-                  className={inputClass}
-                  placeholder="https://facebook.com/yourprofile"
-                />
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
-                  <span className="text-blue-600 font-bold text-sm">Zalo</span>
-                </div>
-                <input
-                  type="text"
-                  name="socialLinks.zalo"
-                  value={formData.socialLinks.zalo}
-                  onChange={handleInputChange}
-                  className={inputClass}
-                  placeholder="ID Zalo của bạn (số điện thoại)"
-                />
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center shrink-0">
-                  <VideoCamera weight="fill" size={18} className="text-red-600" />
-                </div>
-                <input
-                  type="url"
-                  name="socialLinks.youtube"
-                  value={formData.socialLinks.youtube}
-                  onChange={handleInputChange}
-                  className={inputClass}
-                  placeholder="https://youtube.com/@yourchannel"
-                />
-              </div>
-            </div>
-          </div>
-
           {/* Action Buttons */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+          <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-4 border-t border-slate-100">
             <Link
               href="/profile"
-              className="px-6 py-3 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 text-center transition cursor-pointer"
             >
               Hủy
             </Link>
             <button
               type="submit"
               disabled={updating}
-              className="bg-gold-500 text-white px-8 py-3 rounded-lg text-sm font-semibold hover:bg-gold-600 shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="w-full sm:w-auto bg-emerald-700 text-white px-6 py-2.5 rounded-lg text-xs sm:text-sm font-semibold hover:bg-emerald-800 shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
             >
-              {updating && (
-                <CircleNotch
-                  className="animate-spin motion-reduce:animate-none"
-                  size={18}
-                />
-              )}
-              {updating ? "Đang cập nhật..." : "Lưu thay đổi"}
+              {updating && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{updating ? "Đang lưu..." : "Lưu thay đổi"}</span>
             </button>
           </div>
         </form>

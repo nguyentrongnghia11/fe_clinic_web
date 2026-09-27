@@ -21,6 +21,7 @@ import {
   Building2,
   ChevronDown,
   Search,
+  CreditCard,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import NotificationDropdown from "./NotificationDropdown";
@@ -311,11 +312,11 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                   {/* Other Options */}
                   <div className="space-y-0.5">
                     <Link
-                      href="/favorite"
+                      href="/profile/transactions"
                       className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
                     >
-                      <Heart className="w-4 h-4 text-neutral-400 group-hover:text-red-500 transition-colors shrink-0" />
-                      <span>Yêu thích</span>
+                      <CreditCard className="w-4 h-4 text-neutral-400 group-hover:text-brand transition-colors shrink-0" />
+                      <span>Lịch sử giao dịch</span>
                     </Link>
                     {hasAdminAccess() && (
                       <Link

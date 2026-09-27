@@ -41,7 +41,7 @@ const Header = () => {
 
   return (
     <header className="header-main w-full left-0 z-50">
-      <div className={containerClass}>
+      <div className={`hidden xl:block ${containerClass}`}>
         <MenuPC isTransparent={isTransparent} />
       </div>
       <div className={`xl:hidden ${containerClass}`}>

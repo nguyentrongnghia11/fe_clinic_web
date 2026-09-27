@@ -164,7 +164,7 @@ export function RescheduleModal({
   return (
     <div className="fixed inset-0 z-[10000] grid place-items-center overflow-y-auto bg-slate-950/60 p-3 sm:p-4" onClick={onClose}>
       <section
-        className="relative my-auto w-full max-w-[440px] rounded-lg border border-slate-200 bg-white p-4 sm:p-5 text-left shadow-2xl"
+        className="relative my-auto w-full max-w-[440px] rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 text-left shadow-2xl max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Nút đóng */}

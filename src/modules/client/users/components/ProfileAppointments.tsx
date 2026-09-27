@@ -123,22 +123,40 @@ export function ProfileAppointments() {
     );
   }
 
-  return <div className="mx-auto max-w-6xl">
-    <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-      <div><Link href="/profile" className="text-sm font-semibold text-emerald-700">← Hồ sơ cá nhân</Link><h1 className="mt-3 text-3xl font-bold text-slate-950">Quản lý lịch khám</h1><p className="mt-1 text-sm text-slate-500">Theo dõi lịch, thanh toán và mã QR check-in của bạn.</p></div>
-      <Link href="/dat-lich" className="bg-emerald-700 px-5 py-3 text-center text-sm font-semibold text-white hover:bg-emerald-800">Đặt lịch mới</Link>
+  return <div className="mx-auto max-w-6xl px-1 sm:px-0">
+    <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div>
+        <Link href="/profile" className="text-xs sm:text-sm font-semibold text-emerald-700 hover:underline">← Hồ sơ cá nhân</Link>
+        <h1 className="mt-2 text-2xl sm:text-3xl font-bold text-slate-950">Quản lý lịch khám</h1>
+        <p className="mt-1 text-xs sm:text-sm text-slate-500">Theo dõi lịch hẹn, phiếu khám điện tử và mã QR check-in.</p>
+      </div>
+      <Link href="/dat-lich" className="w-full sm:w-auto rounded-lg bg-emerald-700 px-5 py-2.5 text-center text-xs sm:text-sm font-semibold text-white hover:bg-emerald-800 transition shadow-xs">
+        Đặt lịch mới
+      </Link>
     </div>
-    <div className="mb-6 flex border border-slate-200 bg-white sm:w-fit">{([['all', 'Tất cả'], ['upcoming', 'Sắp tới'], ['history', 'Lịch sử']] as const).map(([key, label]) => <button key={key} onClick={() => setFilter(key)} className={`border-r border-slate-200 px-5 py-2.5 text-sm font-semibold last:border-r-0 ${filter === key ? "bg-emerald-50 text-emerald-800" : "text-slate-500"}`}>{label}</button>)}</div>
-    {error && !isAuthenticationError(error) && <div className="mb-5 border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
-    {loading ? <div className="space-y-4">{[1, 2, 3].map(i => <div key={i} className="h-48 animate-pulse bg-slate-100" />)}</div> : visible.length === 0 ? <div className="border border-dashed border-slate-300 bg-white py-16 text-center"><p className="font-semibold text-slate-700">Chưa có lịch khám phù hợp</p></div> : <div className="space-y-4">{visible.map(item => {
+    <div className="mb-6 flex w-full sm:w-fit rounded-lg border border-slate-200 bg-white overflow-hidden shadow-2xs">
+      {([['all', 'Tất cả'], ['upcoming', 'Sắp tới'], ['history', 'Lịch sử']] as const).map(([key, label]) => (
+        <button
+          key={key}
+          onClick={() => setFilter(key)}
+          className={`flex-1 sm:flex-initial border-r border-slate-200 px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold last:border-r-0 transition cursor-pointer ${
+            filter === key ? "bg-emerald-50 text-emerald-800 font-bold" : "text-slate-600 hover:bg-slate-50"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+    {error && !isAuthenticationError(error) && <div className="mb-5 rounded-lg border border-red-200 bg-red-50 p-4 text-xs sm:text-sm text-red-700">{error}</div>}
+    {loading ? <div className="space-y-4">{[1, 2, 3].map(i => <div key={i} className="h-44 rounded-xl animate-pulse bg-slate-100" />)}</div> : visible.length === 0 ? <div className="rounded-xl border border-dashed border-slate-300 bg-white py-16 text-center"><p className="font-semibold text-slate-700">Chưa có lịch khám phù hợp</p></div> : <div className="space-y-4">{visible.map(item => {
       const status = statusInfo[item.status] ?? { label: item.status, style: "bg-slate-100 text-slate-600" };
       const title = item.healthPackage?.name || item.service?.name || (item.specialty ? `Khám chuyên khoa ${item.specialty}` : (item.doctor ? `Khám với ${item.doctor.fullName}` : "Lịch khám"));
       return (
-        <article key={item.id} className="border border-slate-200 bg-white transition hover:border-slate-300">
+        <article key={item.id} className="rounded-xl border border-slate-200 bg-white shadow-2xs transition hover:border-slate-300 overflow-hidden">
           <div className="grid gap-4 p-4 sm:p-5 md:grid-cols-[1fr_220px] md:items-center">
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                   {item.healthPackage ? "Gói khám sức khỏe" : "Khám chuyên khoa"}
                 </span>
                 {item.bookingOrderId && (
@@ -149,18 +167,18 @@ export function ProfileAppointments() {
                 <span className="text-slate-300">·</span>
                 <span className="font-mono text-xs text-slate-400">#{item.bookingCode || item.id}</span>
                 {item.queueNumber != null && (
-                  <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-black text-emerald-800">
+                  <span className="rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-black text-emerald-800">
                     STT: {String(item.queueNumber).padStart(2, "0")}
                   </span>
                 )}
-                <span className={`px-2 py-0.5 text-[11px] font-semibold rounded ${status.style}`}>
+                <span className={`px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold rounded ${status.style}`}>
                   {status.label}
                 </span>
               </div>
 
-              <h2 className="mt-1 text-base font-bold text-slate-900">{title}</h2>
+              <h2 className="mt-1.5 text-base sm:text-lg font-bold text-slate-900">{title}</h2>
 
-              {/* Thông tin gọn gàng */}
+              {/* Thông tin ca khám */}
               <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600">
                 <div>
                   <span className="text-slate-400">Thời gian: </span>
@@ -190,25 +208,25 @@ export function ProfileAppointments() {
             </div>
 
             {/* Cột phải: Tiền & Thao tác */}
-            <aside className="flex flex-row items-center justify-between border-t border-slate-100 pt-3 md:flex-col md:items-end md:justify-center md:border-l md:border-t-0 md:pl-5 md:pt-0">
-              <div className="md:text-right">
+            <aside className="flex flex-col gap-3 border-t border-slate-100 pt-3 md:border-l md:border-t-0 md:pl-5 md:pt-0 md:justify-center">
+              <div className="flex items-center justify-between md:flex-col md:items-end md:text-right">
                 <p className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Tổng thanh toán</p>
                 <p className="text-base font-bold text-emerald-700">{money(item.totalAmount)}</p>
               </div>
-              <div className="mt-2.5 flex w-auto flex-col gap-1.5 md:w-full">
+              <div className="flex flex-col gap-1.5 w-full">
                 {["CONFIRMED", "CHECKED_IN"].includes(item.status) && (
                   <button
                     disabled={passLoading === item.id}
                     onClick={() => void showQr(item.id)}
-                    className="w-full bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+                    className="w-full rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 cursor-pointer shadow-2xs"
                   >
-                    {passLoading === item.id ? "Đang tải..." : "Xem chi tiết phiếu khám"}
+                    {passLoading === item.id ? "Đang tải..." : "Xem phiếu khám điện tử"}
                   </button>
                 )}
                 {["CHECKED_IN", "COMPLETED"].includes(item.status) && (
                   <Link
                     href={`/dat-lich?flow=followup&doctor=${item.doctor ? getDoctorSlug(item.doctor) : item.doctorId || ""}&branch=${item.branch ? getBranchSlug(item.branch) : item.branchId || ""}&profileId=${item.patient?.id || ""}&appointmentId=${item.id}&lastVisit=${item.appointmentDate ? item.appointmentDate.slice(0, 10).split("-").reverse().join("-") : ""}`}
-                    className="inline-flex w-full items-center justify-center gap-1.5 border border-emerald-700 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-700 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5 text-emerald-700" />
                     Tái khám
@@ -217,7 +235,7 @@ export function ProfileAppointments() {
                 {item.status === "HOLD" && (
                   <Link
                     href={`/thanh-toan/momo-ket-qua?appointmentId=${item.id}`}
-                    className="block w-full border border-amber-400 px-3.5 py-2 text-center text-xs font-semibold text-amber-700 hover:bg-amber-50 rounded"
+                    className="block w-full rounded-lg border border-amber-400 bg-amber-50/50 px-3.5 py-2 text-center text-xs font-semibold text-amber-700 hover:bg-amber-100 transition"
                   >
                     Kiểm tra thanh toán
                   </Link>
@@ -226,7 +244,7 @@ export function ProfileAppointments() {
                   <button
                     type="button"
                     onClick={() => setRescheduleModalItem(item)}
-                    className="w-full border border-emerald-600 bg-emerald-50/50 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 hover:border-emerald-700 rounded"
+                    className="w-full rounded-lg border border-emerald-600 bg-emerald-50/50 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 hover:border-emerald-700 cursor-pointer"
                   >
                     Đổi lịch khám {(item.rescheduleCount ?? 0) > 0 ? `(${item.rescheduleCount}/2)` : ""}
                   </button>
@@ -235,7 +253,7 @@ export function ProfileAppointments() {
                   <button
                     type="button"
                     onClick={() => setCancelModalItem(item)}
-                    className="w-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 hover:border-red-200 rounded"
+                    className="w-full rounded-lg border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 hover:border-red-200 cursor-pointer"
                   >
                     Hủy lịch hẹn
                   </button>
@@ -244,7 +262,7 @@ export function ProfileAppointments() {
                   <button
                     type="button"
                     onClick={() => router.push(buildRebookUrl(item))}
-                    className="w-full flex items-center justify-center gap-1.5 border border-emerald-600 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 hover:border-emerald-700 rounded"
+                    className="w-full rounded-lg flex items-center justify-center gap-1.5 border border-emerald-600 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 hover:border-emerald-700 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     Đặt lại lịch
@@ -285,7 +303,38 @@ export function ProfileAppointments() {
 
 
 function ClinicalPassModal({ pass, onClose }: { pass: ClinicalOrderPass; onClose: () => void }) {
-  return <div className="fixed inset-0 z-[10000] grid place-items-center overflow-y-auto bg-slate-950/60 p-4" onClick={onClose}><section className="relative my-6 w-full max-w-2xl bg-white p-7 shadow-xl" onClick={e => e.stopPropagation()}><button onClick={onClose} className="absolute right-3 top-2 px-3 py-2 text-2xl text-slate-500">×</button><div className="grid gap-6 sm:grid-cols-[210px_1fr]"><div><img src={pass.qrImageDataUrl} alt="QR phiếu cận lâm sàng" className="w-full border border-slate-200" /><p className="mt-2 text-center text-xs text-slate-500">Đưa QR cho nhân viên tại phòng thực hiện</p></div><div><p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Phiếu cận lâm sàng</p><h2 className="mt-1 text-xl font-black">Các dịch vụ được chỉ định</h2><div className="mt-4 space-y-3">{pass.orders.map(order => <article key={order.id} className="border border-slate-200 p-4"><div className="flex justify-between gap-3"><b>{order.serviceName}</b><span className="text-xs font-bold text-emerald-700">{order.status === 'COMPLETED' ? 'Đã có kết quả' : order.status === 'IN_PROGRESS' ? 'Đã tiếp nhận' : 'Chờ tiếp nhận'}</span></div><p className="mt-2 text-sm text-slate-500">Phòng: {order.room ? `${order.room.code} · ${order.room.name}` : 'Chưa phân phòng'}</p>{order.queueNumber != null ? <p className="mt-2 font-bold text-emerald-800">Số thứ tự: {order.queueNumber} · {order.queueDate}</p> : null}{order.result?.conclusion ? <p className="mt-3 border-l-2 border-emerald-500 bg-emerald-50 p-3 text-sm">Kết luận: {String(order.result.conclusion)}</p> : null}</article>)}</div></div></div></section></div>
+  return (
+    <div className="fixed inset-0 z-[10000] grid place-items-center overflow-y-auto bg-slate-950/60 p-3 sm:p-4" onClick={onClose}>
+      <section className="relative my-auto w-full max-w-2xl rounded-2xl bg-white p-5 sm:p-7 shadow-2xl max-h-[92vh] overflow-y-auto border border-slate-100" onClick={e => e.stopPropagation()}>
+        <button onClick={onClose} className="absolute right-3.5 top-3.5 p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 rounded-lg text-xl leading-none">×</button>
+        <div className="grid gap-6 sm:grid-cols-[210px_1fr]">
+          <div>
+            <img src={pass.qrImageDataUrl} alt="QR phiếu cận lâm sàng" className="w-full rounded-lg border border-slate-200" />
+            <p className="mt-2 text-center text-xs text-slate-500">Đưa QR cho nhân viên tại phòng thực hiện</p>
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Phiếu cận lâm sàng</p>
+            <h2 className="mt-1 text-lg sm:text-xl font-black text-slate-900">Các dịch vụ được chỉ định</h2>
+            <div className="mt-4 space-y-3">
+              {pass.orders.map(order => (
+                <article key={order.id} className="rounded-lg border border-slate-200 p-3.5 sm:p-4">
+                  <div className="flex justify-between items-start gap-2">
+                    <b className="text-xs sm:text-sm text-slate-900">{order.serviceName}</b>
+                    <span className="text-[11px] font-bold text-emerald-700 shrink-0">
+                      {order.status === 'COMPLETED' ? 'Đã có kết quả' : order.status === 'IN_PROGRESS' ? 'Đã tiếp nhận' : 'Chờ tiếp nhận'}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs text-slate-500">Phòng: {order.room ? `${order.room.code} · ${order.room.name}` : 'Chưa phân phòng'}</p>
+                  {order.queueNumber != null && <p className="mt-1.5 text-xs font-bold text-emerald-800">Số thứ tự: {order.queueNumber} · {order.queueDate}</p>}
+                  {order.result?.conclusion && <p className="mt-2.5 rounded-lg border-l-2 border-emerald-500 bg-emerald-50 p-2.5 text-xs text-slate-700">Kết luận: {String(order.result.conclusion)}</p>}
+                </article>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
 }
 
 function Detail({ label, value }: { label: string; value: string }) { return <div className="border-b border-r border-slate-200 p-3"><dt className="text-[11px] uppercase tracking-wide text-slate-400">{label}</dt><dd className="mt-1 font-medium text-slate-700">{value}</dd></div> }
@@ -311,9 +360,9 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
       : "—";
 
   return (
-    <div className="fixed inset-0 z-[10000] grid place-items-center overflow-y-auto bg-slate-950/60 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[10000] grid place-items-center overflow-y-auto bg-slate-950/60 p-3 sm:p-4" onClick={onClose}>
       <section
-        className="relative my-auto w-full max-w-lg border border-slate-300 bg-white p-6 text-center shadow-2xl sm:p-7"
+        className="relative my-auto w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 text-center shadow-2xl max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -369,7 +418,7 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
         </div>
 
         {/* Phía dưới: Thông tin chi tiết - Dạng key-value thoáng đãng, không đóng khung */}
-        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-xs text-left bg-white/70 rounded-lg p-3.5 border border-slate-100">
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3 text-xs text-left bg-white/70 rounded-lg p-3.5 border border-slate-100">
           <div>
             <span className="text-[10.5px] uppercase font-semibold text-slate-400 block">Chuyên khoa</span>
             <span className="font-semibold text-slate-800 text-[12.5px] mt-0.5 block">
@@ -426,7 +475,7 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
               const res = await getGoogleCalendarUrlAction(pass.appointmentId);
               if (res.success && res.data?.url) window.open(res.data.url, "_blank");
             }}
-            className="flex-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2 px-3 flex items-center justify-center gap-1.5 transition"
+            className="flex-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2 px-3 flex items-center justify-center gap-1.5 transition cursor-pointer"
           >
             <CalendarPlus className="w-3.5 h-3.5 text-emerald-600" />
             <span>Thêm Google Calendar</span>
@@ -445,7 +494,7 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
                 link.remove();
               }
             }}
-            className="flex-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2 px-3 flex items-center justify-center gap-1.5 transition"
+            className="flex-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2 px-3 flex items-center justify-center gap-1.5 transition cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 text-slate-600" />
             <span>Tải file .ics</span>
@@ -489,30 +538,30 @@ function CancelAppointmentModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[10000] grid place-items-center overflow-y-auto bg-slate-950/60 p-4" onClick={onClose}>
-      <section className="relative my-6 w-full max-w-md bg-white p-6 shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()}>
-        <button onClick={onClose} aria-label="Đóng" className="absolute right-3 top-3 px-2 py-1 text-slate-400 hover:text-slate-700">
+    <div className="fixed inset-0 z-[10000] grid place-items-center overflow-y-auto bg-slate-950/60 p-3 sm:p-4" onClick={onClose}>
+      <section className="relative my-auto w-full max-w-md rounded-2xl bg-white p-5 sm:p-6 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <button onClick={onClose} aria-label="Đóng" className="absolute right-3.5 top-3.5 p-1 text-slate-400 hover:text-slate-700 rounded-lg">
           <X className="w-5 h-5" />
         </button>
 
-        <div className="flex items-center gap-3 text-red-600 mb-3">
-          <div className="grid h-10 w-10 place-items-center rounded-full bg-red-50 border border-red-200">
+        <div className="flex items-center gap-3 text-red-600 mb-3 pr-6">
+          <div className="grid h-10 w-10 place-items-center rounded-xl bg-red-50 border border-red-200 shrink-0">
             <AlertTriangle className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-bold text-slate-900 text-lg">Xác nhận hủy lịch khám</h3>
+            <h3 className="font-bold text-slate-900 text-base sm:text-lg">Xác nhận hủy lịch khám</h3>
             <p className="text-xs text-slate-500 font-mono">#{item.bookingCode || item.id}</p>
           </div>
         </div>
 
-        <div className="my-3 rounded bg-slate-50 p-3 text-xs text-slate-600 border border-slate-200 space-y-1">
+        <div className="my-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 border border-slate-200 space-y-1">
           <p><strong>Dịch vụ:</strong> {item.healthPackage?.name || item.service?.name || "Khám chuyên khoa"}</p>
           {item.doctor && <p><strong>Bác sĩ:</strong> {item.doctor.fullName}</p>}
           <p><strong>Thời gian:</strong> {item.startTime ? `${item.startTime}–${item.endTime}, ` : ""}{dateLabel(item.appointmentDate)}</p>
           <p><strong>Cơ sở:</strong> {item.branch?.name || "VitaCare"}</p>
         </div>
 
-        <div className="my-3 text-xs text-slate-500 bg-amber-50 p-2.5 border-l-2 border-amber-500">
+        <div className="my-3 text-xs text-slate-500 bg-amber-50 p-2.5 rounded-lg border-l-2 border-amber-500">
           <p className="font-semibold text-amber-900 mb-1">Chính sách hủy lịch & Hoàn tiền:</p>
           <ul className="list-disc list-inside space-y-0.5 text-[11px] text-amber-800">
             <li>Hủy trước 24 giờ hoặc trước 16h30 hôm trước: Tự động hoàn 100% phí khám.</li>
@@ -521,7 +570,7 @@ function CancelAppointmentModal({
         </div>
 
         {modalError && (
-          <div className="mb-3 border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+          <div className="mb-3 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700">
             {modalError}
           </div>
         )}
@@ -533,7 +582,7 @@ function CancelAppointmentModal({
             onChange={(e) => setReason(e.target.value)}
             rows={2}
             placeholder="Ví dụ: Có việc đột xuất, đổi kế hoạch..."
-            className="w-full border border-slate-300 p-2 text-xs focus:border-emerald-600 focus:outline-none"
+            className="w-full rounded-lg border border-slate-300 p-2.5 text-xs focus:border-emerald-600 focus:outline-none"
           />
         </div>
 
@@ -542,7 +591,7 @@ function CancelAppointmentModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
           >
             Đóng
           </button>
@@ -550,7 +599,7 @@ function CancelAppointmentModal({
             type="button"
             onClick={handleConfirmCancel}
             disabled={submitting}
-            className="bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+            className="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50 cursor-pointer"
           >
             {submitting ? "Đang xử lý..." : "Xác nhận hủy lịch"}
           </button>

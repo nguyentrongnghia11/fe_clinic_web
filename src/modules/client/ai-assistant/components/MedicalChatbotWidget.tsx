@@ -52,7 +52,7 @@ export default function MedicalChatbotWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 25, scale: 0.96 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
-            className="fixed bottom-20 right-4 sm:bottom-24 sm:right-6 z-[100000] flex h-[640px] max-h-[88vh] w-[95vw] sm:w-[580px] md:w-[720px] flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-2xl"
+            className="fixed inset-x-2 bottom-3 sm:inset-x-auto sm:bottom-24 sm:right-6 z-[100000] flex h-[600px] max-h-[88vh] sm:h-[640px] sm:max-h-[88vh] w-auto sm:w-[580px] md:w-[720px] flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white shadow-2xl"
           >
             <AiBookingAgentWidget
               isOpen={true}

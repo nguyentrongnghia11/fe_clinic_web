@@ -62,13 +62,17 @@ export class UserService {
 
   // Get patient profiles of logged-in user
   static async getPatientProfiles(): Promise<any[]> {
-    const response = await api.get('/patient-profiles');
-    return unwrapNestResponse<any[]>(response.data);
+    const { getPatientProfilesAction } = await import('@/modules/client/booking/actions/booking.actions');
+    const res = await getPatientProfilesAction();
+    if (!res.success) throw new Error(res.error);
+    return res.data || [];
   }
 
   // Get medical record details for a specific patient profile
   static async getMedicalRecord(patientProfileId: string): Promise<any> {
-    const response = await api.get(`/patient-profiles/${patientProfileId}/medical-records`);
-    return unwrapNestResponse<any>(response.data);
+    const { getMedicalRecordAction } = await import('@/modules/client/booking/actions/booking.actions');
+    const res = await getMedicalRecordAction(patientProfileId);
+    if (!res.success) throw new Error(res.error);
+    return res.data;
   }
 }

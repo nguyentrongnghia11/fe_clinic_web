@@ -483,7 +483,7 @@ function FeaturedDoctorsSection({ homepage, selectedBranchId }: Pick<SectionData
             Xem tất cả bác sĩ →
           </Link>
         </div>
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {doctors.map((doctor, idx) => {
             const specialty = doctor.specialties.find((item) => item.isPrimary)?.specialty ?? doctor.specialties[0]?.specialty
             const displayName = formatDoctorName(doctor.fullName, doctor.academicRank)

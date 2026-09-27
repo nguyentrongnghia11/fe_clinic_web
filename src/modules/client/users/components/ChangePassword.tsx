@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { motion } from "framer-motion";
-import { CaretLeft, Lock, Eye, EyeSlash, CircleNotch, ShieldCheck } from "@phosphor-icons/react";
+import { ArrowLeft, Lock, Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
 import { UserService } from "../services/user.service";
 import { toast } from "react-hot-toast";
 
@@ -83,6 +83,9 @@ export const ChangePassword: React.FC = () => {
         newPassword: "",
         confirmPassword: "",
       });
+      setTimeout(() => {
+        router.push("/profile");
+      }, 1000);
     } catch (error: any) {
       const message = error?.response?.data?.message || "Không thể đổi mật khẩu. Vui lòng thử lại.";
       toast.error(message);
@@ -94,9 +97,10 @@ export const ChangePassword: React.FC = () => {
     }
   };
 
-  const inputClass = "w-full px-4 py-3 border border-gray-200 rounded-lg text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-gold-500/30 focus:border-gold-400 transition-colors";
-  const labelClass = "block text-sm font-semibold text-gray-700 mb-2";
-  const errorClass = "text-xs text-red-500 mt-1";
+  const inputClass =
+    "w-full px-3.5 py-2.5 border border-slate-200 rounded-lg text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 transition-colors bg-white";
+  const labelClass = "block text-xs font-bold text-slate-700 mb-1.5";
+  const errorClass = "text-xs text-rose-600 mt-1";
 
   const PasswordInput = ({
     name,
@@ -113,7 +117,6 @@ export const ChangePassword: React.FC = () => {
   }) => {
     const isCurrent = name === "currentPassword";
     const isNew = name === "newPassword";
-    const isConfirm = name === "confirmPassword";
     const showField = isCurrent ? showPasswords.current : isNew ? showPasswords.new : showPasswords.confirm;
     const toggleField = isCurrent ? "current" : isNew ? "new" : "confirm";
 
@@ -121,24 +124,24 @@ export const ChangePassword: React.FC = () => {
       <div>
         <label className={labelClass}>{label}</label>
         <div className="relative">
-          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
-            <Lock weight="fill" size={18} />
+          <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+            <Lock className="w-4 h-4" />
           </div>
           <input
             type={showField ? "text" : "password"}
             name={name}
             value={value}
             onChange={handleChange}
-            className={`${inputClass} ${errors[name] ? "border-red-400 focus:border-red-400 focus:ring-red-500/30" : ""} pl-11 pr-11`}
+            className={`${inputClass} ${errors[name] ? "border-rose-400 focus:border-rose-400" : ""} pl-10 pr-10`}
             placeholder={placeholder}
           />
           {showToggle && (
             <button
               type="button"
               onClick={() => toggleShowPassword(toggleField)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
             >
-              {showField ? <EyeSlash size={18} /> : <Eye size={18} />}
+              {showField ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           )}
         </div>
@@ -148,31 +151,31 @@ export const ChangePassword: React.FC = () => {
   };
 
   return (
-    <div className="max-w-lg mx-auto">
+    <div className="max-w-lg mx-auto px-1 sm:px-0">
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8"
+        className="bg-white rounded-2xl shadow-xs border border-slate-200 p-5 sm:p-8"
       >
         <Link
           href="/profile"
-          className="inline-flex items-center gap-1 text-sm text-gray-400 hover:text-gold-500 transition-colors mb-6"
+          className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-emerald-700 hover:underline mb-5"
         >
-          <CaretLeft weight="bold" size={14} />
-          Quay lại
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Hồ sơ cá nhân</span>
         </Link>
 
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 rounded-lg bg-green-500/10 flex items-center justify-center">
-            <ShieldCheck weight="fill" className="text-green-500" size={24} />
+        <div className="flex items-center gap-3.5 mb-6">
+          <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-6 h-6 text-emerald-700" />
           </div>
           <div>
-            <h2 className="text-2xl font-bold text-gray-900">Đổi mật khẩu</h2>
-            <p className="text-gray-500 text-sm">Cập nhật mật khẩu để bảo vệ tài khoản</p>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Đổi mật khẩu</h1>
+            <p className="text-slate-500 text-xs sm:text-sm">Cập nhật mật khẩu để bảo vệ tài khoản VitaCare</p>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <PasswordInput
             name="currentPassword"
             label="Mật khẩu hiện tại"
@@ -196,8 +199,8 @@ export const ChangePassword: React.FC = () => {
 
           {/* Password Strength Indicator */}
           {formData.newPassword && (
-            <div className="space-y-2">
-              <div className="flex gap-1">
+            <div className="space-y-1.5 pt-1">
+              <div className="flex gap-1.5">
                 {[1, 2, 3].map((level) => {
                   const strength =
                     formData.newPassword.length >= 6 && formData.newPassword.length < 8
@@ -212,28 +215,28 @@ export const ChangePassword: React.FC = () => {
                   return (
                     <div
                       key={level}
-                      className={`h-1 flex-1 rounded-full transition-colors ${
+                      className={`h-1.5 flex-1 rounded-full transition-colors ${
                         level <= strength
                           ? strength === 1
-                            ? "bg-red-400"
+                            ? "bg-rose-500"
                             : strength === 2
-                              ? "bg-yellow-400"
-                              : "bg-green-400"
-                          : "bg-gray-200"
+                              ? "bg-amber-500"
+                              : "bg-emerald-500"
+                          : "bg-slate-200"
                       }`}
                     />
                   );
                 })}
               </div>
-              <p className="text-xs text-gray-400">
+              <p className="text-[11px] text-slate-400">
                 Độ mạnh:{" "}
                 <span
                   className={
                     formData.newPassword.length < 6
-                      ? "text-red-500"
+                      ? "text-rose-600 font-semibold"
                       : formData.newPassword.length < 8
-                        ? "text-yellow-500"
-                        : "text-green-500"
+                        ? "text-amber-600 font-semibold"
+                        : "text-emerald-600 font-semibold"
                   }
                 >
                   {formData.newPassword.length < 6
@@ -246,30 +249,21 @@ export const ChangePassword: React.FC = () => {
             </div>
           )}
 
-          <div className="pt-4">
+          <div className="pt-3">
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-gold-500 text-white py-3 rounded-lg font-semibold hover:bg-gold-600 shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="w-full bg-emerald-700 text-white py-2.5 rounded-lg text-xs sm:text-sm font-semibold hover:bg-emerald-800 shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
             >
-              {loading ? (
-                <>
-                  <CircleNotch className="animate-spin" size={20} />
-                  Đang xử lý...
-                </>
-              ) : (
-                <>
-                  <Lock weight="fill" size={18} />
-                  Cập nhật mật khẩu
-                </>
-              )}
+              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{loading ? "Đang xử lý..." : "Cập nhật mật khẩu"}</span>
             </button>
           </div>
         </form>
 
-        <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-          <p className="text-xs text-blue-700">
-            <strong>Mẹo bảo mật:</strong> Sử dụng mật khẩu mạnh với ít nhất 8 ký tự, bao gồm chữ hoa, chữ thường, số và ký tự đặc biệt. Không sử dụng mật khẩu đã dùng ở nơi khác.
+        <div className="mt-5 p-3.5 bg-emerald-50/60 rounded-xl border border-emerald-100">
+          <p className="text-xs text-emerald-900 leading-relaxed">
+            <strong className="font-semibold">Mẹo bảo mật:</strong> Sử dụng mật khẩu mạnh với ít nhất 8 ký tự, kết hợp chữ in hoa, chữ thường và chữ số để tối ưu độ an toàn cho hồ sơ y tế.
           </p>
         </div>
       </motion.div>

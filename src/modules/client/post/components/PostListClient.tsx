@@ -150,17 +150,17 @@ const PostListClient: React.FC = () => {
           transition={{ duration: 0.5, delay: 0.1 }}
           className="w-full border-b border-neutral-200/60 pb-0"
         >
-          <div className="flex justify-center w-full">
-            {/* Scroll container for categories centered */}
-            <div className="overflow-x-auto scrollbar-none">
-              <div className="flex items-center gap-8 justify-center min-w-max pb-3">
+          <div className="w-full">
+            {/* Scroll container for categories */}
+            <div className="overflow-x-auto scrollbar-hide w-full">
+              <div className="flex items-center gap-4 sm:gap-8 justify-start sm:justify-center min-w-max pb-2 px-2 sm:px-0">
                 {CATEGORIES.map((cat) => (
                   <button
                     key={cat.name}
                     onClick={() => handleCategorySelect(cat.name)}
-                    className={`flex items-center pb-2 pt-2 text-sm font-light uppercase tracking-wider transition-all border-b-2 -mb-px whitespace-nowrap ${selectedCategory === cat.name
-                        ? "border-[#1A1A2E] text-[#1A1A2E] font-normal"
-                        : "border-transparent text-neutral-700 hover:text-[#1A1A2E]"
+                    className={`flex items-center pb-2 pt-2 text-xs sm:text-sm font-light uppercase tracking-wider transition-all border-b-2 -mb-px whitespace-nowrap cursor-pointer ${selectedCategory === cat.name
+                        ? "border-emerald-700 text-emerald-800 font-bold"
+                        : "border-transparent text-neutral-600 hover:text-emerald-700"
                       }`}
                   >
                     <span>{cat.name}</span>

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isAuthenticationError } from "@/modules/client/booking/utils/bookingHelpers";
-import { UserService } from "../services/user.service";
+import { getPatientProfilesAction, getMedicalRecordAction } from "@/modules/client/booking/actions/booking.actions";
 import {
   User,
   FileText,
@@ -122,12 +122,20 @@ export function ProfileMedicalRecords() {
     async function loadProfiles() {
       try {
         setLoadingProfiles(true);
-        const data = await UserService.getPatientProfiles();
-        const list = Array.isArray(data) ? data : [];
-        setProfiles(list);
-        if (list.length > 0) {
-          const main = list.find((p) => p.isMainProfile) || list[0];
-          setSelectedProfileId(main.id);
+        const result = await getPatientProfilesAction();
+        if (result.success) {
+          const list = Array.isArray(result.data) ? result.data : [];
+          setProfiles(list as PatientProfile[]);
+          if (list.length > 0) {
+            const main = list.find((p) => p.isMainProfile) || list[0];
+            setSelectedProfileId(main.id);
+          }
+        } else {
+          if (isAuthenticationError(result.error)) {
+            router.replace(`/login?redirect=${encodeURIComponent("/profile/records")}`);
+            return;
+          }
+          setError(result.error || "Không thể tải danh sách hồ sơ bệnh nhân.");
         }
       } catch (err: any) {
         console.error("Error loading patient profiles:", err);
@@ -152,10 +160,18 @@ export function ProfileMedicalRecords() {
       try {
         setLoadingRecord(true);
         setError("");
-        const res = await UserService.getMedicalRecord(selectedProfileId);
-        if (res && res.medicalRecord) {
-          setMedicalRecord(res.medicalRecord);
+        const res = await getMedicalRecordAction(selectedProfileId);
+        if (res.success && res.data) {
+          if (res.data.medicalRecord) {
+            setMedicalRecord(res.data.medicalRecord);
+          } else {
+            setMedicalRecord(null);
+          }
         } else {
+          if (res && !res.success && isAuthenticationError(res.error)) {
+            router.replace(`/login?redirect=${encodeURIComponent("/profile/records")}`);
+            return;
+          }
           setMedicalRecord(null);
         }
       } catch (err: any) {
@@ -166,7 +182,7 @@ export function ProfileMedicalRecords() {
       }
     }
     void loadRecord();
-  }, [selectedProfileId]);
+  }, [selectedProfileId, router]);
 
   const handleSelectProfile = (id: string) => {
     if (id === selectedProfileId) return;

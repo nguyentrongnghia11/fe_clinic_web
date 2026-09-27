@@ -300,7 +300,7 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
               )}
 
               {/* Chi tiết nội dung bài viết */}
-              <div className="prose max-w-none text-[#1A1A2E]">
+              <div className="prose max-w-none text-[#1A1A2E] overflow-x-auto">
                 <div
                   className="sun-editor sun-editor-editable post-content"
                   dangerouslySetInnerHTML={{

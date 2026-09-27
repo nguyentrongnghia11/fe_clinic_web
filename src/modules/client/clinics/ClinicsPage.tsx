@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Search, MapPin, Phone, ArrowRight, Star } from "lucide-react";
+import { Search, MapPin, Phone, ArrowRight, Star, SlidersHorizontal } from "lucide-react";
 
 interface Clinic {
   id: string;
@@ -93,6 +93,7 @@ const ClinicsPage: React.FC = () => {
   const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
   const [minRating, setMinRating] = useState<number>(0);
   const [sortBy, setSortBy] = useState("Đánh giá cao nhất");
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   const handleSpecialtyChange = (spec: string) => {
     setSelectedSpecialties((prev) =>
@@ -135,9 +136,26 @@ const ClinicsPage: React.FC = () => {
 
   return (
     <div className="bg-neutral-50 text-on-surface font-body-md min-h-screen">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 flex flex-col lg:flex-row gap-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-12 flex flex-col lg:flex-row gap-6 lg:gap-8">
+        {/* Nút bật/tắt bộ lọc trên mobile */}
+        <div className="lg:hidden w-full">
+          <button
+            type="button"
+            onClick={() => setShowMobileFilters((prev) => !prev)}
+            className="w-full flex items-center justify-between p-3.5 bg-white border border-neutral-200 rounded-xl text-sm font-semibold text-charcoal-900 shadow-sm transition hover:border-emerald-600 cursor-pointer"
+          >
+            <span className="flex items-center gap-2">
+              <SlidersHorizontal className="w-4 h-4 text-emerald-700" />
+              <span>Bộ lọc tìm kiếm cơ sở</span>
+            </span>
+            <span className="text-xs text-emerald-700 font-bold">
+              {showMobileFilters ? "Thu gọn ▲" : "Mở bộ lọc ▼"}
+            </span>
+          </button>
+        </div>
+
         {/* Sidebar Filter */}
-        <aside className="w-full lg:w-72 shrink-0">
+        <aside className={`w-full lg:w-72 shrink-0 ${showMobileFilters ? "block" : "hidden lg:block"}`}>
           <div className="bg-white border border-neutral-200 rounded-2xl p-6 shadow-soft space-y-6 sticky top-24">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold text-charcoal-900">Bộ lọc tìm kiếm</h2>

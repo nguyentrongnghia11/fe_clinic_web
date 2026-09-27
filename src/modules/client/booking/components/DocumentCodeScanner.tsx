@@ -300,7 +300,7 @@ export function DocumentCodeScanner({ onScanned }: Props) {
   }, [open, startCamera, stopCamera])
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
       {/* Nút 1: Bật camera quét trực tiếp */}
       <button
         type="button"

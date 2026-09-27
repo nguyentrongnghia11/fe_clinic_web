@@ -325,6 +325,11 @@ export async function updatePatientProfile(id: string, payload: Partial<CreatePa
   return unwrapNestResponse<PatientProfile>(response.data)
 }
 
+export async function getMedicalRecord(patientProfileId: string, token: string): Promise<any> {
+  const response = await apiClient.get(`/patient-profiles/${patientProfileId}/medical-records`, bearer(token))
+  return unwrapNestResponse<any>(response.data)
+}
+
 export async function getAvailableVouchers(token?: string): Promise<VoucherItem[]> {
   const response = await apiClient.get('/vouchers/available', token ? bearer(token) : undefined)
   return unwrapNestResponse<VoucherItem[]>(response.data)

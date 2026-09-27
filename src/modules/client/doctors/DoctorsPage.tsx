@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { SlidersHorizontal } from 'lucide-react'
 import { useDoctorsQuery, useNavigationQuery } from '@/modules/client/directory/hooks/useDirectory'
 import { useDirectoryStore } from '@/modules/client/directory/stores/directory.store'
 import { findBranchBySlugOrId, getBranchSlug, getDoctorSlug } from '@/common/utils/slug'
@@ -48,6 +49,7 @@ export default function DoctorsPage() {
   const [experience, setExperience] = useState('all')
   const [sort, setSort] = useState('featured')
   const [page, setPage] = useState(1)
+  const [showMobileFilters, setShowMobileFilters] = useState(false)
   const { data: navigation } = useNavigationQuery()
 
   // Ánh xạ slug/mã hoặc ID trên URL về chi nhánh chính xác
@@ -107,8 +109,25 @@ export default function DoctorsPage() {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Tra cứu bác sĩ theo cơ sở và chuyên khoa, sau đó chọn bác sĩ phù hợp để tiếp tục đặt lịch.</p>
       </header>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[280px_1fr]">
-        <aside className="h-fit border border-slate-300 bg-white p-5 rounded-lg lg:sticky lg:top-24 shadow-sm">
+      {/* Nút bật/tắt bộ lọc trên mobile */}
+      <div className="mt-4 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setShowMobileFilters((prev) => !prev)}
+          className="w-full flex items-center justify-between p-3.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-800 shadow-sm transition hover:border-emerald-600 cursor-pointer"
+        >
+          <span className="flex items-center gap-2">
+            <SlidersHorizontal className="w-4 h-4 text-emerald-700" />
+            <span>Bộ lọc tìm kiếm bác sĩ</span>
+          </span>
+          <span className="text-xs text-emerald-700 font-bold">
+            {showMobileFilters ? "Thu gọn ▲" : "Mở bộ lọc ▼"}
+          </span>
+        </button>
+      </div>
+
+      <div className="mt-4 lg:mt-8 grid gap-8 lg:grid-cols-[280px_1fr]">
+        <aside className={`h-fit border border-slate-300 bg-white p-5 rounded-lg lg:sticky lg:top-24 shadow-sm ${showMobileFilters ? 'block' : 'hidden lg:block'}`}>
           <div className="flex items-center justify-between"><h2 className="font-bold text-slate-900 text-sm">Bộ lọc</h2><button onClick={clearFilters} className="text-xs font-bold text-brand hover:underline">Xóa tất cả</button></div>
           <form onSubmit={submitSearch} className="mt-4 space-y-1.5"><label className="text-xs font-bold uppercase text-slate-500">Tên bác sĩ</label><div className="flex gap-2"><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nhập tên bác sĩ..." className="min-w-0 flex-1 border border-slate-300 px-3 py-2 text-sm outline-none rounded focus:border-emerald-700" /><button className="bg-emerald-700 px-4 text-sm font-semibold text-white rounded hover:bg-emerald-800">Tìm</button></div></form>
           <label className="mt-4 block text-xs font-bold uppercase text-slate-500">Cơ sở<select value={branchId || ''} onChange={(event) => {

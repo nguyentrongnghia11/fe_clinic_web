@@ -98,7 +98,7 @@ export default function CalendarPickerModal({
       {/* Backdrop bấm ngoài để đóng */}
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="relative bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm sm:max-w-md p-5 sm:p-6 z-10 space-y-4">
+      <div className="relative bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm sm:max-w-md p-4 sm:p-6 z-10 space-y-4 mx-auto">
         {/* Header Modal */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5">

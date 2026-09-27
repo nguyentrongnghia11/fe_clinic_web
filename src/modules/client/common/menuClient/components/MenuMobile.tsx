@@ -25,10 +25,12 @@ import {
   FileText,
   UserCog,
   Key,
-  Heart as HeartOutline,
   Shield,
+  CreditCard,
+  Phone,
+  Globe,
+  Share2,
 } from "lucide-react";
-import { FacebookLogo, YoutubeLogo, LinkedinLogo } from "@phosphor-icons/react";
 
 const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const [open, setOpen] = useState(false);
@@ -149,7 +151,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
       {mounted && createPortal(<>
         {/* Slide menu is portaled to body so the blurred header cannot constrain it. */}
         <aside
-          className={`fixed inset-y-0 left-0 w-80 max-w-full bg-white shadow-luxury z-[10001] transform transition-transform duration-300 ${open ? "translate-x-0" : "-translate-x-full"
+          className={`fixed inset-y-0 left-0 w-80 max-w-[85vw] bg-white shadow-luxury z-[10001] transform transition-transform duration-300 ${open ? "translate-x-0" : "-translate-x-full"
             }`}
           aria-hidden={!open}
         >
@@ -224,12 +226,12 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                       Đổi mật khẩu
                     </Link>
                     <Link
-                      href="/favorite"
+                      href="/profile/transactions"
                       onClick={toggleMenu}
                       className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-normal transition-colors"
                     >
-                      <HeartOutline className="w-4 h-4 text-red-500 shrink-0" />
-                      Yêu thích
+                      <CreditCard className="w-4 h-4 text-emerald-700 shrink-0" />
+                      Lịch sử giao dịch
                     </Link>
                   </div>
                   {hasAdminAccess() && (
@@ -295,25 +297,35 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               ))}
             </nav>
 
-            {/* Social */}
+            {/* Social & Contact */}
             <div className="p-4 border-t border-neutral-100 flex justify-center gap-3">
               <a
-                href="#"
-                className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 p-2 rounded-lg hover:shadow-lg hover:scale-105 transition-all flex items-center justify-center text-white"
+                href="tel:1900123456"
+                aria-label="Hotline"
+                className="w-10 h-10 bg-emerald-50 text-emerald-700 border border-emerald-200 p-2 rounded-lg hover:bg-emerald-600 hover:text-white transition-all flex items-center justify-center cursor-pointer"
               >
-                <FacebookLogo className="w-5 h-5" weight="fill" />
+                <Phone className="w-5 h-5" />
+              </a>
+              <a
+                href="mailto:contact@vitacare.vn"
+                aria-label="Email"
+                className="w-10 h-10 bg-emerald-50 text-emerald-700 border border-emerald-200 p-2 rounded-lg hover:bg-emerald-600 hover:text-white transition-all flex items-center justify-center cursor-pointer"
+              >
+                <Mail className="w-5 h-5" />
               </a>
               <a
                 href="#"
-                className="w-10 h-10 bg-gradient-to-br from-red-500 to-red-600 p-2 rounded-lg hover:shadow-lg hover:scale-105 transition-all flex items-center justify-center text-white"
+                aria-label="Website"
+                className="w-10 h-10 bg-emerald-50 text-emerald-700 border border-emerald-200 p-2 rounded-lg hover:bg-emerald-600 hover:text-white transition-all flex items-center justify-center cursor-pointer"
               >
-                <YoutubeLogo className="w-5 h-5" weight="fill" />
+                <Globe className="w-5 h-5" />
               </a>
               <a
                 href="#"
-                className="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-500 p-2 rounded-lg hover:shadow-lg hover:scale-105 transition-all flex items-center justify-center text-white"
+                aria-label="Chia sẻ"
+                className="w-10 h-10 bg-emerald-50 text-emerald-700 border border-emerald-200 p-2 rounded-lg hover:bg-emerald-600 hover:text-white transition-all flex items-center justify-center cursor-pointer"
               >
-                <LinkedinLogo className="w-5 h-5" weight="fill" />
+                <Share2 className="w-5 h-5" />
               </a>
             </div>
           </div>

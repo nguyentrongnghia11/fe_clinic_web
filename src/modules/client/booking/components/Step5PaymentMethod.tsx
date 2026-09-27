@@ -52,7 +52,7 @@ export default function Step5PaymentMethod({
 
   return (
     <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-[1fr_320px]">
-      <section className="flex min-h-[430px] flex-col rounded-md border border-slate-200 bg-white p-7 sm:p-10">
+      <section className="flex min-h-[430px] flex-col rounded-md border border-slate-200 bg-white p-4 sm:p-6 lg:p-8">
         <div className="flex-1">
           <h2 className="text-lg font-semibold text-slate-950">Chọn phương thức thanh toán</h2>
           <p className="mt-1 text-sm text-slate-500">Bạn sẽ được chuyển đến cổng MoMo để hoàn tất giao dịch.</p>

@@ -2,8 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Calendar, ArrowRight } from "lucide-react";
-import { FacebookLogo, TwitterLogo, InstagramLogo, YoutubeLogo } from "@phosphor-icons/react";
+import { Calendar, ArrowRight, Phone, Mail, Globe, Share2 } from "lucide-react";
 import type { HomepageData } from "@/modules/client/directory/types/directory.types";
 import AiSearchBar from "@/modules/client/services/components/AiSearchBar";
 
@@ -65,17 +64,17 @@ export default function HeroSection({
             </p>
 
             {/* Cặp nút hành động rộng rãi */}
-            <div className="mt-8 sm:mt-10 flex items-center gap-6 flex-wrap">
+            <div className="mt-8 sm:mt-10 flex items-center gap-4 sm:gap-6 flex-wrap">
               <Link
                 href="/dat-lich"
-                className="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white px-8 py-3.5 rounded-lg font-bold text-sm shadow-lg shadow-emerald-600/25 active:scale-95 transition-all cursor-pointer flex items-center gap-2"
+                className="w-full sm:w-auto justify-center bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white px-7 sm:px-8 py-3.5 rounded-lg font-bold text-sm shadow-lg shadow-emerald-600/25 active:scale-95 transition-all cursor-pointer flex items-center gap-2"
               >
                 <Calendar className="w-4 h-4" />
                 <span>Đặt Lịch Khám Ngay</span>
               </Link>
               <a
                 href="#dich-vu"
-                className="text-slate-700 hover:text-emerald-700 font-semibold text-sm transition-colors cursor-pointer py-2 flex items-center gap-1.5"
+                className="w-full sm:w-auto justify-center sm:justify-start text-slate-700 hover:text-emerald-700 font-semibold text-sm transition-colors cursor-pointer py-2 flex items-center gap-1.5"
               >
                 <span>Xem Gói Khám &amp; Bảng Giá</span>
                 <ArrowRight className="w-4 h-4" />
@@ -93,19 +92,19 @@ export default function HeroSection({
               </div>
             )}
 
-            {/* DẢI 3 CHỈ SỐ THỐNG KÊ (Stats Counter) - Rộng rãi, không viền, không vách ngăn gò bó (Chuẩn Mẫu gốc) */}
-            <div className="mt-12 sm:mt-16 flex items-center gap-10 sm:gap-14 lg:gap-16 flex-wrap">
+            {/* DẢI 3 CHỈ SỐ THỐNG KÊ (Stats Counter) */}
+            <div className="mt-10 sm:mt-14 flex items-center justify-between sm:justify-start gap-4 sm:gap-10 lg:gap-14 max-w-lg">
               <div>
-                <div className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">50k+</div>
-                <div className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Bệnh nhân tin tưởng</div>
+                <div className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight">50k+</div>
+                <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 font-medium">Bệnh nhân tin tưởng</div>
               </div>
               <div>
-                <div className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">350+</div>
-                <div className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Bác sĩ chuyên khoa</div>
+                <div className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight">350+</div>
+                <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 font-medium">Bác sĩ chuyên khoa</div>
               </div>
               <div>
-                <div className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">98%</div>
-                <div className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Hài lòng dịch vụ</div>
+                <div className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight">98%</div>
+                <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 font-medium">Hài lòng dịch vụ</div>
               </div>
             </div>
           </div>
@@ -120,53 +119,50 @@ export default function HeroSection({
               <img
                 src="/imgs/home/doctor-hero-exact-removebg-preview.png"
                 alt="Bác sĩ chuyên khoa VitaCare - Đặt lịch khám dễ dàng"
-                className="w-full h-auto max-h-[580px] lg:max-h-[660px] xl:max-h-[720px] max-w-md lg:max-w-lg xl:max-w-[540px] object-contain object-bottom drop-shadow-[0_25px_40px_rgba(5,150,105,0.15)] pointer-events-none select-none block align-bottom"
+                className="w-full h-auto max-h-[380px] sm:max-h-[480px] lg:max-h-[660px] xl:max-h-[720px] max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-[540px] object-contain object-bottom drop-shadow-[0_25px_40px_rgba(5,150,105,0.15)] pointer-events-none select-none block align-bottom"
               />
             </div>
 
             {/* Thanh Social Media dọc ở mép phải */}
             <div className="hidden xl:flex flex-col items-center gap-3 absolute -right-2 top-1/2 -translate-y-1/2 z-20">
               <div className="w-[2px] h-10 bg-emerald-400 rounded-full" />
-              {/* Facebook */}
+              {/* Hotline */}
               <a
-                href="https://facebook.com"
-                target="_blank"
-                rel="noreferrer"
+                href="tel:19001234"
                 className="w-8 h-8 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-md hover:scale-110 transition-transform cursor-pointer"
-                title="Facebook"
+                title="Tổng đài: 1900 1234"
               >
-                <FacebookLogo className="w-4 h-4" weight="fill" />
+                <Phone className="w-4 h-4" />
               </a>
-              {/* Twitter */}
+              {/* Mail */}
               <a
-                href="https://twitter.com"
-                target="_blank"
-                rel="noreferrer"
+                href="mailto:contact@vitacare.vn"
                 className="w-8 h-8 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-md hover:scale-110 transition-transform cursor-pointer"
-                title="Twitter"
+                title="Email hỗ trợ: contact@vitacare.vn"
               >
-                <TwitterLogo className="w-4 h-4" weight="fill" />
+                <Mail className="w-4 h-4" />
               </a>
-              {/* Instagram */}
+              {/* Website */}
               <a
-                href="https://instagram.com"
-                target="_blank"
-                rel="noreferrer"
+                href="/"
                 className="w-8 h-8 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-md hover:scale-110 transition-transform cursor-pointer"
-                title="Instagram"
+                title="Hệ thống VitaCare Clinic"
               >
-                <InstagramLogo className="w-4 h-4" weight="fill" />
+                <Globe className="w-4 h-4" />
               </a>
-              {/* Youtube */}
-              <a
-                href="https://youtube.com"
-                target="_blank"
-                rel="noreferrer"
+              {/* Share */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof navigator !== 'undefined' && navigator.share) {
+                    navigator.share({ title: 'VitaCare Clinic', url: window.location.href }).catch(() => {});
+                  }
+                }}
                 className="w-8 h-8 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-md hover:scale-110 transition-transform cursor-pointer"
-                title="YouTube"
+                title="Chia sẻ"
               >
-                <YoutubeLogo className="w-4 h-4" weight="fill" />
-              </a>
+                <Share2 className="w-4 h-4" />
+              </button>
             </div>
           </div>
 

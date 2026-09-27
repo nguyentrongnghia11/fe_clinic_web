@@ -670,6 +670,32 @@ const ServicesClient = () => {
 
           {/* CỘT PHẢI: NỘI DUNG DỊCH VỤ / GÓI KHÁM (CATALOG CONTENT) */}
           <main className="flex-1 min-w-0 space-y-8">
+            {/* Quick Section Tabs on Mobile/Tablet */}
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-1 -mx-1 px-1 lg:hidden">
+              {SECTION_TABS.map((tab) => {
+                const isActive = activeSection === tab.id;
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveSection(tab.id);
+                      setSelectedSpecialtyId(null);
+                    }}
+                    className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                      isActive
+                        ? "bg-emerald-800 text-white shadow-2xs"
+                        : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Header thanh kết quả gọn gàng, không thừa thãi */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
               <div className="space-y-1.5">

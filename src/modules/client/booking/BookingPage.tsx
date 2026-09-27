@@ -1015,9 +1015,9 @@ export default function BookingPage() {
                 const done = index < currentIdx
                 const active = index === currentIdx
                 return (
-                  <div className="relative z-10 flex flex-col items-center gap-1.5" key={label}>
+                  <div className="relative z-10 flex flex-col items-center gap-1 sm:gap-1.5 px-0.5" key={label}>
                     <span
-                      className={`flex h-7 w-7 shrink-0 aspect-square items-center justify-center rounded-full text-xs transition-all ${
+                      className={`flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 aspect-square items-center justify-center rounded-full text-[11px] sm:text-xs transition-all ${
                         active
                           ? "border-2 border-emerald-600 bg-white text-emerald-700 font-bold shadow-2xs"
                           : done
@@ -1028,7 +1028,7 @@ export default function BookingPage() {
                       {done ? <Check className="w-3.5 h-3.5 stroke-[2]" /> : number}
                     </span>
                     <span
-                      className={`text-center text-[10px] sm:text-[11px] transition-colors ${
+                      className={`text-center text-[9px] sm:text-[11px] leading-tight transition-colors line-clamp-2 ${
                         active
                           ? "text-slate-900 font-bold"
                           : done
@@ -1248,7 +1248,7 @@ export default function BookingPage() {
 
           {/* FOOTER ACTIONS */}
           {step < 6 && !(step === 3 && showNewProfile) && (
-            <footer className="flex items-center justify-between border-t border-slate-200 bg-white px-4 py-3 sm:px-6">
+            <footer className="flex items-center justify-between border-t border-slate-200 bg-white px-3 sm:px-6 py-3 gap-2">
               <Button
                 variant="ghost"
                 disabled={step === 1 || pending}
@@ -1260,17 +1260,17 @@ export default function BookingPage() {
                     setStep((value) => value - 1)
                   }
                 }}
-                className="disabled:invisible text-slate-600 hover:text-slate-900 cursor-pointer"
+                className="disabled:invisible text-slate-600 hover:text-slate-900 cursor-pointer text-xs sm:text-sm px-2.5 sm:px-4"
               >
                 ← Quay lại
               </Button>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 sm:gap-3 ml-auto">
                 {step === 5 && (
                   <button
                     type="button"
                     disabled={pending}
                     onClick={handleSimulatePayment}
-                    className="rounded-lg bg-amber-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-amber-600 disabled:opacity-50"
+                    className="rounded-lg bg-amber-500 px-3 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition hover:bg-amber-600 disabled:opacity-50 whitespace-nowrap"
                   >
                     {pending ? "Đang xử lý..." : "⚡ Thanh toán Demo"}
                   </button>
@@ -1287,14 +1287,14 @@ export default function BookingPage() {
                   onClick={step === 5 ? submit : next}
                   isLoading={pending}
                   size="md"
-                  className="px-7 py-2.5"
+                  className="px-4 sm:px-7 py-2 sm:py-2.5 text-xs sm:text-sm whitespace-nowrap"
                 >
                   {step === 1
                     ? "Chọn hồ sơ →"
                     : step === 4
                       ? "Thanh toán →"
                       : step === 5
-                        ? "Tiến hành thanh toán MoMo →"
+                        ? "Thanh toán MoMo →"
                         : "Tiếp tục →"}
                 </Button>
               </div>
