@@ -5,12 +5,51 @@ const cleanParams = (params: Record<string, unknown>) => Object.fromEntries(Obje
 
 export const directoryService = {
   async navigation(): Promise<NavigationData> {
-    const { data } = await apiClient.get('/public/navigation')
-    return unwrapNestResponse<NavigationData>(data)
+    try {
+      const { data } = await apiClient.get('/public/navigation')
+      return unwrapNestResponse<NavigationData>(data)
+    } catch {
+      const [branchesRes, specialtiesRes] = await Promise.all([
+        apiClient.get('/branches').catch(() => ({ data: [] })),
+        apiClient.get('/specialties').catch(() => ({ data: [] })),
+      ])
+      const branches = unwrapNestResponse<any[]>(branchesRes.data) || []
+      const specialties = unwrapNestResponse<Specialty[]>(specialtiesRes.data) || []
+      return { departments: [], specialties, branches }
+    }
   },
   async homepage(branchId?: string): Promise<HomepageData> {
-    const { data } = await apiClient.get('/public/homepage', { params: cleanParams({ branchId }) })
-    return unwrapNestResponse<HomepageData>(data)
+    try {
+      const { data } = await apiClient.get('/public/homepage', { params: cleanParams({ branchId }) })
+      return unwrapNestResponse<HomepageData>(data)
+    } catch {
+      const [branchesRes, specialtiesRes, healthPackagesRes] = await Promise.all([
+        apiClient.get('/branches').catch(() => ({ data: [] })),
+        apiClient.get('/specialties', { params: cleanParams({ branchId }) }).catch(() => ({ data: [] })),
+        apiClient.get('/public/health-packages', { params: cleanParams({ branchId }) }).catch(() => ({ data: [] })),
+      ])
+      const branches = unwrapNestResponse<any[]>(branchesRes.data) || []
+      const specialties = unwrapNestResponse<Specialty[]>(specialtiesRes.data) || []
+      const healthPackages = unwrapNestResponse<HealthPackage[]>(healthPackagesRes.data) || []
+      const selectedBranch = branches.find((b: any) => b.id === branchId) || branches[0] || null
+      return {
+        departments: [],
+        specialties,
+        branches,
+        selectedBranch,
+        featuredDoctors: [],
+        specialtyPackages: [],
+        healthPackages,
+        bookingMethods: [],
+        stats: {
+          doctorCount: 0,
+          branchCount: branches.length,
+          specialtyCount: specialties.length,
+          reviewCount: 0,
+          averageRating: 5.0,
+        },
+      }
+    }
   },
   async doctors(filters: DoctorFilters = {}): Promise<Doctor[]> {
     const { data } = await apiClient.get('/doctors', { params: cleanParams(filters) })

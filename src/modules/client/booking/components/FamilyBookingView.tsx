@@ -36,7 +36,7 @@ import {
   getMyAppointmentsAction,
 } from "../actions/booking.actions";
 import type { BatchBookingItem, PatientProfile, Doctor, SpecialtyService, TimeSlot, MomoPaymentMethod, MyAppointment } from "../services/bookingService";
-import DocumentCodeScanner from "./DocumentCodeScanner";
+import DocumentCodeScanner from "./modals/DocumentCodeScanner";
 import type { ScannedDocument } from "../utils/documentQrParser";
 import { parseAndMatchVietnamAddress } from "../utils/vietnamAddressParser";
 import VoucherInputSection, { AppliedVoucherState } from "./VoucherInputSection";

@@ -7,11 +7,11 @@ import { usePathname } from "next/navigation";
 const MenuPC = dynamic(() => import("./MenuPC"), { ssr: false });
 const MenuMobile = dynamic(() => import("./MenuMobile"), { ssr: false });
 const BookingSelectionModal = dynamic(
-  () => import("@/modules/client/booking/components/BookingSelectionModal"),
+  () => import("@/modules/client/booking/components/modals/BookingTypeModal"),
   { ssr: false }
 );
 const FollowupSelectionModal = dynamic(
-  () => import("@/modules/client/booking/components/FollowupSelectionModal"),
+  () => import("@/modules/client/booking/components/modals/FollowupSelectionModal"),
   { ssr: false }
 );
 

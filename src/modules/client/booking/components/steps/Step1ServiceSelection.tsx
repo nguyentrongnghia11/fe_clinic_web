@@ -26,13 +26,13 @@ import {
   Search,
   RotateCcw,
 } from "lucide-react"
-import type { Doctor, SpecialtyService, TimeSlot as Slot } from "../services/bookingService"
-import { formatDate, money, getDoctorName } from "../utils/bookingHelpers"
-import { calculateBranchDistances } from "../utils/locationDistanceHelper"
-import CalendarPickerModal from "./CalendarPickerModal"
-import FollowupBanner from "./FollowupBanner"
-import SmartSymptomSearch from "./SmartSymptomSearch"
-import { useBookingModalStore } from "../stores/bookingModal.store"
+import type { Doctor, SpecialtyService, TimeSlot as Slot } from "../../services/bookingService"
+import { formatDate, money, getDoctorName } from "../../utils/bookingHelpers"
+import { calculateBranchDistances } from "../../utils/locationDistanceHelper"
+import CalendarPickerModal from "../modals/CalendarPickerModal"
+import FollowupBanner from "../FollowupBanner"
+import SmartSymptomSearch from "../SmartSymptomSearch"
+import { useBookingModalStore } from "../../stores/bookingModal.store"
 
 const POPULAR_SYMPTOM_CHIPS = [
   { label: "Ợ chua, dạ dày", keyword: "ợ chua" },
@@ -129,7 +129,9 @@ export interface Step1ExactImageLayoutProps {
   onSelectHealthPackage?: (pkg: any) => void
 }
 
-export default function Step1ExactImageLayout({
+export type Step1ServiceSelectionProps = Step1ExactImageLayoutProps
+
+export default function Step1ServiceSelection({
   specialty,
   selectedSpecialtyId,
   specialtyList,
@@ -1484,3 +1486,5 @@ export default function Step1ExactImageLayout({
     </div>
   )
 }
+
+export { Step1ServiceSelection as Step1ExactImageLayout }

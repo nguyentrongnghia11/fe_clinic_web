@@ -3,8 +3,8 @@
 import React, { useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { Upload, Loader2 } from 'lucide-react'
-import { parseDocumentCode, type ScannedDocument } from '../utils/documentQrParser'
-import { decodeQrFromImageFile } from '../utils/imageQrDecoder'
+import { parseDocumentCode, type ScannedDocument } from '../../utils/documentQrParser'
+import { decodeQrFromImageFile } from '../../utils/imageQrDecoder'
 
 type Props = {
   onScanned: (data: ScannedDocument) => void

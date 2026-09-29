@@ -59,6 +59,14 @@ export const ageFromDob = (dob?: string | Date | null): number | null => {
   return age >= 0 ? age : null
 }
 
+export const isMinor = (dob?: string | Date | null, limit = 15): boolean => {
+  if (!dob) return false
+  const d = dob instanceof Date ? dob : new Date(dob)
+  if (Number.isNaN(d.getTime())) return false
+  const ageDiffMs = Date.now() - d.getTime()
+  return Math.abs(new Date(ageDiffMs).getUTCFullYear() - 1970) < limit
+}
+
 export const isAuthenticationError = (message?: string | null) =>
   Boolean(message && /token|jwt|phiên đăng nhập|unauthorized|auth_required|đăng nhập/i.test(message))
 

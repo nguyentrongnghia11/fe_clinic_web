@@ -1,9 +1,9 @@
 "use client"
 
 import React from "react"
-import type { PatientProfile, Doctor, SpecialtyService } from "../services/bookingService"
+import type { PatientProfile, Doctor, SpecialtyService } from "../../services/bookingService"
 import type { HealthPackage, HealthPackageSchedule } from "@/modules/client/directory/types/directory.types"
-import { formatDate, formatTime, money, getDoctorName } from "../utils/bookingHelpers"
+import { formatDate, formatTime, money, getDoctorName } from "../../utils/bookingHelpers"
 
 export interface Step5PaymentMethodProps {
   isHealthPackage: boolean
@@ -16,8 +16,8 @@ export interface Step5PaymentMethodProps {
   choosesDoctor: boolean
   date: string
   time: string
-  paymentMethod: "WALLET" | "ATM" | "CREDIT_CARD"
-  setPaymentMethod: (method: "WALLET" | "ATM" | "CREDIT_CARD") => void
+  paymentMethod: "WALLET" | "ATM" | "CREDIT_CARD" | "PAYOS"
+  setPaymentMethod: (method: any) => void
   appliedVoucher?: { code: string; discountAmount: number; name?: string } | null
 }
 
@@ -25,6 +25,7 @@ const PAYMENT_OPTIONS = [
   ["WALLET", "Ví MoMo", "Quét QR bằng ứng dụng MoMo", "MoMo"],
   ["ATM", "Thẻ ATM nội địa", "Thanh toán qua ngân hàng/Napas", "ATM"],
   ["CREDIT_CARD", "Visa/Mastercard/JCB", "Thanh toán bằng thẻ quốc tế", "CARD"],
+  ["PAYOS", "Cổng PayOS (VietQR)", "Quét mã QR bằng ứng dụng ngân hàng", "PayOS"],
 ] as const
 
 export default function Step5PaymentMethod({

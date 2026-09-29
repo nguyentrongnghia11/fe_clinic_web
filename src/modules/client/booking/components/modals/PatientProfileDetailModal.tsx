@@ -2,11 +2,11 @@
 
 import React, { useState, useMemo, useEffect } from "react"
 import { X, Pencil, Activity, AlertCircle } from "lucide-react"
-import { Button } from "../../common/components/ui/Button"
-import type { PatientProfile } from "../services/bookingService"
-import { updatePatientProfileAction } from "../actions/booking.actions"
-import { isSelfProfile } from "../utils/bookingHelpers"
-import { getWards } from "../utils/vietnamAddressParser"
+import { Button } from "../../../common/components/ui/Button"
+import type { PatientProfile } from "../../services/bookingService"
+import { updatePatientProfileAction } from "../../actions/booking.actions"
+import { isSelfProfile } from "../../utils/bookingHelpers"
+import { getWards } from "../../utils/vietnamAddressParser"
 
 interface PatientProfileDetailModalProps {
   profile: PatientProfile | null

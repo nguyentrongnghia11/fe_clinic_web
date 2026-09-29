@@ -2,12 +2,12 @@
 
 import React, { useMemo } from "react"
 import { ChevronLeft, User, Users, Plus, Check, Activity } from "lucide-react"
-import { Button } from "../../common/components/ui/Button"
-import DocumentCodeScanner from "./DocumentCodeScanner"
-import type { ScannedDocument } from "../utils/documentQrParser"
-import type { PatientProfile, Doctor, SpecialtyService, TimeSlot as Slot } from "../services/bookingService"
+import { Button } from "../../../common/components/ui/Button"
+import DocumentCodeScanner from "../modals/DocumentCodeScanner"
+import type { ScannedDocument } from "../../utils/documentQrParser"
+import type { PatientProfile, Doctor, SpecialtyService, TimeSlot as Slot } from "../../services/bookingService"
 import type { HealthPackage, HealthPackageSchedule } from "@/modules/client/directory/types/directory.types"
-import { isSelfProfile, formatDate, formatTime, money, getDoctorName } from "../utils/bookingHelpers"
+import { isSelfProfile, formatDate, formatTime, money, getDoctorName } from "../../utils/bookingHelpers"
 
 function FormField({
   label,

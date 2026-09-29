@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { BrowserMultiFormatReader, DecodeHintType, BarcodeFormat } from '@zxing/library'
-import { parseDocumentCode, type ScannedDocument } from '../utils/documentQrParser'
+import { parseDocumentCode, type ScannedDocument } from '../../utils/documentQrParser'
 import { DocumentImageUploader } from './DocumentImageUploader'
 import {
   QrCode,

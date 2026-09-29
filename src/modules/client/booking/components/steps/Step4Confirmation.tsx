@@ -2,10 +2,10 @@
 
 import React from "react"
 import { Info, Stethoscope } from "lucide-react"
-import type { PatientProfile, Doctor, SpecialtyService, TimeSlot as Slot } from "../services/bookingService"
+import type { PatientProfile, Doctor, SpecialtyService, TimeSlot as Slot } from "../../services/bookingService"
 import type { HealthPackage, HealthPackageSchedule } from "@/modules/client/directory/types/directory.types"
-import { formatDate, formatTime, money, ageFromDob, getDoctorName } from "../utils/bookingHelpers"
-import VoucherInputSection, { AppliedVoucherState } from "./VoucherInputSection"
+import { formatDate, formatTime, money, ageFromDob, getDoctorName } from "../../utils/bookingHelpers"
+import VoucherInputSection, { AppliedVoucherState } from "../VoucherInputSection"
 
 export interface Step4BookingConfirmationProps {
   isHealthPackage: boolean
@@ -25,7 +25,9 @@ export interface Step4BookingConfirmationProps {
   onApplyVoucher?: (voucher: AppliedVoucherState | null) => void
 }
 
-export default function Step4BookingConfirmation({
+export type Step4ConfirmationProps = Step4BookingConfirmationProps
+
+export default function Step4Confirmation({
   isHealthPackage,
   healthPackage,
   healthPackageSchedule,
@@ -387,3 +389,5 @@ export default function Step4BookingConfirmation({
 
   return null
 }
+
+export { Step4Confirmation as Step4BookingConfirmation }

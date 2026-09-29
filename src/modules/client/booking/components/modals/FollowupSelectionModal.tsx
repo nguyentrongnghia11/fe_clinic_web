@@ -4,12 +4,12 @@ import React, { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
-import { useBookingModalStore } from "../stores/bookingModal.store";
+import { useBookingModalStore } from "../../stores/bookingModal.store";
 import {
   getMyAppointmentsAction,
   getPatientProfilesAction,
-} from "../actions/booking.actions";
-import type { MyAppointment, PatientProfile } from "../services/bookingService";
+} from "../../actions/booking.actions";
+import type { MyAppointment, PatientProfile } from "../../services/bookingService";
 import { getDoctorSlug, getBranchSlug, toSlug } from "@/common/utils/slug";
 import {
   RotateCcw,
