@@ -18,8 +18,6 @@ export interface PatientProfileForm {
   healthInsuranceNumber: string
   provinceCode: string
   provinceName: string
-  districtCode: string
-  districtName: string
   wardCode: string
   wardName: string
   streetAddress: string
@@ -46,8 +44,6 @@ export const INITIAL_PROFILE_FORM: PatientProfileForm = {
   healthInsuranceNumber: "",
   provinceCode: "",
   provinceName: "",
-  districtCode: "",
-  districtName: "",
   wardCode: "",
   wardName: "",
   streetAddress: "",
@@ -64,40 +60,79 @@ export const INITIAL_PROFILE_FORM: PatientProfileForm = {
   weight: "",
 }
 
-export interface UsePatientProfileFormOptions {
-  profiles?: PatientProfile[]
-  onSelectExistingProfile?: (profile: PatientProfile) => void
+export interface UsePatientProfilesOptions {
+  isAuthenticated: boolean
+  requestedProfileId?: string | null
+  setError: (msg: string) => void
+  handleActionError: (msg: string) => void
 }
 
-export function usePatientProfileForm(options: UsePatientProfileFormOptions = {}) {
-  const { profiles = [], onSelectExistingProfile } = options
+/**
+ * Hook thống nhất quản lý toàn bộ Hồ sơ người bệnh (Danh sách hồ sơ + Form tạo mới + Quét QR CCCD/BHYT)
+ */
+export function usePatientProfiles({
+  isAuthenticated,
+  requestedProfileId,
+  setError,
+  handleActionError,
+}: UsePatientProfilesOptions) {
+  const [, startTransition] = useTransition()
+
+  // 1. Quản lý danh sách hồ sơ
+  const [profiles, setProfiles] = useState<PatientProfile[]>([])
+  const [loadingProfiles, setLoadingProfiles] = useState(false)
+  const [selectedProfileId, setSelectedProfileId] = useState("")
+  const [profileGroup, setProfileGroup] = useState<"self" | "relative">("self")
+  const [showNewProfile, setShowNewProfile] = useState(false)
+  const [viewingProfile, setViewingProfile] = useState<PatientProfile | null>(null)
+
+  // 2. Quản lý form nhập hồ sơ mới
   const [newProfile, setNewProfile] = useState<PatientProfileForm>(INITIAL_PROFILE_FORM)
   const provincesList = useMemo(() => getProvinces(), [])
-  const [wardsList, setWardsList] = useState<Array<{ code: string; name: string }>>([])
+  const wardsList = useMemo(() => getWards(newProfile.provinceCode), [newProfile.provinceCode])
+  const isMinor = useMemo(() => checkIsMinor(newProfile.dateOfBirth, 15), [newProfile.dateOfBirth])
 
-  const isMinor = useMemo(() => {
-    return checkIsMinor(newProfile.dateOfBirth, 15)
-  }, [newProfile.dateOfBirth])
+  // Tải danh sách hồ sơ khi đã đăng nhập
+  useEffect(() => {
+    if (!isAuthenticated) return
+    let isCancelled = false
 
-  const updateProfileField = <K extends keyof PatientProfileForm>(
-    key: K,
-    value: PatientProfileForm[K]
-  ) => {
-    setNewProfile((prev) => ({
-      ...prev,
-      [key]: value,
-    }))
-  }
+    const load = async () => {
+      setLoadingProfiles(true)
+      const result = await getPatientProfilesAction()
+      if (isCancelled) return
+      setLoadingProfiles(false)
 
+      if (result.success && result.data.length > 0) {
+        setProfiles(result.data)
+        const match = requestedProfileId ? result.data.find((p) => p.id === requestedProfileId) : null
+        if (match) {
+          setSelectedProfileId(match.id)
+          setProfileGroup(match.isMainProfile || match.relationshipToAccount === "SELF" ? "self" : "relative")
+        } else {
+          const main = result.data.find((item) => item.isMainProfile || item.relationshipToAccount === "SELF") || result.data[0]
+          setSelectedProfileId((curr) => curr || main?.id || "")
+          setProfileGroup(main?.isMainProfile || main?.relationshipToAccount === "SELF" ? "self" : "relative")
+        }
+      }
+    }
+
+    void load()
+    return () => {
+      isCancelled = true
+    }
+  }, [isAuthenticated, requestedProfileId])
+
+  const selectedProfile = profiles.find((p) => p.id === selectedProfileId) || null
+  const activeProfile = selectedProfile || profiles.find((p) => isSelfProfile(p)) || profiles[0] || null
+
+  // Thao tác form
   const resetProfileForm = () => {
     setNewProfile(INITIAL_PROFILE_FORM)
-    setWardsList([])
   }
 
   const handleProvinceChange = (provinceCode: string) => {
     const provinceName = provincesList.find((p) => p.code === provinceCode)?.name || ""
-    const nextWards = getWards(provinceCode)
-    setWardsList(nextWards)
     setNewProfile((val) => ({
       ...val,
       provinceCode,
@@ -109,11 +144,7 @@ export function usePatientProfileForm(options: UsePatientProfileFormOptions = {}
 
   const handleWardChange = (wardCode: string) => {
     const wardName = wardsList.find((w) => w.code === wardCode)?.name || ""
-    setNewProfile((val) => ({
-      ...val,
-      wardCode,
-      wardName,
-    }))
+    setNewProfile((val) => ({ ...val, wardCode, wardName }))
   }
 
   const handleScannedDocument = (doc: ScannedDocument) => {
@@ -121,15 +152,13 @@ export function usePatientProfileForm(options: UsePatientProfileFormOptions = {}
       const existing = profiles.find((p) => p.nationalId === doc.nationalId)
       if (existing) {
         toast.success(`Đã tự động chọn hồ sơ có sẵn: ${existing.fullName}`)
-        onSelectExistingProfile?.(existing)
+        setSelectedProfileId(existing.id)
+        setProfileGroup(existing.isMainProfile || existing.relationshipToAccount === "SELF" ? "self" : "relative")
+        setShowNewProfile(false)
         return
       }
 
       const match = parseAndMatchVietnamAddress(doc.address || "")
-      if (match.provinceCode) {
-        setWardsList(getWards(match.provinceCode))
-      }
-
       setNewProfile((prev) => ({
         ...prev,
         fullName: doc.fullName || prev.fullName,
@@ -147,7 +176,9 @@ export function usePatientProfileForm(options: UsePatientProfileFormOptions = {}
       const existing = profiles.find((p) => p.healthInsuranceNumber === doc.healthInsuranceNumber)
       if (existing) {
         toast.success(`Đã tự động chọn hồ sơ có sẵn: ${existing.fullName}`)
-        onSelectExistingProfile?.(existing)
+        setSelectedProfileId(existing.id)
+        setProfileGroup(existing.isMainProfile || existing.relationshipToAccount === "SELF" ? "self" : "relative")
+        setShowNewProfile(false)
         return
       }
 
@@ -162,121 +193,44 @@ export function usePatientProfileForm(options: UsePatientProfileFormOptions = {}
     }
   }
 
-  return {
-    newProfile,
-    setNewProfile,
-    isMinor,
-    provincesList,
-    wardsList,
-    updateProfileField,
-    resetProfileForm,
-    handleProvinceChange,
-    handleWardChange,
-    handleScannedDocument,
-  }
-}
+  // Tạo mới hồ sơ (tự động validate và đóng form)
+  const createProfile = (onSuccess?: () => void) => {
+    const fullName = newProfile.fullName.trim()
+    const phone = newProfile.phoneNumber.trim()
+    const nid = newProfile.nationalId?.trim() || ""
 
-export interface UsePatientProfilesOptions {
-  isAuthenticated: boolean
-  requestedProfileId?: string | null
-  setError: (msg: string) => void
-  handleActionError: (msg: string) => void
-}
-
-export function usePatientProfiles({
-  isAuthenticated,
-  requestedProfileId,
-  setError,
-  handleActionError,
-}: UsePatientProfilesOptions) {
-  const [, startTransition] = useTransition()
-  const [profiles, setProfiles] = useState<PatientProfile[]>([])
-  const [loadingProfiles, setLoadingProfiles] = useState(false)
-  const [selectedProfileId, setSelectedProfileId] = useState("")
-  const [profileGroup, setProfileGroup] = useState<"self" | "relative">("self")
-  const [showNewProfile, setShowNewProfile] = useState(false)
-  const [viewingProfile, setViewingProfile] = useState<PatientProfile | null>(null)
-
-  // Fetch profiles when authenticated with narrow dependency [isAuthenticated, requestedProfileId]
-  useEffect(() => {
-    if (!isAuthenticated) return
-    let isCancelled = false
-
-    const load = async () => {
-      setLoadingProfiles(true)
-      const result = await getPatientProfilesAction()
-      if (isCancelled) return
-      setLoadingProfiles(false)
-
-      if (result.success && result.data.length > 0) {
-        setProfiles(result.data)
-        if (requestedProfileId && result.data.some((p) => p.id === requestedProfileId)) {
-          setSelectedProfileId(requestedProfileId)
-          const target = result.data.find((p) => p.id === requestedProfileId)
-          setProfileGroup(target?.isMainProfile || target?.relationshipToAccount === "SELF" ? "self" : "relative")
-        } else {
-          const main = result.data.find((item) => item.isMainProfile || item.relationshipToAccount === "SELF") || result.data[0]
-          setSelectedProfileId((current) => current || main?.id || "")
-          setProfileGroup(main?.isMainProfile || main?.relationshipToAccount === "SELF" ? "self" : "relative")
-        }
-      }
-    }
-
-    void load()
-
-    return () => {
-      isCancelled = true
-    }
-  }, [isAuthenticated, requestedProfileId])
-
-  const selectedProfile = profiles.find((profile) => profile.id === selectedProfileId) || null
-  const activeProfile = selectedProfile || profiles.find((p) => isSelfProfile(p)) || profiles[0] || null
-
-  const createProfile = (
-    newProfile: PatientProfileForm,
-    isMinor: boolean,
-    onSuccess?: () => void
-  ) => {
-    if (!newProfile.fullName.trim() || !newProfile.dateOfBirth) {
+    if (!fullName || !newProfile.dateOfBirth) {
       return setError("Vui lòng nhập họ tên và ngày sinh người bệnh.")
     }
-    if (!newProfile.phoneNumber?.trim()) {
+    if (!phone) {
       return setError("Vui lòng nhập số điện thoại liên hệ.")
     }
     if (!isMinor) {
-      if (!newProfile.nationalId?.trim()) {
-        return setError("Bệnh nhân từ 15 tuổi trở lên bắt buộc phải nhập số CCCD / Hộ chiếu.")
-      }
-      if (newProfile.nationalId.trim().length !== 12 && newProfile.nationalId.trim().length !== 9) {
-        return setError("Số CCCD phải có đúng 12 chữ số (hoặc CMND 9 số).")
-      }
+      if (!nid) return setError("Bệnh nhân từ 15 tuổi trở lên bắt buộc phải nhập số CCCD / Hộ chiếu.")
+      if (nid.length !== 12 && nid.length !== 9) return setError("Số CCCD phải có đúng 12 chữ số (hoặc CMND 9 số).")
     }
     if (!newProfile.provinceCode || !newProfile.wardCode || !newProfile.streetAddress.trim()) {
       return setError("Vui lòng điền đầy đủ Tỉnh/Thành phố, Phường/Xã và địa chỉ chi tiết.")
     }
-    if (isMinor) {
-      if (!newProfile.guardianName.trim() || !newProfile.guardianPhone.trim() || !newProfile.guardianRelationship.trim()) {
-        return setError("Hồ sơ trẻ em dưới 15 tuổi yêu cầu nhập đầy đủ thông tin người giám hộ.")
-      }
+    if (isMinor && (!newProfile.guardianName.trim() || !newProfile.guardianPhone.trim() || !newProfile.guardianRelationship.trim())) {
+      return setError("Hồ sơ trẻ em dưới 15 tuổi yêu cầu nhập đầy đủ thông tin người giám hộ.")
     }
 
     setError("")
     startTransition(async () => {
       const result = await createPatientProfileAction({
-        fullName: newProfile.fullName.trim(),
+        fullName,
         dateOfBirth: newProfile.dateOfBirth,
         gender: newProfile.gender || undefined,
-        phoneNumber: newProfile.phoneNumber.trim(),
+        phoneNumber: phone,
         relationshipToAccount: profileGroup === "self" ? "SELF" : newProfile.relationshipToAccount,
-        nationalId: newProfile.nationalId?.trim() || undefined,
+        nationalId: nid || undefined,
         healthInsuranceNumber: newProfile.healthInsuranceNumber?.trim() || undefined,
         provinceCode: newProfile.provinceCode || undefined,
         provinceName: newProfile.provinceName || undefined,
-        districtCode: newProfile.districtCode || undefined,
-        districtName: newProfile.districtName || undefined,
         wardCode: newProfile.wardCode || undefined,
         wardName: newProfile.wardName || undefined,
-        streetAddress: newProfile.streetAddress?.trim() || undefined,
+        streetAddress: newProfile.streetAddress.trim(),
         ethnicity: newProfile.ethnicity || undefined,
         nationality: newProfile.nationality || undefined,
         occupation: newProfile.occupation || undefined,
@@ -298,11 +252,13 @@ export function usePatientProfiles({
       setProfiles((prev) => [result.data, ...prev])
       setSelectedProfileId(result.data.id)
       setShowNewProfile(false)
+      resetProfileForm()
       onSuccess?.()
     })
   }
 
   return {
+    // Danh sách & Lựa chọn
     profiles,
     setProfiles,
     loadingProfiles,
@@ -316,6 +272,17 @@ export function usePatientProfiles({
     setShowNewProfile,
     viewingProfile,
     setViewingProfile,
+
+    // Form nhập liệu
+    newProfile,
+    setNewProfile,
+    isMinor,
+    provincesList,
+    wardsList,
+    handleProvinceChange,
+    handleWardChange,
+    handleScannedDocument,
+    resetProfileForm,
     createProfile,
   }
 }

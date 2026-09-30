@@ -43,6 +43,8 @@ export interface Step2DateTimeSelectionProps {
   isHealthPackage?: boolean
   healthPackage?: any
   onBackToService?: () => void
+  slotError?: string
+  onRetrySlots?: () => void
 }
 
 export default function Step2DateTimeSelection({
@@ -68,6 +70,8 @@ export default function Step2DateTimeSelection({
   isHealthPackage = false,
   healthPackage = null,
   onBackToService,
+  slotError = "",
+  onRetrySlots,
 }: Step2DateTimeSelectionProps) {
   const [showCalendarModal, setShowCalendarModal] = useState(false)
 
@@ -191,6 +195,22 @@ export default function Step2DateTimeSelection({
 
       {/* KHỐI CHỌN NGÀY VÀ GIỜ */}
       <div className="rounded-lg border border-slate-200/90 bg-white p-3 sm:p-4 shadow-2xs space-y-4">
+        {/* SLOT ERROR BANNER */}
+        {slotError && (
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            <span>{slotError}</span>
+            {onRetrySlots && (
+              <button
+                type="button"
+                onClick={onRetrySlots}
+                className="flex items-center gap-1 text-xs font-bold text-rose-700 hover:text-rose-800 hover:underline shrink-0 cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Thử lại</span>
+              </button>
+            )}
+          </div>
+        )}
         {/* CHỌN NGÀY */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">

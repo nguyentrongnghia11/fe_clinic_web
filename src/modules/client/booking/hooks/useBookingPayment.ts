@@ -12,8 +12,7 @@ import {
 export interface UseBookingPaymentOptions {
   isHealthPackage: boolean
   healthPackage: HealthPackage | null
-  healthPackageSlot: any
-  healthPackageScheduleId: string
+  healthPackageSlot: Slot | null
   selectedDoctorSlotId: string
   slots: Slot[]
   time: string
@@ -30,7 +29,6 @@ export function useBookingPayment({
   isHealthPackage,
   healthPackage,
   healthPackageSlot,
-  healthPackageScheduleId,
   selectedDoctorSlotId,
   slots,
   time,
@@ -48,44 +46,65 @@ export function useBookingPayment({
   const [ticket, setTicket] = useState("")
   const [paymentId, setPaymentId] = useState("")
 
+  // ─────────────────────────────────────────────────────────────
+  // Helper dùng chung: tạo booking và trả về result
+  // Tránh duplicate logic giữa submit() và handleSimulatePayment()
+  // ─────────────────────────────────────────────────────────────
+  async function resolveBooking() {
+    if (!selectedProfileId) {
+      setError("Hồ sơ người bệnh chưa được chọn.")
+      return null
+    }
+
+    const resolvedSlotId =
+      healthPackageSlot?.id ||
+      selectedDoctorSlotId ||
+      slots.find((s) => s.startTime === time)?.id
+
+    if (isHealthPackage) {
+      if (!healthPackage || !resolvedSlotId) return null
+      return createBookingAction({
+        bookingType: "SERVICE_PACKAGE",
+        patientProfileId: selectedProfileId,
+        servicePackageId: healthPackage.id,
+        scheduleSlotId: resolvedSlotId,
+        voucherCode: appliedVoucher?.code,
+      })
+    }
+
+    // Luồng đặt theo bác sĩ ca trực
+    const selectedSlot = slots.find((slot) => slot.startTime === time)
+    if (!selectedSlot) return null
+
+    if (isDoctorShiftBooking) {
+      if (!doctor) return null
+      return createBookingAction({
+        bookingType: "DOCTOR",
+        patientProfileId: selectedProfileId,
+        scheduleSlotId: selectedSlot.id,
+        voucherCode: appliedVoucher?.code,
+      })
+    }
+
+    // Luồng đặt theo dịch vụ / gói chuyên khoa
+    if (!specialtyService) return null
+    const slotId = selectedDoctorSlotId || selectedSlot.doctorSlotId || selectedSlot.id
+    return createBookingAction({
+      bookingType: "SERVICE_PACKAGE",
+      patientProfileId: selectedProfileId,
+      servicePackageId: specialtyService.id,
+      scheduleSlotId: slotId,
+      voucherCode: appliedVoucher?.code,
+    })
+  }
+
+  // ─────────────────────────────────────────────────────────────
+  // Xác nhận đặt lịch → tạo booking → redirect sang MoMo
+  // ─────────────────────────────────────────────────────────────
   const submit = () => {
     setError("")
     startTransition(async () => {
-      if (!selectedProfileId) return setError("Hồ sơ người bệnh chưa được chọn.")
-
-      const result = isHealthPackage
-        ? healthPackage && (healthPackageSlot?.id || healthPackageScheduleId || selectedDoctorSlotId || slots.find((s) => s.startTime === time)?.id)
-          ? await createBookingAction({
-            bookingType: "SERVICE_PACKAGE",
-            patientProfileId: selectedProfileId,
-            servicePackageId: healthPackage.id,
-            scheduleSlotId: healthPackageSlot?.id || healthPackageScheduleId || selectedDoctorSlotId || slots.find((s) => s.startTime === time)!.id,
-            voucherCode: appliedVoucher?.code,
-          })
-          : null
-        : await (async () => {
-          const selectedSlot = slots.find((slot) => slot.startTime === time)
-          if (!selectedSlot) return null
-          if (isDoctorShiftBooking) {
-            if (!doctor) return null
-            return createBookingAction({
-              bookingType: "DOCTOR",
-              patientProfileId: selectedProfileId,
-              scheduleSlotId: selectedSlot.id,
-              voucherCode: appliedVoucher?.code,
-            })
-          }
-          if (!specialtyService) return null
-          const slotId = selectedDoctorSlotId || selectedSlot.doctorSlotId || selectedSlot.id
-          return createBookingAction({
-            bookingType: "SERVICE_PACKAGE",
-            patientProfileId: selectedProfileId,
-            servicePackageId: specialtyService.id,
-            scheduleSlotId: slotId,
-            voucherCode: appliedVoucher?.code,
-          })
-        })()
-
+      const result = await resolveBooking()
       if (!result) return setError("Thông tin gói, dịch vụ hoặc khung giờ đã chọn không còn hợp lệ.")
       if (!result.success) return handleActionError(result.error)
 
@@ -99,47 +118,18 @@ export function useBookingPayment({
     })
   }
 
+  // ─────────────────────────────────────────────────────────────
+  // Mô phỏng thanh toán (dev/test) — dùng booking đã tạo hoặc tạo mới
+  // ─────────────────────────────────────────────────────────────
   const handleSimulatePayment = () => {
     setError("")
     startTransition(async () => {
       let currentPaymentId = paymentId
       let currentAppointmentId = ticket
 
+      // Nếu chưa có booking, tạo mới
       if (!currentPaymentId) {
-        if (!selectedProfileId) return setError("Hồ sơ người bệnh chưa được chọn.")
-
-        const result = isHealthPackage
-          ? healthPackage && (healthPackageSlot?.id || healthPackageScheduleId || selectedDoctorSlotId || slots.find((s) => s.startTime === time)?.id)
-            ? await createBookingAction({
-              bookingType: "SERVICE_PACKAGE",
-              patientProfileId: selectedProfileId,
-              servicePackageId: healthPackage.id,
-              scheduleSlotId: healthPackageSlot?.id || healthPackageScheduleId || selectedDoctorSlotId || slots.find((s) => s.startTime === time)!.id,
-              voucherCode: appliedVoucher?.code,
-            })
-            : null
-          : await (async () => {
-            if (!doctor) return null
-            const selectedSlot = slots.find((slot) => slot.startTime === time)
-            if (!selectedSlot) return null
-            if (isDoctorShiftBooking)
-              return createBookingAction({
-                bookingType: "DOCTOR",
-                patientProfileId: selectedProfileId,
-                scheduleSlotId: selectedSlot.id,
-                voucherCode: appliedVoucher?.code,
-              })
-            if (!specialtyService) return null
-            const slotId = selectedDoctorSlotId || selectedSlot.doctorSlotId || selectedSlot.id
-            return createBookingAction({
-              bookingType: "SERVICE_PACKAGE",
-              patientProfileId: selectedProfileId,
-              servicePackageId: specialtyService.id,
-              scheduleSlotId: slotId,
-              voucherCode: appliedVoucher?.code,
-            })
-          })()
-
+        const result = await resolveBooking()
         if (!result) return setError("Thông tin gói, dịch vụ hoặc khung giờ đã chọn không còn hợp lệ.")
         if (!result.success) return handleActionError(result.error)
 
@@ -158,6 +148,9 @@ export function useBookingPayment({
     })
   }
 
+  // ─────────────────────────────────────────────────────────────
+  // Thử lại thanh toán MoMo (booking đã tạo, chỉ tạo lại payUrl)
+  // ─────────────────────────────────────────────────────────────
   const retryMomoPayment = () => {
     if (!paymentId) return
     setError("")

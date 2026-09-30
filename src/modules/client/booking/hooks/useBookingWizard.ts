@@ -1,22 +1,21 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { useState, useEffect, useMemo } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import { useAuth } from "@/context/AuthContext"
-import { useHomepageQuery, useHealthPackagesQuery } from "@/modules/client/directory/hooks/useDirectory"
 import {
-  useBookingDoctors,
-  useBookingUrlSync,
+  useBookingInitQuery,
   useBookingSelection,
   useBookingSchedule,
 } from "./useBookingQueries"
-import { usePatientProfiles, usePatientProfileForm } from "./usePatientProfiles"
+import { usePatientProfiles } from "./usePatientProfiles"
 import { useBookingPayment } from "./useBookingPayment"
 import { isAuthenticationError } from "../utils/bookingHelpers"
 import { useBookingModalStore } from "../stores/bookingModal.store"
 
 export function useBookingWizard() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { openFollowupModal } = useBookingModalStore()
   const { isAuthenticated, logout } = useAuth()
   const [step, setStep] = useState(1)
@@ -31,12 +30,36 @@ export function useBookingWizard() {
     setError(message)
   }
 
-  // 1. Data queries & URL sync (from useBookingQueries)
-  const { data: directory } = useHomepageQuery("")
-  const { data: healthPackages = [] } = useHealthPackagesQuery("")
-  const { data: doctors = [], isLoading: loadingDoctors } = useBookingDoctors()
+  // 1. Data queries từ BFF / Facade Booking API (Single Source of Truth)
+  const urlFlow = searchParams.get("flow") || searchParams.get("type") || "all"
+  const rawBranchParam = searchParams.get("branch") || searchParams.get("branchId") || undefined
+  const rawSpecialtyParam = searchParams.get("specialty") || searchParams.get("specialtyId") || undefined
 
-  const urlSync = useBookingUrlSync(directory, doctors)
+  const { data: bookingInit, isLoading: loadingBookingInit } = useBookingInitQuery({
+    flow: urlFlow,
+    branchId: rawBranchParam,
+    specialtyId: rawSpecialtyParam,
+  })
+
+  const directory = useMemo(() => ({
+    branches: bookingInit?.branches || [],
+    specialties: bookingInit?.specialties || [],
+    bookingMethods: bookingInit?.bookingMethods || [],
+    selectedBranch: bookingInit?.selectedBranch || null,
+  }), [bookingInit])
+
+  const healthPackages = bookingInit?.healthPackages || []
+  const doctors = bookingInit?.doctors || []
+
+  // 2. Selection hook: Tự động phân giải URL, đồng bộ luồng khám và quản lý trạng thái chọn
+  const selection = useBookingSelection({
+    directory,
+    doctors,
+    healthPackages,
+    services: bookingInit?.services || [],
+    setError,
+  })
+
   const {
     bookingFlow,
     isFollowupMode,
@@ -49,52 +72,26 @@ export function useBookingWizard() {
     isHealthPackage,
     hasDoctorStep,
     steps,
-    rawServiceParam,
-    rawPackageParam,
     requestedProfileId,
-    requestedBranchId,
-    requestedSpecialtyId,
     requestedDoctor,
-  } = urlSync
-
-  // 2. Selection hook (from useBookingQueries)
-  const selection = useBookingSelection({
-    bookingFlow,
-    isHealthPackage,
-    isDoctorShiftBooking,
-    isFollowupMode,
-    showsDoctorPicker,
-    directory,
-    doctors,
-    healthPackages,
-    rawServiceParam,
-    rawPackageParam,
-    requestedBranchId,
-    requestedSpecialtyId,
-    requestedDoctor,
-    setError,
-  })
+  } = selection
 
   // 3. Schedule hook (from useBookingQueries)
   const schedule = useBookingSchedule({
     isHealthPackage,
     isDoctorShiftBooking,
     choosesDoctor,
-    hasDoctorStep,
     doctor: selection.doctor,
-    setDoctor: selection.setDoctor,
     specialtyService: selection.specialtyService,
     healthPackage: selection.healthPackage,
     selectedBranchId: selection.selectedBranchId,
     healthPackageBranchId: selection.healthPackageBranchId,
     selectedSpecialtyId: selection.selectedSpecialtyId,
-    doctors,
-    directory,
     setError,
     handleActionError,
   })
 
-  // 4. Patient profiles & Form (from usePatientProfiles)
+  // 4. Patient profiles & Form (tập trung tại usePatientProfiles)
   const patient = usePatientProfiles({
     isAuthenticated,
     requestedProfileId,
@@ -102,22 +99,11 @@ export function useBookingWizard() {
     handleActionError,
   })
 
-  const profileForm = usePatientProfileForm({
-    profiles: patient.profiles,
-    onSelectExistingProfile: (existing) => {
-      patient.setSelectedProfileId(existing.id)
-      const isSelf = existing.isMainProfile || existing.relationshipToAccount === "SELF"
-      patient.setProfileGroup(isSelf ? "self" : "relative")
-      patient.setShowNewProfile(false)
-    },
-  })
-
   // 5. Payment hook (from useBookingPayment)
   const payment = useBookingPayment({
     isHealthPackage,
     healthPackage: selection.healthPackage,
     healthPackageSlot: schedule.healthPackageSlot,
-    healthPackageScheduleId: schedule.healthPackageScheduleId,
     selectedDoctorSlotId: schedule.selectedDoctorSlotId,
     slots: schedule.slots,
     time: schedule.time,
@@ -204,12 +190,6 @@ export function useBookingWizard() {
     }
   }
 
-  const createProfile = () => {
-    patient.createProfile(profileForm.newProfile, profileForm.isMinor, () => {
-      profileForm.resetProfileForm()
-    })
-  }
-
   return {
     // Flow
     step,
@@ -230,7 +210,7 @@ export function useBookingWizard() {
     // Selection
     directory,
     doctors,
-    loadingDoctors,
+    loadingDoctors: loadingBookingInit,
     filteredDoctors: selection.filteredDoctors,
     doctor: selection.doctor,
     setDoctor: selection.setDoctor,
@@ -240,7 +220,6 @@ export function useBookingWizard() {
     setSelectedBranchId: selection.setSelectedBranchId,
     specialtyList: selection.specialtyList,
     appointmentBranches: selection.appointmentBranches,
-    facilityBranches: selection.facilityBranches,
     facilityPackages: selection.facilityPackages,
     specialtyServices: selection.specialtyServices,
     visibleSpecialtyServices: selection.specialtyServices,
@@ -249,7 +228,6 @@ export function useBookingWizard() {
     healthPackage: selection.healthPackage,
     setHealthPackage: selection.setHealthPackage,
     healthPackageCode: selection.healthPackageCode,
-    setHealthPackageCode: selection.setHealthPackageCode,
     healthPackageBranchId: selection.healthPackageBranchId,
     setHealthPackageBranchId: selection.setHealthPackageBranchId,
     chooseDoctor: selection.chooseDoctor,
@@ -269,6 +247,8 @@ export function useBookingWizard() {
     chooseDate: schedule.chooseDate,
     selectTimeSlot: schedule.selectTimeSlot,
     loadingSlots: schedule.loadingSlots,
+    slotError: schedule.slotError,
+    retryLoadSlots: schedule.retryLoadSlots,
     availableDoctors: schedule.availableDoctors,
     selectedDoctorSlotId: schedule.selectedDoctorSlotId,
     setSelectedDoctorSlotId: schedule.setSelectedDoctorSlotId,
@@ -277,8 +257,6 @@ export function useBookingWizard() {
     calendarGrid: schedule.calendarGrid,
     monthIndex: schedule.monthIndex,
     setMonthIndex: schedule.setMonthIndex,
-    hpMonthIndex: schedule.hpMonthIndex,
-    setHpMonthIndex: schedule.setHpMonthIndex,
     healthPackageSchedule: schedule.healthPackageSchedule,
     healthPackageSlot: schedule.healthPackageSlot,
 
@@ -296,10 +274,10 @@ export function useBookingWizard() {
     setShowNewProfile: patient.setShowNewProfile,
     viewingProfile: patient.viewingProfile,
     setViewingProfile: patient.setViewingProfile,
-    createProfile,
+    createProfile: patient.createProfile,
 
     // Profile Form
-    profileForm,
+    profileForm: patient,
 
     // Payment
     appliedVoucher: payment.appliedVoucher,

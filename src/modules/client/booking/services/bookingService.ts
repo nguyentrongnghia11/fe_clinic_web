@@ -448,3 +448,113 @@ export async function getMyClinicalOrderPass(appointmentId: string, token: strin
   return unwrapNestResponse<ClinicalOrderPass>(response.data)
 }
 
+// ─────────────────────────────────────────────────────────────
+// BFF / Facade Pattern: API Hướng nghiệp vụ cho Flow Đặt lịch
+// ─────────────────────────────────────────────────────────────
+
+export type BookingInitResponse = {
+  flow: string
+  branches: Array<{
+    id: string
+    code: string
+    slug: string | null
+    name: string
+    address: string | null
+    phoneNumber: string | null
+    imageUrl: string | null
+    latitude: number | null
+    longitude: number | null
+  }>
+  selectedBranch: any
+  bookingMethods: Array<{
+    id: string
+    code: string
+    name: string
+    description: string | null
+    route: string | null
+  }>
+  doctors?: any[]
+  specialties?: any[]
+  services?: any[]
+  healthPackages?: any[]
+}
+
+export type CalculatedSlotDoctor = {
+  slotId: string
+  doctorId: string
+  doctorName: string
+  academicRank?: string | null
+  consultationFee: number
+  roomId?: string | null
+  roomName?: string | null
+  remainingSlots: number
+}
+
+export type CalculatedSlot = {
+  startTime: string
+  endTime: string
+  label: string
+  period: 'MORNING' | 'AFTERNOON' | 'EVENING'
+  totalCapacity: number
+  occupiedCount: number
+  remainingSlots: number
+  isFull: boolean
+  representativeSlotId: string
+  doctors: CalculatedSlotDoctor[]
+}
+
+export type BookingSlotsResponse = {
+  date: string | null
+  availableDates: string[]
+  totalAvailableSlots: number
+  summary: {
+    morning: number
+    afternoon: number
+    evening: number
+  }
+  slots: CalculatedSlot[]
+}
+
+/**
+ * API 1: Khởi tạo dữ liệu theo luồng (Bootstrap API)
+ * GET /api/v1/booking/init?flow=doctor | specialty | health-package | facility
+ */
+export async function getBookingInit(params: {
+  flow?: string
+  branchId?: string
+  specialtyId?: string
+} = {}): Promise<BookingInitResponse> {
+  const query = new URLSearchParams()
+  if (params.flow) query.set('flow', params.flow)
+  if (params.branchId) query.set('branchId', params.branchId)
+  if (params.specialtyId) query.set('specialtyId', params.specialtyId)
+  const qs = query.toString() ? `?${query.toString()}` : ''
+  const response = await apiClient.get(`/booking/init${qs}`)
+  return unwrapNestResponse<BookingInitResponse>(response.data)
+}
+
+/**
+ * API 2: Tính toán lịch & khung giờ khả dụng (Availability API)
+ * GET /api/v1/booking/slots?branchId=...&specialtyId=...&doctorId=...&date=...
+ */
+export async function getBookingSlots(params: {
+  branchId?: string
+  date?: string
+  specialtyId?: string
+  doctorId?: string
+  servicePackageId?: string
+  days?: string
+} = {}): Promise<BookingSlotsResponse> {
+  const query = new URLSearchParams()
+  if (params.branchId) query.set('branchId', params.branchId)
+  if (params.date) query.set('date', params.date)
+  if (params.specialtyId) query.set('specialtyId', params.specialtyId)
+  if (params.doctorId) query.set('doctorId', params.doctorId)
+  if (params.servicePackageId) query.set('servicePackageId', params.servicePackageId)
+  if (params.days) query.set('days', params.days)
+  const qs = query.toString() ? `?${query.toString()}` : ''
+  const response = await apiClient.get(`/booking/slots${qs}`)
+  return unwrapNestResponse<BookingSlotsResponse>(response.data)
+}
+
+

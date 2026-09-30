@@ -559,12 +559,12 @@ export default function Step1ServiceSelection({
                   <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
                     Cơ sở y tế thăm khám
                   </span>
-                  {selectedBranchId && nearestBranchId && selectedBranchId === nearestBranchId && distancesMap[selectedBranchId]?.distanceKm !== null && (
+                  {selectedBranchId && nearestBranchId && selectedBranchId === nearestBranchId && distancesMap[selectedBranchId]?.formattedDistance && (
                     <span className="rounded-full bg-emerald-100 border border-emerald-300/80 px-1.5 py-0.2 text-[8px] font-extrabold text-emerald-800 shadow-2xs">
                       📍 Gần bạn nhất ({distancesMap[selectedBranchId].formattedDistance})
                     </span>
                   )}
-                  {selectedBranchId && selectedBranchId !== nearestBranchId && distancesMap[selectedBranchId]?.distanceKm !== null && (
+                  {selectedBranchId && selectedBranchId !== nearestBranchId && distancesMap[selectedBranchId]?.formattedDistance && (
                     <span className="rounded-full bg-slate-100 border border-slate-200 px-1.5 py-0.2 text-[8px] font-semibold text-slate-600">
                       Cách {distancesMap[selectedBranchId].formattedDistance}
                     </span>

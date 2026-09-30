@@ -64,8 +64,6 @@ export interface Step3ProfileSelectionProps {
     healthInsuranceNumber: string
     provinceCode: string
     provinceName: string
-    districtCode: string
-    districtName: string
     wardCode: string
     wardName: string
     streetAddress: string

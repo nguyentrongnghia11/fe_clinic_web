@@ -85,6 +85,10 @@ function BookingWizardContent() {
     viewingProfile,
     setViewingProfile,
 
+    // Slot error
+    slotError,
+    retryLoadSlots,
+
     // Step 4 & 5 props
     appliedVoucher,
     setAppliedVoucher,
@@ -194,6 +198,8 @@ function BookingWizardContent() {
                 isHealthPackage={isHealthPackage}
                 healthPackage={healthPackage}
                 onBackToService={() => setStep(1)}
+                slotError={slotError}
+                onRetrySlots={retryLoadSlots}
               />
             )}
 

@@ -23,6 +23,27 @@ function messageOf(error: unknown) {
   return error instanceof Error ? error.message : 'Không thể kết nối máy chủ.'
 }
 
+export async function getBookingInitAction(params: {
+  flow?: string
+  branchId?: string
+  specialtyId?: string
+} = {}): Promise<BookingActionResult<bookingService.BookingInitResponse>> {
+  try { return { success: true, data: await bookingService.getBookingInit(params) } }
+  catch (error) { return { success: false, error: messageOf(error) } }
+}
+
+export async function getBookingSlotsAction(params: {
+  branchId?: string
+  date?: string
+  specialtyId?: string
+  doctorId?: string
+  servicePackageId?: string
+  days?: string
+} = {}): Promise<BookingActionResult<bookingService.BookingSlotsResponse>> {
+  try { return { success: true, data: await bookingService.getBookingSlots(params) } }
+  catch (error) { return { success: false, error: messageOf(error) } }
+}
+
 export async function getDoctorsAction(): Promise<BookingActionResult<bookingService.Doctor[]>> {
   try { return { success: true, data: await bookingService.getDoctors() } }
   catch (error) { return { success: false, error: messageOf(error) } }
