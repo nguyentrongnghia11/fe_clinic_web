@@ -1,7 +1,21 @@
 import { apiClient, unwrapNestResponse } from '@/lib/api-client'
 
 export type Branch = { id: string; code: string; name: string; address?: string; latitude?: number | null; longitude?: number | null }
+export type BookingMethodItem = {
+  id: string
+  branchId?: string
+  bookingMethodId?: string
+  type: string
+  code: string
+  displayName: string
+  name?: string
+  description?: string
+  route?: string
+  sortOrder?: number
+  isEnabled?: boolean
+}
 export type Doctor = {
+
   id: string
   branchId: string
   displayName: string
@@ -27,6 +41,18 @@ export type TimeSlot = {
   isAvailable: boolean;
   room?: RoomSummary & { branch?: { id: string; name: string; address?: string } };
   doctor?: Doctor;
+  availableDoctors?: Array<{
+    id: string;
+    slotId: string;
+    displayName: string;
+    fullName: string;
+    academicRank?: string | null;
+    avatarUrl?: string | null;
+    experienceYears?: number | null;
+    consultationFee: number;
+    roomName?: string | null;
+    remainingSlots?: number;
+  }>;
 }
 export type Availability = { doctorId: string; date: string; slots: TimeSlot[]; hasSchedule: boolean }
 export type SpecialtyService = { id: string; code: string; slug?: string | null; name: string; description?: string | null; price: number; durationMin: number; branchId: string; specialtyId: number; bookingMethod?: { id: string; code: string; name: string } }
@@ -100,8 +126,18 @@ export type ValidateVoucherResult = {
   }
   message: string
 }
-export type MomoPaymentMethod = 'WALLET' | 'ATM' | 'CREDIT_CARD'
-export type MomoPaymentResult = { paymentId: string; appointmentId?: string; bookingOrderId?: string; paymentMethod: MomoPaymentMethod; payUrl: string; deeplink?: string; qrCodeUrl?: string; holdExpiresAt: string }
+export type PayosPaymentResult = {
+  orderCode: number
+  amount?: number
+  description?: string
+  accountNumber?: string
+  accountName?: string
+  bin?: string
+  checkoutUrl: string
+  qrCode: string
+  paymentLinkId: string
+}
+export type PaymentMethodType = 'PAYOS' | 'COUNTER'
 export type RoomSummary = { id: string; code: string; name: string }
 export type PaymentStatusResult = {
   appointmentId: string;
@@ -115,6 +151,7 @@ export type PaymentStatusResult = {
   estimatedQueueNumber?: number;
   room?: RoomSummary | null;
   branch?: { id?: string; name?: string; address?: string } | null;
+  totalAmount?: number | null;
   appointments?: Array<{
     appointmentId: string;
     bookingCode: string;
@@ -124,6 +161,7 @@ export type PaymentStatusResult = {
     hasQr?: boolean;
   }>;
 };
+
 export type CheckInPass = {
   appointmentId: string;
   bookingCode: string;
@@ -371,18 +409,37 @@ export async function createBatchBooking(payload: BatchBookingPayload, token: st
 }
 
 
-export async function createMomoPayment(paymentId: string, paymentMethod: MomoPaymentMethod, token: string): Promise<MomoPaymentResult> {
-  const response = await apiClient.post('/payments/momo/create', { paymentId, paymentMethod }, {
-    ...bearer(token),
+export async function createPayosPayment(appointmentId: string, amount: number, description?: string, token?: string): Promise<PayosPaymentResult> {
+  const response = await apiClient.post('/payments/create', { appointmentId, amount, description }, {
+    ...(token ? bearer(token) : {}),
     timeout: 35_000,
   })
-  return unwrapNestResponse<MomoPaymentResult>(response.data)
+  const raw = response.data
+  const data = unwrapNestResponse<PayosPaymentResult>(raw)
+  const result: PayosPaymentResult = {
+    orderCode: data?.orderCode ?? (raw as any)?.data?.orderCode ?? 0,
+    amount: data?.amount ?? (raw as any)?.data?.amount ?? amount,
+    description: data?.description ?? (raw as any)?.data?.description ?? description,
+    accountNumber: data?.accountNumber ?? (raw as any)?.data?.accountNumber ?? '',
+    accountName: data?.accountName ?? (raw as any)?.data?.accountName ?? '',
+    bin: data?.bin ?? (raw as any)?.data?.bin ?? '',
+    checkoutUrl: data?.checkoutUrl || (raw as any)?.data?.checkoutUrl || (raw as any)?.data?.data?.checkoutUrl || '',
+    qrCode: data?.qrCode || (raw as any)?.data?.qrCode || (raw as any)?.data?.data?.qrCode || '',
+    paymentLinkId: data?.paymentLinkId || (raw as any)?.data?.paymentLinkId || '',
+  }
+  return result
 }
 
-export async function simulateMomoPayment(paymentId: string, token: string): Promise<{ success: boolean; appointmentId: string; message: string }> {
-  const response = await apiClient.post('/payments/momo/simulate-success', { paymentId }, bearer(token))
+export async function simulatePayment(paymentId: string, token?: string): Promise<{ success: boolean; appointmentId: string; message: string }> {
+  const response = await apiClient.post('/payments/simulate-success', { paymentId }, token ? bearer(token) : undefined)
   return unwrapNestResponse(response.data)
 }
+
+export async function syncPayment(payload: { appointmentId?: string; orderCode?: string | number }, token?: string): Promise<any> {
+  const response = await apiClient.post('/payments/sync', payload, token ? bearer(token) : undefined)
+  return unwrapNestResponse(response.data)
+}
+
 
 export async function getPaymentStatus(appointmentId: string, token: string): Promise<PaymentStatusResult> {
   const response = await apiClient.get(`/appointments/${appointmentId}/payment-status`, bearer(token))
@@ -484,6 +541,8 @@ export type CalculatedSlotDoctor = {
   doctorId: string
   doctorName: string
   academicRank?: string | null
+  avatarUrl?: string | null
+  experienceYears?: number | null
   consultationFee: number
   roomId?: string | null
   roomName?: string | null
@@ -556,5 +615,24 @@ export async function getBookingSlots(params: {
   const response = await apiClient.get(`/booking/slots${qs}`)
   return unwrapNestResponse<BookingSlotsResponse>(response.data)
 }
+
+/**
+ * API: Lấy danh sách các hình thức đặt khám từ Database (đang bật tại chi nhánh/hệ thống)
+ * GET /api/v1/schedules/booking-methods
+ */
+export async function getBookingMethods(branchId?: string): Promise<BookingMethodItem[]> {
+  try {
+    const qs = branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''
+    const response = await apiClient.get(`/schedules/booking-methods${qs}`)
+    const data = unwrapNestResponse<BookingMethodItem[]>(response.data)
+    if (Array.isArray(data) && data.length > 0) {
+      return data
+    }
+  } catch (err) {
+    console.warn('Could not fetch booking methods from backend', err)
+  }
+  return []
+}
+
 
 

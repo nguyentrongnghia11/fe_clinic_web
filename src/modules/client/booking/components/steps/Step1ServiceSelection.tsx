@@ -183,7 +183,9 @@ export default function Step1ServiceSelection({
     if (!dates || dates.length === 0) return []
 
     const days = ["CN", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"]
-    const today = todayStr || new Date().toISOString().slice(0, 10)
+    const now = new Date()
+    const fallbackToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+    const today = todayStr || fallbackToday
 
     // Lọc ngày từ hôm nay trở đi, loại bỏ trùng lặp và sắp xếp tăng dần theo thời gian
     const uniqueAvailableDates = Array.from(
@@ -441,6 +443,54 @@ export default function Step1ServiceSelection({
     return list
   }, [isDoctorFlow, doctors, filteredDoctors, selectedSpecialtyId, selectedBranchId])
 
+  const activeSlotDoctor = useMemo(() => {
+    if (!time || !slots || slots.length === 0) return null
+    const matched = slots.find((s) => s.startTime === time)
+    if (matched?.doctor && matched.doctor.id) {
+      return matched.doctor
+    }
+    return null
+  }, [time, slots])
+
+  const effectiveDoctor = activeSlotDoctor || doctor
+
+  const currentSlotDoctors = useMemo(() => {
+    if (!time || !slots || slots.length === 0) return []
+    const matched = slots.find((s) => s.startTime === time)
+    if (matched?.availableDoctors && matched.availableDoctors.length > 0) {
+      return matched.availableDoctors
+    }
+    if (matched?.doctor && matched.doctor.id) {
+      return [
+        {
+          id: matched.doctor.id,
+          slotId: matched.doctorSlotId || matched.id,
+          displayName: matched.doctor.displayName || (matched.doctor as any).fullName,
+          fullName: (matched.doctor as any).fullName || matched.doctor.displayName,
+          academicRank: (matched.doctor as any).academicRank,
+          avatarUrl: matched.doctor.avatarUrl,
+          experienceYears: matched.doctor.experienceYears,
+          consultationFee: matched.doctor.consultationFee,
+        },
+      ]
+    }
+    if (doctor && doctor.id && doctor.displayName !== "Tiếp nhận chuyên khoa") {
+      return [
+        {
+          id: doctor.id,
+          slotId: selectedDoctorSlotId || "",
+          displayName: doctor.displayName,
+          fullName: (doctor as any).fullName || doctor.displayName,
+          academicRank: (doctor as any).academicRank,
+          avatarUrl: doctor.avatarUrl,
+          experienceYears: doctor.experienceYears,
+          consultationFee: doctor.consultationFee,
+        },
+      ]
+    }
+    return []
+  }, [time, slots, doctor, selectedDoctorSlotId])
+
   return (
     <div className="space-y-4">
       {/* 1. NẾU LÀ LUỒNG TÁI KHÁM: HIỂN THỊ BANNER TÁI KHÁM ĐẶC QUYỀN */}
@@ -545,56 +595,62 @@ export default function Step1ServiceSelection({
           )}
 
           {/* CARD 2: CƠ SỞ Y TẾ */}
-          <div
-            onClick={() => setOpenBranchModal(true)}
-            className={`relative flex items-center justify-between p-3 rounded-lg transition-all cursor-pointer group ${selectedBranchId ? "border border-emerald-500 bg-white shadow-xs" : "border border-slate-200 bg-white hover:border-slate-300"
-              }`}
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-                <MapPin className="h-4 w-4 stroke-[2]" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
-                    Cơ sở y tế thăm khám
-                  </span>
-                  {selectedBranchId && nearestBranchId && selectedBranchId === nearestBranchId && distancesMap[selectedBranchId]?.formattedDistance && (
-                    <span className="rounded-full bg-emerald-100 border border-emerald-300/80 px-1.5 py-0.2 text-[8px] font-extrabold text-emerald-800 shadow-2xs">
-                      📍 Gần bạn nhất ({distancesMap[selectedBranchId].formattedDistance})
+          {(() => {
+            const currentBranchName = (selectedBranchId && branchName(selectedBranchId)) || ""
+            const isBranchSelected = Boolean(selectedBranchId && currentBranchName)
+
+            return (
+              <div
+                onClick={() => setOpenBranchModal(true)}
+                className={`relative flex items-center justify-between p-3 rounded-lg transition-all cursor-pointer group ${
+                  isBranchSelected
+                    ? "border border-emerald-500 bg-white shadow-xs"
+                    : "border border-slate-200 bg-white hover:border-slate-300"
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-lg ${
+                      isBranchSelected
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    <MapPin className="h-4 w-4 stroke-[2]" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                        Cơ sở y tế thăm khám
+                      </span>
+                      {isBranchSelected && nearestBranchId && selectedBranchId === nearestBranchId && distancesMap[selectedBranchId]?.formattedDistance && (
+                        <span className="rounded-full bg-emerald-100 border border-emerald-300/80 px-1.5 py-0.2 text-[8px] font-extrabold text-emerald-800 shadow-2xs">
+                          📍 Gần bạn nhất ({distancesMap[selectedBranchId].formattedDistance})
+                        </span>
+                      )}
+                      {isBranchSelected && selectedBranchId !== nearestBranchId && distancesMap[selectedBranchId]?.formattedDistance && (
+                        <span className="rounded-full bg-slate-100 border border-slate-200 px-1.5 py-0.2 text-[8px] font-semibold text-slate-600">
+                          Cách {distancesMap[selectedBranchId].formattedDistance}
+                        </span>
+                      )}
+                    </div>
+                    <span className="block text-xs font-bold text-slate-900 truncate mt-0.5">
+                      {currentBranchName || "Chọn cơ sở y tế"}
                     </span>
-                  )}
-                  {selectedBranchId && selectedBranchId !== nearestBranchId && distancesMap[selectedBranchId]?.formattedDistance && (
-                    <span className="rounded-full bg-slate-100 border border-slate-200 px-1.5 py-0.2 text-[8px] font-semibold text-slate-600">
-                      Cách {distancesMap[selectedBranchId].formattedDistance}
+                    <span className="block text-[10px] text-slate-400 truncate">
+                      {isBranchSelected
+                        ? branchAddress || "Nhấn để đổi cơ sở"
+                        : "Nhấn để chọn cơ sở y tế"}
                     </span>
-                  )}
+                  </div>
                 </div>
-                <span className="block text-xs font-bold text-slate-900 truncate mt-0.5">
-                  {(selectedBranchId && branchName(selectedBranchId)) || "Chọn cơ sở y tế"}
-                </span>
-                <span className="block text-[10px] text-slate-400 truncate">
-                  {selectedBranchId ? (branchAddress || "Nhấn để đổi cơ sở") : "Nhấn để chọn cơ sở y tế"}
-                </span>
+                <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0 ml-1.5 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
               </div>
-            </div>
-            <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0 ml-1.5 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
-          </div>
+            )
+          })()}
         </div>
 
-        {/* Hướng dẫn nếu chưa chọn xong Khối 1 */}
-        {!isStage1Complete && (
-          <div className="p-3 rounded-lg border border-dashed border-emerald-200/80 bg-emerald-50/40 text-center text-xs text-emerald-900 font-medium flex items-center justify-center gap-2">
-            <Info className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-            <span>
-              {isHealthPackage ? (
-                <>Vui lòng chọn <strong>Cơ sở y tế</strong> ở trên để tiếp tục.</>
-              ) : (
-                <>Vui lòng chọn <strong>Chuyên khoa</strong> và <strong>Cơ sở y tế</strong> ở trên để tiếp tục.</>
-              )}
-            </span>
-          </div>
-        )}
+
       </div>
 
       {/* ========================================================================= */}
@@ -658,8 +714,8 @@ export default function Step1ServiceSelection({
                         }
                       }}
                       className={`p-3 rounded-lg transition-all cursor-pointer flex flex-col justify-between ${isSelected
-                          ? "border border-emerald-500 bg-white shadow-xs"
-                          : "border border-slate-200 bg-white hover:border-slate-300"
+                        ? "border border-emerald-500 bg-white shadow-xs"
+                        : "border border-slate-200 bg-white hover:border-slate-300"
                         }`}
                     >
                       <div>
@@ -743,8 +799,8 @@ export default function Step1ServiceSelection({
                         }
                       }}
                       className={`p-3 rounded-lg transition-all cursor-pointer flex flex-col justify-between ${isSelected
-                          ? "border border-emerald-500 bg-white shadow-xs"
-                          : "border border-slate-200 bg-white hover:border-slate-300"
+                        ? "border border-emerald-500 bg-white shadow-xs"
+                        : "border border-slate-200 bg-white hover:border-slate-300"
                         }`}
                     >
                       <div>
@@ -782,7 +838,6 @@ export default function Step1ServiceSelection({
                           </div>
                           {isSelected ? (
                             <div className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-emerald-600 text-white shrink-0 shadow-2xs">
-                              <Check className="h-2.5 w-2.5 stroke-[3]" />
                             </div>
                           ) : (
                             <div className="h-4.5 w-4.5 rounded-full border border-slate-300 shrink-0" />
@@ -836,8 +891,8 @@ export default function Step1ServiceSelection({
                         )
                       }}
                       className={`p-3 rounded-lg transition-all cursor-pointer flex flex-col justify-between ${isSelected
-                          ? "border border-emerald-500 bg-white shadow-xs"
-                          : "border border-slate-200 bg-white hover:border-slate-300"
+                        ? "border border-emerald-500 bg-white shadow-xs"
+                        : "border border-slate-200 bg-white hover:border-slate-300"
                         }`}
                     >
                       <div>
@@ -960,8 +1015,8 @@ export default function Step1ServiceSelection({
                         type="button"
                         onClick={() => chooseDate(item.dateStr)}
                         className={`py-1.5 px-1 rounded-lg border text-center transition cursor-pointer flex flex-col items-center justify-center relative ${isSelected
-                            ? "border border-emerald-500 bg-white shadow-xs z-10"
-                            : "bg-white hover:bg-slate-50/80 border-slate-200 text-slate-700 hover:border-slate-300"
+                          ? "border border-emerald-500 bg-white shadow-xs z-10"
+                          : "bg-white hover:bg-slate-50/80 border-slate-200 text-slate-700 hover:border-slate-300"
                           }`}
                       >
                         <span
@@ -976,12 +1031,7 @@ export default function Step1ServiceSelection({
                         >
                           {item.dateLabel}
                         </span>
-                        {item.hasSchedule && (
-                          <span
-                            className={`h-1 w-1 rounded-full mt-0.5 ${isSelected ? "bg-emerald-600 ring-2 ring-emerald-200/60" : "bg-emerald-500"
-                              }`}
-                          />
-                        )}
+
                       </button>
                     )
                   })}
@@ -991,8 +1041,8 @@ export default function Step1ServiceSelection({
                     type="button"
                     onClick={() => setShowCalendarModal(true)}
                     className={`py-1.5 px-1 rounded-lg border text-center transition cursor-pointer flex flex-col items-center justify-center ${isOtherDateSelected
-                        ? "border border-emerald-500 bg-white text-slate-900 shadow-xs z-10"
-                        : "bg-white hover:bg-slate-50/80 border-dashed border-slate-300 hover:border-emerald-500 text-slate-600 hover:text-emerald-700"
+                      ? "border border-emerald-500 bg-white text-slate-900 shadow-xs z-10"
+                      : "bg-white hover:bg-slate-50/80 border-dashed border-slate-300 hover:border-emerald-500 text-slate-600 hover:text-emerald-700"
                       }`}
                   >
                     <Calendar
@@ -1066,10 +1116,10 @@ export default function Step1ServiceSelection({
                                 onClick={() => selectTimeSlot(slot.startTime)}
                                 title={`Còn ${slot.remainingCapacity}/${slot.capacity} chỗ (${remainingPct}% trống)`}
                                 className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${isSelected
-                                    ? "border border-emerald-500 bg-white text-slate-900 shadow-xs"
-                                    : isFull
-                                      ? "border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed"
-                                      : "border border-slate-200 bg-white hover:border-slate-300 text-slate-700"
+                                  ? "border border-emerald-500 bg-white text-slate-900 shadow-xs"
+                                  : isFull
+                                    ? "border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed"
+                                    : "border border-slate-200 bg-white hover:border-slate-300 text-slate-700"
                                   }`}
                               >
                                 {isSelected && (
@@ -1118,10 +1168,10 @@ export default function Step1ServiceSelection({
                                 onClick={() => selectTimeSlot(slot.startTime)}
                                 title={`Còn ${slot.remainingCapacity}/${slot.capacity} chỗ (${remainingPct}% trống)${isAfterHours ? " - Ngoài giờ" : ""}`}
                                 className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${isSelected
-                                    ? "border border-emerald-500 bg-white text-slate-900 shadow-xs"
-                                    : isFull
-                                      ? "border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed"
-                                      : "border border-slate-200 bg-white hover:border-slate-300 text-slate-700"
+                                  ? "border border-emerald-500 bg-white text-slate-900 shadow-xs"
+                                  : isFull
+                                    ? "border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed"
+                                    : "border border-slate-200 bg-white hover:border-slate-300 text-slate-700"
                                   }`}
                               >
                                 {isSelected && (
@@ -1152,55 +1202,118 @@ export default function Step1ServiceSelection({
 
                   {/* BÁC SĨ PHỤ TRÁCH THĂM KHÁM (CHỈ HIỆN Ở FLOW CHUYÊN KHOA KHI ĐÃ CHỌN GIỜ, FLOW BÁC SĨ ĐÃ CHỌN Ở KHỐI 2, HEALTH PACKAGE KHÔNG CẦN CHỌN BÁC SĨ) */}
                   {isStage4Complete && !isDoctorFlow && !isHealthPackage && (
-                    <div className="pt-3 border-t border-slate-100 space-y-1.5 animate-in fade-in duration-200">
+                    <div className="pt-3 border-t border-slate-100 space-y-2 animate-in fade-in duration-200">
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
-                          Bác sĩ phụ trách thăm khám
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
+                            Bác sĩ phụ trách thăm khám
+                          </span>
+                          {currentSlotDoctors.length > 1 && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              {currentSlotDoctors.length} bác sĩ trực ca (Bấm để chọn)
+                            </span>
+                          )}
+                        </div>
                         <span className="text-[11px] text-slate-500 font-medium">
                           Khung giờ: <strong className="text-slate-800">{time}</strong>
                         </span>
                       </div>
 
-                      {/* Card Bác Sĩ */}
-                      {doctor ? (
-                        <div className="p-2.5 rounded-lg border border-emerald-500 bg-white flex items-center justify-between shadow-xs">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="h-8.5 w-8.5 rounded-full bg-emerald-200/80 text-emerald-900 font-extrabold text-[11px] flex items-center justify-center shrink-0">
-                              {doctor.avatarUrl ? (
-                                <img
-                                  src={doctor.avatarUrl}
-                                  alt=""
-                                  className="h-full w-full rounded-full object-cover"
-                                />
-                              ) : (
-                                doctor.displayName
-                                  .trim()
-                                  .split(" ")
-                                  .slice(-2)
-                                  .map((w) => w[0])
-                                  .join("") || "BS"
-                              )}
-                            </div>
-                            <div className="min-w-0">
-                              <h4 className="text-xs font-bold text-slate-900 truncate">
-                                {getDoctorName(doctor)}
-                              </h4>
-                              <p className="text-[10px] text-slate-500 truncate">
-                                Chuyên gia {doctor.specialtyName || specialty}
-                              </p>
-                              <p className="text-[9.5px] text-slate-400 truncate">
-                                {doctor.experienceYears
-                                  ? `${doctor.experienceYears} năm kinh nghiệm BV ĐHYD`
-                                  : "15 năm kinh nghiệm BV ĐHYD"}
-                              </p>
-                            </div>
-                          </div>
+                      {/* Danh sách Bác Sĩ khả dụng */}
+                      {currentSlotDoctors.length > 0 ? (
+                        <div className={`grid gap-2 ${currentSlotDoctors.length > 1 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
+                          {currentSlotDoctors.map((docItem: any) => {
+                            const isSelected = doctor && String(doctor.id) === String(docItem.id)
+                            return (
+                              <div
+                                key={docItem.id || docItem.slotId}
+                                onClick={() => {
+                                  if (setDoctor) {
+                                    setDoctor({
+                                      id: docItem.id,
+                                      displayName: docItem.displayName || docItem.fullName,
+                                      firstName: "",
+                                      lastName: "",
+                                      email: "",
+                                      bio: "",
+                                      branchId: selectedBranchId,
+                                      specialtyID: selectedSpecialtyId,
+                                      specialtyName: specialty,
+                                      avatarUrl: docItem.avatarUrl || "",
+                                      experienceYears: docItem.experienceYears,
+                                      consultationFee: docItem.consultationFee,
+                                      academicRank: docItem.academicRank,
+                                    } as any)
+                                  }
+                                  if (docItem.slotId && setSelectedDoctorSlotId) {
+                                    setSelectedDoctorSlotId(docItem.slotId)
+                                  }
+                                }}
+                                className={`p-2.5 rounded-lg border transition-all cursor-pointer flex items-center justify-between shadow-xs ${
+                                  isSelected
+                                    ? "border-emerald-600 bg-emerald-50/50 ring-1 ring-emerald-500/30"
+                                    : "border-slate-200 bg-white hover:border-emerald-300 hover:bg-slate-50/60"
+                                }`}
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div
+                                    className={`h-9 w-9 rounded-full font-extrabold text-[11px] flex items-center justify-center shrink-0 overflow-hidden border ${
+                                      isSelected
+                                        ? "bg-emerald-100 text-emerald-900 border-emerald-300"
+                                        : "bg-slate-100 text-slate-700 border-slate-200"
+                                    }`}
+                                  >
+                                    {docItem.avatarUrl ? (
+                                      <img
+                                        src={docItem.avatarUrl}
+                                        alt={docItem.displayName || docItem.fullName}
+                                        className="h-full w-full object-cover"
+                                      />
+                                    ) : (
+                                      (docItem.displayName || docItem.fullName || "BS")
+                                        .trim()
+                                        .split(" ")
+                                        .slice(-2)
+                                        .map((w: string) => w[0])
+                                        .join("") || "BS"
+                                    )}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <h4 className="text-xs font-bold text-slate-900 truncate">
+                                      {docItem.academicRank ? `${docItem.academicRank} ` : "BS. "}
+                                      {docItem.fullName || docItem.displayName}
+                                    </h4>
+                                    <p className="text-[10px] text-slate-500 truncate">
+                                      {docItem.roomName ? `Phòng: ${docItem.roomName}` : `Chuyên khoa ${specialty}`}
+                                    </p>
+                                    <p className="text-[9.5px] text-slate-400 truncate">
+                                      {docItem.experienceYears
+                                        ? `${docItem.experienceYears} năm kinh nghiệm`
+                                        : "Bác sĩ chuyên khoa giàu kinh nghiệm"}
+                                    </p>
+                                  </div>
+                                </div>
 
-                          <div className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold shrink-0 ml-1.5">
-                            <span>★ 4.9</span>
-                            <span className="text-[9px] text-amber-600/80 font-normal">(128)</span>
-                          </div>
+                                <div className="flex flex-col items-end gap-1 shrink-0 ml-2">
+                                  <div className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">
+                                    <span>★ 4.9</span>
+                                  </div>
+                                  <div className="flex items-center gap-1">
+                                    {isSelected ? (
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded">
+                                        <Check className="w-3 h-3 text-emerald-700 stroke-[3]" />
+                                        Đã chọn
+                                      </span>
+                                    ) : (
+                                      <span className="text-[10px] text-slate-400 hover:text-emerald-700 font-medium">
+                                        Chọn
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            )
+                          })}
                         </div>
                       ) : (
                         <div className="p-2.5 rounded-lg border border-dashed border-slate-200 bg-slate-50 text-center text-[11px] text-slate-500">
@@ -1278,8 +1391,8 @@ export default function Step1ServiceSelection({
                       type="button"
                       onClick={() => setSpecialtySearch(isActive ? "" : chip.keyword)}
                       className={`shrink-0 px-2 py-0.5 rounded-md text-[10.5px] font-medium transition cursor-pointer ${isActive
-                          ? "bg-emerald-600 text-white font-semibold shadow-2xs"
-                          : "bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
+                        ? "bg-emerald-600 text-white font-semibold shadow-2xs"
+                        : "bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
                         }`}
                     >
                       {chip.label}
@@ -1312,15 +1425,15 @@ export default function Step1ServiceSelection({
                         setOpenSpecialtyModal(false)
                       }}
                       className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-left transition text-xs font-semibold cursor-pointer ${isSelected
-                          ? "bg-emerald-50 text-emerald-900 font-bold"
-                          : "hover:bg-slate-50 text-slate-700"
+                        ? "bg-emerald-50 text-emerald-900 font-bold"
+                        : "hover:bg-slate-50 text-slate-700"
                         }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0 pr-2">
                         <div
                           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors ${isSelected
-                              ? "bg-emerald-600 text-white"
-                              : "bg-slate-100 text-slate-500 group-hover:bg-emerald-100/80 group-hover:text-emerald-700"
+                            ? "bg-emerald-600 text-white"
+                            : "bg-slate-100 text-slate-500 group-hover:bg-emerald-100/80 group-hover:text-emerald-700"
                             }`}
                         >
                           <Icon className="h-3.5 w-3.5 stroke-[2]" />
@@ -1447,8 +1560,8 @@ export default function Step1ServiceSelection({
                         <span className="block text-xs font-bold truncate">{branch.name}</span>
                         {distInfo && distInfo.distanceKm !== null && (
                           <span className={`rounded-full border px-2 py-0.5 text-[9px] font-extrabold ${isNearest
-                              ? "bg-emerald-100 border-emerald-300 text-emerald-800 shadow-2xs"
-                              : "bg-slate-100 border-slate-200 text-slate-600"
+                            ? "bg-emerald-100 border-emerald-300 text-emerald-800 shadow-2xs"
+                            : "bg-slate-100 border-slate-200 text-slate-600"
                             }`}>
                             {isNearest ? `Gần bạn nhất (${distInfo.formattedDistance})` : `Cách ${distInfo.formattedDistance}`}
                           </span>

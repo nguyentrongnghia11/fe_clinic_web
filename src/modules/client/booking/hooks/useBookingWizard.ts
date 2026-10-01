@@ -82,6 +82,7 @@ export function useBookingWizard() {
     isDoctorShiftBooking,
     choosesDoctor,
     doctor: selection.doctor,
+    setDoctor: selection.setDoctor,
     specialtyService: selection.specialtyService,
     healthPackage: selection.healthPackage,
     selectedBranchId: selection.selectedBranchId,
@@ -286,8 +287,9 @@ export function useBookingWizard() {
     setPaymentMethod: payment.setPaymentMethod,
     ticket: payment.ticket,
     paymentId: payment.paymentId,
+    totalAmount: payment.totalAmount,
     handleSimulatePayment: payment.handleSimulatePayment,
-    retryMomoPayment: payment.retryMomoPayment,
+    retryPayosPayment: payment.retryPayosPayment,
 
     // Error
     error,

@@ -77,8 +77,9 @@ export type NestResponse<T> = {
 }
 
 export function unwrapNestResponse<T>(payload: NestResponse<T> | T): T {
-  if (payload && typeof payload === 'object' && 'data' in payload && 'success' in payload) {
-    return (payload as NestResponse<T>).data
+  let curr: any = payload
+  while (curr && typeof curr === 'object' && 'data' in curr && ('success' in curr || 'statusCode' in curr)) {
+    curr = curr.data
   }
-  return payload as T
+  return curr as T
 }

@@ -138,7 +138,7 @@ function BookingWizardContent() {
                 dates={dates}
                 date={date}
                 chooseDate={chooseDate}
-                todayStr={new Date().toISOString().split("T")[0]}
+                todayStr={`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`}
                 slots={slots}
                 time={time}
                 selectTimeSlot={selectTimeSlot}

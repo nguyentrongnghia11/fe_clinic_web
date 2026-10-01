@@ -24,8 +24,8 @@ import { Button } from "@/modules/client/common/components/ui";
 import { useHomepageQuery } from "@/modules/client/directory/hooks/useDirectory";
 import {
   batchCheckoutBookingAction,
-  createMomoPaymentAction,
-  simulateMomoPaymentAction,
+  createPayosPaymentAction,
+  simulatePaymentAction,
   getPatientProfilesAction,
   createPatientProfileAction,
   getDoctorsAction,
@@ -35,7 +35,8 @@ import {
   getSpecialtyScheduleDatesAction,
   getMyAppointmentsAction,
 } from "../actions/booking.actions";
-import type { BatchBookingItem, PatientProfile, Doctor, SpecialtyService, TimeSlot, MomoPaymentMethod, MyAppointment } from "../services/bookingService";
+import type { BatchBookingItem, PatientProfile, Doctor, SpecialtyService, TimeSlot, PaymentMethodType, MyAppointment } from "../services/bookingService";
+
 import DocumentCodeScanner from "./modals/DocumentCodeScanner";
 import type { ScannedDocument } from "../utils/documentQrParser";
 import { parseAndMatchVietnamAddress } from "../utils/vietnamAddressParser";
@@ -86,7 +87,8 @@ export default function FamilyBookingView() {
   const [availableDates, setAvailableDates] = useState<string[]>([]);
 
   const [members, setMembers] = useState<MemberSelection[]>([]);
-  const [paymentMethod, setPaymentMethod] = useState<MomoPaymentMethod>("WALLET");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("PAYOS");
+
   const [note, setNote] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -491,20 +493,25 @@ export default function FamilyBookingView() {
 
       const { paymentId, bookingOrderId } = batchRes.data;
 
-      const momoRes = await createMomoPaymentAction(paymentId, paymentMethod);
-      if (!momoRes.success) {
-        setErrorMsg(momoRes.error || "Không thể khởi tạo cổng thanh toán MoMo.");
+      if (paymentMethod === "COUNTER") {
+        router.push(`/thanh-toan/ket-qua?bookingOrderId=${bookingOrderId}`);
+        return;
+      }
+
+      const payosRes = await createPayosPaymentAction(bookingOrderId, finalTotalAmount, `GIA DINH ${bookingOrderId.slice(0, 8)}`);
+      if (!payosRes.success) {
+        setErrorMsg(payosRes.error || "Không thể khởi tạo cổng thanh toán PayOS.");
         setIsSubmitting(false);
         return;
       }
 
-      if (momoRes.data.payUrl) {
-        window.location.href = momoRes.data.payUrl;
+      if (payosRes.data.checkoutUrl) {
+        window.location.href = payosRes.data.checkoutUrl;
         return;
       }
 
-      await simulateMomoPaymentAction(paymentId);
-      router.push(`/thanh-toan/momo-ket-qua?bookingOrderId=${bookingOrderId}`);
+      await simulatePaymentAction(paymentId || bookingOrderId);
+      router.push(`/thanh-toan/ket-qua?bookingOrderId=${bookingOrderId}`);
       return;
     } catch (err: any) {
       setErrorMsg(err?.message || "Đã xảy ra lỗi trong quá trình đặt lịch.");
@@ -535,20 +542,21 @@ export default function FamilyBookingView() {
       }
 
       const { paymentId, bookingOrderId } = batchRes.data;
-      const simRes = await simulateMomoPaymentAction(paymentId);
+      const simRes = await simulatePaymentAction(paymentId || bookingOrderId);
       if (!simRes.success) {
-        setErrorMsg(simRes.error || "Không thể giả lập thanh toán MoMo.");
+        setErrorMsg(simRes.error || "Không thể giả lập thanh toán.");
         setIsSubmitting(false);
         return;
       }
 
-      window.location.assign(`/thanh-toan/momo-ket-qua?bookingOrderId=${bookingOrderId}&resultCode=0&message=Thanh+toan+thanh+cong`);
+      window.location.assign(`/thanh-toan/ket-qua?bookingOrderId=${bookingOrderId}`);
     } catch (err: any) {
       setErrorMsg(err?.message || "Đã xảy ra lỗi trong quá trình giả lập thanh toán.");
     } finally {
       setIsSubmitting(false);
     }
   };
+
 
   const selectedBranchName = branches.find((b) => b.id === selectedBranchId)?.name || "Cơ sở phòng khám";
 
@@ -1236,7 +1244,7 @@ export default function FamilyBookingView() {
             )}
 
             {/* ========================================================================= */}
-            {/* BƯỚC 3: THANH TOÁN (CỔNG MOMO / ATM / THẺ QUỐC TẾ)                        */}
+            {/* BƯỚC 3: THANH TOÁN (PAYOS VIETQR / TẠI QUẦY)                              */}
             {/* ========================================================================= */}
             {currentStep === 3 && (
               <div>
@@ -1246,51 +1254,66 @@ export default function FamilyBookingView() {
                     <div className="flex-1">
                       <h2 className="text-lg font-semibold text-slate-950">Chọn phương thức thanh toán</h2>
                       <p className="mt-1 text-sm text-slate-500">
-                        Bạn sẽ được chuyển đến cổng MoMo để hoàn tất giao dịch.
+                        Thanh toán trực tuyến 24/7 an toàn qua cổng VietQR PayOS bằng mọi ứng dụng ngân hàng & ví điện tử.
                       </p>
 
-                      <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                        {([
-                          ["WALLET", "Ví MoMo", "Quét QR bằng ứng dụng MoMo", "MoMo"],
-                          ["ATM", "Thẻ ATM nội địa", "Thanh toán bằng tài khoản/thẻ Napas", "ATM"],
-                          ["CREDIT_CARD", "Visa/Mastercard/JCB", "Thanh toán bằng thẻ quốc tế", "CARD"],
-                        ] as const).map(([value, label, description, badge]) => {
-                          const isSelected = paymentMethod === value;
+                      <div className="mt-6 grid gap-3 sm:grid-cols-1">
+                        {[
+                          {
+                            value: "PAYOS" as PaymentMethodType,
+                            label: "Chuyển khoản VietQR",
+                            description: "Quét mã QR tự động xác nhận qua mọi ứng dụng ngân hàng & ví điện tử",
+                            badge: "Khuyên dùng",
+                            badgeColor: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
+                            activeClass: "border-slate-300 bg-white shadow-2xs",
+                            checkClass: "border-emerald-600 bg-emerald-600 text-white",
+                          },
+                        ].map((opt) => {
+                          const isSelected = paymentMethod === opt.value;
                           return (
                             <button
-                              key={value}
+                              key={opt.value}
                               type="button"
-                              onClick={() => setPaymentMethod(value)}
-                              className={`flex min-h-24 items-center gap-3 rounded-md border p-4 text-left transition ${isSelected
-                                ? "border-pink-500 bg-pink-50/50 ring-1 ring-pink-500"
-                                : "border-slate-200 bg-white hover:border-slate-400"
+                              onClick={() => setPaymentMethod(opt.value)}
+                              className={`flex items-center gap-4 rounded-lg border p-4 text-left transition cursor-pointer ${isSelected
+                                ? opt.activeClass
+                                : "border-slate-200 bg-white hover:border-slate-300"
                                 }`}
                             >
-                              <span
-                                className={`grid h-10 min-w-10 place-items-center rounded text-[10px] font-bold ${value === "WALLET"
-                                  ? "bg-[#a50064] text-white"
-                                  : value === "ATM"
-                                    ? "bg-blue-50 text-blue-700"
-                                    : "bg-slate-100 text-slate-700"
+                              <div className="h-11 w-24 shrink-0 rounded-md bg-white border border-slate-200 shadow-2xs px-2 py-1 flex items-center justify-center">
+                                <img
+                                  src="/imgs/vietqr-logo.svg"
+                                  alt="VietQR Logo"
+                                  className="w-full h-full object-contain"
+                                />
+                              </div>
+
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-sm font-bold text-slate-900">{opt.label}</span>
+                                  {opt.badge && (
+                                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${opt.badgeColor}`}>
+                                      {opt.badge}
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="mt-1 block text-xs leading-4 text-slate-500">{opt.description}</span>
+                              </div>
+
+                              <div
+                                className={`grid h-5 w-5 place-items-center rounded-full border-2 ${isSelected
+                                  ? opt.checkClass
+                                  : "border-slate-300 bg-white"
                                   }`}
                               >
-                                {badge}
-                              </span>
-                              <span className="min-w-0 flex-1">
-                                <span className="block text-sm font-semibold text-slate-950">{label}</span>
-                                <span className="mt-1 block text-xs leading-4 text-slate-500">{description}</span>
-                              </span>
-                              <span
-                                className={`h-5 w-5 rounded-full border-2 ${isSelected
-                                  ? "border-pink-600 bg-pink-600 shadow-[inset_0_0_0_4px_white]"
-                                  : "border-slate-400"
-                                  }`}
-                              />
+                                {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                              </div>
                             </button>
                           );
                         })}
                       </div>
                     </div>
+
 
                     <p className="mt-7 border-t border-slate-100 pt-4 text-center text-xs text-slate-400">
                       Lịch khám được giữ tối đa 10 phút sau khi tạo yêu cầu thanh toán.
@@ -1378,8 +1401,8 @@ export default function FamilyBookingView() {
                       </h2>
                       <ol className="mt-3 list-inside list-decimal space-y-2 text-xs leading-5 text-slate-600">
                         <li>Nhấn “Tiến hành thanh toán”.</li>
-                        <li>Thanh toán trên cổng MoMo.</li>
-                        <li>Chờ hệ thống xác nhận giao dịch.</li>
+                        <li>Quét mã VietQR trên cổng PayOS hoặc ứng dụng ngân hàng.</li>
+                        <li>Hệ thống tự động xác nhận và phát hành phiếu khám.</li>
                       </ol>
                     </section>
                   </aside>
@@ -1414,12 +1437,11 @@ export default function FamilyBookingView() {
                       isLoading={isSubmitting}
                       className="px-7 py-2.5"
                     >
-                      {paymentMethod === "ATM"
-                        ? "Thanh toán Thẻ ATM nội địa →"
-                        : paymentMethod === "CREDIT_CARD"
-                          ? "Thanh toán Thẻ quốc tế →"
-                          : "Thanh toán Ví MoMo →"}
+                      {paymentMethod === "COUNTER"
+                        ? "Xác nhận & Thanh toán tại quầy →"
+                        : "Thanh toán"}
                     </Button>
+
                   </div>
                 </footer>
               </div>

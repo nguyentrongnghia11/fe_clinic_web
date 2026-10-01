@@ -234,7 +234,7 @@ export function ProfileAppointments() {
                 )}
                 {item.status === "HOLD" && (
                   <Link
-                    href={`/thanh-toan/momo-ket-qua?appointmentId=${item.id}`}
+                    href={`/thanh-toan/ket-qua?appointmentId=${item.id}`}
                     className="block w-full rounded-lg border border-amber-400 bg-amber-50/50 px-3.5 py-2 text-center text-xs font-semibold text-amber-700 hover:bg-amber-100 transition"
                   >
                     Kiểm tra thanh toán

@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useMemo, useEffect } from "react"
-import { X, Pencil, Activity, AlertCircle } from "lucide-react"
+import { X, Pencil, Activity, AlertCircle, MapPin } from "lucide-react"
 import { Button } from "../../../common/components/ui/Button"
 import type { PatientProfile } from "../../services/bookingService"
 import { updatePatientProfileAction } from "../../actions/booking.actions"
@@ -42,15 +42,6 @@ interface EditProfileForm {
   bloodGroup?: string | null
   height?: number | string | null
   weight?: number | string | null
-}
-
-function InfoField({ label, value, mono, span2 }: { label: string; value: React.ReactNode; mono?: boolean; span2?: boolean }) {
-  return (
-    <div className={`p-3 rounded-xl bg-slate-50 border border-slate-100 ${span2 ? 'col-span-2' : ''}`}>
-      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-      <p className={`mt-1 font-semibold text-slate-800 ${mono ? 'font-mono' : ''}`}>{value || "—"}</p>
-    </div>
-  )
 }
 
 function InputField({
@@ -230,32 +221,75 @@ export default function PatientProfileDetailModal({
 
   const relationLabel = isSelfProfile(profile) ? "Bản thân (Chủ tài khoản)" : RELATION_LABELS[profile.relationshipToAccount || ""] || "Người thân"
 
+  const patientAge = profile.dateOfBirth
+    ? Math.abs(new Date(Date.now() - new Date(profile.dateOfBirth).getTime()).getUTCFullYear() - 1970)
+    : null
+
+  const bmiValue = profile.height && profile.weight
+    ? Number((Number(profile.weight) / ((Number(profile.height) / 100) ** 2)).toFixed(1))
+    : null
+  const bmiHighlight = bmiValue
+    ? bmiValue < 18.5
+      ? "Thiếu cân"
+      : bmiValue < 23
+      ? "Bình thường"
+      : bmiValue < 25
+      ? "Tiền béo phì"
+      : "Thừa cân"
+    : undefined
+
+  const renderTags = (text?: string | null, isAlert = false, emptyText = "Không ghi nhận") => {
+    if (!text || !text.trim() || text.includes("Không có") || text.includes("Chưa ghi nhận")) {
+      return <span className="text-slate-400 font-normal italic text-xs">{emptyText}</span>
+    }
+    const items = text.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean)
+    if (items.length === 0) {
+      return <span className="text-slate-400 font-normal italic text-xs">{emptyText}</span>
+    }
+    return (
+      <div className="flex flex-wrap gap-1.5 mt-1">
+        {items.map((item, idx) => (
+          <span
+            key={idx}
+            className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+              isAlert
+                ? "bg-rose-50 text-rose-700 border border-rose-200/80"
+                : "bg-slate-100 text-slate-700 border border-slate-200/80"
+            }`}
+          >
+            {item}
+          </span>
+        ))}
+      </div>
+    )
+  }
+
   return (
-    <div className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn">
-      <div className="relative w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+    <div 
+      className="fixed inset-0 z-[100000] flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn"
+      onClick={onClose}
+    >
+      <div 
+        className="relative w-full max-w-xl rounded-xl bg-white p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[88vh] flex flex-col" 
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 shrink-0">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-100 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-bold text-xs ${
-                isSelfProfile(profile)
-                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
-                  : "bg-sky-50 text-sky-700 border border-sky-200/60"
-              }`}
-            >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg font-bold text-xs bg-slate-100 text-slate-700 border border-slate-200 tracking-wider">
               {profile.fullName.trim().split(/\s+/).slice(-2).map((p: string) => p[0]).join("").toUpperCase() || "BN"}
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-slate-900 truncate">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">
                 {isEditing ? "Chỉnh sửa hồ sơ bệnh nhân" : profile.fullName}
               </h3>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="inline-block rounded-md px-2 py-0.5 text-[10px] font-semibold bg-slate-100 text-slate-600">
+              <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                <span className="inline-flex items-center rounded px-2 py-0.5 text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200/80">
                   {relationLabel}
                 </span>
                 {profile.patientCode && (
-                  <span className="font-mono text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200/50">
-                    {profile.patientCode}
+                  <span className="font-mono text-[11px] text-slate-600 bg-slate-100 border border-slate-200/90 px-2 py-0.5 rounded">
+                    Mã BN: {profile.patientCode}
                   </span>
                 )}
               </div>
@@ -265,98 +299,163 @@ export default function PatientProfileDetailModal({
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition cursor-pointer"
+            aria-label="Đóng"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* VIEW MODE */}
+        {/* VIEW MODE: Phong cách hồ sơ y bạ chuẩn bệnh viện */}
         {!isEditing ? (
-          <div className="overflow-y-auto pr-1 space-y-3 flex-1 text-xs">
-            <div className="grid grid-cols-2 gap-2.5">
-              <InfoField label="Mã hồ sơ (Mã BN)" value={profile.patientCode} mono />
-              <InfoField
-                label="Ngày sinh & Tuổi"
-                value={
-                  profile.dateOfBirth
-                    ? `${new Date(profile.dateOfBirth).toLocaleDateString("vi-VN")} (${Math.abs(new Date(Date.now() - new Date(profile.dateOfBirth).getTime()).getUTCFullYear() - 1970)} tuổi)`
-                    : "—"
-                }
-              />
-              <InfoField label="Giới tính" value={profile.gender === "MALE" ? "Nam" : profile.gender === "FEMALE" ? "Nữ" : "Khác"} />
-              <InfoField label="Số điện thoại" value={profile.phoneNumber} mono />
-              <InfoField label="Số CCCD / Hộ chiếu" value={profile.nationalId} mono />
-              <InfoField label="Mã BHYT / BHXH" value={profile.healthInsuranceNumber} mono />
-              <InfoField label="Nghề nghiệp" value={profile.occupation} />
-              <InfoField label="Dân tộc / Quốc tịch" value={`${profile.ethnicity || "Kinh"} / ${profile.nationality || "Việt Nam"}`} />
-              <InfoField label="Địa chỉ cư trú" value={profile.address || profile.streetAddress} span2 />
+          <div className="overflow-y-auto pr-1.5 space-y-4 flex-1 text-xs custom-scrollbar">
+            {/* 1. THÔNG TIN HÀNH CHÍNH & ĐỊNH DANH */}
+            <div>
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                Thông tin hành chính
+              </h4>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3">
+                <div>
+                  <span className="text-[11px] text-slate-400 block">Ngày sinh</span>
+                  <span className="font-semibold text-slate-800 text-xs">
+                    {profile.dateOfBirth ? new Date(profile.dateOfBirth).toLocaleDateString("vi-VN") : "—"}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-[11px] text-slate-400 block">Tuổi</span>
+                  <span className="font-semibold text-slate-800 text-xs">
+                    {patientAge ? `${patientAge} tuổi` : "—"}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-[11px] text-slate-400 block">Giới tính</span>
+                  <span className="font-semibold text-slate-800 text-xs">
+                    {profile.gender === "MALE" ? "Nam" : profile.gender === "FEMALE" ? "Nữ" : "Khác"}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-[11px] text-slate-400 block">Số điện thoại</span>
+                  <span className="font-semibold font-mono text-slate-800 text-xs">
+                    {profile.phoneNumber || "—"}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-[11px] text-slate-400 block">Số CCCD / Định danh</span>
+                  <span className="font-semibold font-mono text-slate-800 text-xs">
+                    {profile.nationalId || "—"}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-[11px] text-slate-400 block">Mã thẻ BHYT / BHXH</span>
+                  <span className="font-semibold font-mono text-slate-800 text-xs">
+                    {profile.healthInsuranceNumber || "—"}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-[11px] text-slate-400 block">Dân tộc</span>
+                  <span className="font-semibold text-slate-800 text-xs">
+                    {profile.ethnicity || "Kinh"}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-[11px] text-slate-400 block">Quốc tịch</span>
+                  <span className="font-semibold text-slate-800 text-xs">
+                    {profile.nationality || "Việt Nam"}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-[11px] text-slate-400 block">Nghề nghiệp</span>
+                  <span className="font-semibold text-slate-800 text-xs">
+                    {profile.occupation || "—"}
+                  </span>
+                </div>
+
+                <div className="col-span-2 sm:col-span-3 pt-1 border-t border-slate-100">
+                  <span className="text-[11px] text-slate-400 block">Địa chỉ cư trú</span>
+                  <div className="flex items-start gap-1.5 mt-0.5 text-slate-800 font-medium">
+                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                    <span>{profile.address || profile.streetAddress || "Chưa cập nhật địa chỉ"}</span>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            {/* Giám hộ */}
+            {/* 2. THỂ TRẠNG & CHỈ SỐ Y BẠ (BẢNG TỐI GIẢN) */}
+            <div className="border-t border-slate-100 pt-3.5 space-y-3">
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <Activity className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Chỉ số thể trạng & Tiền sử y tế</span>
+              </h4>
+
+              {/* Bảng 4 chỉ số y bạ chuẩn tối giản */}
+              <div className="border border-slate-200 rounded divide-x divide-slate-200 grid grid-cols-4 bg-white text-center py-2.5">
+                <div>
+                  <span className="text-[10px] uppercase font-semibold text-slate-400 block tracking-wider">Chiều cao</span>
+                  <span className="text-xs font-bold text-slate-900 mt-0.5 block">{profile.height ? `${profile.height} cm` : "—"}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-semibold text-slate-400 block tracking-wider">Cân nặng</span>
+                  <span className="text-xs font-bold text-slate-900 mt-0.5 block">{profile.weight ? `${profile.weight} kg` : "—"}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-semibold text-slate-400 block tracking-wider">BMI</span>
+                  <span className="text-xs font-bold text-slate-900 mt-0.5 block">
+                    {bmiValue ? `${bmiValue}` : "—"}
+                    {bmiHighlight && <span className="text-[10px] font-medium text-slate-500 ml-1">({bmiHighlight})</span>}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-semibold text-slate-400 block tracking-wider">Nhóm máu</span>
+                  <span className="text-xs font-bold text-slate-900 mt-0.5 block">
+                    {profile.bloodGroup ? `${profile.bloodGroup}` : "—"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Tiền sử y tế dạng Badge / Pill Tags */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <span className="text-[11px] text-slate-500 font-medium block">Tiền sử bệnh lý</span>
+                  {renderTags(profile.medicalHistory, false, "Chưa ghi nhận bệnh lý mạn tính")}
+                </div>
+                <div>
+                  <span className="text-[11px] text-slate-500 font-medium block">Tiền sử dị ứng</span>
+                  {renderTags(profile.allergies, true, "Chưa ghi nhận tiền sử dị ứng")}
+                </div>
+              </div>
+            </div>
+
+            {/* 3. NGƯỜI GIÁM HỘ (NẾU CÓ) */}
             {(profile.guardianName || profile.guardianPhone) && (
-              <div className="rounded-xl border border-dashed border-emerald-200 bg-emerald-50/40 p-3 space-y-1.5">
-                <p className="text-[11px] font-bold text-emerald-800">Thông tin người giám hộ</p>
-                <div className="grid grid-cols-2 gap-2 text-slate-700">
-                  <p><span className="text-slate-400">Họ tên:</span> <span className="font-semibold">{profile.guardianName || "—"}</span></p>
-                  <p><span className="text-slate-400">SĐT:</span> <span className="font-semibold font-mono">{profile.guardianPhone || "—"}</span></p>
+              <div className="border-t border-slate-100 pt-3.5">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                  Người giám hộ (Bệnh nhân dưới 15 tuổi)
+                </h4>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <div>
+                    <span className="text-[11px] text-slate-400 block">Họ và tên</span>
+                    <span className="font-semibold text-slate-800 text-xs">{profile.guardianName || "—"}</span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-slate-400 block">Số điện thoại</span>
+                    <span className="font-semibold font-mono text-slate-800 text-xs">{profile.guardianPhone || "—"}</span>
+                  </div>
                   {profile.guardianRelationship && (
-                    <p className="col-span-2"><span className="text-slate-400">Quan hệ:</span> <span className="font-semibold">{profile.guardianRelationship}</span></p>
+                    <div>
+                      <span className="text-[11px] text-slate-400 block">Quan hệ</span>
+                      <span className="font-semibold text-slate-800 text-xs">{profile.guardianRelationship}</span>
+                    </div>
                   )}
                 </div>
               </div>
             )}
-
-            {/* Thể trạng & Tiền sử */}
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
-              <div className="flex items-center justify-between">
-                <p className="text-[11px] font-bold text-slate-900 flex items-center gap-1.5">
-                  <Activity className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Chỉ số thể trạng & Tiền sử y tế</span>
-                </p>
-                {profile.bloodGroup && (
-                  <span className="font-bold text-[10px] text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md">
-                    Nhóm máu {profile.bloodGroup}
-                  </span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 text-[11px]">
-                <div className="bg-white p-2 rounded-lg border border-slate-100">
-                  <span className="text-slate-400 block text-[10px]">Chiều cao</span>
-                  <span className="font-semibold text-slate-800">{profile.height ? `${profile.height} cm` : "—"}</span>
-                </div>
-                <div className="bg-white p-2 rounded-lg border border-slate-100">
-                  <span className="text-slate-400 block text-[10px]">Cân nặng</span>
-                  <span className="font-semibold text-slate-800">{profile.weight ? `${profile.weight} kg` : "—"}</span>
-                </div>
-                <div className="bg-white p-2 rounded-lg border border-slate-100">
-                  <span className="text-slate-400 block text-[10px]">BMI ước tính</span>
-                  <span className="font-bold text-slate-800">
-                    {profile.height && profile.weight
-                      ? (Number(profile.weight) / ((Number(profile.height) / 100) ** 2)).toFixed(1)
-                      : "—"}
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">Tiền sử bệnh lý</span>
-                <p className="font-medium text-slate-800 bg-white p-2 rounded-lg border border-slate-100">
-                  {profile.medicalHistory || "Chưa ghi nhận bệnh lý mạn tính"}
-                </p>
-              </div>
-
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">Tiền sử dị ứng</span>
-                <p className={`font-medium p-2 rounded-lg border ${
-                  profile.allergies && !profile.allergies.includes("Không có")
-                    ? "bg-amber-50 text-amber-900 border-amber-200 font-semibold"
-                    : "bg-white text-slate-800 border-slate-100"
-                }`}>
-                  {profile.allergies || "Chưa ghi nhận tiền sử dị ứng"}
-                </p>
-              </div>
-            </div>
           </div>
         ) : (
           /* EDIT MODE */
@@ -546,14 +645,18 @@ export default function PatientProfileDetailModal({
               <button
                 type="button"
                 onClick={startEdit}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 border border-emerald-200/80 px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100/70 transition shadow-2xs cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded bg-emerald-700 hover:bg-emerald-800 px-4 py-2 text-xs font-semibold text-white transition shadow-xs cursor-pointer"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 <span>Chỉnh sửa hồ sơ</span>
               </button>
-              <Button variant="outline" size="sm" onClick={onClose} className="text-xs">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+              >
                 Đóng
-              </Button>
+              </button>
             </>
           ) : (
             <>
@@ -561,11 +664,11 @@ export default function PatientProfileDetailModal({
                 type="button"
                 disabled={isSaving}
                 onClick={() => setIsEditing(false)}
-                className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+                className="rounded border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
               >
                 Hủy bỏ
               </button>
-              <Button size="sm" isLoading={isSaving} onClick={handleSave} className="text-xs px-4">
+              <Button size="sm" isLoading={isSaving} onClick={handleSave} className="text-xs px-5">
                 Lưu thay đổi
               </Button>
             </>

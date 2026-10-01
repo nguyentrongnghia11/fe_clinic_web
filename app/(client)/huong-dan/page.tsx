@@ -28,7 +28,7 @@ export default function GuidePage() {
     {
       step: '01',
       title: 'Đặt lịch hẹn khám online',
-      desc: 'Chủ động chọn Chuyên khoa, Bác sĩ chỉ định hoặc Khám ngoài giờ. Điền thông tin bệnh nhân và thanh toán qua MoMo hoặc giữ chỗ.',
+      desc: 'Chủ động chọn Chuyên khoa, Bác sĩ chỉ định hoặc Khám ngoài giờ. Điền thông tin bệnh nhân và thanh toán qua PayOS (VietQR) hoặc giữ chỗ.',
       icon: Calendar,
       badge: 'Nhanh chóng & Tiết kiệm thời gian',
       details: [
@@ -146,9 +146,9 @@ export default function GuidePage() {
                 <CreditCard className="h-6 w-6" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-slate-900">Thanh toán MoMo & Giữ chỗ tức thì</h3>
+                <h3 className="text-base font-bold text-slate-900">Thanh toán PayOS (VietQR) & Giữ chỗ tức thì</h3>
                 <p className="mt-1 text-xs text-slate-600 leading-relaxed">
-                  Giữ slot khám trong 10 phút, tích hợp cổng thanh toán MoMo an toàn hoặc giữ chỗ thanh toán trực tiếp tại phòng khám.
+                  Giữ slot khám trong 10 phút, tích hợp cổng thanh toán VietQR tự động hoặc giữ chỗ thanh toán trực tiếp tại quầy.
                 </p>
               </div>
             </div>

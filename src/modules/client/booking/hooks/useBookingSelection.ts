@@ -1,11 +1,11 @@
 "use client"
 
-import { useState, useMemo, useEffect } from "react"
-import { useSearchParams } from "next/navigation"
+import { useState, useEffect } from "react"
 import type { Doctor, SpecialtyService } from "../services/bookingService"
-import { BOOKING_FLOWS, parseBookingFlow, type BookingFlow, receptionPlaceholder } from "../utils/bookingHelpers"
-import { findBranchBySlugOrId, findSpecialtyBySlugOrId, findDoctorBySlugOrId } from "@/common/utils/slug"
+import { receptionPlaceholder } from "../utils/bookingHelpers"
 import type { HealthPackage } from "@/modules/client/directory/types/directory.types"
+import { useBookingFlowConfig } from "./useBookingFlowConfig"
+import { useBookingFilteredCatalog } from "./useBookingFilteredCatalog"
 
 export interface UseBookingSelectionOptions {
   directory: any
@@ -15,6 +15,10 @@ export interface UseBookingSelectionOptions {
   setError: (msg: string) => void
 }
 
+/**
+ * Hook quản lý trạng thái chọn dịch vụ, bác sĩ, cơ sở trong Booking Wizard.
+ * Tái cấu trúc theo SRP: Tách URL Flow Parser (useBookingFlowConfig) và Catalog Filter (useBookingFilteredCatalog).
+ */
 export function useBookingSelection({
   directory,
   doctors,
@@ -22,68 +26,30 @@ export function useBookingSelection({
   services = [],
   setError,
 }: UseBookingSelectionOptions) {
-  const searchParams = useSearchParams()
+  // 1. Phân giải flow và config từ URL (SRP: useBookingFlowConfig)
+  const flowConfigResult = useBookingFlowConfig({ directory, doctors })
+  const {
+    searchParams,
+    bookingFlow,
+    isFollowupMode,
+    followupDiagnosis,
+    followupLastVisitDate,
+    flowConfig,
+    choosesDoctor,
+    isDoctorShiftBooking,
+    showsDoctorPicker,
+    isHealthPackage,
+    hasDoctorStep,
+    steps,
+    rawServiceParam,
+    rawPackageParam,
+    requestedProfileId,
+    requestedDoctor,
+    requestedSpecialtyId,
+    requestedBranchId,
+  } = flowConfigResult
 
-  // 1. Phân giải flow và config từ URL
-  const urlFlow = searchParams.get("flow") || searchParams.get("type")
-  const rawDoctorParam = searchParams.get("doctor") || searchParams.get("doctorId")
-  const bookingFlow: BookingFlow = rawDoctorParam && !urlFlow ? "doctor" : parseBookingFlow(urlFlow)
-  const isFollowupMode = bookingFlow === "followup" || searchParams.get("flow") === "followup"
-  const followupDiagnosis = searchParams.get("diagnosis") || ""
-  const rawLastVisit = searchParams.get("lastVisit") || searchParams.get("date") || ""
-  const followupLastVisitDate = rawLastVisit.replace(/-/g, "/")
-
-  const flowConfig = useMemo(() => {
-    return BOOKING_FLOWS.find((item) => item.id === bookingFlow) ?? BOOKING_FLOWS[0]
-  }, [bookingFlow])
-
-  const choosesDoctor = bookingFlow === "online-consultation" || bookingFlow === "doctor" || isFollowupMode
-  const isDoctorShiftBooking = bookingFlow === "doctor" || bookingFlow === "online-consultation"
-  const showsDoctorPicker = choosesDoctor
-  const isHealthPackage = bookingFlow === "health-package"
-  const hasDoctorStep = !choosesDoctor && !isHealthPackage
-
-  const steps = useMemo(() => [
-    bookingFlow === "health-package" ? "Gói khám sức khỏe" : choosesDoctor ? "Bác sĩ phụ trách" : "Dịch vụ khám",
-    "Ngày & Giờ",
-    "Hồ sơ người bệnh",
-    "Xác nhận thông tin",
-    "Thanh toán",
-  ], [bookingFlow, choosesDoctor])
-
-  // 2. Phân giải tham số chỉ định từ URL
-  const rawBranchParam = searchParams.get("branch") || searchParams.get("branchId") || ""
-  const rawSpecialtyParam = searchParams.get("specialty") || searchParams.get("specialtyId") || ""
-  const rawServiceParam = searchParams.get("service") || searchParams.get("serviceId") || ""
-  const rawPackageParam = searchParams.get("package") || searchParams.get("packageId") || ""
-  const requestedProfileId = searchParams.get("profileId")
-
-  const matchedBranch = useMemo(() => {
-    return findBranchBySlugOrId(directory?.branches, rawBranchParam)
-  }, [directory?.branches, rawBranchParam])
-
-  const requestedDoctor = useMemo(() => {
-    if (!rawDoctorParam || !doctors.length) return null
-    return findDoctorBySlugOrId(doctors, rawDoctorParam)
-  }, [rawDoctorParam, doctors])
-
-  const matchedSpecialty = useMemo(() => {
-    return findSpecialtyBySlugOrId(directory?.specialties, rawSpecialtyParam)
-  }, [directory?.specialties, rawSpecialtyParam])
-
-  const requestedSpecialtyId = useMemo(() => {
-    if (matchedSpecialty) return String(matchedSpecialty.id)
-    if (requestedDoctor?.specialtyID) return String(requestedDoctor.specialtyID)
-    return rawSpecialtyParam || ""
-  }, [matchedSpecialty, requestedDoctor, rawSpecialtyParam])
-
-  const requestedBranchId = useMemo(() => {
-    if (matchedBranch?.id) return matchedBranch.id
-    if (requestedDoctor?.branchId) return requestedDoctor.branchId
-    return rawBranchParam || ""
-  }, [matchedBranch, requestedDoctor, rawBranchParam])
-
-  // 3. Trạng thái lựa chọn của người dùng
+  // 2. Trạng thái lựa chọn hiện tại của người dùng
   const [selectedBranchId, setSelectedBranchId] = useState(requestedBranchId || "")
   const [selectedSpecialtyId, setSelectedSpecialtyId] = useState(requestedSpecialtyId || "")
   const [doctor, setDoctor] = useState<Doctor | null>(requestedDoctor || null)
@@ -91,18 +57,29 @@ export function useBookingSelection({
   const [healthPackage, setHealthPackage] = useState<HealthPackage | null>(null)
   const [healthPackageBranchId, setHealthPackageBranchId] = useState(requestedBranchId || "")
 
-  const specialtyList = directory?.specialties || []
-  const appointmentBranches = directory?.branches || []
-  const specialtyServices = services.length > 0 ? services : (directory?.services || [])
-  const filteredDoctors = doctors
+  // 3. Lọc danh mục dịch vụ & gói khám theo lựa chọn (SRP: useBookingFilteredCatalog)
+  const catalog = useBookingFilteredCatalog({
+    directory,
+    services,
+    healthPackages,
+    selectedSpecialtyId,
+    selectedBranchId,
+    healthPackageBranchId,
+    doctor,
+    specialtyService,
+    setSpecialtyService,
+  })
 
-  const selectedSpecialty = useMemo(() => {
-    return specialtyList.find((s: any) => String(s.id) === selectedSpecialtyId) || null
-  }, [specialtyList, selectedSpecialtyId])
+  const {
+    specialtyList,
+    appointmentBranches,
+    specialtyServices,
+    facilityPackages,
+    selectedSpecialty,
+    specialty,
+  } = catalog
 
-  const specialty = selectedSpecialty?.name || doctor?.specialtyName || ""
-
-  // Đồng bộ lại khi doctors hoặc danh mục tải về
+  // 4. Đồng bộ lại khi doctors hoặc danh mục tải về
   useEffect(() => {
     if (requestedDoctor) {
       setDoctor(requestedDoctor)
@@ -129,11 +106,14 @@ export function useBookingSelection({
 
   useEffect(() => {
     if (rawServiceParam && specialtyServices.length && !specialtyService) {
-      const found = specialtyServices.find((s: any) => s.id === rawServiceParam || s.code === rawServiceParam || s.slug === rawServiceParam)
+      const found = specialtyServices.find(
+        (s: any) => s.id === rawServiceParam || s.code === rawServiceParam || s.slug === rawServiceParam
+      )
       if (found) setSpecialtyService(found)
     }
   }, [rawServiceParam, specialtyServices, specialtyService])
 
+  // 5. Handlers / Actions
   const branchName = (bId: string) =>
     appointmentBranches.find((b: any) => b.id === bId)?.name || ""
 
@@ -195,8 +175,8 @@ export function useBookingSelection({
     specialtyList,
     selectedSpecialty,
     appointmentBranches,
-    filteredDoctors,
-    facilityPackages: healthPackages,
+    filteredDoctors: doctors,
+    facilityPackages,
     branchName,
     chooseDoctor,
     chooseSpecialty,

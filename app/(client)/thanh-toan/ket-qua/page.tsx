@@ -5,24 +5,46 @@ import { Button } from "@/modules/client/common/components/ui/Button";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BarcodeFormat, QRCodeWriter } from "@zxing/library";
-import { Maximize2, X, Download, Calendar, Image as ImageIcon, MapPin } from "lucide-react";
+import { Maximize2, X, Download, Calendar, Image as ImageIcon, MapPin, QrCode } from "lucide-react";
 import {
   getCheckInPassAction,
   getPaymentStatusAction,
   getGoogleCalendarUrlAction,
   downloadIcsAction,
+  createPayosPaymentAction,
+  syncPaymentAction,
 } from "@/modules/client/booking/actions/booking.actions";
 import type { CheckInPass, PaymentStatusResult } from "@/modules/client/booking/services/bookingService";
 
 type ViewState = "checking" | "success" | "failed" | "pending";
 
-export default function MomoPaymentResultPage() {
+export default function PaymentResultPage() {
   const searchParams = useSearchParams();
   const appointmentId = searchParams.get("appointmentId") || searchParams.get("bookingOrderId") || "";
+  const orderCode = searchParams.get("orderCode") || "";
+  const code = searchParams.get("code") || "";
   const [state, setState] = useState<ViewState>("checking");
   const [payment, setPayment] = useState<PaymentStatusResult | null>(null);
   const [checkInPasses, setCheckInPasses] = useState<CheckInPass[]>([]);
   const [message, setMessage] = useState("");
+  const [retrying, setRetrying] = useState(false);
+
+  const handleOpenPayos = async () => {
+    if (!appointmentId) return;
+    setRetrying(true);
+    try {
+      const res = await createPayosPaymentAction(appointmentId, payment?.totalAmount || 1000);
+      if (res.success && res.data?.checkoutUrl) {
+        window.location.assign(res.data.checkoutUrl);
+      } else {
+        setMessage(res.success ? "Không lấy được link thanh toán PayOS" : res.error);
+      }
+    } catch (e: any) {
+      setMessage(e.message || "Lỗi kết nối PayOS");
+    } finally {
+      setRetrying(false);
+    }
+  };
 
   useEffect(() => {
     if (!appointmentId) {
@@ -36,6 +58,14 @@ export default function MomoPaymentResultPage() {
     let attempts = 0;
 
     const verify = async () => {
+      // Tự động đồng bộ trạng thái thanh toán từ PayOS Gateway
+      if (attempts === 0 || attempts % 2 === 0) {
+        await syncPaymentAction({
+          appointmentId,
+          orderCode: orderCode ? Number(orderCode) : undefined,
+        });
+      }
+
       const result = await getPaymentStatusAction(appointmentId);
       if (cancelled) return;
       if (!result.success) {
@@ -45,8 +75,10 @@ export default function MomoPaymentResultPage() {
       }
       setPayment(result.data);
       const isPaid =
-        result.data.paymentStatus === "SUCCESS" &&
-        (result.data.status === "CONFIRMED" || (result.data.status as any) === "PAID");
+        result.data.paymentStatus === "SUCCESS" ||
+        result.data.status === "CONFIRMED" ||
+        (result.data.status as any) === "PAID" ||
+        (result.data.status as any) === "EXAMINED";
 
       if (isPaid) {
         setState("success");
@@ -78,7 +110,7 @@ export default function MomoPaymentResultPage() {
 
       if (["FAILED", "CANCELLED", "REFUNDED"].includes(result.data.paymentStatus || "")) {
         setState("failed");
-        setMessage(result.data.paymentStatus === "FAILED" ? "Giao dịch MoMo không thành công." : "Giao dịch cần được kiểm tra thêm.");
+        setMessage(result.data.paymentStatus === "FAILED" ? "Giao dịch thanh toán không thành công." : "Giao dịch cần được kiểm tra thêm.");
         return;
       }
 
@@ -124,14 +156,14 @@ export default function MomoPaymentResultPage() {
               : state === "failed"
               ? "Thanh toán chưa thành công"
               : state === "pending"
-              ? "Đang chờ MoMo xác nhận"
+              ? "Đang chờ xác nhận thanh toán"
               : "Đang xác minh thanh toán"}
           </h1>
         </div>
         <p className="text-xs text-slate-500 max-w-lg mx-auto">
           {success
             ? "Lịch khám đã được xác nhận. Xuất trình mã QR check-in dưới đây khi đến phòng khám."
-            : message || "Hệ thống đang chờ kết quả IPN chính thức từ MoMo. Vui lòng không đóng trang."}
+            : message || "Hệ thống đang đồng bộ xác nhận kết quả thanh toán. Vui lòng không đóng trang."}
         </p>
 
         {/* Danh sách phiếu khám bệnh điện tử */}
@@ -172,14 +204,27 @@ export default function MomoPaymentResultPage() {
           >
             Về trang chủ
           </Button>
-          <Button
-            href="/profile/appointments"
-            variant="primary"
-            size="md"
-            className="w-full sm:w-auto"
-          >
-            Xem chi tiết lịch hẹn
-          </Button>
+          {!success ? (
+            <Button
+              variant="primary"
+              size="md"
+              isLoading={retrying}
+              onClick={handleOpenPayos}
+              className="w-full sm:w-auto bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center gap-2"
+            >
+              <QrCode className="w-4 h-4" />
+              Mở trang quét mã VietQR PayOS
+            </Button>
+          ) : (
+            <Button
+              href="/profile/appointments"
+              variant="primary"
+              size="md"
+              className="w-full sm:w-auto"
+            >
+              Xem chi tiết lịch hẹn
+            </Button>
+          )}
         </div>
       </section>
     </main>
@@ -386,21 +431,19 @@ function CheckInPassCard({ pass, index }: { pass: CheckInPass; index?: number })
           {/* CỘT TRÁI (5/12 CỘT TRÊN DESKTOP): QR Code, STT & Bệnh nhân */}
           <div className="relative md:col-span-5 p-4 sm:p-5 flex flex-col items-center justify-center text-center bg-white/80 border-b md:border-b-0 md:border-r-2 border-dashed border-slate-300">
             {/* VẾT CẮT VÉ RĂNG CƯA (TICKET NOTCHES) */}
-            {/* Desktop: Vết cắt trên và dưới ngay tại đường phân cách dọc */}
             <div className="hidden md:block absolute -top-2.5 -right-2.5 w-5 h-5 rounded-full bg-white border border-slate-200/90 z-10 pointer-events-none" />
             <div className="hidden md:block absolute -bottom-2.5 -right-2.5 w-5 h-5 rounded-full bg-white border border-slate-200/90 z-10 pointer-events-none" />
 
-            {/* Mobile: Vết cắt trái và phải ngay tại đường phân cách ngang */}
             <div className="md:hidden absolute -bottom-2.5 -left-2.5 w-5 h-5 rounded-full bg-white border border-slate-200/90 z-10 pointer-events-none" />
             <div className="md:hidden absolute -bottom-2.5 -right-2.5 w-5 h-5 rounded-full bg-white border border-slate-200/90 z-10 pointer-events-none" />
 
-            {/* Badge STT Khám - Phong cách vé số thứ tự tối giản */}
+            {/* Badge STT Khám */}
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-slate-100 text-slate-600 text-xs font-medium mb-2 border border-slate-200/80">
               <span>STT TIẾP ĐÓN:</span>
               <span className="text-base font-extrabold text-slate-950">{queueDisplay}</span>
             </div>
 
-            {/* QR Code to 125x125px (Click để phóng to) */}
+            {/* QR Code */}
             <div
               onClick={() => setShowZoom(true)}
               className="group relative w-32 h-32 bg-white p-2 rounded-lg shadow-2xs border border-slate-200 cursor-pointer hover:border-slate-400 transition-all flex items-center justify-center"
@@ -422,7 +465,7 @@ function CheckInPassCard({ pass, index }: { pass: CheckInPass; index?: number })
               <span>Chạm phóng to quét Kiosk</span>
             </button>
 
-            {/* Thông tin bệnh nhân: Tinh chỉnh nhẹ nhàng, thanh thoát */}
+            {/* Thông tin bệnh nhân */}
             <div className="mt-2.5 min-w-0 w-full pt-2 border-t border-slate-200/60 text-center">
               <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400 block">
                 Bệnh nhân tiếp đón
@@ -441,7 +484,6 @@ function CheckInPassCard({ pass, index }: { pass: CheckInPass; index?: number })
           {/* CỘT PHẢI (7/12 CỘT TRÊN DESKTOP): Cơ sở khám, Chi tiết khám, Lưu ý & Nút công cụ */}
           <div className="md:col-span-7 p-4 sm:p-5 flex flex-col justify-between">
             <div>
-              {/* Header phiếu: Nhẹ nhàng, thanh lịch chuẩn y tế */}
               <div className="flex items-start justify-between gap-3 pb-2.5 border-b border-slate-200/80">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">
@@ -462,7 +504,7 @@ function CheckInPassCard({ pass, index }: { pass: CheckInPass; index?: number })
                 </span>
               </div>
 
-              {/* Thông tin chi tiết lịch hẹn: Font medium/semibold hài hòa */}
+              {/* Thông tin chi tiết lịch hẹn */}
               <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
                 <div>
                   <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400 block">
@@ -526,7 +568,7 @@ function CheckInPassCard({ pass, index }: { pass: CheckInPass; index?: number })
               </p>
             </div>
 
-            {/* Bộ công cụ tiện ích (Lưu ảnh vé, Google Calendar, File .ics) */}
+            {/* Bộ công cụ tiện ích */}
             <div className="mt-3.5 pt-2.5 border-t border-slate-200/80 grid grid-cols-3 gap-2">
               <Button
                 type="button"
@@ -580,7 +622,7 @@ function CheckInPassCard({ pass, index }: { pass: CheckInPass; index?: number })
         </div>
       </div>
 
-      {/* Modal phóng to toàn màn hình mã QR (Kiosk Check-in Zoom) */}
+      {/* Modal phóng to toàn màn hình mã QR */}
       {showZoom && (
         <div
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
@@ -606,7 +648,6 @@ function CheckInPassCard({ pass, index }: { pass: CheckInPass; index?: number })
               <span className="text-lg font-black text-slate-950">{queueDisplay}</span>
             </div>
 
-            {/* Mã QR phóng to 240x240px */}
             <div className="w-60 h-60 mx-auto p-3 bg-white rounded-lg border border-slate-200 shadow-md flex items-center justify-center">
               <CheckInQr value={pass.qrPayload} />
             </div>
@@ -665,4 +706,3 @@ function CheckInQr({ value }: { value: string }) {
     </svg>
   );
 }
-

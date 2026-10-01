@@ -10,6 +10,7 @@ export interface UseBookingScheduleOptions {
   isDoctorShiftBooking: boolean
   choosesDoctor: boolean
   doctor: Doctor | null
+  setDoctor?: (doc: Doctor | null) => void
   specialtyService: SpecialtyService | null
   healthPackage: HealthPackage | null
   selectedBranchId: string
@@ -37,9 +38,25 @@ function mapCalculatedSlots(
       ? ({
           id: s.doctors[0].doctorId,
           displayName: s.doctors[0].doctorName,
+          fullName: s.doctors[0].doctorName,
+          academicRank: s.doctors[0].academicRank,
+          avatarUrl: s.doctors[0].avatarUrl || "",
+          experienceYears: s.doctors[0].experienceYears,
           consultationFee: s.doctors[0].consultationFee,
         } as any)
       : doctor || undefined,
+    availableDoctors: s.doctors?.map((d) => ({
+      id: d.doctorId,
+      slotId: d.slotId,
+      displayName: d.doctorName,
+      fullName: d.doctorName,
+      academicRank: d.academicRank,
+      avatarUrl: d.avatarUrl || "",
+      experienceYears: d.experienceYears,
+      consultationFee: d.consultationFee,
+      roomName: d.roomName,
+      remainingSlots: d.remainingSlots,
+    })) || [],
   }))
 }
 
@@ -48,6 +65,7 @@ export function useBookingSchedule({
   isDoctorShiftBooking,
   choosesDoctor,
   doctor,
+  setDoctor,
   specialtyService,
   healthPackage,
   selectedBranchId,
@@ -85,6 +103,10 @@ export function useBookingSchedule({
     setLoadingSlots(true)
     setSlotError("")
     autoLoadedDateRef.current = ""
+    setDates([])
+    setDate("")
+    setTime("")
+    setSlots([])
 
     void getBookingSlotsAction({
       branchId: activeBranchId,
@@ -105,28 +127,14 @@ export function useBookingSchedule({
       }
 
       if (res.data.availableDates?.length) {
-        setDates(res.data.availableDates)
-        const firstDate = res.data.availableDates[0]
+        const available = res.data.availableDates
+        setDates(available)
+        const firstDate = available[0]
+        setDate(firstDate)
 
-        // Tự động chọn ngày: giữ ngày hiện tại nếu vẫn hợp lệ, ngược lại chọn ngày đầu tiên
-        // Dùng current state qua callback để tránh stale closure
-        let targetDate = firstDate
-        setDate((curr) => {
-          if (curr && res.data.availableDates.includes(curr)) {
-            targetDate = curr
-          }
-          return targetDate
-        })
-
-        // Chỉ dùng slots từ response này nếu target là firstDate
-        // (backend trả slots của firstDate khi không truyền date param)
-        // Nếu target là ngày khác → Effect 2 sẽ tự fetch đúng slots
-        if (targetDate === firstDate && res.data.slots?.length) {
+        if (res.data.slots?.length) {
           autoLoadedDateRef.current = firstDate
           setSlots(mapCalculatedSlots(res.data.slots, doctor))
-        } else if (targetDate !== firstDate) {
-          // Để Effect 2 load slots cho targetDate (không set autoLoadedDateRef)
-          setSlots([])
         } else {
           setSlots([])
         }
@@ -240,6 +248,43 @@ export function useBookingSchedule({
     const matchedSlot = slots.find((s) => s.startTime === timeStr)
     if (matchedSlot?.doctorSlotId) {
       setSelectedDoctorSlotId(matchedSlot.doctorSlotId)
+    }
+    const docs = (matchedSlot as any)?.availableDoctors || []
+    if (docs.length > 0) {
+      setAvailableDoctors(
+        docs.map((d: any) => ({
+          doctor: {
+            id: d.id,
+            displayName: d.displayName,
+            fullName: d.fullName,
+            academicRank: d.academicRank,
+            avatarUrl: d.avatarUrl,
+            experienceYears: d.experienceYears,
+            consultationFee: d.consultationFee,
+          } as any,
+          slotId: d.slotId,
+        }))
+      )
+      if (setDoctor && !choosesDoctor && !isDoctorShiftBooking) {
+        const foundCurr = doctor && docs.some((d: any) => String(d.id) === String(doctor.id))
+        if (!foundCurr) {
+          const firstDoc = docs[0]
+          setDoctor({
+            id: firstDoc.id,
+            displayName: firstDoc.displayName,
+            fullName: firstDoc.fullName,
+            academicRank: firstDoc.academicRank,
+            avatarUrl: firstDoc.avatarUrl,
+            experienceYears: firstDoc.experienceYears,
+            consultationFee: firstDoc.consultationFee,
+          } as any)
+          if (firstDoc.slotId) {
+            setSelectedDoctorSlotId(firstDoc.slotId)
+          }
+        }
+      }
+    } else if (matchedSlot?.doctor && setDoctor && !choosesDoctor && !isDoctorShiftBooking) {
+      setDoctor(matchedSlot.doctor)
     }
   }
 

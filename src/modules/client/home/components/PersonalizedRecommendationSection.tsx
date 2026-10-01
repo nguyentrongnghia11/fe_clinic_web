@@ -157,7 +157,7 @@ export default function PersonalizedRecommendationSection({
       icon: Stethoscope,
       iconColor: "bg-emerald-50 text-[#0d6849]",
       image: "https://images.unsplash.com/photo-1532938911079-1b06ac7ceec7?auto=format&fit=crop&w=300&q=80",
-      href: `/dat-lich?type=specialty${branchSlug ? `&branch=${branchSlug}` : ""}`,
+      href: "/dat-lich?type=specialty",
       cta: "Đặt khám ngay",
     },
     {
@@ -181,7 +181,7 @@ export default function PersonalizedRecommendationSection({
       icon: Video,
       iconColor: "bg-teal-50 text-teal-700",
       image: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=300&q=80",
-      href: `/dat-lich?type=online-consultation${branchSlug ? `&branch=${branchSlug}` : ""}`,
+      href: "/dat-lich?type=online-consultation",
       cta: "Tư vấn ngay",
     },
     {
@@ -207,7 +207,7 @@ export default function PersonalizedRecommendationSection({
       icon: Users,
       iconColor: "bg-purple-50 text-purple-700",
       image: "https://images.unsplash.com/photo-1609220136736-443140cffec6?auto=format&fit=crop&w=300&q=80",
-      href: `/dat-lich?type=family${branchSlug ? `&branch=${branchSlug}` : ""}`,
+      href: "/dat-lich?type=family",
       cta: "Xem gói gia đình",
     },
     {
@@ -219,7 +219,7 @@ export default function PersonalizedRecommendationSection({
       icon: Clock,
       iconColor: "bg-amber-50 text-amber-800",
       image: "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=300&q=80",
-      href: `/dat-lich?type=after-hours${branchSlug ? `&branch=${branchSlug}` : ""}`,
+      href: "/dat-lich?type=after-hours",
       cta: "Đặt ngoài giờ",
     },
   ]

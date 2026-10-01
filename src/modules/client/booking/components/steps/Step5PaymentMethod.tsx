@@ -1,9 +1,10 @@
 "use client"
 
 import React from "react"
-import type { PatientProfile, Doctor, SpecialtyService } from "../../services/bookingService"
+import type { PatientProfile, Doctor, SpecialtyService, PaymentMethodType } from "../../services/bookingService"
 import type { HealthPackage, HealthPackageSchedule } from "@/modules/client/directory/types/directory.types"
 import { formatDate, formatTime, money, getDoctorName } from "../../utils/bookingHelpers"
+import { QrCode, ShieldCheck, Check } from "lucide-react"
 
 export interface Step5PaymentMethodProps {
   isHealthPackage: boolean
@@ -16,17 +17,24 @@ export interface Step5PaymentMethodProps {
   choosesDoctor: boolean
   date: string
   time: string
-  paymentMethod: "WALLET" | "ATM" | "CREDIT_CARD" | "PAYOS"
-  setPaymentMethod: (method: any) => void
+  paymentMethod: PaymentMethodType
+  setPaymentMethod: (method: PaymentMethodType) => void
   appliedVoucher?: { code: string; discountAmount: number; name?: string } | null
 }
 
 const PAYMENT_OPTIONS = [
-  ["WALLET", "Ví MoMo", "Quét QR bằng ứng dụng MoMo", "MoMo"],
-  ["ATM", "Thẻ ATM nội địa", "Thanh toán qua ngân hàng/Napas", "ATM"],
-  ["CREDIT_CARD", "Visa/Mastercard/JCB", "Thanh toán bằng thẻ quốc tế", "CARD"],
-  ["PAYOS", "Cổng PayOS (VietQR)", "Quét mã QR bằng ứng dụng ngân hàng", "PayOS"],
-] as const
+  {
+    value: "PAYOS" as PaymentMethodType,
+    label: "Chuyển khoản VietQR (PayOS)",
+    description: "Quét mã QR tự động xác nhận qua mọi ứng dụng ngân hàng & ví điện tử",
+    badge: "Khuyên dùng",
+    badgeColor: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
+    icon: QrCode,
+    iconColor: "text-emerald-700 bg-emerald-50 border border-emerald-200/70",
+    activeClass: "border-slate-300 bg-white shadow-2xs",
+    checkClass: "border-emerald-600 bg-emerald-600 text-white",
+  },
+]
 
 export default function Step5PaymentMethod({
   isHealthPackage,
@@ -45,145 +53,187 @@ export default function Step5PaymentMethod({
 }: Step5PaymentMethodProps) {
   const subtotal = isHealthPackage
     ? Number(healthPackage?.price || 0)
-    : doctor?.consultationFee || 0
+    : doctor?.consultationFee || specialtyService?.price || 300000
   const serviceFee = 10000
   const discountAmount = appliedVoucher?.discountAmount || 0
   const totalAmount = Math.max(0, subtotal + serviceFee - discountAmount)
 
+  const doctorName = choosesDoctor && doctor
+    ? getDoctorName(doctor)
+    : isHealthPackage && healthPackage
+      ? healthPackage.name
+      : specialtyService?.name || "Bác sĩ chuyên khoa"
+
+  const specialtyName = isHealthPackage
+    ? "Gói khám sức khỏe"
+    : (doctor as any)?.specialties?.[0]?.specialty?.name || (doctor as any)?.specialtyName || (doctor as any)?.specialty?.name || specialtyService?.name || "Khoa khám bệnh"
+
+  const branchName = (doctor as any)?.branchAssignments?.[0]?.branch?.name || (doctor as any)?.branchName || "VitaCare Clinic"
+  const roomName = (doctor as any)?.roomName || "Phòng khám sàng lọc"
+
+  const avatarSrc = doctor?.avatarUrl || "https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80"
+
+  const displayTime = isHealthPackage && healthPackageSchedule && healthPackageSlot
+    ? `${formatTime(healthPackageSlot.startTime)} – ${formatTime(healthPackageSlot.endTime)}`
+    : time || "08:00 – 08:30"
+
+  const displayDate = isHealthPackage && healthPackageSchedule
+    ? formatDate(healthPackageSchedule.examDate)
+    : formatDate(date)
 
   return (
-    <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-[1fr_320px]">
-      <section className="flex min-h-[430px] flex-col rounded-md border border-slate-200 bg-white p-4 sm:p-6 lg:p-8">
+    <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-[1fr_330px]">
+      {/* CỘT TRÁI: Chọn phương thức thanh toán + Hướng dẫn thanh toán */}
+      <section className="flex min-h-[430px] flex-col rounded-xl border border-slate-200 bg-white p-5 sm:p-7">
         <div className="flex-1">
-          <h2 className="text-lg font-semibold text-slate-950">Chọn phương thức thanh toán</h2>
-          <p className="mt-1 text-sm text-slate-500">Bạn sẽ được chuyển đến cổng MoMo để hoàn tất giao dịch.</p>
+          <h2 className="text-lg font-bold text-slate-900">Chọn phương thức thanh toán</h2>
+          <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+            Thanh toán trực tuyến 24/7 an toàn qua cổng VietQR PayOS bằng mọi ứng dụng ngân hàng & ví điện tử.
+          </p>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            {PAYMENT_OPTIONS.map(([value, label, description, badge]) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setPaymentMethod(value)}
-                className={`flex min-h-24 items-center gap-3 rounded-md border p-4 text-left transition ${
-                  paymentMethod === value
-                    ? "border-pink-500 bg-pink-50/50 ring-1 ring-pink-500"
-                    : "border-slate-200 bg-white hover:border-slate-400"
-                }`}
-              >
-                <span
-                  className={`grid h-10 min-w-10 place-items-center rounded text-[10px] font-bold ${
-                    value === "WALLET"
-                      ? "bg-[#a50064] text-white"
-                      : value === "ATM"
-                      ? "bg-blue-50 text-blue-700"
-                      : "bg-slate-100 text-slate-700"
-                  }`}
+          <div className="mt-5">
+            {PAYMENT_OPTIONS.map((opt) => {
+              const isSelected = paymentMethod === opt.value
+              const IconComp = opt.icon
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setPaymentMethod(opt.value)}
+                  className={`flex items-center gap-4 rounded-lg border p-4 text-left transition cursor-pointer w-full ${isSelected
+                    ? opt.activeClass
+                    : "border-slate-200 bg-white hover:border-slate-300"
+                    }`}
                 >
-                  {badge}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-slate-950">{label}</span>
-                  <span className="mt-1 block text-xs leading-4 text-slate-500">{description}</span>
-                </span>
-                <span
-                  className={`h-5 w-5 rounded-full border-2 ${
-                    paymentMethod === value
-                      ? "border-pink-600 bg-pink-600 shadow-[inset_0_0_0_4px_white]"
-                      : "border-slate-400"
-                  }`}
-                />
-              </button>
-            ))}
+                  <div className="h-11 w-24 shrink-0 rounded-md bg-white border border-slate-200 shadow-2xs px-2 py-1 flex items-center justify-center">
+                    <img
+                      src="/imgs/vietqr-logo.svg"
+                      alt="VietQR Logo"
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-bold text-slate-900">{opt.label}</span>
+                    </div>
+                    <span className="mt-1 block text-xs leading-4 text-slate-500">{opt.description}</span>
+                  </div>
+
+                  <div
+                    className={`grid h-5 w-5 place-items-center rounded-full border-2 ${isSelected
+                      ? opt.checkClass
+                      : "border-slate-300 bg-white"
+                      }`}
+                  >
+                    {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                  </div>
+                </button>
+              )
+            })}
           </div>
 
-          <div className="mt-7 w-full border border-slate-200 bg-slate-50 px-5 py-4 text-center">
-            <p className="text-[10px] font-semibold uppercase tracking-[.14em] text-slate-400">Số tiền thanh toán</p>
-            <p className="mt-2 text-2xl font-semibold text-green-700">{money(totalAmount)}</p>
+          {/* HƯỚNG DẪN THANH TOÁN (ẢNH 1 ĐÃ CHUYỂN QUA CỘT TRÁI) */}
+          <div className="mt-6 rounded-xl border border-slate-200/90 bg-slate-50/70 p-5 text-left">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 mb-3">
+              Hướng dẫn thanh toán
+            </h3>
+            <ol className="list-decimal list-inside space-y-2.5 text-xs text-slate-600 leading-relaxed">
+              <li>Nhấn <strong className="text-slate-800">“Tiến hành thanh toán”</strong>.</li>
+              <li>Quét mã VietQR trên cổng PayOS bằng mọi app ngân hàng.</li>
+              <li>Hệ thống tự động xác nhận lịch hẹn và cấp mã vé điện tử.</li>
+            </ol>
           </div>
         </div>
 
-        <p className="mt-7 border-t border-slate-100 pt-4 text-center text-xs text-slate-400">
+        <p className="mt-6 border-t border-slate-100 pt-3.5 text-center text-xs text-slate-400">
           Lịch khám được giữ tối đa 10 phút sau khi tạo yêu cầu thanh toán.
         </p>
       </section>
 
-      <aside className="space-y-4">
-        <section className="rounded-md border border-slate-200 bg-white p-5">
-          <h2 className="border-b border-slate-200 pb-4 font-semibold text-slate-950">Chi tiết lịch hẹn</h2>
-          <dl className="mt-4 space-y-4 text-sm">
-            {isHealthPackage && healthPackage ? (
-              <>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-slate-500">Gói khám</dt>
-                  <dd className="max-w-[170px] text-right font-medium">{healthPackage.name}</dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-slate-500">Thời gian</dt>
-                  <dd className="text-right font-medium">
-                    {healthPackageSchedule && healthPackageSlot
-                      ? `${formatTime(healthPackageSlot.startTime)} – ${formatTime(healthPackageSlot.endTime)}`
-                      : "—"}
-                    <span className="block text-xs font-normal text-slate-400">
-                      {healthPackageSchedule ? formatDate(healthPackageSchedule.examDate) : "—"}
-                    </span>
-                  </dd>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-slate-500">{choosesDoctor ? "Bác sĩ" : "Dịch vụ"}</dt>
-                  <dd className="max-w-[170px] text-right font-medium">
-                    {choosesDoctor && doctor ? getDoctorName(doctor) : specialtyService?.name}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-slate-500">Thời gian</dt>
-                  <dd className="text-right font-medium">
-                    {time}
-                    <span className="block text-xs font-normal text-slate-400">{formatDate(date)}</span>
-                  </dd>
-                </div>
-              </>
-            )}
+      {/* CỘT PHẢI: CHI TIẾT LỊCH HẸN & BẢNG GIÁ THEO THIẾT KẾ ẢNH 2 */}
+      <aside>
+        <section className="rounded-2xl border border-[#dce7cf] bg-[#f1f6eb] p-5 shadow-xs">
+          {/* Header Bác sĩ / Gói khám */}
+          <div className="flex items-start gap-3">
+            <img
+              src={avatarSrc}
+              alt={doctorName}
+              className="h-12 w-12 shrink-0 rounded-xl object-cover border border-slate-200/90 shadow-2xs"
+            />
+            <div className="min-w-0 flex-1">
+              <span className="inline-block px-2 py-0.5 rounded bg-white/90 border border-slate-200/80 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                {isHealthPackage ? "Gói khám sức khỏe" : "Bác sĩ chuyên khoa"}
+              </span>
+              <h3 className="mt-1 text-sm font-bold text-slate-900 leading-snug truncate">
+                {doctorName}
+              </h3>
+              <p className="text-xs text-slate-600 mt-0.5 truncate">
+                {specialtyName}
+              </p>
+            </div>
+          </div>
 
-            <div className="flex justify-between gap-4">
-              <dt className="text-slate-500">Người bệnh</dt>
-              <dd className="max-w-[170px] text-right font-medium">{selectedProfile?.fullName || "—"}</dd>
+          {/* Khối Thời gian & Địa điểm (Accent Line) */}
+          <div className="mt-4 pt-4 border-t border-slate-200/60 space-y-3.5">
+            <div className="border-l-2 border-emerald-400 pl-3">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                Thời gian khám
+              </p>
+              <p className="text-sm font-extrabold text-slate-900 mt-0.5">
+                {displayTime}
+              </p>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {displayDate}
+              </p>
             </div>
 
-            <div className="flex justify-between gap-4 border-t border-slate-100 pt-3">
-              <dt className="text-slate-500">Tiền khám</dt>
-              <dd className="text-right font-medium text-slate-900">{money(subtotal)}</dd>
+            <div className="border-l-2 border-emerald-400 pl-3">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                Cơ sở & Địa điểm
+              </p>
+              <p className="text-sm font-bold text-slate-900 mt-0.5">
+                {branchName}
+              </p>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {roomName}
+              </p>
             </div>
+          </div>
 
-            <div className="flex justify-between gap-4">
-              <dt className="text-slate-500">Phí tiện ích</dt>
-              <dd className="text-right font-medium text-slate-900">{money(serviceFee)}</dd>
-            </div>
-
-            {appliedVoucher && appliedVoucher.discountAmount > 0 && (
-              <div className="flex justify-between gap-4 text-emerald-800">
-                <dt className="font-medium">Mã ưu đãi ({appliedVoucher.code})</dt>
-                <dd className="font-bold text-right">-{money(appliedVoucher.discountAmount)}</dd>
+          {/* Khối Chi phí dự kiến */}
+          <div className="mt-4 pt-4 border-t border-slate-200/60">
+            <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-2.5">
+              Chi phí dự kiến
+            </h4>
+            <div className="space-y-2 text-xs">
+              <div className="flex justify-between items-center text-slate-600">
+                <span>{isHealthPackage ? "Phí gói khám" : "Phí khám chuyên khoa"}</span>
+                <span className="font-semibold text-slate-800">{money(subtotal)}</span>
               </div>
-            )}
-
-            <div className="flex items-end justify-between border-t border-slate-100 pt-3">
-              <dt className="font-bold text-slate-900 text-sm">Tổng cộng</dt>
-              <dd className="text-lg font-black text-slate-900">{money(totalAmount)}</dd>
+              <div className="flex justify-between items-center text-slate-600">
+                <span>Phí tiện ích dịch vụ</span>
+                <span className="font-semibold text-slate-800">{money(serviceFee)}</span>
+              </div>
+              {appliedVoucher && appliedVoucher.discountAmount > 0 && (
+                <div className="flex justify-between items-center text-emerald-800 font-medium">
+                  <span>Ưu đãi ({appliedVoucher.code})</span>
+                  <span className="font-bold">-{money(appliedVoucher.discountAmount)}</span>
+                </div>
+              )}
             </div>
 
-          </dl>
-        </section>
+            <div className="mt-3.5 pt-3 border-t border-slate-200/80 flex items-baseline justify-between">
+              <span className="text-sm font-bold text-slate-900">Tổng cộng</span>
+              <span className="text-lg font-black text-slate-900 underline decoration-slate-400 decoration-1 underline-offset-2">
+                {money(totalAmount)}
+              </span>
+            </div>
 
-        <section className="rounded-lg border border-slate-200 bg-slate-50/70 p-5">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">Hướng dẫn thanh toán</h2>
-          <ol className="mt-3 list-inside list-decimal space-y-2 text-xs leading-5 text-slate-600">
-            <li>Nhấn “Tiến hành thanh toán”.</li>
-            <li>Thanh toán trên cổng MoMo.</li>
-            <li>Chờ hệ thống xác nhận giao dịch.</li>
-          </ol>
+            <p className="mt-3 text-center text-[10px] text-slate-500">
+              Đã bao gồm VAT nếu có · Thanh toán an toàn
+            </p>
+          </div>
         </section>
       </aside>
     </div>

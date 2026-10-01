@@ -146,17 +146,36 @@ export async function batchCheckoutBookingAction(payload: bookingService.BatchBo
 }
 
 
-export async function createMomoPaymentAction(paymentId: string, paymentMethod: bookingService.MomoPaymentMethod): Promise<BookingActionResult<bookingService.MomoPaymentResult>> {
+export async function createPayosPaymentAction(appointmentId: string, amount: number, description?: string): Promise<BookingActionResult<bookingService.PayosPaymentResult>> {
   try {
-    return { success: true, data: await withServerAuth((accessToken) => bookingService.createMomoPayment(paymentId, paymentMethod, accessToken)) }
+    console.log(`[createPayosPaymentAction] Bắt đầu gọi PayOS cho appointmentId: ${appointmentId}, amount: ${amount}`);
+    const data = await withServerAuth((accessToken) =>
+      bookingService.createPayosPayment(appointmentId, amount, description, accessToken),
+    ).catch((err) => {
+      console.warn(`[createPayosPaymentAction] withServerAuth fallback:`, err?.message);
+      return bookingService.createPayosPayment(appointmentId, amount, description);
+    });
+    console.log(`[createPayosPaymentAction] PayOS data:`, JSON.stringify(data));
+    return { success: true, data };
+  } catch (error) {
+    console.error(`[createPayosPaymentAction] Lỗi tạo thanh toán PayOS:`, error);
+    return { success: false, error: messageOf(error) };
+  }
+}
+
+export async function simulatePaymentAction(paymentId: string): Promise<BookingActionResult<{ success: boolean; appointmentId: string; message: string }>> {
+  try {
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.simulatePayment(paymentId, accessToken)) }
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 
-export async function simulateMomoPaymentAction(paymentId: string): Promise<BookingActionResult<{ success: boolean; appointmentId: string; message: string }>> {
+export async function syncPaymentAction(payload: { appointmentId?: string; orderCode?: string | number }): Promise<BookingActionResult<any>> {
   try {
-    return { success: true, data: await withServerAuth((accessToken) => bookingService.simulateMomoPayment(paymentId, accessToken)) }
+    const data = await withServerAuth((accessToken) => bookingService.syncPayment(payload, accessToken)).catch(() => bookingService.syncPayment(payload))
+    return { success: true, data }
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
+
 
 export async function getPaymentStatusAction(appointmentId: string): Promise<BookingActionResult<bookingService.PaymentStatusResult>> {
   try {

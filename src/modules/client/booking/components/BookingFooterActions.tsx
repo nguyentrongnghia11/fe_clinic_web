@@ -42,8 +42,9 @@ export default function BookingFooterActions() {
       : step === 4
         ? "Thanh toán →"
         : step === 5
-          ? "Thanh toán MoMo →"
+          ? "Thanh toán"
           : "Tiếp tục →"
+
 
   return (
     <footer className="flex items-center justify-between border-t border-slate-200 bg-white px-3 sm:px-6 py-3 gap-2">

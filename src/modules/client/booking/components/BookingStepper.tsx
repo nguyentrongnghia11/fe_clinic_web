@@ -21,7 +21,8 @@ export default function BookingStepper() {
         ? "Chọn hồ sơ bệnh nhân"
         : step === 4
           ? "Xác nhận thông tin lịch khám"
-          : "Thanh toán qua MoMo"
+          : "Thanh toán VietQR (PayOS)"
+
 
   const currentIdx = step <= 1 ? 0 : step === 3 ? 1 : step === 4 ? 2 : 3
 

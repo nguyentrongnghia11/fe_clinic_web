@@ -1,12 +1,12 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import type { MomoPaymentMethod, Doctor, SpecialtyService, TimeSlot as Slot } from "../services/bookingService"
+import type { PaymentMethodType, Doctor, SpecialtyService, TimeSlot as Slot, PayosPaymentResult } from "../services/bookingService"
 import type { HealthPackage } from "@/modules/client/directory/types/directory.types"
 import {
   createBookingAction,
-  createMomoPaymentAction,
-  simulateMomoPaymentAction,
+  createPayosPaymentAction,
+  simulatePaymentAction,
 } from "../actions/booking.actions"
 
 export interface UseBookingPaymentOptions {
@@ -42,13 +42,22 @@ export function useBookingPayment({
 }: UseBookingPaymentOptions) {
   const [pending, startTransition] = useTransition()
   const [appliedVoucher, setAppliedVoucher] = useState<{ code: string; discountAmount: number; name?: string } | null>(null)
-  const [paymentMethod, setPaymentMethod] = useState<MomoPaymentMethod>("WALLET")
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("PAYOS")
   const [ticket, setTicket] = useState("")
   const [paymentId, setPaymentId] = useState("")
+  const [payosData, setPayosData] = useState<PayosPaymentResult | null>(null)
+  const [showPayosModal, setShowPayosModal] = useState(false)
+
+  // Tính tổng tiền thanh toán
+  const subtotal = isHealthPackage
+    ? Number(healthPackage?.price || 0)
+    : doctor?.consultationFee || specialtyService?.price || 300000
+  const serviceFee = 10000
+  const discountAmount = appliedVoucher?.discountAmount || 0
+  const totalAmount = Math.max(0, subtotal + serviceFee - discountAmount)
 
   // ─────────────────────────────────────────────────────────────
   // Helper dùng chung: tạo booking và trả về result
-  // Tránh duplicate logic giữa submit() và handleSimulatePayment()
   // ─────────────────────────────────────────────────────────────
   async function resolveBooking() {
     if (!selectedProfileId) {
@@ -99,7 +108,7 @@ export function useBookingPayment({
   }
 
   // ─────────────────────────────────────────────────────────────
-  // Xác nhận đặt lịch → tạo booking → redirect sang MoMo
+  // Xác nhận đặt lịch → tạo booking → chuyển hướng sang PayOS
   // ─────────────────────────────────────────────────────────────
   const submit = () => {
     setError("")
@@ -108,18 +117,34 @@ export function useBookingPayment({
       if (!result) return setError("Thông tin gói, dịch vụ hoặc khung giờ đã chọn không còn hợp lệ.")
       if (!result.success) return handleActionError(result.error)
 
-      setTicket(result.data.appointmentId)
+      const appointmentId = result.data.appointmentId
+      setTicket(appointmentId)
       setPaymentId(result.data.paymentId)
-      setStep(6)
 
-      const momo = await createMomoPaymentAction(result.data.paymentId, paymentMethod)
-      if (!momo.success) return handleActionError(momo.error)
-      window.location.assign(momo.data.payUrl)
+      // Nếu chọn thanh toán tại quầy
+      if (paymentMethod === "COUNTER") {
+        window.location.assign(`/thanh-toan/ket-qua?appointmentId=${appointmentId}`)
+        return
+      }
+
+      // Khởi tạo thanh toán PayOS (VietQR) và chuyển hướng trực tiếp sang cổng thanh toán mặc định của PayOS
+      console.log("[useBookingPayment] Bắt đầu gọi createPayosPaymentAction với appointmentId:", appointmentId, "totalAmount:", totalAmount);
+      const payos = await createPayosPaymentAction(appointmentId, totalAmount)
+      console.log("[useBookingPayment] Kết quả payos:", payos);
+      if (!payos.success) return handleActionError(payos.error)
+
+      if (payos.data?.checkoutUrl) {
+        console.log("[useBookingPayment] Đang chuyển hướng sang PayOS checkoutUrl:", payos.data.checkoutUrl);
+        window.location.assign(payos.data.checkoutUrl)
+      } else {
+        console.warn("[useBookingPayment] Không tìm thấy checkoutUrl, chuyển hướng về trang kết quả:", payos.data);
+        window.location.assign(`/thanh-toan/ket-qua?appointmentId=${appointmentId}`)
+      }
     })
   }
 
   // ─────────────────────────────────────────────────────────────
-  // Mô phỏng thanh toán (dev/test) — dùng booking đã tạo hoặc tạo mới
+  // Mô phỏng thanh toán thành công (dev/test)
   // ─────────────────────────────────────────────────────────────
   const handleSimulatePayment = () => {
     setError("")
@@ -127,7 +152,6 @@ export function useBookingPayment({
       let currentPaymentId = paymentId
       let currentAppointmentId = ticket
 
-      // Nếu chưa có booking, tạo mới
       if (!currentPaymentId) {
         const result = await resolveBooking()
         if (!result) return setError("Thông tin gói, dịch vụ hoặc khung giờ đã chọn không còn hợp lệ.")
@@ -139,25 +163,25 @@ export function useBookingPayment({
         setPaymentId(result.data.paymentId)
       }
 
-      const simulateResult = await simulateMomoPaymentAction(currentPaymentId)
+      const simulateResult = await simulatePaymentAction(currentPaymentId || currentAppointmentId)
       if (!simulateResult.success) return handleActionError(simulateResult.error)
 
-      window.location.assign(
-        `/thanh-toan/momo-ket-qua?appointmentId=${simulateResult.data.appointmentId || currentAppointmentId}&resultCode=0&message=Thanh+toan+thanh+cong`
-      )
+      window.location.assign(`/thanh-toan/ket-qua?appointmentId=${simulateResult.data.appointmentId || currentAppointmentId}`)
     })
   }
 
   // ─────────────────────────────────────────────────────────────
-  // Thử lại thanh toán MoMo (booking đã tạo, chỉ tạo lại payUrl)
+  // Thử lại thanh toán PayOS
   // ─────────────────────────────────────────────────────────────
-  const retryMomoPayment = () => {
-    if (!paymentId) return
+  const retryPayosPayment = () => {
+    if (!ticket) return
     setError("")
     startTransition(async () => {
-      const result = await createMomoPaymentAction(paymentId, paymentMethod)
+      const result = await createPayosPaymentAction(ticket, totalAmount)
       if (!result.success) return handleActionError(result.error)
-      window.location.assign(result.data.payUrl)
+      if (result.data.checkoutUrl) {
+        window.location.assign(result.data.checkoutUrl)
+      }
     })
   }
 
@@ -169,8 +193,9 @@ export function useBookingPayment({
     setPaymentMethod,
     ticket,
     paymentId,
+    totalAmount,
     submit,
     handleSimulatePayment,
-    retryMomoPayment,
+    retryPayosPayment,
   }
 }
