@@ -6,26 +6,13 @@ import { motion, AnimatePresence, Variants } from "framer-motion";
 import { usePaginatedPosts } from "../hooks/usePost";
 import { Post, PostStatus } from "../models/post.model";
 import {
-  FaCalendarAlt,
-  FaSearch,
-  FaArrowRight,
-  FaArrowLeft,
-  FaChevronLeft,
-  FaChevronRight,
-  FaChevronDown,
-  FaChevronUp,
-  FaFolder,
-  FaFolderOpen,
-} from "react-icons/fa";
-import {
-  Article,
-  MagnifyingGlass,
-  BookOpen,
-  Tag,
-  Cpu,
-  GraduationCap,
-  Sparkle,
-} from "@phosphor-icons/react";
+  ArrowLeft,
+  ChevronDown,
+  ChevronUp,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+} from "lucide-react";
 
 const fadeInUp: Variants = {
   hidden: { opacity: 0, y: 30 },
@@ -146,7 +133,8 @@ const CategorySidebarList: React.FC = () => {
     const path = Array.isArray(thumbnail) ? thumbnail[0] : thumbnail;
     if (typeof path === "string" && /^(https?:\/\/)/.test(path)) return path;
     if (typeof path === "string" && path.startsWith("/uploads")) {
-      return `${process.env.NEXT_PUBLIC_API_URL}${path}`;
+      const serverUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/v1\/?$/, "");
+      return `${serverUrl}${path}`;
     }
     return path;
   };
@@ -173,7 +161,7 @@ const CategorySidebarList: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <FaChevronRight size={7} />
+                <ChevronRight className="w-2.5 h-2.5" />
               </li>
               <li>
                 <Link href="/tin-tuc" className="hover:text-[#1A1A2E] transition-colors">
@@ -181,7 +169,7 @@ const CategorySidebarList: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <FaChevronRight size={7} />
+                <ChevronRight className="w-2.5 h-2.5" />
               </li>
               <li className="text-neutral-800 font-extrabold">
                 Danh mục
@@ -196,9 +184,9 @@ const CategorySidebarList: React.FC = () => {
           >
             <Link
               href="/tin-tuc"
-              className="inline-flex items-center gap-1.5 text-[#1A1A2E] hover:text-black font-extrabold text-[10px] uppercase tracking-widest transition-all border border-neutral-200 px-3.5 py-1.5 hover:bg-neutral-50"
+              className="inline-flex items-center gap-1.5 text-[#1A1A2E] hover:text-emerald-700 font-extrabold text-[10px] uppercase tracking-widest transition-all border border-neutral-200 px-3.5 py-1.5 hover:bg-neutral-50 rounded-lg"
             >
-              <FaArrowLeft size={7} />
+              <ArrowLeft className="w-3 h-3" />
               <span>Quay lại trang tin tức</span>
             </Link>
           </motion.div>
@@ -213,38 +201,27 @@ const CategorySidebarList: React.FC = () => {
           className="max-w-3xl mx-auto"
           variants={staggerContainer}
         >
-          {/* <motion.div
-            variants={fadeInUp}
-            className="inline-flex items-center gap-2 mb-2 px-4 py-1 bg-neutral-100 border border-neutral-200 rounded-none"
-          >
-            <Sparkle weight="fill" className="text-[#1A1A2E] text-xs" />
-            <span className="text-[#1A1A2E] text-[10px] font-bold tracking-widest uppercase">
-              Kiến thức & Chia sẻ
-            </span>
-          </motion.div> */}
-
           <motion.h1
             variants={fadeInUp}
             className="text-2xl md:text-3xl font-bold text-[#1A1A2E] leading-tight uppercase tracking-wider mb-2"
           >
-            Tin tức & Góc nhìn
+            Tin tức &amp; Kiến thức Y khoa
           </motion.h1>
 
           <motion.p
             variants={fadeInUp}
             className="text-xs md:text-sm font-normal text-neutral-500 max-w-2xl mx-auto leading-relaxed"
           >
-            Cập nhật xu hướng, kiến thức và insights từ thị trường bất động sản
+            Cập nhật xu hướng y học, kiến thức chăm sóc sức khỏe và lối sống lành mạnh từ VitaCare
           </motion.p>
         </motion.div>
       </section>
 
-      {/* 2. CHIA BỐ CỤC: TRÁI LÀ MENU DANH MỤC CÂY, PHẢI LÀ NỘI DUNG - DÙNG CONTAINER-LUXURY ĐỂ GIÃN RỘNG 2 BÊN */}
+      {/* 2. CHIA BỐ CỤC: TRÁI LÀ MENU DANH MỤC CÂY, PHẢI LÀ NỘI DUNG */}
       <section className="container-luxury">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
           {/* CỘT TRÁI: DỰNG FULL MENU KÈM MENU CON (CATEGORIES SIDEBAR) */}
-          <div className="lg:col-span-3 bg-white border border-neutral-200/60 rounded-none p-5 shadow-sm space-y-4 lg:sticky lg:top-24">
+          <div className="lg:col-span-3 bg-white border border-neutral-200/60 rounded-xl p-5 shadow-sm space-y-4 lg:sticky lg:top-24">
             <div>
               <h3 className="text-sm font-black uppercase tracking-wider text-[#1A1A2E] mb-3 pb-2.5 border-b border-neutral-100/80">
                 Chuyên mục Tin tức
@@ -254,8 +231,8 @@ const CategorySidebarList: React.FC = () => {
                 {/* Reset button: Tất cả */}
                 <button
                   onClick={handleResetFilter}
-                  className={`w-full flex items-center gap-2 px-4 py-3 rounded-none text-left text-[15px] font-extrabold uppercase tracking-wider transition-all border-l-2 ${activeCategory === "Tất cả"
-                    ? "bg-[#1A1A2E] text-white border-red-600 shadow-sm"
+                  className={`w-full flex items-center gap-2 px-4 py-3 rounded-lg text-left text-[14px] font-extrabold uppercase tracking-wider transition-all border-l-2 cursor-pointer ${activeCategory === "Tất cả"
+                    ? "bg-emerald-700 text-white border-emerald-600 shadow-sm"
                     : "bg-neutral-50 border-neutral-100 text-neutral-700 hover:bg-neutral-100 border-transparent"
                     }`}
                 >
@@ -269,16 +246,16 @@ const CategorySidebarList: React.FC = () => {
                   const isParentOfActiveSub = activeCategory === category.name && !!activeSub;
 
                   return (
-                    <div key={category.name} className="border border-neutral-100 rounded-none overflow-hidden bg-neutral-50/50">
+                    <div key={category.name} className="border border-neutral-100 rounded-lg overflow-hidden bg-neutral-50/50">
                       {/* Main category header bar */}
                       <div className="flex items-center justify-between p-1.5">
                         <button
                           onClick={() => handleSelectMainCategory(category.name)}
-                          className={`flex-1 flex items-center gap-2 px-3 py-2.5 rounded-none text-[15px] font-extrabold text-left transition-all border-l-2 ${isActiveCategory
-                            ? "bg-neutral-100 text-[#B91C1C] border-[#B91C1C]"
+                          className={`flex-1 flex items-center gap-2 px-3 py-2 rounded-lg text-[14px] font-extrabold text-left transition-all border-l-2 cursor-pointer ${isActiveCategory
+                            ? "bg-neutral-100 text-emerald-700 border-emerald-600"
                             : isParentOfActiveSub
                               ? "text-[#1A1A2E] border-[#1A1A2E]/30"
-                              : "text-neutral-700 hover:text-[#1A1A2E] border-transparent"
+                              : "text-neutral-700 hover:text-emerald-700 border-transparent"
                             }`}
                         >
                           <span className="line-clamp-1">{category.name}</span>
@@ -286,10 +263,10 @@ const CategorySidebarList: React.FC = () => {
 
                         <button
                           onClick={() => toggleExpand(category.name)}
-                          className="p-2 hover:bg-neutral-100 text-neutral-400 hover:text-neutral-600 rounded-none transition-colors"
+                          className="p-2 hover:bg-neutral-100 text-neutral-400 hover:text-neutral-600 rounded-lg transition-colors cursor-pointer"
                           aria-label={isExpanded ? "Collapse" : "Expand"}
                         >
-                          {isExpanded ? <FaChevronUp size={10} /> : <FaChevronDown size={10} />}
+                          {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                         </button>
                       </div>
 
@@ -309,12 +286,12 @@ const CategorySidebarList: React.FC = () => {
                                 <button
                                   key={sub.name}
                                   onClick={() => handleSelectSubCategory(category.name, sub.name)}
-                                  className={`w-full flex items-center gap-2 pl-3 py-2 text-sm font-bold text-left rounded-none transition-all border-l-2 ${isActiveSub
-                                    ? "text-[#B91C1C] bg-red-50/50 border-[#B91C1C] translate-x-1"
+                                  className={`w-full flex items-center gap-2 pl-3 py-2 text-sm font-bold text-left rounded-lg transition-all border-l-2 cursor-pointer ${isActiveSub
+                                    ? "text-emerald-700 bg-emerald-50/50 border-emerald-600 translate-x-1"
                                     : "text-neutral-700 hover:text-neutral-950 hover:translate-x-1 border-transparent"
                                     }`}
                                 >
-                                  <span className={`w-1.5 h-1.5 rounded-full transition-all ${isActiveSub ? "bg-[#B91C1C] scale-110" : "bg-neutral-300"}`} />
+                                  <span className={`w-1.5 h-1.5 rounded-full transition-all ${isActiveSub ? "bg-emerald-600 scale-110" : "bg-neutral-300"}`} />
                                   <span className="line-clamp-1">{sub.name}</span>
                                 </button>
                               );
@@ -327,24 +304,12 @@ const CategorySidebarList: React.FC = () => {
                 })}
               </div>
             </div>
-
-            {/* Back button to main news page */}
-            {/* <div className="pt-4 border-t border-neutral-100">
-              <Link
-                href="/tin-tuc"
-                className="w-full flex items-center justify-center gap-1.5 py-2.5 bg-neutral-900 hover:bg-neutral-800 text-white font-extrabold text-[10px] uppercase tracking-widest rounded-none transition-all shadow-sm shadow-neutral-950/10"
-              >
-                <FaChevronLeft size={8} />
-                <span>Về Trang tin tức</span>
-              </Link>
-            </div> */}
           </div>
 
-          {/* CỘT PHẢI: SEARCH VÀ GRID BÀI VIẾT (Y TRANG TIN TỨC CHÍNH) */}
+          {/* CỘT PHẢI: SEARCH VÀ GRID BÀI VIẾT */}
           <div className="lg:col-span-9 space-y-4">
-
             {/* Search và Path hiển thị danh mục */}
-            <div className="bg-white border border-neutral-200/60 rounded-none p-4 shadow-sm space-y-3">
+            <div className="bg-white border border-neutral-200/60 rounded-xl p-4 shadow-sm space-y-3">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
                 {/* Dynamic path */}
                 <div className="flex-1 flex items-center gap-1.5 text-xs text-neutral-400 font-semibold px-1">
@@ -363,19 +328,19 @@ const CategorySidebarList: React.FC = () => {
                     placeholder="Tìm trong danh mục..."
                     value={searchTerm}
                     onChange={handleSearchChange}
-                    className="w-full pl-9 pr-3 py-2 bg-neutral-50 border border-neutral-200 rounded-none text-xs text-[#1A1A2E] placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-950/10 focus:border-neutral-950 transition-all"
+                    className="w-full pl-9 pr-3 py-2 bg-neutral-50 border border-neutral-200 rounded-lg text-xs text-[#1A1A2E] placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all"
                   />
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400">
-                    <MagnifyingGlass weight="bold" size={14} />
+                    <Search className="w-3.5 h-3.5" />
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Grid 2 cột chiếm trọn vẹn bề rộng (Không bị bóp ép bởi sidebar phụ) */}
+            {/* Grid 2 cột */}
             <div className="w-full space-y-4">
               {postsList.length === 0 ? (
-                <div className="bg-white rounded-none p-16 text-center border border-neutral-200/60 shadow-sm">
+                <div className="bg-white rounded-xl p-16 text-center border border-neutral-200/60 shadow-sm">
                   <p className="text-neutral-500 text-sm font-medium">Không tìm thấy bài viết nào trong mục này.</p>
                 </div>
               ) : (
@@ -392,7 +357,7 @@ const CategorySidebarList: React.FC = () => {
                       >
                         <div>
                           {/* Image */}
-                          <Link href={`/${post.slug}`} className="block relative aspect-[1.618/1] overflow-hidden bg-neutral-100 border border-neutral-200/40">
+                          <Link href={`/${post.slug}`} className="block relative aspect-[1.618/1] overflow-hidden bg-neutral-100 border border-neutral-200/40 rounded-lg">
                             <img
                               src={getThumbnailPath(post.thumbnail)}
                               alt={post.name}
@@ -400,7 +365,7 @@ const CategorySidebarList: React.FC = () => {
                             />
                           </Link>
 
-                          {/* Body (no outer padding needed since card border is removed) */}
+                          {/* Body */}
                           <div className="space-y-2 pt-2">
                             {post.category?.main?.[0] && (
                               <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
@@ -409,7 +374,7 @@ const CategorySidebarList: React.FC = () => {
                             )}
 
                             <Link href={`/${post.slug}`}>
-                              <h4 className="text-sm sm:text-[15px] font-bold text-[#1A1A2E] line-clamp-2 leading-snug group-hover:text-neutral-600 transition-colors">
+                              <h4 className="text-sm sm:text-[15px] font-bold text-[#1A1A2E] line-clamp-2 leading-snug group-hover:text-emerald-700 transition-colors">
                                 {post.name}
                               </h4>
                             </Link>
@@ -418,9 +383,9 @@ const CategorySidebarList: React.FC = () => {
                               {post.excerpt}
                             </p>
 
-                            {/* Author/Date metadata sitting closely beneath the excerpt */}
+                            {/* Author/Date metadata */}
                             <div className="flex items-center gap-3 text-[11px] text-neutral-400 font-semibold pt-1">
-                              <span>{post.author || "BĐS Sổ Đỏ"}</span>
+                              <span>{post.author || "VitaCare Clinic"}</span>
                               <span>•</span>
                               <span>{new Date(post.publishedDate).toLocaleDateString("vi-VN")}</span>
                             </div>
@@ -436,9 +401,9 @@ const CategorySidebarList: React.FC = () => {
                       <button
                         onClick={handlePrevPage}
                         disabled={page === 1}
-                        className="w-8 h-8 rounded-none bg-white border border-neutral-200 text-neutral-600 flex items-center justify-center hover:border-neutral-950 hover:text-neutral-950 disabled:opacity-45 disabled:pointer-events-none transition-all cursor-pointer"
+                        className="w-8 h-8 rounded-lg bg-white border border-neutral-200 text-neutral-600 flex items-center justify-center hover:border-emerald-700 hover:text-emerald-700 disabled:opacity-45 disabled:pointer-events-none transition-all cursor-pointer"
                       >
-                        <FaChevronLeft size={8} />
+                        <ChevronLeft className="w-4 h-4" />
                       </button>
 
                       {Array.from({ length: totalPages }).map((_, i) => {
@@ -447,9 +412,9 @@ const CategorySidebarList: React.FC = () => {
                           <button
                             key={pageNum}
                             onClick={() => setPage(pageNum)}
-                            className={`w-8 h-8 rounded-none font-bold text-xs uppercase tracking-wider transition-all cursor-pointer ${page === pageNum
-                              ? "bg-[#1A1A2E] text-white shadow-sm"
-                              : "bg-white border border-neutral-200 text-neutral-600 hover:border-neutral-950 hover:text-neutral-950"
+                            className={`w-8 h-8 rounded-lg font-bold text-xs uppercase tracking-wider transition-all cursor-pointer ${page === pageNum
+                              ? "bg-emerald-700 text-white shadow-sm"
+                              : "bg-white border border-neutral-200 text-neutral-600 hover:border-emerald-700 hover:text-emerald-700"
                               }`}
                           >
                             {pageNum}
@@ -460,18 +425,16 @@ const CategorySidebarList: React.FC = () => {
                       <button
                         onClick={handleNextPage}
                         disabled={page === totalPages}
-                        className="w-8 h-8 rounded-none bg-white border border-neutral-200 text-neutral-600 flex items-center justify-center hover:border-neutral-950 hover:text-neutral-950 disabled:opacity-45 disabled:pointer-events-none transition-all cursor-pointer"
+                        className="w-8 h-8 rounded-lg bg-white border border-neutral-200 text-neutral-600 flex items-center justify-center hover:border-emerald-700 hover:text-emerald-700 disabled:opacity-45 disabled:pointer-events-none transition-all cursor-pointer"
                       >
-                        <FaChevronRight size={8} />
+                        <ChevronRight className="w-4 h-4" />
                       </button>
                     </div>
                   )}
                 </>
               )}
             </div>
-
           </div>
-
         </div>
       </section>
 

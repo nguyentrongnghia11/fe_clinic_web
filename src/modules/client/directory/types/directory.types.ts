@@ -1,4 +1,24 @@
-export type Branch = { id: string; code: string; name: string; address: string | null; phoneNumber: string | null }
+export type Branch = {
+  id: string
+  code: string
+  slug?: string | null
+  name: string
+  address: string | null
+  province?: string | null
+  district?: string | null
+  ward?: string | null
+  latitude?: number | null
+  longitude?: number | null
+  phoneNumber: string | null
+  email?: string | null
+  imageUrl?: string | null
+  description?: string | null
+  operatingHours?: string | null
+  openTime?: string | null
+  closeTime?: string | null
+  timezone?: string | null
+  isActive?: boolean
+}
 
 export type Specialty = {
   id: number
@@ -45,10 +65,14 @@ export type BookingMethod = {
 export type HealthPackage = {
   id: string
   branchId: string
+  branchSlug?: string | null
   code: string
+  slug?: string | null
   name: string
   description?: string | null
   price: number | string
+  sessionType?: 'MORNING' | 'AFTERNOON' | 'EVENING' | 'OFFICE_HOURS' | 'ALL_DAY' | null
+  activeDaysOfWeek?: number[] | null
   items: Array<{
     quantity: number
     medicalService: { id: string; code: string; name: string; category: string }
@@ -67,15 +91,22 @@ export type HealthPackage = {
   }>
 }
 
+export type HealthPackageSchedule = HealthPackage["schedules"][number]
+export type HealthPackageSlot = HealthPackageSchedule["slots"][number]
+
 export type SpecialtyPackage = {
   id: string
   branchId: string
+  branchSlug?: string | null
   specialtyId: number
   code: string
+  slug?: string | null
   name: string
   description?: string | null
   price: number | string
   durationMin: number
+  sessionType?: 'MORNING' | 'AFTERNOON' | 'EVENING' | 'OFFICE_HOURS' | 'ALL_DAY' | null
+  activeDaysOfWeek?: number[] | null
   specialty: Specialty
 }
 
@@ -105,4 +136,28 @@ export type DoctorFilters = {
   departmentId?: number | null
   specialtyId?: number | null
   q?: string
+}
+
+export type PackageFilterParams = {
+  page?: number
+  limit?: number
+  branchId?: string
+  specialtyId?: number | null
+  search?: string
+  minPrice?: number
+  maxPrice?: number
+  sortBy?: string
+  type?: 'all' | 'health-package' | 'specialty'
+}
+
+export type PaginatedPackagesResponse = {
+  data: any[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+    hasNextPage: boolean
+    hasPrevPage: boolean
+  }
 }

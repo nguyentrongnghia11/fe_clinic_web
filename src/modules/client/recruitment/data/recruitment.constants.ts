@@ -1,1 +1,0 @@
-export const PHONE_REGEX = /^0\d{9}$/;

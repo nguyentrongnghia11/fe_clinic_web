@@ -1,0 +1,195 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import type { Doctor, SpecialtyService } from "../services/bookingService"
+import { receptionPlaceholder } from "../utils/bookingHelpers"
+import type { HealthPackage } from "@/modules/client/directory/types/directory.types"
+import { useBookingFlowConfig } from "./useBookingFlowConfig"
+import { useBookingFilteredCatalog } from "./useBookingFilteredCatalog"
+
+export interface UseBookingSelectionOptions {
+  directory: any
+  doctors: Doctor[]
+  healthPackages: HealthPackage[]
+  services?: SpecialtyService[]
+  setError: (msg: string) => void
+}
+
+/**
+ * Hook quản lý trạng thái chọn dịch vụ, bác sĩ, cơ sở trong Booking Wizard.
+ * Tái cấu trúc theo SRP: Tách URL Flow Parser (useBookingFlowConfig) và Catalog Filter (useBookingFilteredCatalog).
+ */
+export function useBookingSelection({
+  directory,
+  doctors,
+  healthPackages,
+  services = [],
+  setError,
+}: UseBookingSelectionOptions) {
+  // 1. Phân giải flow và config từ URL (SRP: useBookingFlowConfig)
+  const flowConfigResult = useBookingFlowConfig({ directory, doctors })
+  const {
+    searchParams,
+    bookingFlow,
+    isFollowupMode,
+    followupDiagnosis,
+    followupLastVisitDate,
+    flowConfig,
+    choosesDoctor,
+    isDoctorShiftBooking,
+    showsDoctorPicker,
+    isHealthPackage,
+    hasDoctorStep,
+    steps,
+    rawServiceParam,
+    rawPackageParam,
+    requestedProfileId,
+    requestedDoctor,
+    requestedSpecialtyId,
+    requestedBranchId,
+  } = flowConfigResult
+
+  // 2. Trạng thái lựa chọn hiện tại của người dùng
+  const [selectedBranchId, setSelectedBranchId] = useState(requestedBranchId || "")
+  const [selectedSpecialtyId, setSelectedSpecialtyId] = useState(requestedSpecialtyId || "")
+  const [doctor, setDoctor] = useState<Doctor | null>(requestedDoctor || null)
+  const [specialtyService, setSpecialtyService] = useState<SpecialtyService | null>(null)
+  const [healthPackage, setHealthPackage] = useState<HealthPackage | null>(null)
+  const [healthPackageBranchId, setHealthPackageBranchId] = useState(requestedBranchId || "")
+
+  // 3. Lọc danh mục dịch vụ & gói khám theo lựa chọn (SRP: useBookingFilteredCatalog)
+  const catalog = useBookingFilteredCatalog({
+    directory,
+    services,
+    healthPackages,
+    selectedSpecialtyId,
+    selectedBranchId,
+    healthPackageBranchId,
+    doctor,
+    specialtyService,
+    setSpecialtyService,
+  })
+
+  const {
+    specialtyList,
+    appointmentBranches,
+    specialtyServices,
+    facilityPackages,
+    selectedSpecialty,
+    specialty,
+  } = catalog
+
+  // 4. Đồng bộ lại khi doctors hoặc danh mục tải về
+  useEffect(() => {
+    if (requestedDoctor) {
+      setDoctor(requestedDoctor)
+      if (requestedDoctor.branchId) setSelectedBranchId(requestedDoctor.branchId)
+      if (requestedDoctor.specialtyID) setSelectedSpecialtyId(requestedDoctor.specialtyID)
+    } else if (requestedSpecialtyId) {
+      setSelectedSpecialtyId(requestedSpecialtyId)
+    }
+    if (requestedBranchId) {
+      setSelectedBranchId(requestedBranchId)
+      setHealthPackageBranchId(requestedBranchId)
+    }
+  }, [requestedDoctor, requestedBranchId, requestedSpecialtyId])
+
+  useEffect(() => {
+    if (appointmentBranches.length > 0) {
+      const isValid = appointmentBranches.some((b: any) => b.id === selectedBranchId)
+      if (!isValid) {
+        setSelectedBranchId(appointmentBranches[0].id)
+        setHealthPackageBranchId(appointmentBranches[0].id)
+      }
+    }
+  }, [appointmentBranches, selectedBranchId])
+
+  useEffect(() => {
+    if (rawPackageParam && healthPackages.length && !healthPackage) {
+      const found = healthPackages.find((p) => p.code === rawPackageParam || p.slug === rawPackageParam)
+      if (found) {
+        setHealthPackage(found)
+        setSpecialtyService(found as any)
+      }
+    }
+  }, [rawPackageParam, healthPackages, healthPackage])
+
+  useEffect(() => {
+    if (rawServiceParam && specialtyServices.length && !specialtyService) {
+      const found = specialtyServices.find(
+        (s: any) => s.id === rawServiceParam || s.code === rawServiceParam || s.slug === rawServiceParam
+      )
+      if (found) setSpecialtyService(found)
+    }
+  }, [rawServiceParam, specialtyServices, specialtyService])
+
+  // 5. Handlers / Actions
+  const branchName = (bId: string) =>
+    appointmentBranches.find((b: any) => b.id === bId)?.name || ""
+
+  const chooseDoctor = (item: Doctor) => {
+    setDoctor(item)
+    setSelectedBranchId(item.branchId)
+    setSelectedSpecialtyId(item.specialtyID)
+    setSpecialtyService(null)
+    setError("")
+  }
+
+  const chooseSpecialty = (specialtyId: string, specialtyName: string) => {
+    setSelectedSpecialtyId(specialtyId)
+    setSpecialtyService(null)
+    setError("")
+    if (bookingFlow !== "doctor") {
+      setDoctor(receptionPlaceholder(selectedBranchId, specialtyId, specialtyName))
+    }
+  }
+
+  const chooseBranch = (branchId: string) => {
+    setSelectedBranchId(branchId)
+    setHealthPackageBranchId(branchId)
+    setError("")
+  }
+
+  return {
+    // Flow & URL sync
+    searchParams,
+    bookingFlow,
+    isFollowupMode,
+    followupDiagnosis,
+    followupLastVisitDate,
+    flowConfig,
+    choosesDoctor,
+    isDoctorShiftBooking,
+    showsDoctorPicker,
+    isHealthPackage,
+    hasDoctorStep,
+    steps,
+    requestedProfileId,
+    requestedDoctor,
+    // Selection state & actions
+    specialty,
+    selectedSpecialtyId,
+    setSelectedSpecialtyId,
+    selectedBranchId,
+    setSelectedBranchId,
+    doctor,
+    setDoctor,
+    specialtyServices,
+    specialtyService,
+    setSpecialtyService,
+    healthPackageCode: healthPackage?.code || "",
+    healthPackage,
+    setHealthPackage,
+    healthPackageBranchId,
+    setHealthPackageBranchId,
+    specialtyList,
+    selectedSpecialty,
+    appointmentBranches,
+    filteredDoctors: doctors,
+    facilityPackages,
+    branchName,
+    chooseDoctor,
+    chooseSpecialty,
+    chooseBranch,
+  }
+}

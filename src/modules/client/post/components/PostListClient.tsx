@@ -5,22 +5,7 @@ import Link from "next/link";
 import { motion, Variants } from "framer-motion";
 import { usePaginatedPosts } from "../hooks/usePost";
 import { Post, PostStatus } from "../models/post.model";
-import {
-  FaCalendarAlt,
-  FaSearch,
-  FaArrowRight,
-  FaChevronLeft,
-  FaChevronRight,
-} from "react-icons/fa";
-import {
-  Article,
-  MagnifyingGlass,
-  BookOpen,
-  Tag,
-  Cpu,
-  GraduationCap,
-  Sparkle,
-} from "@phosphor-icons/react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { SAMPLE_POSTS, CATEGORIES } from "../mocks/post.mock";
 
@@ -116,7 +101,8 @@ const PostListClient: React.FC = () => {
     const path = Array.isArray(thumbnail) ? thumbnail[0] : thumbnail;
     if (typeof path === "string" && /^(https?:\/\/)/.test(path)) return path;
     if (typeof path === "string" && path.startsWith("/uploads")) {
-      return `${process.env.NEXT_PUBLIC_API_URL}${path}`;
+      const serverUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/v1\/?$/, "");
+      return `${serverUrl}${path}`;
     }
     return path;
   };
@@ -164,17 +150,17 @@ const PostListClient: React.FC = () => {
           transition={{ duration: 0.5, delay: 0.1 }}
           className="w-full border-b border-neutral-200/60 pb-0"
         >
-          <div className="flex justify-center w-full">
-            {/* Scroll container for categories centered */}
-            <div className="overflow-x-auto scrollbar-none">
-              <div className="flex items-center gap-8 justify-center min-w-max pb-3">
+          <div className="w-full">
+            {/* Scroll container for categories */}
+            <div className="overflow-x-auto scrollbar-hide w-full">
+              <div className="flex items-center gap-4 sm:gap-8 justify-start sm:justify-center min-w-max pb-2 px-2 sm:px-0">
                 {CATEGORIES.map((cat) => (
                   <button
                     key={cat.name}
                     onClick={() => handleCategorySelect(cat.name)}
-                    className={`flex items-center pb-2 pt-2 text-sm font-light uppercase tracking-wider transition-all border-b-2 -mb-px whitespace-nowrap ${selectedCategory === cat.name
-                        ? "border-[#1A1A2E] text-[#1A1A2E] font-normal"
-                        : "border-transparent text-neutral-700 hover:text-[#1A1A2E]"
+                    className={`flex items-center pb-2 pt-2 text-xs sm:text-sm font-light uppercase tracking-wider transition-all border-b-2 -mb-px whitespace-nowrap cursor-pointer ${selectedCategory === cat.name
+                        ? "border-emerald-700 text-emerald-800 font-bold"
+                        : "border-transparent text-neutral-600 hover:text-emerald-700"
                       }`}
                   >
                     <span>{cat.name}</span>
@@ -364,10 +350,10 @@ const PostListClient: React.FC = () => {
                       <button
                         onClick={handlePrevPage}
                         disabled={page === 1}
-                        className="w-8 h-8 rounded-none bg-white border border-neutral-200 text-neutral-600 flex items-center justify-center hover:border-[#1A1A2E] hover:text-[#1A1A2E] disabled:opacity-45 disabled:pointer-events-none transition-all cursor-pointer"
+                        className="w-8 h-8 rounded-lg bg-white border border-neutral-200 text-neutral-600 flex items-center justify-center hover:border-emerald-700 hover:text-emerald-700 disabled:opacity-45 disabled:pointer-events-none transition-all cursor-pointer"
                         aria-label="Trang trước"
                       >
-                        <FaChevronLeft size={8} />
+                        <ChevronLeft className="w-4 h-4" />
                       </button>
 
                       {/* Numbers */}
@@ -377,9 +363,9 @@ const PostListClient: React.FC = () => {
                           <button
                             key={pageNum}
                             onClick={() => setPage(pageNum)}
-                            className={`w-8 h-8 rounded-none font-bold text-xs uppercase tracking-wider transition-all cursor-pointer ${page === pageNum
-                                ? "bg-[#1A1A2E] text-white shadow-sm"
-                                : "bg-white border border-neutral-200 text-neutral-600 hover:border-[#1A1A2E] hover:text-[#1A1A2E]"
+                            className={`w-8 h-8 rounded-lg font-bold text-xs uppercase tracking-wider transition-all cursor-pointer ${page === pageNum
+                                ? "bg-emerald-700 text-white shadow-sm"
+                                : "bg-white border border-neutral-200 text-neutral-600 hover:border-emerald-700 hover:text-emerald-700"
                               }`}
                           >
                             {pageNum}
@@ -391,10 +377,10 @@ const PostListClient: React.FC = () => {
                       <button
                         onClick={handleNextPage}
                         disabled={page === totalPages}
-                        className="w-8 h-8 rounded-none bg-white border border-neutral-200 text-neutral-600 flex items-center justify-center hover:border-[#1A1A2E] hover:text-[#1A1A2E] disabled:opacity-45 disabled:pointer-events-none transition-all cursor-pointer"
+                        className="w-8 h-8 rounded-lg bg-white border border-neutral-200 text-neutral-600 flex items-center justify-center hover:border-emerald-700 hover:text-emerald-700 disabled:opacity-45 disabled:pointer-events-none transition-all cursor-pointer"
                         aria-label="Trang sau"
                       >
-                        <FaChevronRight size={8} />
+                        <ChevronRight className="w-4 h-4" />
                       </button>
                     </div>
                   )}
@@ -402,20 +388,20 @@ const PostListClient: React.FC = () => {
               )}
             </div>
 
-            {/* RIGHT: FEATURED NEWS SIDEBAR (ĐÃ BẮT BUỘC HIỂN THỊ CẢ ẢNH VÀ TIÊU ĐỀ) */}
+            {/* RIGHT: FEATURED NEWS SIDEBAR */}
             <div className="lg:col-span-3 space-y-4">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[#1A1A2E] border-l-4 border-red-500 pl-3 mb-3">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-[#1A1A2E] border-l-4 border-emerald-600 pl-3 mb-3">
                 Tin nổi bật
               </h3>
 
-              <div className="bg-white border border-neutral-200/60 rounded-none p-4 shadow-sm space-y-4">
+              <div className="bg-white border border-neutral-200/60 rounded-xl p-4 shadow-sm space-y-4">
                 {featuredPosts.map((post) => (
                   <div
                     key={post._id}
                     className="flex gap-3 pb-3 border-b border-neutral-100 last:border-0 last:pb-0 group"
                   >
                     {/* Image thumbnail on the left */}
-                    <Link href={`/${post.slug}`} className="w-16 h-12 relative overflow-hidden shrink-0 block bg-neutral-100 rounded-none">
+                    <Link href={`/${post.slug}`} className="w-16 h-12 relative overflow-hidden shrink-0 block bg-neutral-100 rounded-lg">
                       <img
                         src={getThumbnailPath(post.thumbnail)}
                         alt={post.name}
@@ -426,7 +412,7 @@ const PostListClient: React.FC = () => {
                     {/* Title and info on the right */}
                     <div className="space-y-1">
                       <Link href={`/${post.slug}`}>
-                        <h4 className="text-[11px] font-bold text-[#1A1A2E] group-hover:text-[#B91C1C] transition-colors line-clamp-2 leading-snug">
+                        <h4 className="text-[11px] font-bold text-[#1A1A2E] group-hover:text-emerald-700 transition-colors line-clamp-2 leading-snug">
                           {post.name}
                         </h4>
                       </Link>
@@ -438,8 +424,6 @@ const PostListClient: React.FC = () => {
                   </div>
                 ))}
               </div>
-
-
             </div>
 
           </div>

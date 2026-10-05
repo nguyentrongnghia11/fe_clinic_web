@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import ClientLayout from "@/modules/client/common/layouts/ClientLayout";
 import ServicesClient from "@/modules/client/services/ServicesClient";
 
@@ -9,7 +10,9 @@ export const metadata = {
 export default function ServicesPage() {
   return (
     <ClientLayout>
-      <ServicesClient />
+      <Suspense fallback={<div className="min-h-screen bg-[#fcfefe] py-20 text-center text-xs text-slate-400">Đang tải danh mục dịch vụ...</div>}>
+        <ServicesClient />
+      </Suspense>
     </ClientLayout>
   );
 }

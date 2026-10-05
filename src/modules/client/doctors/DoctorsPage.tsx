@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { SlidersHorizontal, Search, X } from 'lucide-react'
 import { useDoctorsQuery, useNavigationQuery } from '@/modules/client/directory/hooks/useDirectory'
 import { useDirectoryStore } from '@/modules/client/directory/stores/directory.store'
+import { findBranchBySlugOrId, getBranchSlug, getDoctorSlug } from '@/common/utils/slug'
 
 const DEFAULT_DOCTOR_AVATARS = [
   'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80',
@@ -22,11 +24,14 @@ const getDoctorAvatar = (avatarUrl?: string | null, doctorId?: string | number, 
 
 const formatDoctorDisplayName = (fullName: string, academicRank?: string | null) => {
   let cleanName = (fullName || '').trim()
-  // Loại bỏ các tiền tố trùng lặp như "Bác sĩ CKI", "Bác sĩ", "BS.", "BS" ở đầu chuỗi tên
-  cleanName = cleanName.replace(/^(Bác sĩ CKI|Bác sĩ CKII|Bác sĩ|BS\.|BS|\s)+/gi, '').trim()
+  // Loại bỏ toàn bộ các tiền tố chức danh trùng lặp ở đầu họ tên nếu đã có sẵn trong database
+  cleanName = cleanName.replace(/^(Bác sĩ\s+CKII|Bác sĩ\s+CKI|Bác sĩ|BS\.\s*CKII|BS\.\s*CKI|BS\.|BS|CKII|CKI|ThS\.\s*BS|ThS|TS\.\s*BS|TS|PGS\.\s*TS|PGS|GS\.\s*TS|GS|\s)+/gi, '').trim()
   const rank = (academicRank || '').trim()
   if (rank) {
-    return `${rank} ${cleanName}`
+    if (/^(Bác sĩ|BS)/i.test(rank)) {
+      return `${rank} ${cleanName}`
+    }
+    return `BS. ${rank} ${cleanName}`
   }
   return `BS. ${cleanName}`
 }
@@ -34,7 +39,7 @@ const formatDoctorDisplayName = (fullName: string, academicRank?: string | null)
 export default function DoctorsPage() {
   const router = useRouter()
   const params = useSearchParams()
-  const queryBranchId = params.get('branchId') || ''
+  const queryBranchParam = params.get('branch') || params.get('branchId') || ''
   const queryDepartmentId = Number(params.get('departmentId')) || null
   const querySpecialtyId = Number(params.get('specialtyId')) || null
   const querySearch = params.get('q') || ''
@@ -47,14 +52,31 @@ export default function DoctorsPage() {
   const [experience, setExperience] = useState('all')
   const [sort, setSort] = useState('featured')
   const [page, setPage] = useState(1)
-  const branchId = queryBranchId || selectedBranchId
+  const [showMobileFilters, setShowMobileFilters] = useState(false)
   const { data: navigation } = useNavigationQuery()
+
+  // Ánh xạ slug/mã hoặc ID trên URL về chi nhánh chính xác
+  const matchedBranch = useMemo(() => {
+    return findBranchBySlugOrId(navigation?.branches, queryBranchParam)
+  }, [navigation?.branches, queryBranchParam])
+
+  const branchId = matchedBranch?.id || (queryBranchParam.length === 36 ? queryBranchParam : selectedBranchId)
+
+  const activeBranchSlug = useMemo(() => {
+    if (matchedBranch) return getBranchSlug(matchedBranch)
+    if (branchId && navigation?.branches) {
+      const b = navigation.branches.find((item) => item.id === branchId)
+      if (b) return getBranchSlug(b)
+    }
+    return ''
+  }, [matchedBranch, branchId, navigation?.branches])
+
   const { data: doctors = [], isLoading, isError, refetch } = useDoctorsQuery({ branchId: branchId || undefined, specialtyId: querySpecialtyId, q: querySearch || undefined })
 
   useEffect(() => {
-    if (queryBranchId) setSelectedBranchId(queryBranchId)
+    if (matchedBranch?.id) setSelectedBranchId(matchedBranch.id)
     setSearch(querySearch || doctorSearch)
-  }, [queryBranchId, querySearch, doctorSearch, setSelectedBranchId])
+  }, [matchedBranch, querySearch, doctorSearch, setSelectedBranchId])
 
   const visibleDoctors = useMemo(() => doctors.filter((doctor) => {
     const primary = doctor.specialties.find((item) => item.isPrimary)?.specialty ?? doctor.specialties[0]?.specialty
@@ -72,6 +94,8 @@ export default function DoctorsPage() {
     event.preventDefault()
     setDoctorSearch(search)
     const next = new URLSearchParams(params.toString())
+    next.delete('branchId')
+    if (activeBranchSlug) next.set('branch', activeBranchSlug)
     search.trim() ? next.set('q', search.trim()) : next.delete('q')
     router.push(`/bac-si?${next.toString()}`)
   }
@@ -88,13 +112,70 @@ export default function DoctorsPage() {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Tra cứu bác sĩ theo cơ sở và chuyên khoa, sau đó chọn bác sĩ phù hợp để tiếp tục đặt lịch.</p>
       </header>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[280px_1fr]">
-        <aside className="h-fit border border-slate-300 bg-white p-5 rounded-lg lg:sticky lg:top-24 shadow-sm">
+      {/* Nút bật/tắt bộ lọc trên mobile */}
+      <div className="mt-4 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setShowMobileFilters((prev) => !prev)}
+          className="w-full flex items-center justify-between p-3.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-800 shadow-sm transition hover:border-emerald-600 cursor-pointer"
+        >
+          <span className="flex items-center gap-2">
+            <SlidersHorizontal className="w-4 h-4 text-emerald-700" />
+            <span>Bộ lọc tìm kiếm bác sĩ</span>
+          </span>
+          <span className="text-xs text-emerald-700 font-bold">
+            {showMobileFilters ? "Thu gọn ▲" : "Mở bộ lọc ▼"}
+          </span>
+        </button>
+      </div>
+
+      <div className="mt-4 lg:mt-8 grid gap-8 lg:grid-cols-[280px_1fr]">
+        <aside className={`h-fit border border-slate-300 bg-white p-5 rounded-lg lg:sticky lg:top-24 shadow-sm ${showMobileFilters ? 'block' : 'hidden lg:block'}`}>
           <div className="flex items-center justify-between"><h2 className="font-bold text-slate-900 text-sm">Bộ lọc</h2><button onClick={clearFilters} className="text-xs font-bold text-brand hover:underline">Xóa tất cả</button></div>
-          <form onSubmit={submitSearch} className="mt-4 space-y-1.5"><label className="text-xs font-bold uppercase text-slate-500">Tên bác sĩ</label><div className="flex gap-2"><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nhập tên bác sĩ..." className="min-w-0 flex-1 border border-slate-300 px-3 py-2 text-sm outline-none rounded focus:border-emerald-700" /><button className="bg-emerald-700 px-4 text-sm font-semibold text-white rounded hover:bg-emerald-800">Tìm</button></div></form>
-          <label className="mt-4 block text-xs font-bold uppercase text-slate-500">Cơ sở<select value={branchId} onChange={(event) => { setSelectedBranchId(event.target.value); router.push(event.target.value ? `/bac-si?branchId=${event.target.value}` : '/bac-si') }} className="mt-1.5 h-10 w-full border border-slate-300 bg-white px-3 text-sm rounded outline-none text-slate-800"><option value="">Tất cả cơ sở</option>{navigation?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
+          <div className="mt-4 space-y-1.5">
+            <label className="text-xs font-bold uppercase text-slate-500">Tên bác sĩ</label>
+            <div className="relative">
+              <input
+                value={search}
+                onChange={(event) => {
+                  const val = event.target.value
+                  setSearch(val)
+                  setDoctorSearch(val)
+                }}
+                placeholder="Nhập tên bác sĩ..."
+                className="w-full border border-slate-300 pl-9 pr-8 py-2 text-sm outline-none rounded focus:border-emerald-700 bg-white"
+              />
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              {search ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('')
+                    setDoctorSearch('')
+                  }}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                  title="Xóa tìm kiếm"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              ) : null}
+            </div>
+          </div>
+          <label className="mt-4 block text-xs font-bold uppercase text-slate-500">Cơ sở<select value={branchId || ''} onChange={(event) => {
+            const newBranchId = event.target.value;
+            setSelectedBranchId(newBranchId);
+            const next = new URLSearchParams(params.toString());
+            next.delete('branchId');
+            if (newBranchId) {
+              const br = navigation?.branches.find((b) => b.id === newBranchId);
+              next.set('branch', br ? getBranchSlug(br) : newBranchId);
+            } else {
+              next.delete('branch');
+            }
+            router.push(next.toString() ? `/bac-si?${next.toString()}` : '/bac-si');
+          }} className="mt-1.5 h-10 w-full border border-slate-300 bg-white px-3 text-sm rounded outline-none text-slate-800"><option value="">Tất cả cơ sở</option>{navigation?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
           <label className="mt-4 block text-xs font-bold uppercase text-slate-500">Kinh nghiệm<select value={experience} onChange={(event) => setExperience(event.target.value)} className="mt-1.5 h-10 w-full border border-slate-300 bg-white px-3 text-sm rounded outline-none text-slate-800"><option value="all">Tất cả kinh nghiệm</option><option value="under5">Dưới 5 năm</option><option value="5to10">5–10 năm</option><option value="over10">Trên 10 năm</option></select></label>
-          <div className="mt-5 border-t border-slate-200 pt-4"><p className="mb-2 text-xs font-bold uppercase text-slate-500">Chuyên khoa</p><div className="max-h-72 space-y-1 overflow-y-auto">{(navigation?.specialties ?? navigation?.departments ?? []).map((specialty) => <Link key={specialty.id} href={`/bac-si?${branchId ? `branchId=${branchId}&` : ''}specialtyId=${specialty.id}`} className={`block rounded px-2.5 py-1.5 text-sm ${querySpecialtyId === specialty.id ? 'bg-emerald-50 font-bold text-brand' : 'text-slate-600 hover:bg-slate-50'}`}>{specialty.name}</Link>)}</div></div>
+          <div className="mt-5 border-t border-slate-200 pt-4"><p className="mb-2 text-xs font-bold uppercase text-slate-500">Chuyên khoa</p><div className="max-h-72 space-y-1 overflow-y-auto">{(navigation?.specialties ?? navigation?.departments ?? []).map((specialty) => <Link key={specialty.id} href={`/bac-si?${activeBranchSlug ? `branch=${activeBranchSlug}&` : ''}specialtyId=${specialty.id}`} className={`block rounded px-2.5 py-1.5 text-sm ${querySpecialtyId === specialty.id ? 'bg-emerald-50 font-bold text-brand' : 'text-slate-600 hover:bg-slate-50'}`}>{specialty.name}</Link>)}</div></div>
         </aside>
 
         <section>
@@ -105,29 +186,65 @@ export default function DoctorsPage() {
             const displayName = formatDoctorDisplayName(doctor.fullName, doctor.academicRank)
             const avatarSrc = getDoctorAvatar(doctor.avatarUrl, doctor.id, idx)
 
-            return <article key={doctor.id} className="flex min-h-64 flex-col border border-slate-300 bg-white p-5 rounded-lg transition hover:border-emerald-700 hover:shadow">
-              <div className="flex gap-4">
-                <img
-                  src={avatarSrc}
-                  alt={displayName}
-                  className="h-16 w-16 shrink-0 rounded-full object-cover border border-slate-300 shadow-sm"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">{specialty?.name ?? 'Đa khoa'}</p>
-                  <h2 className="mt-1 text-base font-bold text-slate-900 leading-snug">{displayName}</h2>
-                  <p className="mt-1 text-xs font-medium text-slate-500">{branch?.name ?? 'VitaCare'}</p>
+            return (
+              <article
+                key={doctor.id}
+                className="flex min-h-64 flex-col justify-between border border-slate-200/90 bg-white p-5 rounded-lg shadow-xs transition-all duration-300 hover:border-slate-300 hover:shadow-md group"
+              >
+                <div>
+                  <div className="flex gap-4">
+                    <img
+                      src={avatarSrc}
+                      alt={displayName}
+                      className="h-16 w-16 shrink-0 rounded-full object-cover border border-slate-300 shadow-sm group-hover:scale-105 transition-transform"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 truncate">
+                          {specialty?.name ?? 'Đa khoa'}
+                        </p>
+                        <div className="flex items-center gap-1 text-xs font-bold text-amber-500 shrink-0 bg-amber-50/90 border border-amber-200/80 px-2 py-0.5 rounded-md">
+                          <span>★</span>
+                          <span className="text-slate-800">{doctor.ratingAverage.toFixed(1)}</span>
+                          {doctor.ratingCount > 0 && (
+                            <span className="text-[10px] text-slate-400 font-medium">({doctor.ratingCount})</span>
+                          )}
+                        </div>
+                      </div>
+                      <h2 className="mt-1 text-base font-bold text-slate-900 leading-snug group-hover:text-emerald-700 transition-colors">
+                        {displayName}
+                      </h2>
+                      <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
+                        <span>{branch?.name ?? 'VitaCare'}</span>
+                        <span className="text-slate-300">•</span>
+                        <span className="font-medium text-slate-600">
+                          {doctor.experienceYears > 0 ? `${doctor.experienceYears} năm KN` : 'Nhiều năm KN'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="mt-3.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                    {doctor.biography || 'Bác sĩ chuyên khoa có kinh nghiệm trong thăm khám và điều trị.'}
+                  </p>
                 </div>
-              </div>
-              <p className="mt-4 line-clamp-2 flex-1 text-xs leading-5 text-slate-600">{doctor.biography || 'Bác sĩ chuyên khoa có kinh nghiệm trong thăm khám và điều trị.'}</p>
-              <dl className="mt-4 grid grid-cols-2 border-y border-slate-200 py-2.5 text-xs bg-slate-50 px-3 rounded">
-                <div><dt className="text-slate-400">Kinh nghiệm</dt><dd className="mt-0.5 font-bold text-slate-800">{doctor.experienceYears > 0 ? `${doctor.experienceYears} năm` : 'Nhiều năm'}</dd></div>
-                <div><dt className="text-slate-400">Đánh giá</dt><dd className="mt-0.5 font-bold text-slate-800">{doctor.ratingAverage.toFixed(1)}/5 ({doctor.ratingCount})</dd></div>
-              </dl>
-              <div className="mt-4 flex items-center justify-between gap-3 pt-2">
-                <p className="text-xs text-slate-500">Phí khám <strong className="ml-1 text-sm font-bold text-emerald-700">{Number(doctor.consultationFee).toLocaleString('vi-VN')}đ</strong></p>
-                <Link href={`/dat-lich?type=doctor&doctor=${doctor.id}${branch?.id ? `&branchId=${branch.id}` : ''}`} className="bg-emerald-700 px-4 py-2 text-xs font-bold text-white rounded hover:bg-emerald-800 transition-colors">Chọn bác sĩ</Link>
-              </div>
-            </article>
+
+                <div className="mt-4 flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                  <p className="text-xs text-slate-500">
+                    Phí khám{' '}
+                    <strong className="ml-1 text-sm font-bold text-emerald-700">
+                      {Number(doctor.consultationFee).toLocaleString('vi-VN')}đ
+                    </strong>
+                  </p>
+                  <Link
+                    href={`/dat-lich?type=doctor&doctor=${getDoctorSlug(doctor)}${branch ? `&branch=${getBranchSlug(branch)}` : ''}`}
+                    className="border border-emerald-200/90 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 active:bg-emerald-200/80 transition-all shadow-2xs"
+                  >
+                    Chọn bác sĩ
+                  </Link>
+                </div>
+              </article>
+            )
           })}</div>{totalPages > 1 && <div className="mt-6 flex items-center justify-center gap-3"><button disabled={page === 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Trước</button><span className="text-xs text-slate-500">Trang <strong>{page}</strong> / {totalPages}</span><button disabled={page === totalPages} onClick={() => setPage((value) => Math.min(totalPages, value + 1))} className="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Sau</button></div>}</> : <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">Không tìm thấy bác sĩ phù hợp với bộ lọc.</div>}
         </section>
       </div>

@@ -18,7 +18,7 @@ export const getThumbnailPath = (thumbnail?: string | string[]): string => {
   }
 
   if (typeof path === "string" && path.startsWith("/uploads")) {
-    const serverUrl = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8011/api/v1").replace(/\/api\/v1\/?$/, "");
+    const serverUrl = (process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8011/api/v1").replace(/\/api\/v1\/?$/, "");
     return `${serverUrl}${path}`;
   }
 

@@ -1,0 +1,288 @@
+"use client"
+
+import { useState, useEffect, useMemo, useTransition } from "react"
+import toast from "react-hot-toast"
+import type { PatientProfile } from "../services/bookingService"
+import { getPatientProfilesAction, createPatientProfileAction } from "../actions/booking.actions"
+import { isSelfProfile, isMinor as checkIsMinor } from "../utils/bookingHelpers"
+import { getProvinces, getWards, parseAndMatchVietnamAddress } from "../utils/vietnamAddressParser"
+import type { ScannedDocument } from "../utils/documentQrParser"
+
+export interface PatientProfileForm {
+  fullName: string
+  dateOfBirth: string
+  gender: "" | "MALE" | "FEMALE" | "OTHER"
+  relationshipToAccount: string
+  phoneNumber: string
+  nationalId: string
+  healthInsuranceNumber: string
+  provinceCode: string
+  provinceName: string
+  wardCode: string
+  wardName: string
+  streetAddress: string
+  ethnicity: string
+  nationality: string
+  occupation: string
+  guardianName: string
+  guardianPhone: string
+  guardianRelationship: string
+  medicalHistory: string
+  allergies: string
+  bloodGroup: string
+  height: string | number
+  weight: string | number
+}
+
+export const INITIAL_PROFILE_FORM: PatientProfileForm = {
+  fullName: "",
+  dateOfBirth: "",
+  gender: "",
+  relationshipToAccount: "OTHER",
+  phoneNumber: "",
+  nationalId: "",
+  healthInsuranceNumber: "",
+  provinceCode: "",
+  provinceName: "",
+  wardCode: "",
+  wardName: "",
+  streetAddress: "",
+  ethnicity: "",
+  nationality: "Việt Nam",
+  occupation: "",
+  guardianName: "",
+  guardianPhone: "",
+  guardianRelationship: "",
+  medicalHistory: "",
+  allergies: "",
+  bloodGroup: "",
+  height: "",
+  weight: "",
+}
+
+export interface UsePatientProfilesOptions {
+  isAuthenticated: boolean
+  requestedProfileId?: string | null
+  setError: (msg: string) => void
+  handleActionError: (msg: string) => void
+}
+
+/**
+ * Hook thống nhất quản lý toàn bộ Hồ sơ người bệnh (Danh sách hồ sơ + Form tạo mới + Quét QR CCCD/BHYT)
+ */
+export function usePatientProfiles({
+  isAuthenticated,
+  requestedProfileId,
+  setError,
+  handleActionError,
+}: UsePatientProfilesOptions) {
+  const [, startTransition] = useTransition()
+
+  // 1. Quản lý danh sách hồ sơ
+  const [profiles, setProfiles] = useState<PatientProfile[]>([])
+  const [loadingProfiles, setLoadingProfiles] = useState(false)
+  const [selectedProfileId, setSelectedProfileId] = useState("")
+  const [profileGroup, setProfileGroup] = useState<"self" | "relative">("self")
+  const [showNewProfile, setShowNewProfile] = useState(false)
+  const [viewingProfile, setViewingProfile] = useState<PatientProfile | null>(null)
+
+  // 2. Quản lý form nhập hồ sơ mới
+  const [newProfile, setNewProfile] = useState<PatientProfileForm>(INITIAL_PROFILE_FORM)
+  const provincesList = useMemo(() => getProvinces(), [])
+  const wardsList = useMemo(() => getWards(newProfile.provinceCode), [newProfile.provinceCode])
+  const isMinor = useMemo(() => checkIsMinor(newProfile.dateOfBirth, 15), [newProfile.dateOfBirth])
+
+  // Tải danh sách hồ sơ khi đã đăng nhập
+  useEffect(() => {
+    if (!isAuthenticated) return
+    let isCancelled = false
+
+    const load = async () => {
+      setLoadingProfiles(true)
+      const result = await getPatientProfilesAction()
+      if (isCancelled) return
+      setLoadingProfiles(false)
+
+      if (result.success && result.data.length > 0) {
+        setProfiles(result.data)
+        const match = requestedProfileId ? result.data.find((p) => p.id === requestedProfileId) : null
+        if (match) {
+          setSelectedProfileId(match.id)
+          setProfileGroup(match.isMainProfile || match.relationshipToAccount === "SELF" ? "self" : "relative")
+        } else {
+          const main = result.data.find((item) => item.isMainProfile || item.relationshipToAccount === "SELF") || result.data[0]
+          setSelectedProfileId((curr) => curr || main?.id || "")
+          setProfileGroup(main?.isMainProfile || main?.relationshipToAccount === "SELF" ? "self" : "relative")
+        }
+      }
+    }
+
+    void load()
+    return () => {
+      isCancelled = true
+    }
+  }, [isAuthenticated, requestedProfileId])
+
+  const selectedProfile = profiles.find((p) => p.id === selectedProfileId) || null
+  const activeProfile = selectedProfile || profiles.find((p) => isSelfProfile(p)) || profiles[0] || null
+
+  // Thao tác form
+  const resetProfileForm = () => {
+    setNewProfile(INITIAL_PROFILE_FORM)
+  }
+
+  const handleProvinceChange = (provinceCode: string) => {
+    const provinceName = provincesList.find((p) => p.code === provinceCode)?.name || ""
+    setNewProfile((val) => ({
+      ...val,
+      provinceCode,
+      provinceName,
+      wardCode: "",
+      wardName: "",
+    }))
+  }
+
+  const handleWardChange = (wardCode: string) => {
+    const wardName = wardsList.find((w) => w.code === wardCode)?.name || ""
+    setNewProfile((val) => ({ ...val, wardCode, wardName }))
+  }
+
+  const handleScannedDocument = (doc: ScannedDocument) => {
+    if (doc.type === "CCCD") {
+      const existing = profiles.find((p) => p.nationalId === doc.nationalId)
+      if (existing) {
+        toast.success(`Đã tự động chọn hồ sơ có sẵn: ${existing.fullName}`)
+        setSelectedProfileId(existing.id)
+        setProfileGroup(existing.isMainProfile || existing.relationshipToAccount === "SELF" ? "self" : "relative")
+        setShowNewProfile(false)
+        return
+      }
+
+      const match = parseAndMatchVietnamAddress(doc.address || "")
+      setNewProfile((prev) => ({
+        ...prev,
+        fullName: doc.fullName || prev.fullName,
+        nationalId: doc.nationalId || prev.nationalId,
+        dateOfBirth: doc.dateOfBirth || prev.dateOfBirth,
+        gender: (doc.gender as any) || prev.gender,
+        provinceCode: match.provinceCode || prev.provinceCode,
+        provinceName: match.provinceName || prev.provinceName,
+        wardCode: match.wardCode || prev.wardCode,
+        wardName: match.wardName || prev.wardName,
+        streetAddress: match.streetAddress || doc.address || prev.streetAddress,
+      }))
+      toast.success("Đã điền tự động thông tin từ CCCD!")
+    } else if (doc.type === "BHYT") {
+      const existing = profiles.find((p) => p.healthInsuranceNumber === doc.healthInsuranceNumber)
+      if (existing) {
+        toast.success(`Đã tự động chọn hồ sơ có sẵn: ${existing.fullName}`)
+        setSelectedProfileId(existing.id)
+        setProfileGroup(existing.isMainProfile || existing.relationshipToAccount === "SELF" ? "self" : "relative")
+        setShowNewProfile(false)
+        return
+      }
+
+      setNewProfile((prev) => ({
+        ...prev,
+        fullName: prev.fullName || doc.fullName || "",
+        dateOfBirth: prev.dateOfBirth || doc.dateOfBirth || "",
+        gender: prev.gender || (doc.gender as any) || "",
+        healthInsuranceNumber: doc.healthInsuranceNumber || "",
+      }))
+      toast.success("Đã điền thông tin thẻ BHYT thành công!")
+    }
+  }
+
+  // Tạo mới hồ sơ (tự động validate và đóng form)
+  const createProfile = (onSuccess?: () => void) => {
+    const fullName = newProfile.fullName.trim()
+    const phone = newProfile.phoneNumber.trim()
+    const nid = newProfile.nationalId?.trim() || ""
+
+    if (!fullName || !newProfile.dateOfBirth) {
+      return setError("Vui lòng nhập họ tên và ngày sinh người bệnh.")
+    }
+    if (!phone) {
+      return setError("Vui lòng nhập số điện thoại liên hệ.")
+    }
+    if (!isMinor) {
+      if (!nid) return setError("Bệnh nhân từ 15 tuổi trở lên bắt buộc phải nhập số CCCD / Hộ chiếu.")
+      if (nid.length !== 12 && nid.length !== 9) return setError("Số CCCD phải có đúng 12 chữ số (hoặc CMND 9 số).")
+    }
+    if (!newProfile.provinceCode || !newProfile.wardCode || !newProfile.streetAddress.trim()) {
+      return setError("Vui lòng điền đầy đủ Tỉnh/Thành phố, Phường/Xã và địa chỉ chi tiết.")
+    }
+    if (isMinor && (!newProfile.guardianName.trim() || !newProfile.guardianPhone.trim() || !newProfile.guardianRelationship.trim())) {
+      return setError("Hồ sơ trẻ em dưới 15 tuổi yêu cầu nhập đầy đủ thông tin người giám hộ.")
+    }
+
+    setError("")
+    startTransition(async () => {
+      const result = await createPatientProfileAction({
+        fullName,
+        dateOfBirth: newProfile.dateOfBirth,
+        gender: newProfile.gender || undefined,
+        phoneNumber: phone,
+        relationshipToAccount: profileGroup === "self" ? "SELF" : newProfile.relationshipToAccount,
+        nationalId: nid || undefined,
+        healthInsuranceNumber: newProfile.healthInsuranceNumber?.trim() || undefined,
+        provinceCode: newProfile.provinceCode || undefined,
+        provinceName: newProfile.provinceName || undefined,
+        wardCode: newProfile.wardCode || undefined,
+        wardName: newProfile.wardName || undefined,
+        streetAddress: newProfile.streetAddress.trim(),
+        ethnicity: newProfile.ethnicity || undefined,
+        nationality: newProfile.nationality || undefined,
+        occupation: newProfile.occupation || undefined,
+        guardianName: isMinor ? newProfile.guardianName.trim() : undefined,
+        guardianPhone: isMinor ? newProfile.guardianPhone.trim() : undefined,
+        guardianRelationship: isMinor ? newProfile.guardianRelationship.trim() : undefined,
+        medicalHistory: newProfile.medicalHistory || undefined,
+        allergies: newProfile.allergies || undefined,
+        bloodGroup: newProfile.bloodGroup || undefined,
+        height: newProfile.height ? Number(newProfile.height) : undefined,
+        weight: newProfile.weight ? Number(newProfile.weight) : undefined,
+      })
+
+      if (!result.success) {
+        handleActionError(result.error)
+        return
+      }
+
+      setProfiles((prev) => [result.data, ...prev])
+      setSelectedProfileId(result.data.id)
+      setShowNewProfile(false)
+      resetProfileForm()
+      onSuccess?.()
+    })
+  }
+
+  return {
+    // Danh sách & Lựa chọn
+    profiles,
+    setProfiles,
+    loadingProfiles,
+    selectedProfileId,
+    setSelectedProfileId,
+    selectedProfile,
+    activeProfile,
+    profileGroup,
+    setProfileGroup,
+    showNewProfile,
+    setShowNewProfile,
+    viewingProfile,
+    setViewingProfile,
+
+    // Form nhập liệu
+    newProfile,
+    setNewProfile,
+    isMinor,
+    provincesList,
+    wardsList,
+    handleProvinceChange,
+    handleWardChange,
+    handleScannedDocument,
+    resetProfileForm,
+    createProfile,
+  }
+}

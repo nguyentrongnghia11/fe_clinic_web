@@ -6,6 +6,14 @@ import { usePathname } from "next/navigation";
 
 const MenuPC = dynamic(() => import("./MenuPC"), { ssr: false });
 const MenuMobile = dynamic(() => import("./MenuMobile"), { ssr: false });
+const BookingSelectionModal = dynamic(
+  () => import("@/modules/client/booking/components/modals/BookingTypeModal"),
+  { ssr: false }
+);
+const FollowupSelectionModal = dynamic(
+  () => import("@/modules/client/booking/components/modals/FollowupSelectionModal"),
+  { ssr: false }
+);
 
 const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -33,12 +41,14 @@ const Header = () => {
 
   return (
     <header className="header-main w-full left-0 z-50">
-      <div className={containerClass}>
+      <div className={`hidden xl:block ${containerClass}`}>
         <MenuPC isTransparent={isTransparent} />
       </div>
       <div className={`xl:hidden ${containerClass}`}>
         <MenuMobile isTransparent={isTransparent} />
       </div>
+      <BookingSelectionModal />
+      <FollowupSelectionModal />
     </header>
   );
 };

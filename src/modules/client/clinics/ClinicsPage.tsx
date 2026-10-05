@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { Search, MapPin, Phone, ArrowRight, Star, SlidersHorizontal } from "lucide-react";
 
 interface Clinic {
   id: string;
@@ -92,6 +93,7 @@ const ClinicsPage: React.FC = () => {
   const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
   const [minRating, setMinRating] = useState<number>(0);
   const [sortBy, setSortBy] = useState("Đánh giá cao nhất");
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   const handleSpecialtyChange = (spec: string) => {
     setSelectedSpecialties((prev) =>
@@ -134,9 +136,26 @@ const ClinicsPage: React.FC = () => {
 
   return (
     <div className="bg-neutral-50 text-on-surface font-body-md min-h-screen">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 flex flex-col lg:flex-row gap-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-12 flex flex-col lg:flex-row gap-6 lg:gap-8">
+        {/* Nút bật/tắt bộ lọc trên mobile */}
+        <div className="lg:hidden w-full">
+          <button
+            type="button"
+            onClick={() => setShowMobileFilters((prev) => !prev)}
+            className="w-full flex items-center justify-between p-3.5 bg-white border border-neutral-200 rounded-xl text-sm font-semibold text-charcoal-900 shadow-sm transition hover:border-emerald-600 cursor-pointer"
+          >
+            <span className="flex items-center gap-2">
+              <SlidersHorizontal className="w-4 h-4 text-emerald-700" />
+              <span>Bộ lọc tìm kiếm cơ sở</span>
+            </span>
+            <span className="text-xs text-emerald-700 font-bold">
+              {showMobileFilters ? "Thu gọn ▲" : "Mở bộ lọc ▼"}
+            </span>
+          </button>
+        </div>
+
         {/* Sidebar Filter */}
-        <aside className="w-full lg:w-72 shrink-0">
+        <aside className={`w-full lg:w-72 shrink-0 ${showMobileFilters ? "block" : "hidden lg:block"}`}>
           <div className="bg-white border border-neutral-200 rounded-2xl p-6 shadow-soft space-y-6 sticky top-24">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold text-charcoal-900">Bộ lọc tìm kiếm</h2>
@@ -148,10 +167,8 @@ const ClinicsPage: React.FC = () => {
             {/* Keyword Search */}
             <div className="space-y-2">
               <label className="text-xs font-bold text-neutral-400 uppercase tracking-wider block">Từ khóa</label>
-              <div className="flex items-center bg-neutral-50 px-3 py-2.5 rounded-xl border border-neutral-200">
-                <svg className="w-4 h-4 text-neutral-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
+              <div className="flex items-center bg-neutral-50 px-3 py-2.5 rounded-lg border border-neutral-200">
+                <Search className="w-4 h-4 text-neutral-400 mr-2 shrink-0" />
                 <input
                   type="text"
                   className="bg-transparent border-none p-0 focus:ring-0 text-sm text-charcoal-800 outline-none w-full"
@@ -166,7 +183,7 @@ const ClinicsPage: React.FC = () => {
             <div className="space-y-2">
               <label className="text-xs font-bold text-neutral-400 uppercase tracking-wider block">Khu vực</label>
               <select
-                className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-brand outline-none text-sm text-charcoal-800 appearance-none cursor-pointer"
+                className="w-full bg-neutral-50 border border-neutral-200 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-brand outline-none text-sm text-charcoal-800 appearance-none cursor-pointer"
                 value={selectedCity}
                 onChange={(e) => setSelectedCity(e.target.value)}
               >
@@ -205,7 +222,7 @@ const ClinicsPage: React.FC = () => {
                   <button
                     key={rating}
                     onClick={() => setMinRating(minRating === rating ? 0 : rating)}
-                    className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-left border text-xs font-bold transition-all ${
+                    className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left border text-xs font-bold transition-all ${
                       minRating === rating
                         ? "bg-brand/10 border-brand text-brand"
                         : "bg-white border-neutral-200 text-neutral-600 hover:bg-neutral-50"
@@ -213,13 +230,10 @@ const ClinicsPage: React.FC = () => {
                   >
                     <div className="flex text-amber-400">
                       {[1, 2, 3, 4, 5].map((star) => (
-                        <svg
+                        <Star
                           key={star}
-                          className={`w-3.5 h-3.5 fill-current ${star <= Math.floor(rating) ? "" : "text-neutral-200"}`}
-                          viewBox="0 0 20 20"
-                        >
-                          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                        </svg>
+                          className={`w-3.5 h-3.5 ${star <= Math.floor(rating) ? "fill-amber-400 text-amber-500" : "text-neutral-200"}`}
+                        />
                       ))}
                     </div>
                     <span>{rating} trở lên</span>
@@ -266,9 +280,7 @@ const ClinicsPage: React.FC = () => {
                     src={clinic.img}
                   />
                   <div className="absolute top-4 right-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full flex items-center gap-1 shadow-sm">
-                    <svg className="w-3.5 h-3.5 fill-current text-amber-500" viewBox="0 0 20 20">
-                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                    </svg>
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
                     <span className="font-bold text-xs text-charcoal-800">{clinic.rating}</span>
                   </div>
                   <div className="absolute bottom-4 left-4">
@@ -284,16 +296,11 @@ const ClinicsPage: React.FC = () => {
                     </h3>
                     <div className="space-y-2">
                       <div className="flex items-start gap-2.5 text-neutral-500">
-                        <svg className="mt-0.5 h-[18px] w-[18px] shrink-0 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
+                        <MapPin className="mt-0.5 h-[18px] w-[18px] shrink-0 text-emerald-700" />
                         <p className="min-w-0 text-xs leading-relaxed">{clinic.address}</p>
                       </div>
                       <div className="flex items-center gap-2.5 text-neutral-500">
-                        <svg className="h-[18px] w-[18px] shrink-0 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.94.725l.548 2.2a1 1 0 01-.321.988l-1.305.98a10.582 10.582 0 004.872 4.872l.98-1.305a1 1 0 01.988-.321l2.2.548a1 1 0 01.725.94V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                        </svg>
+                        <Phone className="h-[18px] w-[18px] shrink-0 text-emerald-700" />
                         <p className="text-xs">{clinic.phone}</p>
                       </div>
                     </div>
@@ -308,9 +315,7 @@ const ClinicsPage: React.FC = () => {
                     </div>
                     <Link href={`/dat-lich?clinic=${clinic.id}`} className="text-brand font-bold text-xs flex items-center gap-1 hover:underline">
                       Đặt lịch tại đây
-                      <svg className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                      </svg>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                     </Link>
                   </div>
                 </div>

@@ -109,7 +109,7 @@ const AuthLayout: React.FC<AuthLayoutProps> = ({
       </div>
 
       {/* ── Right Panel: Auth Form ── */}
-      <div className="flex-1 flex items-center justify-center px-6 py-12 lg:px-12">
+      <div className="flex-1 flex items-center justify-center px-4 py-8 sm:px-6 sm:py-12 lg:px-12">
         <div className="w-full max-w-md">
           {/* Mobile logo */}
           <div className="lg:hidden flex justify-center mb-8">

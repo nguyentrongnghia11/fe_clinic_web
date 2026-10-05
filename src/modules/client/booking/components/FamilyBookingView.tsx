@@ -7,28 +7,40 @@ import {
   Calendar,
   Clock,
   Building2,
-  Plus,
   Trash2,
   CreditCard,
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
-  ArrowLeft,
-  Check,
   ChevronDown,
+  ChevronLeft,
+  QrCode,
+  Plus,
+  X,
+  Check,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { Button } from "@/modules/client/common/components/ui";
 import { useHomepageQuery } from "@/modules/client/directory/hooks/useDirectory";
 import {
   batchCheckoutBookingAction,
-  createMomoPaymentAction,
-  simulateMomoPaymentAction,
+  createPayosPaymentAction,
+  simulatePaymentAction,
   getPatientProfilesAction,
+  createPatientProfileAction,
   getDoctorsAction,
   getAvailabilityAction,
   getSpecialtyServicesAction,
   getSpecialtyAvailabilityAction,
+  getSpecialtyScheduleDatesAction,
+  getMyAppointmentsAction,
 } from "../actions/booking.actions";
-import type { BatchBookingItem, PatientProfile, Doctor, SpecialtyService, TimeSlot } from "../services/bookingService";
+import type { BatchBookingItem, PatientProfile, Doctor, SpecialtyService, TimeSlot, PaymentMethodType, MyAppointment } from "../services/bookingService";
+
+import DocumentCodeScanner from "./modals/DocumentCodeScanner";
+import type { ScannedDocument } from "../utils/documentQrParser";
+import { parseAndMatchVietnamAddress } from "../utils/vietnamAddressParser";
+import VoucherInputSection, { AppliedVoucherState } from "./VoucherInputSection";
 
 const money = (val: number) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(val);
 
@@ -50,33 +62,146 @@ type MemberSelection = {
   doctorId: string;
   doctorName?: string;
   doctorSlotId?: string;
+  roomName?: string;
   symptomsDescription?: string;
 };
 
 export default function FamilyBookingView() {
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { data: directory } = useHomepageQuery("");
 
   const branches = useMemo(() => directory?.branches || [], [directory]);
   const specialties = useMemo(() => directory?.specialties || [], [directory]);
 
-  // Stepper state: 1 (Thông tin người khám) | 2 (Xác nhận & Thanh toán)
-  const [currentStep, setCurrentStep] = useState<1 | 2>(1);
+  // Stepper state: 1 (Thông tin người khám) | 2 (Xác nhận lịch hẹn) | 3 (Thanh toán)
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
 
   const [profiles, setProfiles] = useState<PatientProfile[]>([]);
   const [loadingProfiles, setLoadingProfiles] = useState(true);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [existingAppointments, setExistingAppointments] = useState<MyAppointment[]>([]);
 
   const [selectedBranchId, setSelectedBranchId] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
   const [availableDates, setAvailableDates] = useState<string[]>([]);
 
   const [members, setMembers] = useState<MemberSelection[]>([]);
-  const [paymentMethod, setPaymentMethod] = useState<"MOMO" | "CLINIC">("MOMO");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("PAYOS");
+
   const [note, setNote] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+
+  // Thông tin người đặt lịch
+  const [bookerInfo, setBookerInfo] = useState({
+    fullName: "",
+    relationship: "PARENT",
+    phoneNumber: "",
+    email: "",
+  });
+  const [bookerErrors, setBookerErrors] = useState<{ fullName?: string; relationship?: string; phoneNumber?: string }>({});
+
+  useEffect(() => {
+    if (user) {
+      setBookerInfo((prev) => ({
+        ...prev,
+        fullName: prev.fullName || user.fullName || "",
+        phoneNumber: prev.phoneNumber || user.phoneNumber || user.phone || "",
+        email: prev.email || user.email || "",
+      }));
+    }
+  }, [user]);
+
+
+  // Xử lý khi quét CCCD / BHYT trong Đặt khám gia đình
+  const handleFamilyScannedDocument = async (data: ScannedDocument) => {
+    setErrorMsg("");
+
+
+    // 1. Kiểm tra xem hồ sơ này đã có trong danh sách profiles chưa
+    const existing = profiles.find((p) => {
+      const matchNationalId = data.nationalId && p.nationalId && p.nationalId.trim() === data.nationalId.trim();
+      const matchInsurance = data.healthInsuranceNumber && p.healthInsuranceNumber && p.healthInsuranceNumber.trim().toUpperCase() === data.healthInsuranceNumber.trim().toUpperCase();
+      return Boolean(matchNationalId || matchInsurance);
+    });
+
+    if (existing) {
+      if (!members.some((m) => m.profileId === existing.id)) {
+        if (members.length >= 5) {
+          setErrorMsg("Đặt khám gia đình hỗ trợ tối đa 5 người.");
+          return;
+        }
+        const firstSpec = specialties[0];
+        setMembers((prev) => [
+          ...prev,
+          {
+            profileId: existing.id,
+            specialtyId: firstSpec ? String(firstSpec.id) : "",
+            specialtyName: firstSpec?.name || "",
+            serviceId: "",
+            serviceName: "",
+            servicePrice: 300000,
+            timeSlotString: "",
+            timeSlotId: "",
+            doctorId: "",
+            doctorName: "",
+          },
+        ]);
+      }
+      alert(`Đã nhận diện hồ sơ [${existing.fullName}] có sẵn trong tài khoản và thêm vào danh sách khám!`);
+      return;
+    }
+
+    // 2. Nếu chưa có hồ sơ -> Tự động tạo hồ sơ người thân từ thông tin quét được
+    try {
+      const matchAddr = data.address ? parseAndMatchVietnamAddress(data.address) : null;
+      const createRes = await createPatientProfileAction({
+        fullName: data.fullName || "Người thân",
+        dateOfBirth: data.dateOfBirth || "1990-01-01",
+        gender: data.gender || "OTHER",
+        relationshipToAccount: "OTHER",
+        nationalId: data.nationalId,
+        healthInsuranceNumber: data.healthInsuranceNumber,
+        phoneNumber: "",
+        provinceCode: matchAddr?.provinceCode,
+        provinceName: matchAddr?.provinceName,
+        wardCode: matchAddr?.wardCode,
+        wardName: matchAddr?.wardName,
+        streetAddress: matchAddr?.streetAddress || data.address,
+      });
+
+      if (createRes.success) {
+        const newProf = createRes.data;
+        setProfiles((prev) => [...prev, newProf]);
+        if (members.length < 5) {
+          const firstSpec = specialties[0];
+          setMembers((prev) => [
+            ...prev,
+            {
+              profileId: newProf.id,
+              specialtyId: firstSpec ? String(firstSpec.id) : "",
+              specialtyName: firstSpec?.name || "",
+              serviceId: "",
+              serviceName: "",
+              servicePrice: 300000,
+              timeSlotString: "",
+              timeSlotId: "",
+              doctorId: "",
+              doctorName: "",
+            },
+          ]);
+        }
+        alert(`Đã trích xuất thông tin CCCD và thêm hồ sơ [${newProf.fullName}] vào danh sách khám!`);
+      } else {
+        setErrorMsg(createRes.error || "Không thể tự động tạo hồ sơ từ CCCD.");
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Đã xảy ra lỗi khi tạo hồ sơ từ CCCD.");
+    }
+
+  };
+
 
   // Load patient profiles
   useEffect(() => {
@@ -106,14 +231,21 @@ export default function FamilyBookingView() {
     });
   }, [isAuthenticated, specialties]);
 
-  // Load doctors list
+  // Load doctors list & existing active appointments
   useEffect(() => {
     void getDoctorsAction().then((res) => {
       if (res.success && Array.isArray(res.data)) {
         setDoctors(res.data);
       }
     });
-  }, []);
+    if (isAuthenticated) {
+      void getMyAppointmentsAction().then((res) => {
+        if (res.success && Array.isArray(res.data)) {
+          setExistingAppointments(res.data);
+        }
+      });
+    }
+  }, [isAuthenticated]);
 
   // Set default branch
   useEffect(() => {
@@ -122,20 +254,66 @@ export default function FamilyBookingView() {
     }
   }, [branches, selectedBranchId]);
 
-  // Generate available booking dates (next 14 days)
+  // Tải danh sách ngày khám thực tế từ DB hoặc tự động tạo ngày khám khả dụng
+  const firstMemberServiceId = members[0]?.serviceId;
   useEffect(() => {
-    const dates: string[] = [];
-    const today = new Date();
-    for (let i = 1; i <= 14; i++) {
-      const d = new Date(today);
-      d.setDate(today.getDate() + i);
-      dates.push(d.toISOString().slice(0, 10));
+    if (firstMemberServiceId && !firstMemberServiceId.startsWith("spec_default_")) {
+      void getSpecialtyScheduleDatesAction(firstMemberServiceId).then((res) => {
+        if (res.success && res.data && res.data.length > 0) {
+          const nowUtc = new Date();
+          const nowVn = new Date(nowUtc.getTime() + 7 * 60 * 60 * 1000);
+          const currentHour = nowVn.getUTCHours();
+          const currentMinute = nowVn.getUTCMinutes();
+          const isPastCutoff = currentHour > 16 || (currentHour === 16 && currentMinute >= 30);
+          const todayVnStr = nowVn.toISOString().slice(0, 10);
+          const tomorrowVn = new Date(nowVn);
+          tomorrowVn.setDate(nowVn.getDate() + 1);
+          const tomorrowVnStr = tomorrowVn.toISOString().slice(0, 10);
+
+          const validDates = res.data.filter((d) => {
+            if (d <= todayVnStr) return false;
+            if (isPastCutoff && d === tomorrowVnStr) return false;
+            return true;
+          });
+
+          if (validDates.length > 0) {
+            setAvailableDates(validDates);
+            if (!selectedDate || !validDates.includes(selectedDate)) {
+              setSelectedDate(validDates[0]);
+            }
+            return;
+          }
+        }
+        generateFallbackDates();
+      });
+    } else {
+      generateFallbackDates();
     }
-    setAvailableDates(dates);
-    if (!selectedDate) {
-      setSelectedDate(dates[0]);
+
+    function generateFallbackDates() {
+      const dates: string[] = [];
+      const nowUtc = new Date();
+      const nowVn = new Date(nowUtc.getTime() + 7 * 60 * 60 * 1000);
+      const currentHour = nowVn.getUTCHours();
+      const currentMinute = nowVn.getUTCMinutes();
+      const isPastCutoff = currentHour > 16 || (currentHour === 16 && currentMinute >= 30);
+      const startOffset = isPastCutoff ? 2 : 1;
+
+      for (let i = startOffset; dates.length < 14; i++) {
+        const d = new Date(nowVn);
+        d.setDate(nowVn.getDate() + i);
+        if (d.getDay() === 0 || d.getDay() === 6) continue; // Bỏ qua Thứ 7 & Chủ Nhật
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        dates.push(`${yyyy}-${mm}-${dd}`);
+      }
+      setAvailableDates(dates);
+      if (!selectedDate || !dates.includes(selectedDate)) {
+        setSelectedDate(dates[0]);
+      }
     }
-  }, [selectedDate]);
+  }, [firstMemberServiceId, selectedDate]);
 
   // Toggle member selection
   const handleToggleMember = (profileId: string) => {
@@ -181,10 +359,47 @@ export default function FamilyBookingView() {
     );
   };
 
+  const [appliedVoucher, setAppliedVoucher] = useState<AppliedVoucherState | null>(null);
+
   // Calculate total amount
-  const totalAmount = useMemo(() => {
+  const subtotal = useMemo(() => {
     return members.reduce((sum, m) => sum + (m.servicePrice || 300000), 0);
   }, [members]);
+  const serviceFee = 10000;
+  const discountAmount = appliedVoucher?.discountAmount || 0;
+  const finalTotalAmount = Math.max(0, subtotal + serviceFee - discountAmount);
+
+  // Kiểm tra xung đột / trùng lịch khám real-time
+  const memberConflicts = useMemo(() => {
+    const conflicts: Record<string, { type: "EXISTING_BOOKING" | "DUPLICATE_PROFILE"; message: string }> = {};
+    const activeStatuses = ["HOLD", "CONFIRMED", "CHECKED_IN"];
+
+    members.forEach((m, idx) => {
+      const prof = profiles.find((p) => p.id === m.profileId);
+      const name = prof?.fullName || `Thành viên ${idx + 1}`;
+      const slotId = m.doctorSlotId || m.timeSlotId;
+
+      if (!slotId || slotId.startsWith("slot_")) return;
+
+      // 1. Kiểm tra lịch hẹn đã tồn tại trong DB của bệnh nhân này
+      const existingConflict = existingAppointments.find((appt) => {
+        if (!activeStatuses.includes(appt.status)) return false;
+        const sameProfile = appt.patient?.id === m.profileId;
+        const sameSlot = Boolean(appt.scheduleSlotId && appt.scheduleSlotId === slotId);
+        const sameDateAndDoctor = appt.appointmentDate === selectedDate && appt.doctorId === m.doctorId && Boolean(m.doctorId);
+        return sameProfile && (sameSlot || sameDateAndDoctor);
+      });
+
+      if (existingConflict) {
+        conflicts[m.profileId] = {
+          type: "EXISTING_BOOKING",
+          message: `${name} đã có lịch khám trong khung giờ này (Mã: ${existingConflict.bookingCode || "Lịch hẹn cũ"}). Vui lòng chọn khung giờ khác.`,
+        };
+      }
+    });
+
+    return conflicts;
+  }, [members, profiles, existingAppointments, selectedDate]);
 
   // Validate before proceeding to Step 2
   const handleProceedToStep2 = () => {
@@ -201,35 +416,54 @@ export default function FamilyBookingView() {
         setErrorMsg(`Vui lòng chọn chuyên khoa khám cho ${name}.`);
         return;
       }
+      const slotId = m.doctorSlotId || m.timeSlotId;
+      if (!slotId || slotId.startsWith("slot_")) {
+        setErrorMsg(`Vui lòng chọn khung giờ khám khả dụng cho ${name}. Ngày được chọn hiện tại chưa có ca khám trống.`);
+        return;
+      }
+    }
+
+    // Kiểm tra xung đột lịch hẹn real-time
+    const conflictList = Object.values(memberConflicts);
+    if (conflictList.length > 0) {
+      setErrorMsg(conflictList[0].message);
+      return;
+    }
+
+    // Kiểm tra thông tin người đặt
+    const errs: { fullName?: string; relationship?: string; phoneNumber?: string } = {};
+    if (!bookerInfo.fullName.trim()) errs.fullName = "Vui lòng nhập họ và tên!";
+    if (!bookerInfo.relationship) errs.relationship = "Chọn mối quan hệ";
+    if (!bookerInfo.phoneNumber.trim()) errs.phoneNumber = "Vui lòng nhập số điện thoại";
+
+    if (Object.keys(errs).length > 0) {
+      setBookerErrors(errs);
+      setErrorMsg("Vui lòng điền đầy đủ thông tin người đặt lịch.");
+      return;
     }
 
     setCurrentStep(2);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+
   // Helper chuẩn bị danh sách mục đặt khám cho API
   const prepareBookingItems = (): BatchBookingItem[] => {
     return members.map((m) => {
-      if (m.doctorSlotId) {
-        return {
-          patientProfileId: m.profileId,
-          bookingType: "DOCTOR",
-          scheduleSlotId: m.doctorSlotId,
-          symptomsDescription: m.symptomsDescription || note || undefined,
-        };
-      } else if (m.serviceId && m.timeSlotId && !m.serviceId.startsWith("spec_default_")) {
+      const slotId = m.timeSlotId || m.doctorSlotId || "";
+      if (m.serviceId && !m.serviceId.startsWith("spec_default_")) {
         return {
           patientProfileId: m.profileId,
           bookingType: "SERVICE_PACKAGE",
           servicePackageId: m.serviceId,
-          servicePackageScheduleSlotId: m.timeSlotId,
+          scheduleSlotId: slotId,
           symptomsDescription: m.symptomsDescription || note || undefined,
         };
       } else {
         return {
           patientProfileId: m.profileId,
           bookingType: "DOCTOR",
-          scheduleSlotId: m.timeSlotId || "",
+          scheduleSlotId: slotId,
           symptomsDescription: m.symptomsDescription || note || undefined,
         };
       }
@@ -248,6 +482,7 @@ export default function FamilyBookingView() {
         items,
         groupType: "FAMILY",
         note: note || undefined,
+        voucherCode: appliedVoucher?.code,
       });
 
       if (!batchRes.success) {
@@ -258,25 +493,26 @@ export default function FamilyBookingView() {
 
       const { paymentId, bookingOrderId } = batchRes.data;
 
-      if (paymentMethod === "MOMO") {
-        const momoRes = await createMomoPaymentAction(paymentId, "WALLET");
-        if (!momoRes.success) {
-          setErrorMsg(momoRes.error || "Không thể khởi tạo cổng thanh toán MoMo.");
-          setIsSubmitting(false);
-          return;
-        }
-
-        if (momoRes.data.payUrl) {
-          window.location.href = momoRes.data.payUrl;
-          return;
-        }
-
-        await simulateMomoPaymentAction(paymentId);
-        router.push(`/thanh-toan/momo-ket-qua?bookingOrderId=${bookingOrderId}`);
+      if (paymentMethod === "COUNTER") {
+        router.push(`/thanh-toan/ket-qua?bookingOrderId=${bookingOrderId}`);
         return;
-      } else {
-        router.push("/profile/appointments?success=family_booked");
       }
+
+      const payosRes = await createPayosPaymentAction(bookingOrderId, finalTotalAmount, `GIA DINH ${bookingOrderId.slice(0, 8)}`);
+      if (!payosRes.success) {
+        setErrorMsg(payosRes.error || "Không thể khởi tạo cổng thanh toán PayOS.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (payosRes.data.checkoutUrl) {
+        window.location.href = payosRes.data.checkoutUrl;
+        return;
+      }
+
+      await simulatePaymentAction(paymentId || bookingOrderId);
+      router.push(`/thanh-toan/ket-qua?bookingOrderId=${bookingOrderId}`);
+      return;
     } catch (err: any) {
       setErrorMsg(err?.message || "Đã xảy ra lỗi trong quá trình đặt lịch.");
     } finally {
@@ -296,6 +532,7 @@ export default function FamilyBookingView() {
         items,
         groupType: "FAMILY",
         note: note || undefined,
+        voucherCode: appliedVoucher?.code,
       });
 
       if (!batchRes.success) {
@@ -305,20 +542,21 @@ export default function FamilyBookingView() {
       }
 
       const { paymentId, bookingOrderId } = batchRes.data;
-      const simRes = await simulateMomoPaymentAction(paymentId);
+      const simRes = await simulatePaymentAction(paymentId || bookingOrderId);
       if (!simRes.success) {
-        setErrorMsg(simRes.error || "Không thể giả lập thanh toán MoMo.");
+        setErrorMsg(simRes.error || "Không thể giả lập thanh toán.");
         setIsSubmitting(false);
         return;
       }
 
-      window.location.assign(`/thanh-toan/momo-ket-qua?bookingOrderId=${bookingOrderId}&resultCode=0&message=Thanh+toan+thanh+cong`);
+      window.location.assign(`/thanh-toan/ket-qua?bookingOrderId=${bookingOrderId}`);
     } catch (err: any) {
       setErrorMsg(err?.message || "Đã xảy ra lỗi trong quá trình giả lập thanh toán.");
     } finally {
       setIsSubmitting(false);
     }
   };
+
 
   const selectedBranchName = branches.find((b) => b.id === selectedBranchId)?.name || "Cơ sở phòng khám";
 
@@ -340,18 +578,24 @@ export default function FamilyBookingView() {
             </span>
           </div>
 
-          {/* Thanh Tiến trình (Stepper) gọn gàng */}
+          {/* Thanh Tiến trình (Stepper) 3 bước */}
           <div className="border-b border-slate-100 bg-slate-50/40 px-6 py-3.5">
-            <div className="flex items-center justify-center max-w-md mx-auto">
+            <div className="flex items-center justify-center max-w-xl mx-auto">
+              {/* Bước 1 */}
               <button
                 type="button"
-                onClick={() => setCurrentStep(1)}
+                onClick={() => {
+                  setCurrentStep(1);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
                 className="flex items-center gap-2 text-left focus:outline-none"
               >
                 <span
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${currentStep === 1
-                      ? "bg-emerald-600 text-white shadow-xs"
-                      : "bg-emerald-100 text-emerald-800"
+                    ? "bg-emerald-600 text-white shadow-xs"
+                    : currentStep > 1
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-slate-100 text-slate-400"
                     }`}
                 >
                   {currentStep > 1 ? "✓" : "1"}
@@ -361,23 +605,59 @@ export default function FamilyBookingView() {
                 </span>
               </button>
 
-              <div className={`h-0.5 w-12 sm:w-16 mx-3 transition-all ${currentStep === 2 ? "bg-emerald-600" : "bg-slate-200"}`} />
+              <div className={`h-0.5 w-8 sm:w-12 mx-2 sm:mx-3 transition-all ${currentStep >= 2 ? "bg-emerald-600" : "bg-slate-200"}`} />
 
+              {/* Bước 2 */}
               <button
                 type="button"
-                onClick={handleProceedToStep2}
+                onClick={() => {
+                  if (currentStep > 2) {
+                    setCurrentStep(2);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  } else {
+                    handleProceedToStep2();
+                  }
+                }}
                 className="flex items-center gap-2 text-left focus:outline-none"
               >
                 <span
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${currentStep === 2
-                      ? "bg-emerald-600 text-white shadow-xs"
+                    ? "bg-emerald-600 text-white shadow-xs"
+                    : currentStep > 2
+                      ? "bg-emerald-100 text-emerald-800"
                       : "bg-slate-100 text-slate-400"
                     }`}
                 >
-                  2
+                  {currentStep > 2 ? "✓" : "2"}
                 </span>
-                <span className={`text-xs font-semibold ${currentStep === 2 ? "text-slate-900" : "text-slate-400"}`}>
-                  Xác nhận & Thanh toán
+                <span className={`text-xs font-semibold ${currentStep === 2 ? "text-slate-900" : currentStep > 2 ? "text-slate-500" : "text-slate-400"}`}>
+                  Xác nhận lịch hẹn
+                </span>
+              </button>
+
+              <div className={`h-0.5 w-8 sm:w-12 mx-2 sm:mx-3 transition-all ${currentStep === 3 ? "bg-emerald-600" : "bg-slate-200"}`} />
+
+              {/* Bước 3 */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (currentStep === 2) {
+                    setCurrentStep(3);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }
+                }}
+                className="flex items-center gap-2 text-left focus:outline-none"
+              >
+                <span
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${currentStep === 3
+                    ? "bg-emerald-600 text-white shadow-xs"
+                    : "bg-slate-100 text-slate-400"
+                    }`}
+                >
+                  3
+                </span>
+                <span className={`text-xs font-semibold ${currentStep === 3 ? "text-slate-900" : "text-slate-400"}`}>
+                  Thanh toán
                 </span>
               </button>
             </div>
@@ -386,7 +666,7 @@ export default function FamilyBookingView() {
           {/* Body nội dung */}
           <div className="p-5 sm:p-7 space-y-6">
             {errorMsg && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 shadow-2xs">
+              <div className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 shadow-2xs">
                 <AlertCircle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
                 <div>
                   <strong className="font-semibold">Lưu ý: </strong>
@@ -418,7 +698,7 @@ export default function FamilyBookingView() {
                         <select
                           value={selectedBranchId}
                           onChange={(e) => setSelectedBranchId(e.target.value)}
-                          className="w-full appearance-none rounded-xl border border-slate-300 bg-white py-2.5 pl-3 pr-9 text-xs sm:text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30"
+                          className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2.5 pl-3 pr-9 text-xs sm:text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30"
                         >
                           {branches.map((b) => (
                             <option key={b.id} value={b.id}>
@@ -438,7 +718,7 @@ export default function FamilyBookingView() {
                         <select
                           value={selectedDate}
                           onChange={(e) => setSelectedDate(e.target.value)}
-                          className="w-full appearance-none rounded-xl border border-slate-300 bg-white py-2.5 pl-3 pr-9 text-xs sm:text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30"
+                          className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2.5 pl-3 pr-9 text-xs sm:text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30"
                         >
                           {availableDates.map((d) => (
                             <option key={d} value={d}>
@@ -466,14 +746,18 @@ export default function FamilyBookingView() {
                       </span>
                       Chọn người tham gia khám ({members.length}/5)
                     </h2>
-                    <button
-                      type="button"
-                      onClick={() => router.push("/profile")}
-                      className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Quản lý hồ sơ
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <DocumentCodeScanner onScanned={handleFamilyScannedDocument} />
+                      <button
+                        type="button"
+                        onClick={() => router.push("/profile")}
+                        className="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Quản lý hồ sơ
+                      </button>
+                    </div>
                   </div>
+
 
                   {loadingProfiles ? (
                     <div className="flex flex-wrap gap-3">
@@ -482,7 +766,7 @@ export default function FamilyBookingView() {
                       ))}
                     </div>
                   ) : profiles.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-slate-300 p-5 text-center">
+                    <div className="rounded-lg border border-dashed border-slate-300 p-5 text-center">
                       <p className="text-xs font-semibold text-slate-700">Chưa có hồ sơ người thân nào.</p>
                       <button
                         type="button"
@@ -593,6 +877,7 @@ export default function FamilyBookingView() {
                           doctors={doctors}
                           selectedBranchId={selectedBranchId}
                           selectedDate={selectedDate}
+                          conflict={memberConflicts[m.profileId]}
                           onUpdate={(updates) => handleUpdateMember(m.profileId, updates)}
                           onRemove={members.length > 1 ? () => handleToggleMember(m.profileId) : undefined}
                         />
@@ -601,28 +886,367 @@ export default function FamilyBookingView() {
                   </div>
                 </section>
 
+                {/* 4. Thông tin người đặt lịch (Người liên hệ) */}
+                <section className="space-y-3 pt-3 border-t border-slate-100">
+                  <h3 className="text-sm font-bold text-sky-600 flex items-center gap-2">
+                    Thông tin người đặt
+                  </h3>
+                  <div className="grid gap-4 sm:grid-cols-2 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-5">
+                    {/* Họ và tên */}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                        Họ và tên (có dấu) <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={bookerInfo.fullName}
+                        onChange={(e) => {
+                          setBookerInfo((prev) => ({ ...prev, fullName: e.target.value }));
+                          if (e.target.value.trim()) setBookerErrors((err) => ({ ...err, fullName: undefined }));
+                        }}
+                        placeholder="Nhập họ và tên người đặt"
+                        className={`w-full rounded-lg border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${bookerErrors.fullName
+                          ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
+                          : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                          }`}
+                      />
+                      {bookerErrors.fullName && (
+                        <p className="mt-1 text-[11px] text-red-500 font-medium">{bookerErrors.fullName}</p>
+                      )}
+                    </div>
+
+                    {/* Quan hệ với người khám */}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                        Quan hệ với người khám <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        value={bookerInfo.relationship}
+                        onChange={(e) => {
+                          setBookerInfo((prev) => ({ ...prev, relationship: e.target.value }));
+                          if (e.target.value) setBookerErrors((err) => ({ ...err, relationship: undefined }));
+                        }}
+                        className={`w-full rounded-lg border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${bookerErrors.relationship
+                          ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
+                          : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                          }`}
+                      >
+                        <option value="">Chọn mối quan hệ</option>
+                        <option value="PARENT">Cha / Mẹ</option>
+                        <option value="CHILD">Con</option>
+                        <option value="SPOUSE">Vợ / Chồng</option>
+                        <option value="GUARDIAN">Người giám hộ</option>
+                        <option value="FAMILY">Đại diện gia đình</option>
+                        <option value="OTHER">Khác</option>
+                      </select>
+                      {bookerErrors.relationship && (
+                        <p className="mt-1 text-[11px] text-red-500 font-medium">{bookerErrors.relationship}</p>
+                      )}
+                    </div>
+
+                    {/* Số điện thoại */}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                        Số điện thoại <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="tel"
+                        value={bookerInfo.phoneNumber}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/\D/g, "").slice(0, 11);
+                          setBookerInfo((prev) => ({ ...prev, phoneNumber: val }));
+                          if (val.length >= 10) setBookerErrors((err) => ({ ...err, phoneNumber: undefined }));
+                        }}
+                        placeholder="Nhập số điện thoại người đặt"
+                        className={`w-full rounded-lg border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${bookerErrors.phoneNumber
+                          ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
+                          : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                          }`}
+                      />
+                      {bookerErrors.phoneNumber && (
+                        <p className="mt-1 text-[11px] text-red-500 font-medium">{bookerErrors.phoneNumber}</p>
+                      )}
+                    </div>
+
+                    {/* Địa chỉ Email */}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                        Địa chỉ Email
+                      </label>
+                      <input
+                        type="email"
+                        value={bookerInfo.email}
+                        onChange={(e) => setBookerInfo((prev) => ({ ...prev, email: e.target.value }))}
+                        placeholder="Nhập địa chỉ email người đặt"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                      />
+                    </div>
+                  </div>
+                </section>
+
                 {/* Footer Bar: Tạm tính & Nút tiếp tục */}
                 <div className="border-t border-slate-100 pt-4 flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <span className="text-[11px] text-slate-500 block">Tạm tính ({members.length} người khám)</span>
-                    <span className="text-base font-bold text-slate-900">{money(totalAmount)}</span>
+                    <span className="text-base font-bold text-slate-900">{money(subtotal)}</span>
                   </div>
 
-                  <button
-                    type="button"
+
+                  <Button
                     onClick={handleProceedToStep2}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 active:scale-[0.99] transition-all"
+                    rightIcon={<ArrowRight className="h-4 w-4" />}
                   >
-                    Xác nhận & Thanh toán <ArrowRight className="h-4 w-4" />
-                  </button>
+                    Tiếp tục: Xác nhận thông tin
+                  </Button>
                 </div>
               </div>
             )}
 
             {/* ========================================================================= */}
-            {/* BƯỚC 2: XÁC NHẬN THÔNG TIN & THANH TOÁN (CHUẨN 100% THEO ẢNH USER)       */}
+            {/* BƯỚC 2: XÁC NHẬN LỊCH HẸN CHO TỪNG THÀNH VIÊN (GIAO DIỆN TINH GỌN)        */}
             {/* ========================================================================= */}
             {currentStep === 2 && (
+              <div className="space-y-6 max-w-4xl mx-auto">
+                {/* 1. Thanh thông tin buổi khám tinh gọn */}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                    <span className="flex items-center gap-1.5 font-bold text-slate-900">
+                      <Building2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                      {selectedBranchName}
+                    </span>
+                    <span className="text-slate-300 hidden sm:inline">•</span>
+                    <span className="flex items-center gap-1.5 text-slate-700 font-medium">
+                      <Calendar className="h-4 w-4 text-emerald-600 shrink-0" />
+                      {new Date(`${selectedDate}T00:00:00`).toLocaleDateString("vi-VN", {
+                        weekday: "long",
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                      })}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2.5 text-slate-600 text-xs">
+                    <span>
+                      Người đặt: <strong className="text-slate-900 font-semibold">{bookerInfo.fullName}</strong> ({bookerInfo.phoneNumber})
+                    </span>
+                    <span className="rounded-full bg-emerald-100/80 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+                      {members.length} người khám
+                    </span>
+                  </div>
+                </div>
+
+                {/* 2. Tiêu đề nhẹ nhàng */}
+                <div>
+                  <h2 className="text-base font-bold text-slate-900">Chi tiết từng người khám</h2>
+                  <p className="mt-0.5 text-xs text-slate-500 font-medium">
+                    Vui lòng kiểm tra lại dịch vụ, bác sĩ và khung giờ khám của từng thành viên trước khi thanh toán.
+                  </p>
+                </div>
+
+                {/* 3. Lưới thẻ ngang thông tin người khám (Thu gọn width vừa vặn) */}
+                <div
+                  className={`grid gap-5 mx-auto w-full justify-center ${members.length === 1
+                    ? "grid-cols-1 max-w-sm"
+                    : members.length === 2
+                      ? "grid-cols-1 md:grid-cols-2 max-w-2xl"
+                      : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 max-w-4xl"
+                    }`}
+                >
+                  {members.map((m, idx) => {
+                    const prof = profiles.find((p) => p.id === m.profileId);
+                    const isSelf = prof?.isMainProfile || prof?.relationshipToAccount === "SELF";
+                    const initials = prof?.fullName.trim().split(/\s+/).slice(-2).map((p) => p[0]).join("").toUpperCase() || "BN";
+                    const age = prof?.dateOfBirth
+                      ? Math.floor((Date.now() - new Date(prof.dateOfBirth).getTime()) / (365.25 * 24 * 60 * 60 * 1000))
+                      : null;
+                    const dob = prof?.dateOfBirth
+                      ? new Date(prof.dateOfBirth).toLocaleDateString("vi-VN")
+                      : "—";
+                    const relationLabel = isSelf
+                      ? "Bản thân"
+                      : prof?.relationshipToAccount === "CHILD"
+                        ? "Con"
+                        : prof?.relationshipToAccount === "PARENT"
+                          ? "Cha/Mẹ"
+                          : prof?.relationshipToAccount === "SPOUSE"
+                            ? "Vợ/Chồng"
+                            : prof?.relationshipToAccount || "Người thân";
+
+                    return (
+                      <div
+                        key={m.profileId}
+                        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between hover:border-emerald-300 transition-all"
+                      >
+                        <div>
+                          {/* Tiêu đề Hóa đơn người khám */}
+                          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/70">
+                                #{idx + 1}
+                              </span>
+                              <h3 className="text-base font-bold text-slate-900 truncate">
+                                {prof?.fullName}
+                              </h3>
+                            </div>
+                            <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
+                              {relationLabel}
+                            </span>
+                          </div>
+
+                          {/* Danh sách thông tin dọc xuống như hóa đơn */}
+                          <dl className="divide-y divide-slate-100 text-xs py-1">
+                            <div className="py-2.5 flex items-center justify-between gap-4">
+                              <dt className="text-slate-500 font-medium">Ngày sinh / Tuổi</dt>
+                              <dd className="text-right font-semibold text-slate-800">
+                                {dob} {age !== null ? `(${age} tuổi)` : ""}
+                              </dd>
+                            </div>
+
+                            {prof?.nationalId && (
+                              <div className="py-2.5 flex items-center justify-between gap-4">
+                                <dt className="text-slate-500 font-medium">Số CCCD</dt>
+                                <dd className="text-right font-semibold text-slate-800">
+                                  {prof.nationalId}
+                                </dd>
+                              </div>
+                            )}
+
+                            {prof?.healthInsuranceNumber && (
+                              <div className="py-2.5 flex items-center justify-between gap-4">
+                                <dt className="text-slate-500 font-medium">Mã thẻ BHYT</dt>
+                                <dd className="text-right font-semibold text-slate-800">
+                                  {prof.healthInsuranceNumber}
+                                </dd>
+                              </div>
+                            )}
+
+                            <div className="py-2.5 flex items-center justify-between gap-4">
+                              <dt className="text-slate-500 font-medium">Chuyên khoa</dt>
+                              <dd className="text-right font-semibold text-slate-800">
+                                Khoa {m.specialtyName}
+                              </dd>
+                            </div>
+
+                            <div className="py-2.5 flex items-center justify-between gap-4">
+                              <dt className="text-slate-500 font-medium">Bác sĩ / Dịch vụ</dt>
+                              <dd className="text-right font-semibold text-slate-900 max-w-[60%]">
+                                {m.doctorName || m.serviceName || "Khám theo chuyên khoa"}
+                              </dd>
+                            </div>
+
+                            <div className="py-2.5 flex items-center justify-between gap-4">
+                              <dt className="text-slate-500 font-medium">Khung giờ khám</dt>
+                              <dd className="text-right font-bold text-emerald-800">
+                                {m.timeSlotString || "08:00 – 11:30"}
+                              </dd>
+                            </div>
+
+                            <div className="py-2.5 flex items-center justify-between gap-4">
+                              <dt className="text-slate-500 font-medium">Phòng khám</dt>
+                              <dd className="text-right font-medium text-slate-700">
+                                {m.roomName || "Phòng khám sàng lọc"}
+                              </dd>
+                            </div>
+
+                            {m.symptomsDescription && (
+                              <div className="py-2.5 flex items-start justify-between gap-4">
+                                <dt className="text-slate-500 font-medium shrink-0">Lý do khám</dt>
+                                <dd className="text-right font-medium text-slate-800 italic">
+                                  {m.symptomsDescription}
+                                </dd>
+                              </div>
+                            )}
+                          </dl>
+                        </div>
+
+                        {/* Chân hóa đơn: Tiền khám */}
+                        <div className="mt-2 pt-3.5 border-t border-dashed border-slate-200 flex items-center justify-between">
+                          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Tiền khám</span>
+                          <span className="text-base font-extrabold text-emerald-700">
+                            {money(m.servicePrice || 300000)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Khối Voucher & Chi phí chi tiết */}
+                <div className="mt-5 grid gap-4 md:grid-cols-2 items-start">
+                  <div className="rounded-lg border border-slate-200 bg-white p-4">
+                    <VoucherInputSection
+                      subtotal={subtotal}
+                      appliedVoucher={appliedVoucher}
+                      onApplyVoucher={setAppliedVoucher}
+                    />
+                  </div>
+
+                  <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 space-y-2 text-xs">
+                    <h4 className="font-bold text-slate-900 uppercase tracking-wider text-[11px] pb-1 border-b border-slate-200">
+                      Bảng tổng kết chi phí
+                    </h4>
+                    <div className="flex justify-between text-slate-600">
+                      <span>Tiền khám ({members.length} người):</span>
+                      <span className="font-semibold text-slate-900">{money(subtotal)}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-600">
+                      <span>Phí tiện ích dịch vụ:</span>
+                      <span className="font-semibold text-slate-900">{money(serviceFee)}</span>
+                    </div>
+                    <p className="text-[10px] text-emerald-700 font-medium">
+                      * Ưu đãi: Chỉ thu 1 lần phí tiện ích cho toàn bộ các thành viên trong đơn khám gia đình.
+                    </p>
+                    {appliedVoucher && appliedVoucher.discountAmount > 0 && (
+                      <div className="flex justify-between text-emerald-800 font-medium pt-1 border-t border-dashed border-slate-200">
+                        <span>Mã ưu đãi ({appliedVoucher.code}):</span>
+                        <span className="font-bold">-{money(appliedVoucher.discountAmount)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between items-baseline pt-2 border-t border-slate-200 text-slate-900 font-bold text-sm">
+                      <span>Tổng cộng thanh toán:</span>
+                      <span className="text-base text-emerald-800 font-black">{money(finalTotalAmount)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. Footer Bar Bước 2 tinh tế */}
+                <div className="border-t border-slate-200 bg-white pt-4 flex flex-wrap items-center justify-between gap-4">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setCurrentStep(1);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    leftIcon={<ChevronLeft className="h-4 w-4" />}
+                  >
+                    Chỉnh sửa thông tin
+                  </Button>
+
+                  <div className="flex items-center gap-4">
+                    <div className="text-right">
+                      <span className="text-[11px] text-slate-500 block">Tổng cộng ({members.length} người)</span>
+                      <span className="text-lg font-black text-emerald-700">{money(finalTotalAmount)}</span>
+                    </div>
+
+                    <Button
+                      onClick={() => {
+                        setCurrentStep(3);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      rightIcon={<ArrowRight className="h-4 w-4" />}
+                    >
+                      Tiến hành thanh toán
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ========================================================================= */}
+            {/* BƯỚC 3: THANH TOÁN (PAYOS VIETQR / TẠI QUẦY)                              */}
+            {/* ========================================================================= */}
+            {currentStep === 3 && (
               <div>
                 <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-[1fr_320px]">
                   {/* CỘT TRÁI: Chọn phương thức thanh toán */}
@@ -630,51 +1254,66 @@ export default function FamilyBookingView() {
                     <div className="flex-1">
                       <h2 className="text-lg font-semibold text-slate-950">Chọn phương thức thanh toán</h2>
                       <p className="mt-1 text-sm text-slate-500">
-                        Bạn sẽ được chuyển đến cổng MoMo để hoàn tất giao dịch.
+                        Thanh toán trực tuyến 24/7 an toàn qua cổng VietQR PayOS bằng mọi ứng dụng ngân hàng & ví điện tử.
                       </p>
 
-                      <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                        {([
-                          ["WALLET", "Ví MoMo", "Quét QR bằng ứng dụng MoMo", "MoMo"],
-                          ["ATM", "Thẻ ATM nội địa", "Thanh toán qua ngân hàng/Napas", "ATM"],
-                          ["CREDIT_CARD", "Visa/Mastercard/JCB", "Thanh toán bằng thẻ quốc tế", "CARD"],
-                        ] as const).map(([value, label, description, badge]) => {
-                          const isSelected = paymentMethod === "MOMO" ? value === "WALLET" : value === "ATM";
+                      <div className="mt-6 grid gap-3 sm:grid-cols-1">
+                        {[
+                          {
+                            value: "PAYOS" as PaymentMethodType,
+                            label: "Chuyển khoản VietQR",
+                            description: "Quét mã QR tự động xác nhận qua mọi ứng dụng ngân hàng & ví điện tử",
+                            badge: "Khuyên dùng",
+                            badgeColor: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
+                            activeClass: "border-slate-300 bg-white shadow-2xs",
+                            checkClass: "border-emerald-600 bg-emerald-600 text-white",
+                          },
+                        ].map((opt) => {
+                          const isSelected = paymentMethod === opt.value;
                           return (
                             <button
-                              key={value}
+                              key={opt.value}
                               type="button"
-                              onClick={() => setPaymentMethod(value === "WALLET" ? "MOMO" : "CLINIC")}
-                              className={`flex min-h-24 items-center gap-3 rounded-md border p-4 text-left transition ${isSelected
-                                ? "border-pink-500 bg-pink-50/50 ring-1 ring-pink-500"
-                                : "border-slate-200 bg-white hover:border-slate-400"
+                              onClick={() => setPaymentMethod(opt.value)}
+                              className={`flex items-center gap-4 rounded-lg border p-4 text-left transition cursor-pointer ${isSelected
+                                ? opt.activeClass
+                                : "border-slate-200 bg-white hover:border-slate-300"
                                 }`}
                             >
-                              <span
-                                className={`grid h-10 min-w-10 place-items-center rounded text-[10px] font-bold ${value === "WALLET"
-                                  ? "bg-[#a50064] text-white"
-                                  : value === "ATM"
-                                    ? "bg-blue-50 text-blue-700"
-                                    : "bg-slate-100 text-slate-700"
+                              <div className="h-11 w-24 shrink-0 rounded-md bg-white border border-slate-200 shadow-2xs px-2 py-1 flex items-center justify-center">
+                                <img
+                                  src="/imgs/vietqr-logo.svg"
+                                  alt="VietQR Logo"
+                                  className="w-full h-full object-contain"
+                                />
+                              </div>
+
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-sm font-bold text-slate-900">{opt.label}</span>
+                                  {opt.badge && (
+                                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${opt.badgeColor}`}>
+                                      {opt.badge}
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="mt-1 block text-xs leading-4 text-slate-500">{opt.description}</span>
+                              </div>
+
+                              <div
+                                className={`grid h-5 w-5 place-items-center rounded-full border-2 ${isSelected
+                                  ? opt.checkClass
+                                  : "border-slate-300 bg-white"
                                   }`}
                               >
-                                {badge}
-                              </span>
-                              <span className="min-w-0 flex-1">
-                                <span className="block text-sm font-semibold text-slate-950">{label}</span>
-                                <span className="mt-1 block text-xs leading-4 text-slate-500">{description}</span>
-                              </span>
-                              <span
-                                className={`h-5 w-5 rounded-full border-2 ${isSelected
-                                  ? "border-pink-600 bg-pink-600 shadow-[inset_0_0_0_4px_white]"
-                                  : "border-slate-400"
-                                  }`}
-                              />
+                                {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                              </div>
                             </button>
                           );
                         })}
                       </div>
                     </div>
+
 
                     <p className="mt-7 border-t border-slate-100 pt-4 text-center text-xs text-slate-400">
                       Lịch khám được giữ tối đa 10 phút sau khi tạo yêu cầu thanh toán.
@@ -688,7 +1327,10 @@ export default function FamilyBookingView() {
                         <h2 className="font-semibold text-slate-950">Chi tiết lịch hẹn</h2>
                         <button
                           type="button"
-                          onClick={() => setCurrentStep(1)}
+                          onClick={() => {
+                            setCurrentStep(2);
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }}
                           className="text-xs font-semibold text-blue-600 hover:underline"
                         >
                           Sửa
@@ -729,9 +1371,26 @@ export default function FamilyBookingView() {
                           </dd>
                         </div>
 
-                        <div className="flex items-end justify-between border-t border-slate-200 pt-4">
-                          <dt className="font-semibold">Tổng cộng</dt>
-                          <dd className="text-lg font-bold text-green-700">{money(totalAmount)}</dd>
+                        <div className="flex justify-between gap-4 border-t border-slate-100 pt-3">
+                          <dt className="text-slate-500">Tiền khám</dt>
+                          <dd className="text-right font-medium text-slate-900">{money(subtotal)}</dd>
+                        </div>
+
+                        <div className="flex justify-between gap-4">
+                          <dt className="text-slate-500">Phí tiện ích (Đơn nhóm)</dt>
+                          <dd className="text-right font-medium text-slate-900">{money(serviceFee)}</dd>
+                        </div>
+
+                        {appliedVoucher && appliedVoucher.discountAmount > 0 && (
+                          <div className="flex justify-between gap-4 text-emerald-800">
+                            <dt className="font-medium">Mã ưu đãi ({appliedVoucher.code})</dt>
+                            <dd className="font-bold text-right">-{money(appliedVoucher.discountAmount)}</dd>
+                          </div>
+                        )}
+
+                        <div className="flex items-end justify-between border-t border-slate-200 pt-3">
+                          <dt className="font-semibold text-slate-900">Tổng cộng</dt>
+                          <dd className="text-lg font-bold text-green-700">{money(finalTotalAmount)}</dd>
                         </div>
                       </dl>
                     </section>
@@ -742,24 +1401,24 @@ export default function FamilyBookingView() {
                       </h2>
                       <ol className="mt-3 list-inside list-decimal space-y-2 text-xs leading-5 text-slate-600">
                         <li>Nhấn “Tiến hành thanh toán”.</li>
-                        <li>Thanh toán trên cổng MoMo.</li>
-                        <li>Chờ hệ thống xác nhận giao dịch.</li>
+                        <li>Quét mã VietQR trên cổng PayOS hoặc ứng dụng ngân hàng.</li>
+                        <li>Hệ thống tự động xác nhận và phát hành phiếu khám.</li>
                       </ol>
                     </section>
                   </aside>
                 </div>
 
-                {/* Footer Action Buttons */}
+                {/* Footer Action Buttons Bước 3 */}
                 <footer className="mt-6 flex items-center justify-between border-t border-slate-200 bg-white pt-4">
                   <button
                     type="button"
                     onClick={() => {
-                      setCurrentStep(1);
+                      setCurrentStep(2);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
-                    className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                    className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 inline-flex items-center gap-1.5"
                   >
-                    ← Quay lại
+                    <ChevronLeft className="h-4 w-4" /> Quay lại xác nhận
                   </button>
 
                   <div className="flex items-center gap-3">
@@ -767,23 +1426,22 @@ export default function FamilyBookingView() {
                       type="button"
                       disabled={isSubmitting || members.length === 0}
                       onClick={handleSimulatePayment}
-                      className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-amber-600 active:scale-[0.99] disabled:opacity-50"
+                      className="rounded-lg bg-amber-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-amber-600 active:scale-[0.99] disabled:opacity-50"
                     >
                       {isSubmitting ? "Đang xử lý..." : "⚡ Thanh toán Demo"}
                     </button>
 
-                    <button
-                      type="button"
+                    <Button
                       disabled={isSubmitting || members.length === 0}
                       onClick={handleSubmitBooking}
-                      className="rounded-xl bg-emerald-600 px-7 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99] disabled:opacity-50"
+                      isLoading={isSubmitting}
+                      className="px-7 py-2.5"
                     >
-                      {isSubmitting
-                        ? "Đang xử lý..."
-                        : paymentMethod === "MOMO"
-                          ? "Tiến hành thanh toán MoMo →"
-                          : "Xác nhận đặt lịch →"}
-                    </button>
+                      {paymentMethod === "COUNTER"
+                        ? "Xác nhận & Thanh toán tại quầy →"
+                        : "Thanh toán"}
+                    </Button>
+
                   </div>
                 </footer>
               </div>
@@ -806,6 +1464,7 @@ function MemberRow({
   doctors,
   selectedBranchId,
   selectedDate,
+  conflict,
   onUpdate,
   onRemove,
 }: {
@@ -816,6 +1475,7 @@ function MemberRow({
   doctors: Doctor[];
   selectedBranchId: string;
   selectedDate: string;
+  conflict?: { type: string; message: string };
   onUpdate: (updates: Partial<MemberSelection>) => void;
   onRemove?: () => void;
 }) {
@@ -907,39 +1567,19 @@ function MemberRow({
     });
   }, [member.specialtyId, currentSpecialty]);
 
-  // 2. Khi serviceId hoặc selectedDate thay đổi -> Tải khung giờ khám của gói khám này
+  // 2. Khi serviceId, doctorId hoặc selectedDate thay đổi -> Tải khung giờ khám
   useEffect(() => {
-    if (!member.serviceId || !selectedDate) {
+    if ((!member.serviceId && !member.doctorId) || !selectedDate) {
       setSlots([]);
       return;
     }
     setLoadingSlots(true);
 
-    if (!member.serviceId.startsWith("spec_default_")) {
-      void getSpecialtyAvailabilityAction(member.serviceId, selectedDate).then((res) => {
-        setLoadingSlots(false);
-        if (res.success && res.data?.slots && res.data.slots.length > 0) {
-          setSlots(res.data.slots);
-          const availSlot = res.data.slots.find((s) => s.isAvailable) || res.data.slots[0];
-          if (availSlot) {
-            const timeStr = `${formatTime(availSlot.startTime)}–${formatTime(availSlot.endTime)}`;
-            onUpdate({
-              timeSlotId: availSlot.id,
-              timeSlotString: timeStr,
-            });
-          }
-        } else {
-          loadDoctorSlotsFallback();
-        }
-      });
-    } else {
-      loadDoctorSlotsFallback();
-    }
-
-    function loadDoctorSlotsFallback() {
-      const firstDoc = memberDoctors[0];
-      if (firstDoc && selectedDate) {
-        void getAvailabilityAction(firstDoc.id, firstDoc.branchId, selectedDate).then((res) => {
+    // Nếu chọn bác sĩ cụ thể
+    if (member.doctorId) {
+      const doc = memberDoctors.find((d) => d.id === member.doctorId) || memberDoctors[0];
+      if (doc) {
+        void getAvailabilityAction(doc.id, doc.branchId || selectedBranchId, selectedDate).then((res) => {
           setLoadingSlots(false);
           if (res.success && res.data?.slots && res.data.slots.length > 0) {
             setSlots(res.data.slots);
@@ -953,26 +1593,73 @@ function MemberRow({
               });
             }
           } else {
-            const defaultSlots: TimeSlot[] = [
-              { id: "slot_am_1", startTime: "08:00", endTime: "08:30", capacity: 10, occupiedCount: 0, remainingCapacity: 10, isAvailable: true },
-              { id: "slot_am_2", startTime: "08:30", endTime: "09:00", capacity: 10, occupiedCount: 0, remainingCapacity: 10, isAvailable: true },
-              { id: "slot_am_3", startTime: "09:00", endTime: "09:30", capacity: 10, occupiedCount: 0, remainingCapacity: 10, isAvailable: true },
-              { id: "slot_am_4", startTime: "09:30", endTime: "10:00", capacity: 10, occupiedCount: 0, remainingCapacity: 10, isAvailable: true },
-              { id: "slot_pm_1", startTime: "13:30", endTime: "14:00", capacity: 10, occupiedCount: 0, remainingCapacity: 10, isAvailable: true },
-              { id: "slot_pm_2", startTime: "14:00", endTime: "14:30", capacity: 10, occupiedCount: 0, remainingCapacity: 10, isAvailable: true },
-            ];
-            setSlots(defaultSlots);
+            setSlots([]);
+            onUpdate({ timeSlotId: "", timeSlotString: "", doctorSlotId: "" });
+          }
+        });
+        return;
+      }
+    }
+
+    // Nếu chọn gói khám
+    if (member.serviceId && !member.serviceId.startsWith("spec_default_")) {
+      void getSpecialtyAvailabilityAction(member.serviceId, selectedDate).then((res) => {
+        setLoadingSlots(false);
+        if (res.success && res.data?.slots && res.data.slots.length > 0) {
+          setSlots(res.data.slots);
+          const availSlot = res.data.slots.find((s) => s.isAvailable) || res.data.slots[0];
+          if (availSlot) {
+            const timeStr = `${formatTime(availSlot.startTime)}–${formatTime(availSlot.endTime)}`;
             onUpdate({
-              timeSlotId: defaultSlots[0].id,
-              timeSlotString: "08:00–08:30",
+              timeSlotId: availSlot.id,
+              timeSlotString: timeStr,
+              doctorSlotId: availSlot.id,
+            });
+          }
+        } else {
+          loadDoctorSlotsFallback();
+        }
+      });
+    } else {
+      loadDoctorSlotsFallback();
+    }
+
+    function loadDoctorSlotsFallback() {
+      const firstDoc = memberDoctors[0];
+      if (firstDoc && selectedDate) {
+        void getAvailabilityAction(firstDoc.id, firstDoc.branchId || selectedBranchId, selectedDate).then((res) => {
+          setLoadingSlots(false);
+          if (res.success && res.data?.slots && res.data.slots.length > 0) {
+            setSlots(res.data.slots);
+            const availSlot = res.data.slots.find((s) => s.isAvailable) || res.data.slots[0];
+            if (availSlot) {
+              const timeStr = `${formatTime(availSlot.startTime)}–${formatTime(availSlot.endTime)}`;
+              onUpdate({
+                timeSlotId: availSlot.id,
+                timeSlotString: timeStr,
+                doctorSlotId: availSlot.id,
+              });
+            }
+          } else {
+            setSlots([]);
+            onUpdate({
+              timeSlotId: "",
+              timeSlotString: "",
+              doctorSlotId: "",
             });
           }
         });
       } else {
         setLoadingSlots(false);
+        setSlots([]);
+        onUpdate({
+          timeSlotId: "",
+          timeSlotString: "",
+          doctorSlotId: "",
+        });
       }
     }
-  }, [member.serviceId, selectedDate, memberDoctors]);
+  }, [member.serviceId, member.doctorId, selectedDate, memberDoctors, selectedBranchId]);
 
   // Event Handlers
   const handleSelectSpecialty = (specId: string) => {
@@ -1008,16 +1695,18 @@ function MemberRow({
   const handleSelectSlot = (slotId: string) => {
     const slot = slots.find((s) => s.id === slotId);
     const timeStr = slot ? `${formatTime(slot.startTime)}–${formatTime(slot.endTime)}` : "";
+    const roomName = (slot as any)?.room?.name || "";
     onUpdate({
       timeSlotId: slotId,
       timeSlotString: timeStr,
       doctorSlotId: slotId,
+      roomName,
     });
   };
 
   const handleSelectDoctor = (docId: string) => {
     if (!docId) {
-      onUpdate({ doctorId: "", doctorName: "", doctorSlotId: "" });
+      onUpdate({ doctorId: "", doctorName: "", doctorSlotId: "", timeSlotId: "", timeSlotString: "" });
       return;
     }
     const doc = memberDoctors.find((d) => d.id === docId);
@@ -1025,6 +1714,9 @@ function MemberRow({
       onUpdate({
         doctorId: doc.id,
         doctorName: doc.displayName,
+        doctorSlotId: "",
+        timeSlotId: "",
+        timeSlotString: "",
       });
     }
   };
@@ -1066,7 +1758,7 @@ function MemberRow({
             <select
               value={member.specialtyId || ""}
               onChange={(e) => handleSelectSpecialty(e.target.value)}
-              className="w-full appearance-none rounded-xl border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-semibold text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30"
+              className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-semibold text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30"
             >
               <option value="">-- Chọn chuyên khoa --</option>
               {specialties.map((s) => (
@@ -1079,7 +1771,7 @@ function MemberRow({
           </div>
         </div>
 
-        {/* 2. GÓI / DỊCH VỤ CỦA CHUYÊN KHOA ĐÃ CHỌN */}
+        {/* 2. GÓI KHÁM CỦA CHUYÊN KHOA ĐÃ CHỌN */}
         <div>
           <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
             2. Gói khám ({services.length} gói)
@@ -1089,10 +1781,10 @@ function MemberRow({
               value={member.serviceId || ""}
               disabled={!member.specialtyId || loadingServices}
               onChange={(e) => handleSelectService(e.target.value)}
-              className="w-full appearance-none rounded-xl border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 disabled:bg-slate-100 disabled:text-slate-400"
+              className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 disabled:bg-slate-100 disabled:text-slate-400"
             >
               {loadingServices ? (
-                <option value="">Đang tải dịch vụ...</option>
+                <option value="">Đang tải gói khám...</option>
               ) : services.length === 0 ? (
                 <option value="">Khám chuyên khoa tiêu chuẩn (220.000 đ)</option>
               ) : (
@@ -1107,6 +1799,7 @@ function MemberRow({
           </div>
         </div>
 
+
         {/* 3. KHUNG GIỜ KHÁM */}
         <div>
           <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
@@ -1117,22 +1810,25 @@ function MemberRow({
               value={member.timeSlotId || ""}
               disabled={!member.serviceId || loadingSlots}
               onChange={(e) => handleSelectSlot(e.target.value)}
-              className="w-full appearance-none rounded-xl border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 disabled:bg-slate-100 disabled:text-slate-400"
+              className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 disabled:bg-slate-100 disabled:text-slate-400"
             >
               {loadingSlots ? (
-                <option value="">Đang tìm giờ...</option>
+                <option value="">Đang tải khung giờ...</option>
               ) : slots.length === 0 ? (
-                <option value="">Khung giờ linh hoạt (08:00–11:30)</option>
+                <option value="">-- Chưa có ca khám trống --</option>
               ) : (
-                slots.map((s) => {
-                  const st = formatTime(s.startTime);
-                  const et = formatTime(s.endTime);
-                  return (
-                    <option key={s.id} value={s.id} disabled={!s.isAvailable}>
-                      {st}–{et} {s.isAvailable ? `(Còn ${s.remainingCapacity ?? s.capacity} chỗ)` : "(Hết chỗ)"}
-                    </option>
-                  );
-                })
+                <>
+                  <option value="">-- Chọn khung giờ khám --</option>
+                  {slots.map((s) => {
+                    const st = formatTime(s.startTime);
+                    const et = formatTime(s.endTime);
+                    return (
+                      <option key={s.id} value={s.id} disabled={!s.isAvailable}>
+                        {st}–{et} {s.isAvailable ? `(Còn ${s.remainingCapacity ?? s.capacity} chỗ)` : "(Hết chỗ)"}
+                      </option>
+                    );
+                  })}
+                </>
               )}
             </select>
             <Clock className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
@@ -1149,7 +1845,7 @@ function MemberRow({
               value={member.doctorId || ""}
               disabled={!member.specialtyId}
               onChange={(e) => handleSelectDoctor(e.target.value)}
-              className="w-full appearance-none rounded-xl border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 disabled:bg-slate-100 disabled:text-slate-400"
+              className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 disabled:bg-slate-100 disabled:text-slate-400"
             >
               <option value="">Bác sĩ do phòng khám phân công</option>
               {memberDoctors.map((doc) => (
@@ -1162,6 +1858,13 @@ function MemberRow({
           </div>
         </div>
       </div>
+
+      {conflict && (
+        <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 animate-fadeIn shadow-2xs">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+          <span>{conflict.message}</span>
+        </div>
+      )}
     </div>
   );
 }

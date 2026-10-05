@@ -2,6 +2,7 @@
 
 import axios from 'axios'
 import { cookies } from 'next/headers'
+import type { ResponseCookie } from 'next/dist/compiled/@edge-runtime/cookies'
 import * as authService from '../services/authService'
 
 export type ActionResult<T = undefined> =
@@ -15,6 +16,35 @@ function errorMessage(error: unknown): string {
     if (typeof message === 'string') return message
   }
   return error instanceof Error ? error.message : 'Yêu cầu thất bại'
+}
+
+// ─── Cookie helpers ────────────────────────────────────────────────────────
+const isProduction = process.env.NODE_ENV === 'production'
+
+const BASE_COOKIE: Partial<ResponseCookie> = {
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: isProduction,
+  path: '/',
+}
+
+/** Ghi token + refreshToken vào httpOnly cookie sau khi đăng nhập / refresh */
+async function persistAuthCookies(
+  token: string,
+  refreshToken?: string,
+): Promise<void> {
+  const cookieStore = await cookies()
+  cookieStore.set('token', token, { ...BASE_COOKIE, maxAge: 24 * 60 * 60 })
+  if (refreshToken) {
+    cookieStore.set('refreshToken', refreshToken, { ...BASE_COOKIE, maxAge: 7 * 24 * 60 * 60 })
+  }
+}
+
+/** Xoá cả 2 cookie khi logout hoặc refresh thất bại */
+async function clearAuthCookies(): Promise<void> {
+  const cookieStore = await cookies()
+  cookieStore.delete('token')
+  cookieStore.delete('refreshToken')
 }
 
 export async function registerAction(
@@ -63,23 +93,19 @@ export async function loginAction(
 ): Promise<ActionResult<{ user: authService.AuthUser }>> {
   try {
     const result = await authService.login(payload)
-    const cookieStore = await cookies()
-    const isProduction = process.env.NODE_ENV === 'production'
+    await persistAuthCookies(result.token, result.refreshToken)
+    return { success: true, data: { user: result.user } }
+  } catch (error) {
+    return { success: false, error: errorMessage(error) }
+  }
+}
 
-    cookieStore.set('token', result.token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: isProduction,
-      path: '/',
-      maxAge: 24 * 60 * 60, // 24 giờ
-    })
-    cookieStore.set('refreshToken', result.refreshToken, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: isProduction,
-      path: '/',
-      maxAge: 7 * 24 * 60 * 60, // 7 ngày
-    })
+export async function googleOneTapLoginAction(
+  idToken: string,
+): Promise<ActionResult<{ user: authService.AuthUser }>> {
+  try {
+    const result = await authService.loginWithGoogleIdToken(idToken)
+    await persistAuthCookies(result.token, result.refreshToken)
     return { success: true, data: { user: result.user } }
   } catch (error) {
     return { success: false, error: errorMessage(error) }
@@ -94,35 +120,11 @@ export async function refreshTokenAction(): Promise<ActionResult<{ token: string
       cookieStore.delete('token')
       return { success: false, error: 'Không tìm thấy refresh token' }
     }
-
     const refreshed = await authService.refreshTokens(refreshToken)
-    const isProduction = process.env.NODE_ENV === 'production'
-
-    cookieStore.set('token', refreshed.token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: isProduction,
-      path: '/',
-      maxAge: 24 * 60 * 60,
-    })
-    if (refreshed.refreshToken) {
-      cookieStore.set('refreshToken', refreshed.refreshToken, {
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: isProduction,
-        path: '/',
-        maxAge: 7 * 24 * 60 * 60,
-      })
-    }
+    await persistAuthCookies(refreshed.token, refreshed.refreshToken)
     return { success: true, data: { token: refreshed.token } }
   } catch (error) {
-    try {
-      const cookieStore = await cookies()
-      cookieStore.delete('token')
-      cookieStore.delete('refreshToken')
-    } catch {
-      // ignore
-    }
+    await clearAuthCookies().catch(() => {})
     return { success: false, error: errorMessage(error) }
   }
 }
@@ -198,5 +200,17 @@ export async function logoutAction(): Promise<void> {
   } finally {
     cookieStore.delete('token')
     cookieStore.delete('refreshToken')
+  }
+}
+
+export async function setAuthCookiesAction(
+  token: string,
+  refreshToken?: string,
+): Promise<ActionResult> {
+  try {
+    await persistAuthCookies(token, refreshToken)
+    return { success: true, data: undefined }
+  } catch (error) {
+    return { success: false, error: errorMessage(error) }
   }
 }

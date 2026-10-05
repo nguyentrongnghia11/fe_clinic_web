@@ -3,17 +3,19 @@ import "../src/styles/suneditor.min.css";
 import QueryProvider from "@/common/providers/QueryProvider";
 import { AuthProvider } from "@/context/AuthContext";
 import TokenHandler from "@/common/components/TokenHandler";
+import GoogleOneTap from "@/modules/auth/common/components/GoogleOneTap";
 
 import BackToTop from "@/modules/client/common/components/BackToTop";
+import MedicalChatbotWidget from "@/modules/client/ai-assistant/components/MedicalChatbotWidget";
 import { Toaster } from "react-hot-toast";
 import { Suspense } from "react";
-import { Be_Vietnam_Pro } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 
-const beVietnamPro = Be_Vietnam_Pro({
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
-  variable: "--font-be-vietnam-pro",
+  variable: "--font-sans",
 });
 
 export const metadata = {
@@ -66,7 +68,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="vi" className={`${beVietnamPro.variable} scroll-smooth`}>
+    <html lang="vi" className={`${plusJakartaSans.variable} scroll-smooth`} suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#059669" />
         <link rel="icon" href="/imgs/logo/logo_favicon.png" type="image/png" />
@@ -74,13 +76,14 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/imgs/logo/logo_favicon.png" />
       </head>
       <body
-        className="font-sans antialiased text-gray-900 bg-white"
+        className="font-sans antialiased text-slate-900 bg-white font-[450]"
         suppressHydrationWarning
       >
         <Suspense>
           <QueryProvider>
             <AuthProvider>
               <TokenHandler />
+              <GoogleOneTap />
               {children}
               <BackToTop />
               <Toaster position="top-right" />

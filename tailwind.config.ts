@@ -121,8 +121,8 @@ const config: Config = {
 
       /* ---------- TYPOGRAPHY ---------- */
       fontFamily: {
-        sans: ["var(--font-be-vietnam-pro)", "Arial", "sans-serif"],
-        jakarta: ["var(--font-be-vietnam-pro)", "Arial", "sans-serif"],
+        sans: ["var(--font-sans)", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        jakarta: ["var(--font-sans)", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
       },
       fontSize: {
         "2xs": ["0.625rem", { lineHeight: "0.875rem" }],
@@ -140,16 +140,19 @@ const config: Config = {
 
       /* ---------- ANIMATION KEYFRAMES ---------- */
       animation: {
-        "fade-in":     "fadeIn 0.4s ease-out forwards",
-        "slide-up":    "slideUp 0.4s ease-out forwards",
-        "slide-down":  "slideDown 0.3s ease-out forwards",
-        "scale-in":    "scaleIn 0.3s ease-out forwards",
-        "spin-slow":   "spin 3s linear infinite",
-        "pulse-soft":  "pulseSoft 2s ease-in-out infinite",
+        "fade-in":      "fadeIn 0.4s ease-out forwards",
+        "slide-up":     "slideUp 0.4s ease-out forwards",
+        "slide-down":   "slideDown 0.3s ease-out forwards",
+        "scale-in":     "scaleIn 0.3s ease-out forwards",
+        "spin-slow":    "spin 20s linear infinite",
+        "pulse-soft":   "pulseSoft 2s ease-in-out infinite",
+        "pulse-slow":   "pulseSlow 4s ease-in-out infinite",
+        "hero-pan":     "heroPan 14s ease-in-out infinite alternate",
+        "shake-wiggle": "shakeWiggle 2.2s infinite ease-in-out",
         /* ---------- LUXURY ANIMATIONS ---------- */
-        "float":       "float 6s ease-in-out infinite",
-        "shimmer":     "shimmer 2s linear infinite",
-        "counter":     "counter 2s ease-out forwards",
+        "float":        "float 6s ease-in-out infinite",
+        "shimmer":      "shimmer 2s linear infinite",
+        "counter":      "counter 2s ease-out forwards",
       },
       keyframes: {
         fadeIn: {
@@ -172,6 +175,24 @@ const config: Config = {
           "0%, 100%": { opacity: "1" },
           "50%":      { opacity: "0.6" },
         },
+        pulseSlow: {
+          "0%, 100%": { opacity: "0.2", transform: "scale(1)" },
+          "50%":      { opacity: "0.35", transform: "scale(1.05)" },
+        },
+        heroPan: {
+          "0%":       { transform: "scale(1.08) translateX(-1.5%)" },
+          "100%":     { transform: "scale(1.08) translateX(1.5%)" },
+        },
+        shakeWiggle: {
+          "0%, 100%": { transform: "rotate(0deg) scale(1)" },
+          "10%":      { transform: "rotate(-12deg) scale(1.08)" },
+          "20%":      { transform: "rotate(12deg) scale(1.08)" },
+          "30%":      { transform: "rotate(-10deg) scale(1.08)" },
+          "40%":      { transform: "rotate(10deg) scale(1.08)" },
+          "50%":      { transform: "rotate(-6deg) scale(1.04)" },
+          "60%":      { transform: "rotate(6deg) scale(1.04)" },
+          "70%":      { transform: "rotate(0deg) scale(1)" },
+        },
         /* ---------- LUXURY KEYFRAMES ---------- */
         float: {
           "0%, 100%": { transform: "translateY(0px)" },
@@ -192,6 +213,7 @@ const config: Config = {
         "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",
         "gold-gradient": "linear-gradient(135deg, #c9a84c 0%, #e8a84e 50%, #c9a84c 100%)",
         "charcoal-gradient": "linear-gradient(180deg, #1a1a2e 0%, #2e2e2e 100%)",
+        "cream-gradient": "linear-gradient(180deg, #faf5eb 0%, #fdf9f3 100%)",
         "hero-gradient": "linear-gradient(135deg, rgba(26,26,46,0.9) 0%, rgba(26,26,46,0.6) 50%, rgba(26,26,46,0.3) 100%)",
         "shimmer-gradient": "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.4) 50%, transparent 100%)",
       },

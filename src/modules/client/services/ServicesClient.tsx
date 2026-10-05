@@ -1,402 +1,659 @@
 "use client";
-import React, { useEffect } from "react";
-import Link from "next/link";
-import { motion } from "framer-motion";
+
+import React, { useEffect, useState, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import {
-  Brain,
-  Users,
-  ShieldCheck,
-  ChatCircleText,
-  MagnifyingGlass,
-  FirstAid,
-  Heart,
-  Phone,
-  Calendar,
-  ArrowRight,
-  Headset
-} from "@phosphor-icons/react";
-import { useHomepageQuery } from "@/modules/client/directory/hooks/useDirectory";
+  Stethoscope,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  SlidersHorizontal,
+  ChevronDown,
+  Filter,
+  Layers,
+} from "lucide-react";
+import { useHomepageQuery, usePackagesPaginatedQuery } from "@/modules/client/directory/hooks/useDirectory";
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
+import { getBranchSlug, getSpecialtySlug, getServicePackageSlug } from "@/common/utils/slug";
+import ClinicalRecommendationsSection from "@/modules/client/home/components/ClinicalRecommendationsSection";
+import RecentlyViewedSection from "./components/RecentlyViewedSection";
+import { useBehaviorTracker } from "@/common/hooks/useBehaviorTracker";
+import AiSearchBar from "./components/AiSearchBar";
+import ServicePackageCard from "../home/components/ServicePackageCard";
 
-const spritesheet1 = "https://lh3.googleusercontent.com/aida-public/AB6AXuAGBWO5vs9kC05LgO5mx9DmNJ5dUJKPciApgi58tJ_ssqYDfQnXtWFgZxTHKVOix0UScf6eD55RpjMK8MGObAgZi9q9tgECbTGVAAedCWsjIQudp_qo7iKOvRvimAfwqCqZ1o82qm5T33nISh5IdgIswxobyB2kFT-Tqy1uSfhxb0VPB5jP5aC8GP0k3Od-1LITOMjmERQcOU38D48r7-SOtZauJjfKtVgpsH9iwajK-LuWa_GzMRsKRpSQ-_BVDbasI4_xx790";
-const spritesheet2 = "https://lh3.googleusercontent.com/aida-public/AB6AXuDxfWLuv0tK1pvNZl-iFrzDdH9DrubSkeF-6vKgN73Jz88JZbj1Eud-oQvKn8CO6VpWVPBS1lLFmK9guUicNjlknSwQKF0iHkN_xjdXr3AxhjU3CoUWZv4EOlqM-0FzaKscnLDydNUR2gXCV65NEpIaJAza4PgW8H--JBc6FPqThVIDUXZAXjQVX9OAAMmYwZbXJGjbwaDdGWY4Ptyp55OKuu1bas83G9W3kEMt524qSauyXwzfDFltUdGVKBsmxgmsUZcEt5vc";
+type PriceRangeFilter = "all" | "under-1m" | "1m-3m" | "above-3m";
+type SortOption = "default" | "price-asc" | "price-desc";
 
-const servicesList = [
-  {
-    title: "Đặt khám tại cơ sở",
-    spritesheet: spritesheet1,
-    style: {
-      clipPath: "inset(0px 85.7% 0px 0px)",
-      transform: "scale(7)",
-      transformOrigin: "left center",
-      filter: "hue-rotate(120deg) saturate(1.5)",
-    },
-  },
-  {
-    title: "Đặt khám chuyên khoa",
-    spritesheet: spritesheet1,
-    style: {
-      clipPath: "inset(0px 71.4% 0px 14.3%)",
-      transform: "scale(7)",
-      transformOrigin: "21% center",
-      filter: "hue-rotate(120deg) saturate(1.5)",
-    },
-  },
-  {
-    title: "Gọi video với bác sĩ",
-    spritesheet: spritesheet1,
-    style: {
-      clipPath: "inset(0px 57.1% 0px 28.6%)",
-      transform: "scale(7)",
-      transformOrigin: "35% center",
-      filter: "hue-rotate(120deg) saturate(1.5)",
-    },
-  },
-  {
-    title: "Đặt lịch xét nghiệm",
-    spritesheet: spritesheet1,
-    style: {
-      clipPath: "inset(0px 42.8% 0px 42.9%)",
-      transform: "scale(7)",
-      transformOrigin: "50% center",
-      filter: "hue-rotate(120deg) saturate(1.5)",
-    },
-  },
-  {
-    title: "Đặt khám ngoài giờ",
-    spritesheet: spritesheet1,
-    style: {
-      clipPath: "inset(0px 28.5% 0px 57.2%)",
-      transform: "scale(7)",
-      transformOrigin: "64% center",
-      filter: "hue-rotate(120deg) saturate(1.5)",
-    },
-  },
-  {
-    title: "Giúp việc cá nhân",
-    spritesheet: spritesheet1,
-    style: {
-      clipPath: "inset(0px 14.2% 0px 71.5%)",
-      transform: "scale(7)",
-      transformOrigin: "78% center",
-      filter: "hue-rotate(120deg) saturate(1.5)",
-    },
-  },
-  {
-    title: "Khám doanh nghiệp",
-    spritesheet: spritesheet1,
-    style: {
-      clipPath: "inset(0px 0px 0px 85.8%)",
-      transform: "scale(7)",
-      transformOrigin: "right center",
-      filter: "hue-rotate(120deg) saturate(1.5)",
-    },
-  },
-  {
-    title: "Đặt khám theo bác sĩ",
-    spritesheet: spritesheet2,
-    style: {
-      clipPath: "inset(0px 85.7% 0px 0px)",
-      transform: "scale(7)",
-      transformOrigin: "left center",
-      filter: "hue-rotate(120deg) saturate(1.5)",
-    },
-  },
-  {
-    title: "Đặt lịch Chụp phim & Nội soi",
-    spritesheet: spritesheet2,
-    style: {
-      clipPath: "inset(0px 71.4% 0px 14.3%)",
-      transform: "scale(7)",
-      transformOrigin: "21% center",
-      filter: "hue-rotate(120deg) saturate(1.5)",
-    },
-  },
-  {
-    title: "Gói khám sức khỏe",
-    spritesheet: spritesheet2,
-    style: {
-      clipPath: "inset(0px 57.1% 0px 28.6%)",
-      transform: "scale(7)",
-      transformOrigin: "35% center",
-      filter: "hue-rotate(120deg) saturate(1.5)",
-    },
-  },
-  {
-    title: "Y tế tại nhà",
-    spritesheet: spritesheet2,
-    style: {
-      clipPath: "inset(0px 42.8% 0px 42.9%)",
-      transform: "scale(7)",
-      transformOrigin: "50% center",
-      filter: "hue-rotate(120deg) saturate(1.5)",
-    },
-  },
-  {
-    title: "Tư vấn khám bệnh",
-    spritesheet: spritesheet2,
-    style: {
-      clipPath: "inset(0px 28.5% 0px 57.2%)",
-      transform: "scale(7)",
-      transformOrigin: "64% center",
-      filter: "hue-rotate(120deg) saturate(1.5)",
-    },
-  },
-  {
-    title: "Khám sức khỏe thông tư",
-    spritesheet: spritesheet2,
-    style: {
-      clipPath: "inset(0px 14.2% 0px 71.5%)",
-      transform: "scale(7)",
-      transformOrigin: "78% center",
-      filter: "hue-rotate(120deg) saturate(1.5)",
-    },
-  },
-  {
-    title: "Mua thuốc tại An Khang",
-    spritesheet: spritesheet2,
-    style: {
-      clipPath: "inset(0px 0px 0px 85.8%)",
-      transform: "scale(7)",
-      transformOrigin: "right center",
-      filter: "hue-rotate(120deg) saturate(1.5)",
-    },
-  },
+const PRICE_OPTIONS: Array<{ id: PriceRangeFilter; label: string }> = [
+  { id: "all", label: "Tất cả mức giá" },
+  { id: "under-1m", label: "Dưới 1.000.000đ" },
+  { id: "1m-3m", label: "1.000.000đ - 3.000.000đ" },
+  { id: "above-3m", label: "Trên 3.000.000đ" },
 ];
 
-const bookingTypes = [
-  { ...servicesList[1], type: 'SPECIALTY_EXAM', href: '/dat-lich?type=specialty' },
-  { ...servicesList[9], type: 'HEALTH_PACKAGE', href: '/dich-vu?view=health-packages#health-packages' },
-  { ...servicesList[11], type: 'CONSULTATION', href: '/dat-lich?type=consultation' },
-  { ...servicesList[4], type: 'AFTER_HOURS', href: '/dat-lich?type=after-hours' },
+const SORT_OPTIONS: Array<{ id: SortOption; label: string }> = [
+  { id: "default", label: "Phổ biến nhất" },
+  { id: "price-asc", label: "Giá: Thấp đến cao" },
+  { id: "price-desc", label: "Giá: Cao đến thấp" },
 ];
 
 const ServicesClient = () => {
   const selectedBranchId = useDirectoryStore((state) => state.selectedBranchId);
   const setSelectedBranchId = useDirectoryStore((state) => state.setSelectedBranchId);
-  const { data, isLoading, isError } = useHomepageQuery(selectedBranchId);
+  const { data: homepage, isLoading: loadingHomepage, isError } = useHomepageQuery(selectedBranchId);
+
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.get("q") || searchParams.get("search") || searchParams.get("ai_q") || "";
+
+  const [selectedSpecialtyId, setSelectedSpecialtyId] = useState<number | null>(null);
+  const [searchQuery, setSearchQuery] = useState<string>(initialQuery);
+  const [priceRange, setPriceRange] = useState<PriceRangeFilter>("all");
+  const [sortBy, setSortBy] = useState<SortOption>("default");
+  const [showMobileFilter, setShowMobileFilter] = useState(false);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+
+  // Sync url search query on load
   useEffect(() => {
-    if (!selectedBranchId && data?.selectedBranch?.id) setSelectedBranchId(data.selectedBranch.id);
-  }, [data?.selectedBranch?.id, selectedBranchId, setSelectedBranchId]);
-  const healthPackages = data?.healthPackages ?? [];
-  const visibleBookingTypes = (data?.bookingMethods ?? []).map((configured, index) => {
-    const template = bookingTypes.find((item) => item.type === configured.type) || bookingTypes[index % bookingTypes.length];
-    return { ...template, type: configured.type, title: configured.displayName, description: configured.description || '', href: configured.route || template.href };
+    if (initialQuery && initialQuery !== searchQuery) {
+      setSearchQuery(initialQuery);
+    }
+  }, [initialQuery]);
+
+  // Tự động chuyển về trang 1 mỗi khi đổi bộ lọc
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedSpecialtyId, searchQuery, priceRange, sortBy, selectedBranchId]);
+
+  const minPrice = priceRange === "1m-3m" ? 1000000 : priceRange === "above-3m" ? 3000000 : undefined;
+  const maxPrice = priceRange === "under-1m" ? 1000000 : priceRange === "1m-3m" ? 3000000 : undefined;
+
+  // Lấy danh sách gói khám phân trang từ API có cache Page 1
+  const { data: paginatedData, isLoading: loadingPackages } = usePackagesPaginatedQuery({
+    page: currentPage,
+    limit: 6,
+    branchId: selectedBranchId || undefined,
+    specialtyId: selectedSpecialtyId || undefined,
+    search: searchQuery.trim() || undefined,
+    minPrice,
+    maxPrice,
+    sortBy: sortBy !== "default" ? sortBy : undefined,
   });
 
+  const displayedPackages = paginatedData?.data ?? [];
+  const pagination = paginatedData?.pagination;
+  const totalPages = pagination?.totalPages ?? 1;
+  const totalCount = pagination?.total ?? 0;
+
+  useEffect(() => {
+    if (!selectedBranchId && homepage?.selectedBranch?.id) {
+      setSelectedBranchId(homepage.selectedBranch.id);
+    }
+  }, [homepage?.selectedBranch?.id, selectedBranchId, setSelectedBranchId]);
+
+  const { trackViewPackage } = useBehaviorTracker();
+
+  const specialties = homepage?.specialties ?? [];
+  const branches = homepage?.branches ?? [];
+  const totalAllPackages = specialties.reduce((acc, s) => acc + (s.serviceCount || 0), 0) || totalCount;
+
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() ||
+      priceRange !== "all" ||
+      sortBy !== "default" ||
+      selectedBranchId ||
+      selectedSpecialtyId !== null
+  );
+
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setPriceRange("all");
+    setSortBy("default");
+    setSelectedBranchId("");
+    setSelectedSpecialtyId(null);
+    setCurrentPage(1);
+  };
+
+  const selectedSpecialtyName = useMemo(() => {
+    if (selectedSpecialtyId === null) return null;
+    return specialties.find((s) => s.id === selectedSpecialtyId)?.name || null;
+  }, [specialties, selectedSpecialtyId]);
+
   return (
-    <div className="w-full bg-neutral-50 pt-[72px]">
-      {/* Hero Section */}
-      <section className="relative h-[480px] lg:h-[540px] flex items-center overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <img
-            className="w-full h-full object-cover"
-            alt="Clinical hospital corridor"
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuD36ZqumMb_pM87IGjj81dMUon2nmtXfCeXwvOKPDC9P_xxZNWTojslq-SLg8tMP_N5iMSbTohJ7iNDZYHt-hGtb6DeyxEwEe6ySOEoxsA7S-DSgNrvcYSVZJZD0gGx7U98rgV1e54SlDnNtdItQrohV91eghOaFy_RDRCdI4-H_nau21PIHvWncc4K-jLHo9wLgqwnmar1aI88JRsNSbFInypxdUXBErShIZvLtpalVgKZvhlpmM70Tk8WXav2veBIq-vu1zvK"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-white via-white/80 to-transparent"></div>
-        </div>
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 bg-primary-100/80 text-brand px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider mb-4 border border-brand/10">
-              <ShieldCheck className="w-4 h-4" />
-              Clinical Excellence
-            </span>
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-neutral-800 mb-4 leading-tight">
-              Dịch vụ Y tế Chuyên sâu
+    <div className="w-full bg-[#f8fafc] min-h-screen">
+      {/* 1. HERO BANNER CÓ THANH TÌM KIẾM DÙNG CHUNG NHƯ HOMEPAGE */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#fcfefe] via-[#f3faf6] to-[#e7f7ee] border-b border-emerald-100/70 py-10 lg:py-14">
+        <div className="container-luxury relative z-10">
+          <div className="max-w-3xl space-y-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+              Hệ Thống Dịch Vụ Y Tế VitaCare
+            </p>
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">
+              Danh Mục Dịch Vụ & Gói Khám Sức Khỏe
             </h1>
-            <p className="font-sans text-sm sm:text-base lg:text-lg text-neutral-600 mb-6 leading-relaxed">
-              Trải nghiệm dịch vụ chăm sóc sức khỏe chuẩn quốc tế với công nghệ AI tiên tiến và đội ngũ chuyên gia đầu ngành tại VitaCare.
+            <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
+              Khám phá toàn diện các gói khám sức khỏe tổng quát và chuyên khoa chuyên sâu được tối ưu bởi hội đồng chuyên gia y khoa tại VitaCare Clinic.
             </p>
-            <div className="flex flex-wrap gap-3">
-              <Link href="/dat-lich" className="bg-brand text-white px-6 py-3 rounded-lg font-semibold text-sm shadow-md hover:bg-primary-700 hover:shadow-lg transition-all duration-200">
-                Khám phá ngay
-              </Link>
-              <a href="#services-list" className="bg-white/90 border border-neutral-200 text-brand px-6 py-3 rounded-lg font-semibold text-sm hover:bg-white transition-all duration-200">
-                Xem danh mục
-              </a>
+
+            {/* Thanh tìm kiếm dùng chung hàm với Homepage */}
+            <div className="pt-4 max-w-2xl">
+              <AiSearchBar
+                showDropdown={true}
+                selectedBranchId={selectedBranchId}
+                initialQuery={searchQuery}
+                placeholder="Mô tả triệu chứng, tìm gói khám, bác sĩ hoặc cơ sở..."
+                onSearch={(q) => setSearchQuery(q)}
+                onClear={() => setSearchQuery("")}
+              />
             </div>
           </div>
         </div>
       </section>
 
-      {/* Specialty Grid Section */}
-      <section id="services-list" className="py-16 lg:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-center mb-12 lg:mb-16 text-center">
-          <h2 className="text-2xl lg:text-3xl font-bold text-neutral-800 mb-3">
-            Danh Mục Dịch Vụ Mũi Nhọn
-          </h2>
-          <p className="font-sans text-sm sm:text-base text-neutral-500 max-w-2xl leading-relaxed">
-            Chúng tôi cung cấp các gói dịch vụ đa dạng và tiện lợi, kết hợp giữa kinh nghiệm lâm sàng và hạ tầng số hóa thông minh để chăm sóc bạn tốt nhất.
-          </p>
-        </div>
-
-        {!!data?.branches.length && <div className="mx-auto mb-8 max-w-md"><label className="mb-2 block text-xs font-bold uppercase tracking-wider text-neutral-500">Cơ sở áp dụng</label><select value={selectedBranchId || data.selectedBranch?.id || ''} onChange={(event) => setSelectedBranchId(event.target.value)} className="h-11 w-full rounded-xl border border-neutral-200 bg-white px-4 text-sm outline-none focus:border-brand">{data.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></div>}
-
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          {visibleBookingTypes.map((service, index) => (
-            <Link href={service.href} key={service.title}>
-            <motion.div
-              key={index}
-              whileHover={{ y: -4, boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.05)" }}
-              className="group flex min-h-28 items-center gap-5 rounded-2xl border border-neutral-200/60 bg-white p-5 text-left shadow-sm transition-all duration-200 hover:border-brand/30"
-            >
-              <div className="w-16 h-16 mb-3 flex items-center justify-center overflow-hidden shrink-0">
-                <img
-                  alt={service.title}
-                  className="max-w-full max-h-full object-contain"
-                  src={service.spritesheet}
-                  style={service.style}
+      {/* 2. MAIN CATALOG WITH STICKY SIDEBAR */}
+      <div className="container-luxury py-8 lg:py-12">
+        <div className="flex flex-col lg:flex-row gap-8 items-start">
+          {/* SIDEBAR BỘ LỌC */}
+          <aside className="w-full lg:w-72 lg:shrink-0 lg:sticky lg:top-24 z-10">
+            {/* Mobile Filter Toggle */}
+            <div className="lg:hidden mb-4">
+              <button
+                type="button"
+                onClick={() => setShowMobileFilter(!showMobileFilter)}
+                className="w-full flex items-center justify-between p-3.5 rounded-lg bg-white border border-slate-200 text-slate-800 font-semibold shadow-2xs cursor-pointer"
+              >
+                <div className="flex items-center gap-2 text-sm">
+                  <Filter className="w-4 h-4 text-emerald-700" />
+                  <span>Bộ lọc tìm kiếm</span>
+                  {hasActiveFilters && (
+                    <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
+                  )}
+                </div>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    showMobileFilter ? "rotate-180" : ""
+                  }`}
                 />
-              </div>
-              <span><span className="block text-base font-bold text-neutral-700 transition-colors group-hover:text-brand">{service.title}</span>{service.description && <span className="mt-1 block text-sm text-neutral-500">{service.description}</span>}</span>
-            </motion.div></Link>
-          ))}
-        </div>
-        {!isLoading && !visibleBookingTypes.length && <p className="rounded-xl border border-dashed border-neutral-300 bg-white p-8 text-center text-sm text-neutral-500">Cơ sở này chưa bật hình thức đặt khám nào.</p>}
-      </section>
+              </button>
+            </div>
 
-      <section id="health-packages" className="border-y border-emerald-100 bg-emerald-50/40 py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><div className="mb-9 flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-wider text-brand">Chăm sóc toàn diện</p><h2 className="mt-2 text-2xl font-bold text-neutral-800 lg:text-3xl">Gói khám sức khỏe</h2><p className="mt-2 text-sm text-neutral-500">Các gói đa dịch vụ được cấu hình trực tiếp từ hệ thống phòng khám.</p></div></div>{isLoading ? <div className="grid gap-5 md:grid-cols-3">{[1,2,3].map((item) => <div key={item} className="h-64 animate-pulse rounded-2xl bg-white" />)}</div> : healthPackages.length ? <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{healthPackages.map((item) => <article key={item.id} className="flex flex-col rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm"><h3 className="text-lg font-bold text-neutral-800">{item.name}</h3><p className="mt-2 line-clamp-2 text-sm text-neutral-500">{item.description}</p><ul className="mt-4 flex-1 space-y-2 border-t border-neutral-100 pt-4">{item.items.slice(0,5).map(({ medicalService }) => <li key={medicalService.id} className="text-sm text-neutral-600">✓ {medicalService.name}</li>)}</ul><div className="mt-5 flex items-center justify-between"><strong className="text-xl text-brand">{Number(item.price).toLocaleString('vi-VN')}đ</strong><Link href={`/dat-lich?type=health-package&branchId=${item.branchId}&packageId=${item.id}`} className="rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white">Đăng ký</Link></div></article>)}</div> : <div className="rounded-xl border border-dashed border-emerald-200 bg-white p-8 text-center text-sm text-neutral-500">{isError ? 'Không tải được gói khám. Vui lòng thử lại.' : 'Chưa có gói khám đang áp dụng.'}</div>}</div>
-      </section>
-
-      {/* Why Choose MediLink */}
-      <section className="py-16 lg:py-24 bg-primary-50/30 border-y border-neutral-200/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-2 gap-12 lg:gap-16 items-center">
-          <div className="relative">
-            <img
-              className="rounded-2xl shadow-xl z-10 relative w-full h-[320px] lg:h-[400px] object-cover"
-              alt="Medical diagnostic suite"
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuCh3qvA4EBnSLsteoTHe09lM7RwlMyqIegJVv3DxvzR2nDPkl95sT-nVNcynNjEracNAOv7PkEk_sTRp9WmIi5QWdlsBukWnVQ9o4NcQk6C82JSGCutnOiJkyLLbZZ6MEF8qWF2mcTsRm4I5TacPBd_dUCK2180w23wRE5LNRm81foPUMzaDyDN5XSGo5rWtG035B0aB-v2VXhPnyxFsAi5HHg6M9RBr5k0V9oPfWMwwwRZCxn0b2CO-hxVy9OT-jpATezfihm-"
-            />
-            <div className="absolute -bottom-4 -right-4 w-32 h-32 bg-brand/10 rounded-2xl -z-0"></div>
-          </div>
-          <div>
-            <h2 className="text-2xl lg:text-3xl font-bold text-neutral-800 mb-6 leading-tight">
-              Vì sao nên chọn chúng tôi?
-            </h2>
-            <div className="space-y-6">
-              <div className="flex gap-4">
-                <div className="flex-shrink-0 w-10 h-10 bg-brand text-white rounded-xl flex items-center justify-center shadow-md">
-                  <Brain className="w-5 h-5" weight="bold" />
+            {/* Sidebar Content */}
+            <div
+              className={`${
+                showMobileFilter ? "block" : "hidden lg:block"
+              } bg-white rounded-xl border border-slate-200/90 p-5 sm:p-6 space-y-6 shadow-xs`}
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div className="flex items-center gap-2">
+                  <SlidersHorizontal className="w-4 h-4 text-emerald-700" />
+                  <h3 className="font-bold text-slate-900 text-sm sm:text-base">Bộ lọc dịch vụ</h3>
                 </div>
-                <div>
-                  <h4 className="text-sm font-bold text-neutral-800 mb-1">Chẩn đoán hỗ trợ bởi AI</h4>
-                  <p className="text-xs lg:text-sm text-neutral-500 leading-relaxed">
-                    Hệ thống AI tiên tiến giúp phân tích bệnh án và hình ảnh y khoa nhanh chóng, đồng hành cùng bác sĩ đưa ra phác đồ tối ưu.
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="text-xs text-emerald-700 hover:text-emerald-800 font-semibold hover:underline cursor-pointer transition"
+                  >
+                    Thiết lập lại
+                  </button>
+                )}
+              </div>
+
+              {/* Ô tìm kiếm từ khóa trực tiếp */}
+              <div className="space-y-1.5">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Lọc nhanh tên gói..."
+                    className="w-full h-10 pl-10 pr-8 rounded-lg bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 outline-none transition shadow-2xs"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Bộ lọc Chuyên khoa */}
+              <div className="space-y-2">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Chuyên khoa
+                </h4>
+                <div className="space-y-1 max-h-72 overflow-y-auto pr-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedSpecialtyId(null);
+                      setShowMobileFilter(false);
+                    }}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs sm:text-sm transition text-left cursor-pointer ${
+                      selectedSpecialtyId === null
+                        ? "bg-emerald-50 text-emerald-800 font-bold border border-emerald-200/90 shadow-2xs"
+                        : "text-slate-700 hover:bg-emerald-50/60 hover:text-emerald-800 border border-transparent"
+                    }`}
+                  >
+                    <span className="truncate">Tất cả gói khám</span>
+                    <span
+                      className={`text-[11px] px-2 py-0.5 rounded-full ${
+                        selectedSpecialtyId === null
+                          ? "bg-emerald-100/90 text-emerald-800 font-bold"
+                          : "text-slate-400 bg-slate-100 font-medium"
+                      }`}
+                    >
+                      {totalAllPackages}
+                    </span>
+                  </button>
+
+                  {specialties.map((spec) => {
+                    const isSelected = selectedSpecialtyId === spec.id;
+                    const specPkgCount = spec.serviceCount ?? 0;
+
+                    return (
+                      <button
+                        key={spec.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedSpecialtyId(isSelected ? null : spec.id);
+                          setShowMobileFilter(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs sm:text-sm transition text-left cursor-pointer ${
+                          isSelected
+                            ? "bg-emerald-50 text-emerald-800 font-bold border border-emerald-200/90 shadow-2xs"
+                            : "text-slate-700 hover:bg-emerald-50/60 hover:text-emerald-800 border border-transparent"
+                        }`}
+                      >
+                        <span className="truncate">{spec.name}</span>
+                        {specPkgCount > 0 && (
+                          <span
+                            className={`text-[11px] px-2 py-0.5 rounded-full ${
+                              isSelected
+                                ? "bg-emerald-100/90 text-emerald-800 font-bold"
+                                : "text-slate-400 bg-slate-100 font-medium"
+                            }`}
+                          >
+                            {specPkgCount}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Cơ sở áp dụng */}
+              {branches.length > 0 && (
+                <div className="space-y-2 pt-4 border-t border-slate-100">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Cơ sở
+                  </h4>
+                  <div className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedBranchId("")}
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer text-left ${
+                        !selectedBranchId
+                          ? "bg-emerald-50/80 text-emerald-800 font-bold"
+                          : "text-slate-600 hover:text-emerald-800 hover:bg-slate-50"
+                      }`}
+                    >
+                      <span
+                        className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 transition ${
+                          !selectedBranchId
+                            ? "border-2 border-emerald-600 bg-white ring-2 ring-emerald-100"
+                            : "border border-slate-300 bg-white"
+                        }`}
+                      >
+                        {!selectedBranchId && <span className="w-2 h-2 rounded-full bg-emerald-600" />}
+                      </span>
+                      <span className="truncate">
+                        Tất cả cơ sở
+                      </span>
+                    </button>
+                    {branches.map((branch) => {
+                      const isSelected = selectedBranchId === branch.id;
+                      return (
+                        <button
+                          key={branch.id}
+                          type="button"
+                          onClick={() => setSelectedBranchId(branch.id)}
+                          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer text-left ${
+                            isSelected
+                              ? "bg-emerald-50/80 text-emerald-800 font-bold"
+                              : "text-slate-600 hover:text-emerald-800 hover:bg-slate-50"
+                          }`}
+                        >
+                          <span
+                            className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 transition ${
+                              isSelected
+                                ? "border-2 border-emerald-600 bg-white ring-2 ring-emerald-100"
+                                : "border border-slate-300 bg-white"
+                            }`}
+                          >
+                            {isSelected && <span className="w-2 h-2 rounded-full bg-emerald-600" />}
+                          </span>
+                          <span className="truncate">
+                            {branch.name}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Bộ lọc Mức giá */}
+              <div className="space-y-2 pt-4 border-t border-slate-100">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Khoảng giá
+                </h4>
+                <div className="space-y-1">
+                  {PRICE_OPTIONS.map((opt) => {
+                    const isSelected = priceRange === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setPriceRange(opt.id)}
+                        className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer text-left ${
+                          isSelected
+                            ? "bg-emerald-50/80 text-emerald-800 font-bold"
+                            : "text-slate-600 hover:text-emerald-800 hover:bg-slate-50"
+                        }`}
+                      >
+                        <span
+                          className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 transition ${
+                            isSelected
+                              ? "border-2 border-emerald-600 bg-white ring-2 ring-emerald-100"
+                              : "border border-slate-300 bg-white"
+                          }`}
+                        >
+                          {isSelected && <span className="w-2 h-2 rounded-full bg-emerald-600" />}
+                        </span>
+                        <span className="truncate">
+                          {opt.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          {/* CỘT PHẢI: NỘI DUNG DANH MỤC GÓI KHÁM */}
+          <main className="flex-1 min-w-0 space-y-6">
+            {/* Header thanh kết quả */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-3">
+                  <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+                    {selectedSpecialtyName
+                      ? `Chuyên khoa: ${selectedSpecialtyName}`
+                      : "Tất cả gói khám y tế"}
+                  </h2>
+                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80">
+                    {totalCount} gói khám
+                  </span>
+                </div>
+
+                {/* Thẻ lọc đang áp dụng */}
+                {hasActiveFilters && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs">
+                    {selectedSpecialtyId !== null && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-900 border border-emerald-200 text-xs font-medium shadow-2xs">
+                        Chuyên khoa: {selectedSpecialtyName}
+                        <button
+                          onClick={() => setSelectedSpecialtyId(null)}
+                          className="hover:text-emerald-950 p-0.5 cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    )}
+                    {searchQuery && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-700 text-xs shadow-2xs">
+                        &quot;{searchQuery}&quot;
+                        <button
+                          onClick={() => setSearchQuery("")}
+                          className="hover:text-slate-900 p-0.5 cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    )}
+                    {selectedBranchId && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-700 text-xs shadow-2xs">
+                        {branches.find((b) => b.id === selectedBranchId)?.name || "Chi nhánh"}
+                        <button
+                          onClick={() => setSelectedBranchId("")}
+                          className="hover:text-slate-900 p-0.5 cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    )}
+                    {priceRange !== "all" && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-700 text-xs shadow-2xs">
+                        {PRICE_OPTIONS.find((o) => o.id === priceRange)?.label}
+                        <button
+                          onClick={() => setPriceRange("all")}
+                          className="hover:text-slate-900 p-0.5 cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    )}
+                    {sortBy !== "default" && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-700 text-xs shadow-2xs">
+                        {SORT_OPTIONS.find((o) => o.id === sortBy)?.label}
+                        <button
+                          onClick={() => setSortBy("default")}
+                          className="hover:text-slate-900 p-0.5 cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleResetFilters}
+                      className="text-xs text-slate-400 hover:text-slate-700 px-1 py-0.5 underline transition cursor-pointer"
+                    >
+                      Xóa lọc
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Sắp xếp dropdown */}
+              <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
+                <span className="text-xs text-slate-400">Sắp xếp:</span>
+                <div className="relative">
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as SortOption)}
+                    className="appearance-none h-8.5 pl-3 pr-8 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:border-slate-300 focus:outline-none focus:border-slate-400 transition cursor-pointer shadow-2xs"
+                  >
+                    {SORT_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              </div>
+            </div>
+
+            {/* DANH SÁCH TẤT CẢ GÓI KHÁM DUY NHẤT (GRID) */}
+            <section id="catalog-main-list" className="scroll-mt-28 space-y-8">
+              {loadingPackages || loadingHomepage ? (
+                <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                  {[1, 2, 3, 4, 5, 6].map((item) => (
+                    <div
+                      key={item}
+                      className="h-80 animate-pulse rounded-lg bg-slate-100 border border-slate-200"
+                    />
+                  ))}
+                </div>
+              ) : displayedPackages.length > 0 ? (
+                <>
+                  <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                    {displayedPackages.map((pkg) => {
+                      const branch = branches.find((b) => b.id === pkg.branchId);
+                      const branchSlug =
+                        pkg.branchSlug || (branch ? getBranchSlug(branch) : pkg.branchId);
+                      const packageSlug = getServicePackageSlug(pkg);
+                      const specialtySlug = getSpecialtySlug(pkg.specialty || { id: pkg.specialtyId });
+                      const isSpecialty = Boolean(pkg.specialtyId);
+                      const bookingHref = isSpecialty
+                        ? `/dat-lich?type=specialty&branch=${branchSlug}&specialty=${specialtySlug}&service=${packageSlug}`
+                        : `/dat-lich?type=health-package&branch=${branchSlug}&package=${packageSlug}`;
+
+                      return (
+                        <ServicePackageCard
+                          key={pkg.id}
+                          category={pkg.specialty?.name || "Khám tổng quát"}
+                          title={pkg.name}
+                          description={
+                            pkg.description ||
+                            (Array.isArray(pkg.items) && pkg.items.length > 0
+                              ? pkg.items
+                                  .slice(0, 3)
+                                  .map((item: any) => item.medicalService.name)
+                                  .join(" · ")
+                              : "Gói khám sức khỏe toàn diện")
+                          }
+                          price={pkg.price}
+                          href={bookingHref}
+                          detailHref={`/dich-vu/${packageSlug}`}
+                          actionLabel="Đặt khám ngay"
+                          onClick={() => {
+                            trackViewPackage(pkg.id, pkg.specialtyId, undefined, {
+                              name: pkg.name,
+                              code: pkg.code,
+                              price: Number(pkg.price),
+                              durationMin: pkg.durationMin,
+                              specialtyName: pkg.specialty?.name || "Khám tổng quát",
+                              description: pkg.description || undefined,
+                            });
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  {/* THANH ĐIỀU KHIỂN PHÂN TRANG (PAGINATION BAR) */}
+                  {totalPages > 1 && (
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-slate-200/80">
+                      <p className="text-xs text-slate-500 order-2 sm:order-1">
+                        Hiển thị{" "}
+                        <span className="font-bold text-slate-900">
+                          {(currentPage - 1) * 6 + 1} -{" "}
+                          {Math.min(currentPage * 6, totalCount)}
+                        </span>{" "}
+                        trong tổng số{" "}
+                        <span className="font-bold text-slate-900">{totalCount}</span>{" "}
+                        gói khám
+                      </p>
+
+                      <div className="flex items-center gap-1.5 order-1 sm:order-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCurrentPage((p) => Math.max(1, p - 1));
+                            const el = document.getElementById("catalog-main-list");
+                            if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                          }}
+                          disabled={currentPage === 1}
+                          className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 flex items-center justify-center hover:border-emerald-700 hover:text-emerald-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer shadow-2xs"
+                          aria-label="Trang trước"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+
+                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => {
+                          const isActive = pageNum === currentPage;
+                          return (
+                            <button
+                              key={pageNum}
+                              type="button"
+                              onClick={() => {
+                                setCurrentPage(pageNum);
+                                const el = document.getElementById("catalog-main-list");
+                                if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                              }}
+                              className={`w-8 h-8 rounded-lg text-xs font-bold transition cursor-pointer shadow-2xs flex items-center justify-center ${
+                                isActive
+                                  ? "bg-emerald-700 text-white border border-emerald-700"
+                                  : "bg-white border border-slate-200 text-slate-700 hover:border-emerald-700 hover:text-emerald-700"
+                              }`}
+                            >
+                              {pageNum}
+                            </button>
+                          );
+                        })}
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCurrentPage((p) => Math.min(totalPages, p + 1));
+                            const el = document.getElementById("catalog-main-list");
+                            if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                          }}
+                          disabled={currentPage === totalPages}
+                          className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 flex items-center justify-center hover:border-emerald-700 hover:text-emerald-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer shadow-2xs"
+                          aria-label="Trang sau"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="rounded-lg border border-dashed border-slate-300 p-12 text-center bg-white">
+                  <p className="text-sm text-slate-500">
+                    {hasActiveFilters
+                      ? "Không tìm thấy gói khám phù hợp với tiêu chí lọc."
+                      : isError
+                      ? "Không tải được dữ liệu gói khám. Vui lòng thử lại sau."
+                      : "Cơ sở hiện chưa cấu hình gói khám y tế."}
                   </p>
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={handleResetFilters}
+                      className="mt-3 text-xs font-bold text-emerald-700 hover:text-emerald-800 hover:underline cursor-pointer"
+                    >
+                      Xóa tất cả bộ lọc
+                    </button>
+                  )}
                 </div>
-              </div>
-
-              <div className="flex gap-4">
-                <div className="flex-shrink-0 w-10 h-10 bg-brand text-white rounded-xl flex items-center justify-center shadow-md">
-                  <Users className="w-5 h-5" weight="bold" />
-                </div>
-                <div>
-                  <h4 className="text-sm font-bold text-neutral-800 mb-1">Hội chẩn cùng chuyên gia đầu ngành</h4>
-                  <p className="text-xs lg:text-sm text-neutral-500 leading-relaxed">
-                    Đội ngũ bác sĩ hơn 20 năm kinh nghiệm từ các bệnh viện lớn, thường xuyên cập nhật kiến thức y khoa quốc tế.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex gap-4">
-                <div className="flex-shrink-0 w-10 h-10 bg-brand text-white rounded-xl flex items-center justify-center shadow-md">
-                  <ShieldCheck className="w-5 h-5" weight="bold" />
-                </div>
-                <div>
-                  <h4 className="text-sm font-bold text-neutral-800 mb-1">Chuẩn an toàn JCI chuẩn Hoa Kỳ</h4>
-                  <p className="text-xs lg:text-sm text-neutral-500 leading-relaxed">
-                    Quy trình kiểm soát nhiễm khuẩn, chẩn đoán lâm sàng đạt kiểm định nghiêm ngặt, hướng tới sự an tâm tuyệt đối của người bệnh.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
+              )}
+            </section>
+          </main>
         </div>
-      </section>
+      </div>
 
-      {/* Patient Care Journey */}
-      <section className="py-16 lg:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 className="text-2xl lg:text-3xl font-bold text-neutral-800 mb-12 text-center">
-          Hành Trình Chăm Sóc Sức Khỏe
-        </h2>
-        <div className="relative">
-          {/* Connecting line */}
-          <div className="hidden md:block absolute top-[28px] left-[12%] right-[12%] h-0.5 border-t border-dashed border-neutral-300 -z-0"></div>
+      {/* 3. SECTION GỢI Ý CÁ NHÂN HÓA DỰA TRÊN HỒ SƠ & HÀNH VI (FULL-WIDTH BÊN DƯỚI) */}
+      <ClinicalRecommendationsSection
+        homepage={homepage}
+        selectedBranchId={selectedBranchId}
+        loadingHomepage={loadingHomepage}
+      />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 relative z-10">
-            {/* Step 1 */}
-            <div className="flex flex-col items-center text-center group">
-              <div className="w-14 h-14 bg-white border-2 border-brand text-brand rounded-full flex items-center justify-center mb-4 shadow-sm group-hover:scale-105 transition-transform duration-300">
-                <ChatCircleText className="w-6 h-6" />
-              </div>
-              <h4 className="text-sm font-bold text-neutral-800 mb-1">1. Đăng ký tư vấn</h4>
-              <p className="text-xs text-neutral-500 max-w-xs leading-relaxed">
-                Đăng ký dễ dàng qua App/Web và kết nối trực tuyến với bác sĩ chuyên khoa.
-              </p>
-            </div>
-
-            {/* Step 2 */}
-            <div className="flex flex-col items-center text-center group">
-              <div className="w-14 h-14 bg-white border-2 border-brand text-brand rounded-full flex items-center justify-center mb-4 shadow-sm group-hover:scale-105 transition-transform duration-300">
-                <MagnifyingGlass className="w-6 h-6" />
-              </div>
-              <h4 className="text-sm font-bold text-neutral-800 mb-1">2. Chẩn đoán chuyên sâu</h4>
-              <p className="text-xs text-neutral-500 max-w-xs leading-relaxed">
-                Thực hiện các xét nghiệm y tế hoặc nội soi thăm khám trực tiếp tại phòng khám.
-              </p>
-            </div>
-
-            {/* Step 3 */}
-            <div className="flex flex-col items-center text-center group">
-              <div className="w-14 h-14 bg-white border-2 border-brand text-brand rounded-full flex items-center justify-center mb-4 shadow-sm group-hover:scale-105 transition-transform duration-300">
-                <FirstAid className="w-6 h-6" />
-              </div>
-              <h4 className="text-sm font-bold text-neutral-800 mb-1">3. Phác đồ điều trị</h4>
-              <p className="text-xs text-neutral-500 max-w-xs leading-relaxed">
-                Nhận phác đồ cá nhân hóa từ các chuyên gia y tế phối hợp phân tích thông minh.
-              </p>
-            </div>
-
-            {/* Step 4 */}
-            <div className="flex flex-col items-center text-center group">
-              <div className="w-14 h-14 bg-white border-2 border-brand text-brand rounded-full flex items-center justify-center mb-4 shadow-sm group-hover:scale-105 transition-transform duration-300">
-                <Heart className="w-6 h-6" />
-              </div>
-              <h4 className="text-sm font-bold text-neutral-800 mb-1">4. Theo dõi & Chăm sóc</h4>
-              <p className="text-xs text-neutral-500 max-w-xs leading-relaxed">
-                Tương tác liên tục qua cổng thông tin điện tử và thăm khám định kỳ từ xa.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="py-8 lg:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-neutral-800 rounded-3xl p-8 md:p-12 text-center relative overflow-hidden shadow-lg">
-          <div className="absolute inset-0 opacity-5 bg-[radial-gradient(#15803D_1px,transparent_1px)] [background-size:20px_20px]"></div>
-          <div className="relative z-10 max-w-2xl mx-auto">
-            <h2 className="text-2xl lg:text-3xl text-white font-bold mb-4 leading-tight">
-              Sẵn sàng ưu tiên sức khỏe của bạn?
-            </h2>
-            <p className="font-sans text-xs lg:text-sm text-neutral-300 mb-8 leading-relaxed">
-              Đặt lịch khám ngay hôm nay để nhận tư vấn từ các chuyên gia y khoa đầu ngành và trải nghiệm quy trình chăm sóc y tế toàn diện tại VitaCare.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link href="/dat-lich" className="bg-brand text-white px-8 py-3 rounded-lg font-semibold text-sm hover:bg-primary-700 transition-all duration-200 flex items-center justify-center gap-2">
-                <Calendar className="w-4 h-4" />
-                <span>Đặt lịch hẹn khám</span>
-              </Link>
-              <Link href="/contact" className="border border-neutral-500 text-white px-8 py-3 rounded-lg font-semibold text-sm hover:bg-white/10 transition-all duration-200 flex items-center justify-center gap-2">
-                <Headset className="w-4 h-4" />
-                <span>Liên hệ hỗ trợ</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* 4. SECTION GÓI KHÁM ĐÃ XEM GẦN ĐÂY (FULL-WIDTH BÊN DƯỚI) */}
+      <RecentlyViewedSection selectedBranchId={selectedBranchId} />
     </div>
   );
 };
