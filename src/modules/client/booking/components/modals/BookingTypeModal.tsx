@@ -169,38 +169,44 @@ export default function BookingTypeModal() {
     }, []);
 
     // Load danh mục hình thức khám động từ Database qua API
-    const { data: dbMethods = [], isLoading } = useQuery({
+    const { data: dbMethods = [], isLoading, isError } = useQuery({
         queryKey: ["schedules-booking-methods"],
         queryFn: () => getBookingMethods(),
         enabled: isOpen,
-        staleTime: 5 * 60 * 1000,
+        staleTime: 30 * 1000,
     });
 
     // Map dữ liệu từ DB với metadata giao diện
     const options = useMemo<BookingOption[]>(() => {
-        if (!dbMethods || dbMethods.length === 0) {
+        if (isLoading) {
             return FALLBACK_OPTIONS;
         }
 
-        return dbMethods.map((bm: BookingMethodItem) => {
-            const codeKey = String(bm.type || bm.code || "").toUpperCase();
-            const meta = METHOD_METAS[codeKey] || METHOD_METAS.SPECIALTY_EXAM;
+        if (isError || !Array.isArray(dbMethods) || dbMethods.length === 0) {
+            return isError ? FALLBACK_OPTIONS : [];
+        }
 
-            return {
-                id: String(bm.id || bm.bookingMethodId || codeKey.toLowerCase()),
-                code: codeKey,
-                title: bm.displayName || bm.name || "Hình thức khám bệnh",
-                desc: bm.description || "Dịch vụ thăm khám sức khỏe chất lượng cao tại VitaCare",
-                badge: meta.badge,
-                badgeColor: meta.badgeColor,
-                icon: meta.icon,
-                iconColor: meta.iconColor,
-                image: meta.image,
-                href: bm.route || meta.defaultHref,
-                ctaText: meta.ctaText,
-            };
-        });
-    }, [dbMethods]);
+        return dbMethods
+            .filter((bm: BookingMethodItem) => bm.isEnabled !== false)
+            .map((bm: BookingMethodItem) => {
+                const codeKey = String(bm.type || bm.code || "").toUpperCase();
+                const meta = METHOD_METAS[codeKey] || METHOD_METAS.SPECIALTY_EXAM;
+
+                return {
+                    id: String(bm.id || bm.bookingMethodId || codeKey.toLowerCase()),
+                    code: codeKey,
+                    title: bm.displayName || bm.name || "Hình thức khám bệnh",
+                    desc: bm.description || "Dịch vụ thăm khám sức khỏe chất lượng cao tại VitaCare",
+                    badge: meta.badge,
+                    badgeColor: meta.badgeColor,
+                    icon: meta.icon,
+                    iconColor: meta.iconColor,
+                    image: meta.image,
+                    href: bm.route || meta.defaultHref,
+                    ctaText: meta.ctaText,
+                };
+            });
+    }, [dbMethods, isLoading, isError]);
 
     // Đóng khi nhấn phím Escape và khóa cuộn body khi mở modal
     useEffect(() => {

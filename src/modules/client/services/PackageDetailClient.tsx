@@ -21,11 +21,12 @@ import {
   Check,
   Heart,
   PhoneCall,
+  Info,
 } from "lucide-react";
 import { useServicePackageDetailQuery } from "@/modules/client/directory/hooks/useDirectory";
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
 import { useBehaviorTracker } from "@/common/hooks/useBehaviorTracker";
-import { getBranchSlug, getSpecialtySlug, getServicePackageSlug } from "@/common/utils/slug";
+import { getBranchSlug, getSpecialtySlug, getServicePackageSlug, getDoctorSlug } from "@/common/utils/slug";
 import RecentlyViewedSection from "./components/RecentlyViewedSection";
 
 const formatVND = (price: number) => Number(price).toLocaleString("vi-VN") + " đ";
@@ -295,10 +296,6 @@ export default function PackageDetailClient({ slug }: PackageDetailClientProps) 
                 alt={pkg.name}
                 className="w-full h-full object-cover"
               />
-              <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-900/80 backdrop-blur-xs text-white text-[11px] font-bold">
-                <Stethoscope className="w-3.5 h-3.5 text-emerald-400" />
-                <span>{pkg.specialty?.name || "Đa khoa"}</span>
-              </div>
             </div>
 
             {/* Thông tin chính */}
@@ -408,6 +405,36 @@ export default function PackageDetailClient({ slug }: PackageDetailClientProps) 
 
             </div>
           </div>
+
+          <hr className="border-slate-100" />
+
+          {/* ========================================================================= */}
+          {/* KHỐI LÝ DO CHỌN / CĂN CỨ ĐỀ XUẤT Y KHOA                                   */}
+          {/* ========================================================================= */}
+          <section className="bg-emerald-50/60 rounded border border-emerald-200/80 p-5 sm:p-6 space-y-3">
+            <div className="flex items-center gap-2 text-slate-900 font-bold text-sm sm:text-base">
+              <Stethoscope className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-700 shrink-0" />
+              <h2>Lý do chọn &amp; Căn cứ đề xuất y khoa</h2>
+            </div>
+
+            <div className="space-y-2 text-xs sm:text-sm text-slate-700 leading-relaxed">
+              <p>
+                {pkg.description || "Gói khám được xây dựng và chuẩn hóa bởi đội ngũ bác sĩ chuyên khoa, giúp tầm soát sớm các yếu tố nguy cơ và bảo vệ sức khỏe toàn diện."}
+              </p>
+
+              {Array.isArray(pkg.symptoms) && pkg.symptoms.length > 0 && (
+                <div className="flex flex-wrap items-baseline gap-1.5 pt-1 text-xs sm:text-[13px]">
+                  <span className="font-semibold text-emerald-950 shrink-0">Chỉ định phù hợp:</span>
+                  <span className="text-slate-700">{pkg.symptoms.join(" · ")}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="pt-2 border-t border-emerald-200/60 flex items-center gap-1.5 text-[11.5px] text-emerald-900/80 italic">
+              <Info className="w-3.5 h-3.5 text-emerald-700 shrink-0 not-italic" />
+              <span>* Lưu ý: Các thông tin và đề xuất trên mang tính chất tham khảo, không thay thế cho chẩn đoán y khoa trực tiếp từ bác sĩ chuyên môn.</span>
+            </div>
+          </section>
 
           <hr className="border-slate-100" />
 

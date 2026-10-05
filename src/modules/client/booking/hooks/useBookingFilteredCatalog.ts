@@ -36,9 +36,9 @@ export function useBookingFilteredCatalog({
     return allServices.filter((s: any) => {
       const matchSpecialty = !selectedSpecialtyId || String(s.specialtyId) === String(selectedSpecialtyId)
       const matchBranch = !selectedBranchId ||
-        s.branchId === selectedBranchId ||
-        s.branches?.some((b: any) => b.id === selectedBranchId) ||
-        !s.branchId
+        (Array.isArray(s.branches) && s.branches.length > 0
+          ? s.branches.some((b: any) => b.id === selectedBranchId)
+          : s.branchId === selectedBranchId)
       return matchSpecialty && matchBranch
     })
   }, [allServices, selectedSpecialtyId, selectedBranchId])
@@ -48,7 +48,9 @@ export function useBookingFilteredCatalog({
     return healthPackages.filter((pkg: any) => {
       if (!selectedBranchId && !healthPackageBranchId) return true
       const bId = selectedBranchId || healthPackageBranchId
-      return pkg.branchId === bId || pkg.branches?.some((b: any) => b.id === bId) || !pkg.branchId
+      return Array.isArray(pkg.branches) && pkg.branches.length > 0
+        ? pkg.branches.some((b: any) => b.id === bId)
+        : pkg.branchId === bId
     })
   }, [healthPackages, selectedBranchId, healthPackageBranchId])
 

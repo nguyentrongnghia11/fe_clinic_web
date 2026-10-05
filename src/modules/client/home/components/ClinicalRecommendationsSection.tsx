@@ -369,17 +369,17 @@ export default function ClinicalRecommendationsSection({
                 return "Dựa trên khuyến nghị hội đồng y khoa VitaCare";
               };
 
+              const detailUrl = `/dich-vu/${serviceSlug}`;
+
               return (
                 <article
                   key={item.packageId}
                   className="flex flex-col rounded-lg border border-slate-200/90 bg-white overflow-hidden shadow-2xs transition-all duration-300 hover:border-slate-300 hover:shadow-md group"
                 >
-                  {/* Ảnh đầu thẻ & Lớp phủ hiển thị lý do phù hợp khi hover (chiếm 4/10 tỉ lệ card) */}
-                  <div
-                    className="h-36 sm:h-38 w-full overflow-hidden bg-slate-100 relative cursor-pointer"
-                    onClick={() =>
-                      setActiveReasonId((prev) => (prev === item.packageId ? null : item.packageId))
-                    }
+                  {/* Top Image: Chiếm tỉ lệ 4/10 card & dẫn tới trang chi tiết */}
+                  <Link
+                    href={detailUrl}
+                    className="h-36 sm:h-38 w-full overflow-hidden bg-slate-100 relative block cursor-pointer"
                   >
                     <img
                       src={getRecommendationImage(item.name, item.specialtyName)}
@@ -412,7 +412,7 @@ export default function ClinicalRecommendationsSection({
                         <span>{renderSourceHint()}</span>
                       </div>
                     </div>
-                  </div>
+                  </Link>
 
                   {/* Nội dung thông tin gói */}
                   <div className="flex flex-1 flex-col p-3.5 sm:p-4 justify-between">
@@ -420,15 +420,17 @@ export default function ClinicalRecommendationsSection({
                       <span className="text-[10.5px] font-bold uppercase tracking-wider text-emerald-700">
                         {item.specialtyName}
                       </span>
-                      <h3 className="mt-0.5 text-sm sm:text-[15px] font-bold text-slate-900 line-clamp-2 leading-snug">
-                        {item.name}
-                      </h3>
+                      <Link href={detailUrl} className="block cursor-pointer">
+                        <h3 className="mt-0.5 text-sm sm:text-[15px] font-bold text-slate-900 line-clamp-2 leading-snug hover:text-emerald-700 transition">
+                          {item.name}
+                        </h3>
+                      </Link>
                       <p className="mt-1.5 text-xs text-slate-500 line-clamp-2 leading-relaxed">
                         Gói khám chuyên sâu được hệ thống đề xuất dựa trên tiền sử sức khỏe và chỉ định y khoa.
                       </p>
                     </div>
 
-                    {/* Footer: Giá & Nút Đặt khám ngay gọn gàng */}
+                    {/* Footer: Giá & 2 Nút (Lý do chọn -> Trang chi tiết & Đặt khám ngay) */}
                     <div className="mt-3 pt-2.5 border-t border-slate-100">
                       <div className="flex items-baseline justify-between mb-2">
                         <span className="text-[11px] font-medium text-slate-400">Chi phí trọn gói</span>
@@ -436,9 +438,22 @@ export default function ClinicalRecommendationsSection({
                           {Number(item.price).toLocaleString("vi-VN")} đ
                         </span>
                       </div>
-                      <Button href={bookingUrl} fullWidth size="sm" variant="soft-emerald" className="py-2 text-xs font-bold rounded-lg">
-                        Đặt khám ngay
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <Link
+                          href={detailUrl}
+                          className="flex-1 py-2 text-center text-xs font-semibold rounded bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+                        >
+                          Lý do chọn
+                        </Link>
+                        <Button
+                          href={bookingUrl}
+                          size="sm"
+                          variant="soft-emerald"
+                          className="flex-1 py-2 text-xs font-bold rounded"
+                        >
+                          Đặt khám ngay
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </article>

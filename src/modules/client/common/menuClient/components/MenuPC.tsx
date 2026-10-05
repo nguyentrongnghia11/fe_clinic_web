@@ -33,7 +33,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const pathname = usePathname();
   const { data: navigation } = useNavigationQuery();
   const selectedBranchId = useDirectoryStore((state) => state.selectedBranchId);
-  const { data: homepage } = useHomepageQuery(selectedBranchId);
+  const { data: homepage } = useHomepageQuery("");
   const setDoctorSearch = useDirectoryStore((state) => state.setDoctorSearch);
 
   const isActive = (href: string) => {

@@ -547,7 +547,7 @@ const Home = () => {
   const selectedBranchId = useDirectoryStore((state) => state.selectedBranchId);
   const setSelectedBranchId = useDirectoryStore((state) => state.setSelectedBranchId);
   const setDoctorSearch = useDirectoryStore((state) => state.setDoctorSearch);
-  const { data: homepage, isLoading: loadingHomepage } = useHomepageQuery(selectedBranchId);
+  const { data: homepage, isLoading: loadingHomepage } = useHomepageQuery("");
   useEffect(() => { if (!selectedBranchId && homepage?.selectedBranch?.id) setSelectedBranchId(homepage.selectedBranch.id) }, [homepage?.selectedBranch?.id, selectedBranchId, setSelectedBranchId]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
