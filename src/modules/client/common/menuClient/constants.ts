@@ -19,8 +19,8 @@ export const SERVICE_GROUPS = [
     number: 2,
     label: 'Gói khám sức khỏe',
     items: [
-      { label: 'Gói khám tổng quát', href: '/dich-vu#health-packages' },
-      { label: 'Gói tầm soát chuyên sâu', href: '/dich-vu#health-packages' },
+      { label: 'Gói khám tổng quát', href: '/dich-vu' },
+      { label: 'Gói tầm soát chuyên sâu', href: '/dich-vu' },
     ],
   },
   {

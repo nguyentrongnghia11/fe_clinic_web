@@ -9,6 +9,7 @@ import { useDirectoryStore } from "@/modules/client/directory/stores/directory.s
 import ServicePackageCard from "./ServicePackageCard";
 import PersonalizedRecommendationSection from "./PersonalizedRecommendationSection";
 import ClinicalRecommendationsSection from "./ClinicalRecommendationsSection";
+import RecentlyViewedSection from "@/modules/client/services/components/RecentlyViewedSection";
 import { Button } from "@/modules/client/common/components/ui";
 import { getBranchSlug, getSpecialtySlug, getServicePackageSlug, getDoctorSlug } from "@/common/utils/slug";
 import {
@@ -50,7 +51,7 @@ function SpecialtyPackagesSection({ homepage, loadingHomepage }: Pick<SectionDat
             <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">Gói khám theo chuyên khoa</h2>
             <p className="mt-1 text-xs text-slate-500">Chọn gói có sẵn, hệ thống tự xác định chuyên khoa và phân công bác sĩ phù hợp.</p>
           </div>
-          <Link href="/dich-vu#health-packages" className="text-xs font-bold text-slate-900 hover:text-black hover:underline">
+          <Link href="/dich-vu" className="text-xs font-bold text-slate-900 hover:text-black hover:underline">
             Xem tất cả gói →
           </Link>
         </div>
@@ -70,11 +71,12 @@ function SpecialtyPackagesSection({ homepage, loadingHomepage }: Pick<SectionDat
               return (
                 <ServicePackageCard
                   key={pkg.id}
-                  category={pkg.specialty.name}
+                  category={pkg.specialty?.name || "Chuyên khoa"}
                   title={pkg.name}
                   description={pkg.description || "Gói khám và tư vấn chuyên khoa toàn diện"}
                   price={pkg.price}
                   href={`/dat-lich?type=specialty&branch=${branchSlug}&specialty=${specialtySlug}&service=${serviceSlug}`}
+                  detailHref={`/dich-vu/${serviceSlug}`}
                 />
               );
             })}
@@ -101,7 +103,7 @@ function HealthPackagesSection({ homepage, loadingHomepage }: Pick<SectionDataPr
             <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">Chăm sóc sức khỏe toàn diện</h2>
             <p className="mt-1 text-xs text-slate-500">Các gói đa dịch vụ được thiết kế toàn diện, chăm sóc chu đáo từ hệ thống phòng khám.</p>
           </div>
-          <Link href="/dich-vu#health-packages" className="text-xs font-bold text-slate-900 hover:text-black hover:underline">
+          <Link href="/dich-vu" className="text-xs font-bold text-slate-900 hover:text-black hover:underline">
             Xem tất cả gói →
           </Link>
         </div>
@@ -125,6 +127,7 @@ function HealthPackagesSection({ homepage, loadingHomepage }: Pick<SectionDataPr
                   description={pkg.description || (Array.isArray(pkg.items) && pkg.items.length > 0 ? pkg.items.slice(0, 3).map((item) => item.medicalService.name).join(' · ') : "Gói khám sức khỏe toàn diện")}
                   price={pkg.price}
                   href={`/dat-lich?type=health-package&branch=${branchSlug}&package=${packageSlug}`}
+                  detailHref={`/dich-vu/${packageSlug}`}
                 />
               );
             })}
@@ -183,7 +186,7 @@ function OnlineConsultationSection({ homepage, loadingHomepage, selectedBranchId
               const avatarSrc = doctor.avatarUrl && doctor.avatarUrl.trim() ? doctor.avatarUrl : DEFAULT_DOCTOR_AVATARS[idx % DEFAULT_DOCTOR_AVATARS.length]
 
               return (
-                <article key={doctor.id} className="flex min-h-[340px] flex-col overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow-xs transition-all duration-300 hover:border-emerald-300 hover:shadow-md group">
+                <article key={doctor.id} className="flex min-h-[340px] flex-col overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow-xs transition-all duration-300 hover:border-slate-300 hover:shadow-md group">
                   {/* Top Avatar Banner */}
                   <div className="grid h-32 place-items-center bg-slate-50 border-b border-slate-200">
                     <img
@@ -285,7 +288,7 @@ function FacilitiesSection({ homepage }: Pick<SectionDataProps, "homepage">) {
               rating: "5.0",
             },
           ]).map((facility, index) => (
-            <div key={index} className="bg-white rounded-lg border border-slate-200/90 overflow-hidden group hover:border-emerald-300 hover:shadow-md transition-all duration-300">
+            <div key={index} className="bg-white rounded-lg border border-slate-200/90 overflow-hidden group hover:border-slate-300 hover:shadow-md transition-all duration-300">
               <div className="h-48 overflow-hidden relative">
                 <img
                   alt={facility.title}
@@ -492,7 +495,7 @@ function FeaturedDoctorsSection({ homepage, selectedBranchId }: Pick<SectionData
             return (
               <article
                 key={doctor.id}
-                className="flex flex-col justify-between rounded-lg border border-slate-200/90 bg-white p-5 shadow-xs transition-all duration-300 hover:border-emerald-300 hover:shadow-md group"
+                className="flex flex-col justify-between rounded-lg border border-slate-200/90 bg-white p-5 shadow-xs transition-all duration-300 hover:border-slate-300 hover:shadow-md group"
               >
                 <div>
                   <div className="flex items-center gap-4">
@@ -563,7 +566,6 @@ const Home = () => {
 
   return (
     <div className="bg-background text-on-background font-body-md overflow-x-hidden">
-      {/* Khối nền sạch sẽ, sáng sủa, làm nổi bật các thẻ dịch vụ và hero */}
       <div className="bg-gradient-to-b from-white via-slate-50/40 to-white">
         {/* Hero Section */}
         <HeroSection searchQuery={searchQuery} setSearchQuery={setSearchQuery} handleSearchSubmit={handleSearchSubmit} selectedBranchId={selectedBranchId} setSelectedBranchId={setSelectedBranchId} homepage={homepage} loadingHomepage={loadingHomepage} />
@@ -579,24 +581,20 @@ const Home = () => {
         loadingHomepage={loadingHomepage}
       />
 
-      {/* Specialty packages from public homepage API */}
       <SpecialtyPackagesSection homepage={homepage} loadingHomepage={loadingHomepage} />
 
-      {/* Health packages from public homepage API */}
       <HealthPackagesSection homepage={homepage} loadingHomepage={loadingHomepage} />
 
-      {/* Online consultation doctors from public homepage API */}
-      <OnlineConsultationSection homepage={homepage} loadingHomepage={loadingHomepage} selectedBranchId={selectedBranchId} />
+      {/* Gói khám đã xem gần đây (Bạn đang quan tâm) */}
+      <RecentlyViewedSection selectedBranchId={selectedBranchId} />
 
       {/* Featured Healthcare Facilities */}
       <FacilitiesSection homepage={homepage} />
 
       <FeaturedDoctorsSection homepage={homepage} selectedBranchId={selectedBranchId} />
 
-      {/* Stats Section */}
       <StatsSection homepage={homepage} />
 
-      {/* Medical News Section */}
       <MedicalNewsSection />
     </div>
   );

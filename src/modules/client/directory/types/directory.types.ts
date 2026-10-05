@@ -137,3 +137,27 @@ export type DoctorFilters = {
   specialtyId?: number | null
   q?: string
 }
+
+export type PackageFilterParams = {
+  page?: number
+  limit?: number
+  branchId?: string
+  specialtyId?: number | null
+  search?: string
+  minPrice?: number
+  maxPrice?: number
+  sortBy?: string
+  type?: 'all' | 'health-package' | 'specialty'
+}
+
+export type PaginatedPackagesResponse = {
+  data: any[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+    hasNextPage: boolean
+    hasPrevPage: boolean
+  }
+}

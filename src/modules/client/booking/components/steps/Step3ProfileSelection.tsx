@@ -1,50 +1,14 @@
 "use client"
 
 import React, { useMemo } from "react"
-import { ChevronLeft, User, Users, Plus, Check, Activity } from "lucide-react"
-import { Button } from "../../../common/components/ui/Button"
-import DocumentCodeScanner from "../modals/DocumentCodeScanner"
+import { ChevronLeft, User, Users } from "lucide-react"
 import type { ScannedDocument } from "../../utils/documentQrParser"
 import type { PatientProfile, Doctor, SpecialtyService, TimeSlot as Slot } from "../../services/bookingService"
 import type { HealthPackage, HealthPackageSchedule } from "@/modules/client/directory/types/directory.types"
-import { isSelfProfile, formatDate, formatTime, money, getDoctorName } from "../../utils/bookingHelpers"
+import { isSelfProfile } from "../../utils/bookingHelpers"
 
-function FormField({
-  label,
-  value,
-  onChange,
-  required,
-  type = "text",
-  placeholder,
-  mono,
-  note,
-  span2,
-}: {
-  label: string
-  value: string | number
-  onChange: (v: string) => void
-  required?: boolean
-  type?: string
-  placeholder?: string
-  mono?: boolean
-  note?: string
-  span2?: boolean
-}) {
-  return (
-    <label className={`space-y-1 text-xs font-semibold text-slate-700 block ${span2 ? 'sm:col-span-2' : ''}`}>
-      <span>
-        {label} {required ? <span className="text-red-500">*</span> : note ? <span className="text-slate-400 font-normal text-[11px]">{note}</span> : null}
-      </span>
-      <input
-        type={type}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className={`w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 outline-none transition ${mono ? 'font-mono' : ''} shadow-2xs`}
-      />
-    </label>
-  )
-}
+import Step3ProfileGrid from "./step3/Step3ProfileGrid"
+import Step3NewProfileForm, { type NewProfileData } from "./step3/Step3NewProfileForm"
 
 export interface Step3ProfileSelectionProps {
   profiles: PatientProfile[]
@@ -54,32 +18,8 @@ export interface Step3ProfileSelectionProps {
   setProfileGroup: (group: "self" | "relative") => void
   showNewProfile: boolean
   setShowNewProfile: (show: boolean) => void
-  newProfile: {
-    fullName: string
-    dateOfBirth: string
-    gender: "MALE" | "FEMALE" | "OTHER" | ""
-    phoneNumber: string
-    relationshipToAccount: string
-    nationalId: string
-    healthInsuranceNumber: string
-    provinceCode: string
-    provinceName: string
-    wardCode: string
-    wardName: string
-    streetAddress: string
-    ethnicity: string
-    nationality: string
-    occupation: string
-    guardianName: string
-    guardianPhone: string
-    guardianRelationship: string
-    medicalHistory: string
-    allergies: string
-    bloodGroup: string
-    height: string | number
-    weight: string | number
-  }
-  setNewProfile: React.Dispatch<React.SetStateAction<Step3ProfileSelectionProps["newProfile"]>>
+  newProfile: NewProfileData
+  setNewProfile: React.Dispatch<React.SetStateAction<NewProfileData>>
   createProfile: () => void
   pending: boolean
   handleScannedDocument: (data: ScannedDocument) => void
@@ -123,38 +63,17 @@ export default function Step3ProfileSelection({
   wardsList,
   handleProvinceChange,
   handleWardChange,
-  doctor,
-  specialty,
-  specialtyService,
-  isHealthPackage,
-  healthPackage,
-  selectedBranchId,
-  directory,
-  date,
-  time,
-  slots,
-  choosesDoctor,
-  branchName,
-  healthPackageSchedule,
-  healthPackageSlot,
 }: Step3ProfileSelectionProps) {
   const visibleProfiles = useMemo(() => {
     if (profileGroup === "self") return profiles.filter((p) => isSelfProfile(p))
     return profiles.filter((p) => !isSelfProfile(p))
   }, [profiles, profileGroup])
 
-  const isMinor = useMemo(() => {
-    if (!newProfile.dateOfBirth) return false
-    const dob = new Date(newProfile.dateOfBirth)
-    if (Number.isNaN(dob.getTime())) return false
-    const ageDiffMs = Date.now() - dob.getTime()
-    const ageDate = new Date(ageDiffMs)
-    return Math.abs(ageDate.getUTCFullYear() - 1970) < 15
-  }, [newProfile.dateOfBirth])
+  const selfProfilesCount = useMemo(() => profiles.filter((p) => isSelfProfile(p)).length, [profiles])
+  const relativeProfilesCount = useMemo(() => profiles.filter((p) => !isSelfProfile(p)).length, [profiles])
 
   return (
     <div className="w-full">
-      {/* Profile selection / Create profile view */}
       <div className="w-full flex flex-col justify-between">
         <div>
           {/* Header */}
@@ -168,7 +87,7 @@ export default function Step3ProfileSelection({
                 <button
                   type="button"
                   onClick={() => setShowNewProfile(false)}
-                  className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition"
+                  className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   <span>Quay lại</span>
@@ -181,7 +100,7 @@ export default function Step3ProfileSelection({
                   <p className="mt-0.5 text-xs text-slate-500 font-medium">Vui lòng chọn hồ sơ bệnh nhân cho lịch hẹn này.</p>
                 </div>
 
-                {/* Luxury Segmented Control Tab */}
+                {/* Segmented Control Tab */}
                 <div className="inline-flex p-1 rounded-lg bg-slate-100/90 border border-slate-200/60 shrink-0 self-start sm:self-auto">
                   <button
                     type="button"
@@ -205,7 +124,7 @@ export default function Step3ProfileSelection({
                           : "bg-slate-200/80 text-slate-600"
                       }`}
                     >
-                      {profiles.filter((p) => isSelfProfile(p)).length}
+                      {selfProfilesCount}
                     </span>
                   </button>
 
@@ -235,7 +154,7 @@ export default function Step3ProfileSelection({
                           : "bg-slate-200/80 text-slate-600"
                       }`}
                     >
-                      {profiles.filter((p) => !isSelfProfile(p)).length}
+                      {relativeProfilesCount}
                     </span>
                   </button>
                 </div>
@@ -245,497 +164,34 @@ export default function Step3ProfileSelection({
 
           {/* Content */}
           <div className="pt-5 flex-1">
-            {/* Loading skeleton */}
-            {pending && !profiles.length && !showNewProfile && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {[1, 2].map((i) => (
-                  <div key={i} className="h-40 animate-pulse rounded-lg bg-slate-100" />
-                ))}
-              </div>
-            )}
-
-            {/* Empty profiles prompt */}
-            {!pending && !profiles.length && !showNewProfile && (
-              <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/50 p-8 text-center">
-                <User className="mx-auto h-8 w-8 text-slate-350" />
-                <p className="mt-3 text-sm font-semibold text-slate-700">Chưa có hồ sơ bệnh nhân nào</p>
-                <p className="mt-1 text-xs text-slate-500">Tạo hồ sơ đầu tiên để tiếp tục đặt lịch khám bệnh.</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowNewProfile(true)
-                    setNewProfile((v) => ({ ...v, relationshipToAccount: "SELF" }))
-                  }}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-emerald-200/90 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800 shadow-2xs hover:bg-emerald-100 hover:border-emerald-300 transition cursor-pointer"
-                >
-                  <Plus className="h-4 w-4 text-emerald-700" />
-                  Tạo hồ sơ bản thân
-                </button>
-              </div>
-            )}
-
-            {/* Profile Cards Grid */}
-            {!showNewProfile && profiles.length > 0 && (
-              <div className="space-y-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {visibleProfiles.map((p) => {
-                    const isSelected = selectedProfileId === p.id
-                    const self = isSelfProfile(p)
-                    return (
-                      <div
-                        key={p.id}
-                        onClick={() => setSelectedProfileId(p.id)}
-                        className={`group relative rounded-lg p-3 sm:p-3.5 text-left transition-all duration-200 cursor-pointer ${
-                          isSelected
-                            ? "border border-emerald-500 bg-emerald-50/25 shadow-xs"
-                            : "border border-slate-200/90 bg-white hover:border-emerald-300 hover:shadow-xs"
-                        }`}
-                      >
-                        {/* Hàng 1: Avatar, Họ tên, Badge quan hệ, SĐT, Giới tính, Tuổi & Nút Chi tiết + Checkmark */}
-                        <div className="flex items-center justify-between gap-2.5">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div
-                              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition shadow-2xs ${
-                                isSelected
-                                  ? "bg-emerald-600 text-white"
-                                  : "bg-emerald-50 text-emerald-700 group-hover:bg-emerald-100"
-                              }`}
-                            >
-                              {p.fullName
-                                .trim()
-                                .split(/\s+/)
-                                .slice(-2)
-                                .map((part: string) => part[0])
-                                .join("")
-                                .toUpperCase() || "BN"}
-                            </div>
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="font-bold text-sm text-slate-900 leading-tight">
-                                  {p.fullName}
-                                </span>
-                                <span
-                                  className={`inline-flex items-center rounded-lg px-1.5 py-0.5 text-[10px] font-semibold ${
-                                    self
-                                      ? "bg-emerald-100/90 text-emerald-800 border border-emerald-200/80"
-                                      : "bg-slate-100 text-slate-700 border border-slate-200"
-                                  }`}
-                                >
-                                  {self
-                                    ? "Bản thân"
-                                    : p.relationshipToAccount === "CHILD"
-                                    ? "Con"
-                                    : p.relationshipToAccount === "PARENT"
-                                    ? "Cha / Mẹ"
-                                    : p.relationshipToAccount === "SPOUSE"
-                                    ? "Vợ / Chồng"
-                                    : p.relationshipToAccount === "GUARDIAN"
-                                    ? "Người giám hộ"
-                                    : "Người thân"}
-                                </span>
-                              </div>
-                              <p className="text-xs text-slate-500 font-medium mt-0.5 truncate">
-                                {p.phoneNumber || "Chưa có SĐT"}
-                                {p.gender && ` · ${p.gender === "MALE" ? "Nam" : p.gender === "FEMALE" ? "Nữ" : "Khác"}`}
-                                {p.dateOfBirth && (() => {
-                                  const dob = new Date(p.dateOfBirth)
-                                  if (Number.isNaN(dob.getTime())) return null
-                                  const age = Math.abs(new Date(Date.now() - dob.getTime()).getUTCFullYear() - 1970)
-                                  return ` · ${age} tuổi`
-                                })()}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                onViewProfile(p)
-                              }}
-                              className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 hover:underline px-1.5 py-1 rounded-lg cursor-pointer"
-                            >
-                              Chi tiết
-                            </button>
-                            <div
-                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
-                                isSelected
-                                  ? "border-emerald-600 bg-emerald-600 text-white shadow-2xs"
-                                  : "border-slate-300 bg-white group-hover:border-emerald-400"
-                              }`}
-                            >
-                              {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Hàng 2: Thông tin định danh & hành chính (gọn gàng, liền mạch) */}
-                        <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-slate-600">
-                          {p.nationalId && (
-                            <span className="inline-flex items-center gap-1">
-                              <span className="text-slate-400">CCCD:</span>
-                              <span className="font-mono font-medium text-slate-800">{p.nationalId}</span>
-                            </span>
-                          )}
-
-                          {p.healthInsuranceNumber && (
-                            <span className="inline-flex items-center gap-1">
-                              <span className="text-slate-400">BHYT:</span>
-                              <span className="font-mono font-medium text-slate-800">{p.healthInsuranceNumber}</span>
-                            </span>
-                          )}
-
-                          {p.dateOfBirth && (
-                            <span className="inline-flex items-center gap-1">
-                              <span className="text-slate-400">Ngày sinh:</span>
-                              <span className="font-medium text-slate-700">{new Date(p.dateOfBirth).toLocaleDateString("vi-VN")}</span>
-                            </span>
-                          )}
-
-                          {(p.provinceName || p.address) && (
-                            <span className="inline-flex items-center gap-1 truncate max-w-full">
-                              <span className="text-slate-400">Địa chỉ:</span>
-                              <span className="font-medium text-slate-700 truncate">{p.address || p.provinceName}</span>
-                            </span>
-                          )}
-
-                          {p.bloodGroup && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                              Nhóm máu: {p.bloodGroup}
-                            </span>
-                          )}
-
-                          {p.allergies && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10.5px] font-medium bg-amber-50 text-amber-800 border border-amber-200 truncate max-w-[200px]" title={p.allergies}>
-                              ⚠️ Dị ứng: {p.allergies}
-                            </span>
-                          )}
-
-                          {p.medicalHistory && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10.5px] font-medium bg-blue-50 text-blue-800 border border-blue-200 truncate max-w-[200px]" title={p.medicalHistory}>
-                              Bệnh nền: {p.medicalHistory}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    )
-                  })}
-
-                  {/* Add profile card button */}
-                  {profileGroup === "relative" ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowNewProfile(true)
-                        setNewProfile((v) => ({ ...v, relationshipToAccount: "OTHER" }))
-                      }}
-                      className="group flex flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-slate-200 bg-slate-50/40 p-3 text-center transition-all duration-150 hover:border-emerald-500 hover:bg-emerald-50/20 min-h-[90px] cursor-pointer"
-                    >
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-emerald-600 shadow-xs border border-slate-200/80 group-hover:border-emerald-400 group-hover:bg-emerald-600 group-hover:text-white transition-all">
-                        <Plus className="h-4 w-4 stroke-[2.5]" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold text-slate-800 group-hover:text-emerald-800 transition-colors">Thêm hồ sơ người thân</p>
-                        <p className="text-[10.5px] text-slate-400">Đăng ký khám cho người thân</p>
-                      </div>
-                    </button>
-                  ) : (
-                    visibleProfiles.length === 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowNewProfile(true)
-                          setNewProfile((v) => ({ ...v, relationshipToAccount: "SELF" }))
-                        }}
-                        className="group flex flex-col items-center justify-center gap-2.5 rounded-lg border-2 border-dashed border-slate-200 bg-slate-50/40 p-5 text-center transition-all duration-150 hover:border-emerald-500 hover:bg-emerald-50/20 min-h-[140px] cursor-pointer"
-                      >
-                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-emerald-600 shadow-xs border border-slate-200/80 group-hover:border-emerald-400 group-hover:bg-emerald-600 group-hover:text-white transition-all">
-                          <Plus className="h-5 w-5 stroke-[2.5]" />
-                        </div>
-                        <div>
-                          <p className="text-xs font-bold text-slate-800 group-hover:text-emerald-800 transition-colors">Tạo hồ sơ bản thân</p>
-                          <p className="mt-0.5 text-[11px] text-slate-400">Đăng ký hồ sơ chính</p>
-                        </div>
-                      </button>
-                    )
-                  )}
-                </div>
-
-                {/* Banner shortcut to relative booking if currently in self tab */}
-                {profileGroup === "self" && visibleProfiles.length > 0 && (
-                  <div className="mt-5 flex items-center justify-between p-3.5 rounded-lg bg-slate-50/90 border border-slate-200/70 text-xs">
-                    <div className="flex items-center gap-2.5 text-slate-600">
-                      <Users className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>Cần đặt lịch hẹn khám cho bố mẹ, con cái hoặc người thân?</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileGroup("relative")
-                        const firstRelative = profiles.find((p) => !isSelfProfile(p))
-                        if (firstRelative) setSelectedProfileId(firstRelative.id)
-                        else {
-                          setSelectedProfileId("")
-                          setShowNewProfile(true)
-                          setNewProfile((v) => ({ ...v, relationshipToAccount: "OTHER" }))
-                        }
-                      }}
-                      className="font-bold text-emerald-700 hover:text-emerald-800 hover:underline shrink-0 cursor-pointer ml-2 whitespace-nowrap"
-                    >
-                      Chuyển sang Người thân →
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Create profile form: Clean, Luxury, Structured 3-Section Form */}
-            {showNewProfile && (
-              <div className="space-y-5">
-                {/* 1. Smart Scanner Card */}
-                <DocumentCodeScanner onScanned={handleScannedDocument} />
-
-                {/* 2. Group 1: Thông tin cá nhân & Hành chính */}
-                <div className="rounded-lg border border-slate-200/80 bg-white p-5 shadow-2xs space-y-4">
-                  <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs">
-                      <User className="w-3.5 h-3.5" />
-                    </span>
-                    <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Thông tin cá nhân & Liên hệ</h3>
-                  </div>
-
-                  <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
-                    <FormField label="Họ và tên" value={newProfile.fullName} onChange={(v) => setNewProfile((p) => ({ ...p, fullName: v }))} placeholder="Họ và tên đầy đủ" required />
-                    <FormField label="Số điện thoại" type="tel" value={newProfile.phoneNumber} onChange={(v) => setNewProfile((p) => ({ ...p, phoneNumber: v.replace(/\D/g, "").slice(0, 11) }))} placeholder="090..." mono required />
-                    <FormField label="Ngày sinh" type="date" value={newProfile.dateOfBirth} onChange={(v) => setNewProfile((p) => ({ ...p, dateOfBirth: v }))} required />
-
-                    {/* Giới tính */}
-                    <label className="space-y-1 text-xs font-semibold text-slate-700 block">
-                      <span>Giới tính <span className="text-red-500">*</span></span>
-                      <select
-                        value={newProfile.gender}
-                        onChange={(e) => setNewProfile((value) => ({ ...value, gender: e.target.value as typeof value.gender }))}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 outline-none transition shadow-2xs"
-                      >
-                        <option value="">Chọn giới tính</option>
-                        <option value="MALE">Nam</option>
-                        <option value="FEMALE">Nữ</option>
-                        <option value="OTHER">Khác</option>
-                      </select>
-                    </label>
-
-                    {/* Mối quan hệ */}
-                    <label className="space-y-1 text-xs font-semibold text-slate-700 block">
-                      <span>Mối quan hệ <span className="text-red-500">*</span></span>
-                      <select
-                        value={newProfile.relationshipToAccount}
-                        onChange={(e) => setNewProfile((value) => ({ ...value, relationshipToAccount: e.target.value }))}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 outline-none transition shadow-2xs"
-                      >
-                        <option value="SELF">Bản thân</option>
-                        <option value="CHILD">Con</option>
-                        <option value="PARENT">Cha / mẹ</option>
-                        <option value="SPOUSE">Vợ / chồng</option>
-                        <option value="OTHER">Người thân khác</option>
-                      </select>
-                    </label>
-
-                    <FormField
-                      label="Số CCCD / Hộ chiếu"
-                      value={newProfile.nationalId}
-                      onChange={(v) => setNewProfile((p) => ({ ...p, nationalId: v.replace(/\D/g, "").slice(0, 12) }))}
-                      required={!isMinor}
-                      note={isMinor ? "(Trẻ em không bắt buộc)" : undefined}
-                      placeholder={!isMinor ? "12 chữ số CCCD (bắt buộc)" : "12 chữ số (nếu có)"}
-                      mono
-                    />
-                    <FormField label="Mã BHYT / BHXH" value={newProfile.healthInsuranceNumber} onChange={(v) => setNewProfile((p) => ({ ...p, healthInsuranceNumber: v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15) }))} placeholder="15 ký tự" mono />
-                    <FormField label="Nghề nghiệp" value={newProfile.occupation} onChange={(v) => setNewProfile((p) => ({ ...p, occupation: v }))} placeholder="Nhân viên văn phòng, Học sinh..." />
-                    <FormField label="Dân tộc" value={newProfile.ethnicity} onChange={(v) => setNewProfile((p) => ({ ...p, ethnicity: v }))} placeholder="Kinh, Tày, Thái..." />
-                    <FormField label="Quốc tịch" value={newProfile.nationality} onChange={(v) => setNewProfile((p) => ({ ...p, nationality: v }))} placeholder="Việt Nam" />
-
-                    {/* Tỉnh / Thành phố */}
-                    <label className="space-y-1 text-xs font-semibold text-slate-700 block">
-                      <span>Tỉnh / Thành phố <span className="text-red-500">*</span></span>
-                      <select
-                        value={newProfile.provinceCode}
-                        onChange={(e) => handleProvinceChange(e.target.value)}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 outline-none transition shadow-2xs"
-                      >
-                        <option value="">Chọn Tỉnh/Thành</option>
-                        {provincesList.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
-                      </select>
-                    </label>
-
-                    {/* Phường / Xã */}
-                    <label className="space-y-1 text-xs font-semibold text-slate-700 block">
-                      <span>Phường / Xã <span className="text-red-500">*</span></span>
-                      <select
-                        value={newProfile.wardCode}
-                        disabled={!newProfile.provinceCode}
-                        onChange={(e) => handleWardChange(e.target.value)}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 outline-none transition disabled:bg-slate-50 disabled:cursor-not-allowed shadow-2xs"
-                      >
-                        <option value="">Chọn Phường/Xã</option>
-                        {wardsList.map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}
-                      </select>
-                    </label>
-
-                    <FormField label="Địa chỉ cụ thể (Số nhà, tên đường, xóm...)" value={newProfile.streetAddress} onChange={(v) => setNewProfile((p) => ({ ...p, streetAddress: v }))} placeholder="Số nhà, đường, thôn/xóm..." required span2 />
-                  </div>
-                </div>
-
-                {/* 3. Giám hộ nếu dưới 15 tuổi */}
-                {isMinor && (
-                  <div className="rounded-lg border border-amber-200/80 bg-amber-50/30 p-5 shadow-2xs space-y-3.5">
-                    <div>
-                      <p className="text-xs font-bold text-amber-950">Thông tin người giám hộ (Bệnh nhân dưới 15 tuổi)</p>
-                      <p className="text-[11px] text-amber-800/80 mt-0.5 font-medium">Quy định y tế bắt buộc khai báo người bảo hộ đối với bệnh nhân dưới 15 tuổi.</p>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      <FormField label="Họ tên giám hộ" value={newProfile.guardianName} onChange={(v) => setNewProfile((p) => ({ ...p, guardianName: v }))} placeholder="Họ tên" required />
-                      <FormField label="SĐT giám hộ" type="tel" value={newProfile.guardianPhone} onChange={(v) => setNewProfile((p) => ({ ...p, guardianPhone: v.replace(/\D/g, "").slice(0, 11) }))} placeholder="SĐT" mono required />
-                      <label className="space-y-1 text-xs font-semibold text-slate-700">
-                        <span>Quan hệ <span className="text-red-500">*</span></span>
-                        <select
-                          value={newProfile.guardianRelationship}
-                          onChange={(e) => setNewProfile((v) => ({ ...v, guardianRelationship: e.target.value }))}
-                          className="w-full rounded-lg border border-amber-200/80 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-amber-500 outline-none"
-                        >
-                          <option value="">Chọn quan hệ</option>
-                          <option value="FATHER">Cha (Bố)</option>
-                          <option value="MOTHER">Mẹ</option>
-                          <option value="GRANDPARENT">Ông / bà</option>
-                          <option value="SIBLING">Anh / chị / em</option>
-                          <option value="OTHER">Khác</option>
-                        </select>
-                      </label>
-                    </div>
-                  </div>
-                )}
-
-                {/* 4. Thông tin sức khỏe & Tiền sử bệnh lý (Tùy chọn) */}
-                <div className="rounded-lg border border-slate-200/80 bg-slate-50/50 p-5 shadow-2xs space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                        <Activity className="w-4 h-4 text-emerald-600" />
-                        <span>Thông tin thể trạng & Tiền sử sức khỏe</span>
-                      </h4>
-                      <p className="text-[11px] text-slate-500 mt-0.5 font-medium">
-                        Không bắt buộc · Giúp bác sĩ nắm bắt tiền sử y khoa và đưa ra chẩn đoán chính xác hơn
-                      </p>
-                    </div>
-                    <span className="text-[10px] font-semibold text-slate-500 bg-slate-200/60 px-2 py-0.5 rounded-md">Tùy chọn</span>
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    <FormField label="Chiều cao (cm)" type="number" value={newProfile.height || ""} onChange={(v) => setNewProfile((p) => ({ ...p, height: v }))} placeholder="Ví dụ: 170" />
-                    <FormField label="Cân nặng (kg)" type="number" value={newProfile.weight || ""} onChange={(v) => setNewProfile((p) => ({ ...p, weight: v }))} placeholder="Ví dụ: 65" />
-                    <label className="space-y-1 text-xs font-semibold text-slate-700">
-                      <span>Nhóm máu</span>
-                      <select
-                        value={newProfile.bloodGroup || ""}
-                        onChange={(e) => setNewProfile((val) => ({ ...val, bloodGroup: e.target.value }))}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-emerald-500 outline-none"
-                      >
-                        <option value="">Chưa xác định</option>
-                        {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((bg) => (
-                          <option key={bg} value={bg}>{bg}</option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-
-                  {(() => {
-                    const h = Number(newProfile.height)
-                    const w = Number(newProfile.weight)
-                    if (h > 50 && w > 10) {
-                      const bmi = +(w / ((h / 100) * (h / 100))).toFixed(1)
-                      const badge = bmi < 18.5
-                        ? { text: "Thiếu cân", color: "text-sky-700 bg-sky-50 border-sky-200" }
-                        : bmi < 23
-                        ? { text: "Thể trạng bình thường", color: "text-emerald-700 bg-emerald-50 border-emerald-200" }
-                        : bmi < 25
-                        ? { text: "Thừa cân nhẹ (Tiền béo phì)", color: "text-amber-700 bg-amber-50 border-amber-200" }
-                        : { text: "Béo phì", color: "text-rose-700 bg-rose-50 border-rose-200" }
-                      return (
-                        <div className="flex items-center gap-2 p-2.5 rounded-lg bg-white border border-slate-200/80 text-xs">
-                          <span className="text-slate-500 font-medium">Chỉ số BMI ước tính:</span>
-                          <span className="font-bold text-slate-900 font-mono text-sm">{bmi}</span>
-                          <span className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${badge.color}`}>{badge.text}</span>
-                        </div>
-                      )
-                    }
-                    return null
-                  })()}
-
-                  {/* Tiền sử bệnh lý & Dị ứng */}
-                  {(["medicalHistory", "allergies"] as const).map((field) => {
-                    const isMed = field === "medicalHistory"
-                    const chips = isMed
-                      ? ["Tăng huyết áp", "Đái tháo đường", "Tim mạch", "Đau dạ dày / Trào ngược", "Hen suyễn", "Thoái hóa khớp", "Rối loạn mỡ máu", "Viêm gan B"]
-                      : ["Không có tiền sử dị ứng", "Kháng sinh Penicillin / Amoxicillin", "Kháng viêm NSAID (Aspirin, Ibuprofen)", "Hải sản / Tôm cua", "Phấn hoa / Bụi nhà", "Thuốc cản quang / Thuốc tê"]
-                    return (
-                      <div key={field} className="space-y-1.5">
-                        <label className="space-y-1 text-xs font-semibold text-slate-700 block">
-                          <span>{isMed ? "Tiền sử bệnh lý mạn tính" : "Tiền sử dị ứng (Thuốc, thức ăn, thời tiết...)"}</span>
-                          <textarea
-                            rows={2}
-                            value={newProfile[field] || ""}
-                            onChange={(e) => setNewProfile((val) => ({ ...val, [field]: e.target.value }))}
-                            className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-emerald-500 outline-none resize-none"
-                            placeholder={isMed ? "Ví dụ: Tăng huyết áp 3 năm, Đái tháo đường type 2..." : "Ví dụ: Dị ứng Penicillin, dị ứng hải sản..."}
-                          />
-                        </label>
-                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                          <span className="text-[11px] text-slate-400 font-medium mr-1">Gợi ý chọn nhanh:</span>
-                          {chips.map((item) => {
-                            const curVal = newProfile[field] || ""
-                            const isSelected = curVal.includes(item)
-                            return (
-                              <button
-                                key={item}
-                                type="button"
-                                onClick={() => {
-                                  setNewProfile((prev) => {
-                                    if (field === "allergies" && item === "Không có tiền sử dị ứng") return { ...prev, allergies: "Không có tiền sử dị ứng" }
-                                    let cur = (prev[field] || "").replace("Không có tiền sử dị ứng", "").trim()
-                                    const updated = cur.includes(item)
-                                      ? cur.replace(new RegExp(`(^|,\\s*)${item}`, "g"), "").replace(/^,\\s*/, "").trim()
-                                      : cur ? `${cur}, ${item}` : item
-                                    return { ...prev, [field]: updated }
-                                  })
-                                }}
-                                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer border ${
-                                  isSelected
-                                    ? isMed
-                                      ? "bg-emerald-100 text-emerald-800 border-emerald-300 font-semibold"
-                                      : "bg-amber-100 text-amber-900 border-amber-300 font-semibold"
-                                    : "bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50"
-                                }`}
-                              >
-                                {isSelected ? item : `+ ${item}`}
-                              </button>
-                            )
-                          })}
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-
-                {/* 5. Form Footer Actions */}
-                <div className="mt-8 pt-5 border-t border-slate-200/80 flex items-center justify-between">
-                  <Button type="button" variant="ghost" size="md" onClick={() => setShowNewProfile(false)} className="text-slate-600 hover:text-slate-900 !rounded-lg">
-                    ← Hủy bỏ
-                  </Button>
-                  <Button type="button" variant="primary" size="md" disabled={pending} onClick={createProfile} isLoading={pending} className="px-7 !rounded-lg">
-                    Lưu hồ sơ bệnh nhân
-                  </Button>
-                </div>
-              </div>
+            {showNewProfile ? (
+              <Step3NewProfileForm
+                newProfile={newProfile}
+                setNewProfile={setNewProfile}
+                createProfile={createProfile}
+                onCancel={() => setShowNewProfile(false)}
+                pending={pending}
+                handleScannedDocument={handleScannedDocument}
+                provincesList={provincesList}
+                wardsList={wardsList}
+                handleProvinceChange={handleProvinceChange}
+                handleWardChange={handleWardChange}
+              />
+            ) : (
+              <Step3ProfileGrid
+                profiles={profiles}
+                visibleProfiles={visibleProfiles}
+                selectedProfileId={selectedProfileId}
+                setSelectedProfileId={setSelectedProfileId}
+                profileGroup={profileGroup}
+                setProfileGroup={setProfileGroup}
+                pending={pending}
+                onAddNewProfile={(relationship) => {
+                  setShowNewProfile(true)
+                  setNewProfile((v) => ({ ...v, relationshipToAccount: relationship }))
+                }}
+                onViewProfile={onViewProfile}
+              />
             )}
           </div>
         </div>

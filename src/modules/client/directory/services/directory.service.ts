@@ -1,7 +1,25 @@
 import { apiClient, unwrapNestResponse } from '@/lib/api-client'
-import type { Doctor, DoctorFilters, HealthPackage, HomepageData, NavigationData, Specialty } from '../types/directory.types'
+import type {
+  Doctor,
+  DoctorFilters,
+  HealthPackage,
+  HomepageData,
+  NavigationData,
+  PackageFilterParams,
+  PaginatedPackagesResponse,
+  Specialty,
+} from '../types/directory.types'
 
-const cleanParams = (params: Record<string, unknown>) => Object.fromEntries(Object.entries(params).filter(([, value]) => value !== '' && value !== null && value !== undefined))
+const cleanParams = (params: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(params).filter(
+      ([, value]) =>
+        value !== '' &&
+        value !== null &&
+        value !== undefined &&
+        (typeof value !== 'number' || !Number.isNaN(value)),
+    ),
+  )
 
 export const directoryService = {
   async navigation(): Promise<NavigationData> {
@@ -51,6 +69,10 @@ export const directoryService = {
       }
     }
   },
+  async packages(params: PackageFilterParams = {}): Promise<PaginatedPackagesResponse> {
+    const { data } = await apiClient.get('/public/packages', { params: cleanParams(params) })
+    return unwrapNestResponse<PaginatedPackagesResponse>(data)
+  },
   async doctors(filters: DoctorFilters = {}): Promise<Doctor[]> {
     const { data } = await apiClient.get('/doctors', { params: cleanParams(filters) })
     return unwrapNestResponse<Doctor[]>(data)
@@ -74,5 +96,9 @@ export const directoryService = {
   async specialtyDoctors(id: number | string, branchId?: string): Promise<Doctor[]> {
     const { data } = await apiClient.get(`/specialties/${id}/doctors`, { params: cleanParams({ branchId }) })
     return unwrapNestResponse<Doctor[]>(data)
+  },
+  async servicePackageDetail(identifier: string): Promise<any> {
+    const { data } = await apiClient.get(`/services/${encodeURIComponent(identifier)}`)
+    return unwrapNestResponse<any>(data)
   },
 }

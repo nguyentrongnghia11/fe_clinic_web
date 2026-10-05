@@ -103,7 +103,7 @@ const METHOD_METAS: Record<string, {
         icon: ShieldCheck,
         iconColor: "text-emerald-800 bg-emerald-50",
         image: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=300&q=80",
-        defaultHref: "/dich-vu#health-packages",
+        defaultHref: "/dich-vu",
         ctaText: "Xem gói khám",
     },
 };

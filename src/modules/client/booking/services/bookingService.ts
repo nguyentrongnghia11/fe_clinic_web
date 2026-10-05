@@ -470,8 +470,32 @@ export async function downloadIcs(appointmentId: string, token: string): Promise
   return typeof response.data === 'string' ? response.data : JSON.stringify(response.data)
 }
 
-export async function cancelMyAppointment(appointmentId: string, reason: string | undefined, token: string): Promise<{ success: boolean; isUrgent?: boolean; message: string }> {
-  const response = await apiClient.post(`/appointments/${appointmentId}/cancel`, { reason }, bearer(token))
+export interface RefundBankInfo {
+  bankCode?: string
+  bankName?: string
+  bankBin?: string
+  accountNumber?: string
+  accountName?: string
+}
+
+export async function getBanks(): Promise<Array<{ id: number; name: string; code: string; bin: string; shortName: string; logo: string }>> {
+  const response = await apiClient.get('/payments/banks')
+  const unwrapped = unwrapNestResponse<any>(response.data)
+  return unwrapped?.data || (Array.isArray(unwrapped) ? unwrapped : [])
+}
+
+export async function lookupBankAccount(bin: string, accountNumber: string): Promise<{ success: boolean; accountName?: string; message?: string }> {
+  const response = await apiClient.post('/payments/bank-lookup', { bin, accountNumber })
+  return unwrapNestResponse<{ success: boolean; accountName?: string; message?: string }>(response.data)
+}
+
+export async function cancelMyAppointment(
+  appointmentId: string,
+  reason: string | undefined,
+  token: string,
+  refundBank?: RefundBankInfo,
+): Promise<{ success: boolean; isUrgent?: boolean; message: string }> {
+  const response = await apiClient.post(`/appointments/${appointmentId}/cancel`, { reason, refundBank }, bearer(token))
   return unwrapNestResponse<{ success: boolean; isUrgent?: boolean; message: string }>(response.data)
 }
 

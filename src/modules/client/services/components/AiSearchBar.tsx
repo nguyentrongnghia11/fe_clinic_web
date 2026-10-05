@@ -9,6 +9,7 @@ import {
   type SearchDoctorItem,
   type SearchBranchItem,
 } from "@/modules/client/home/services/recommendation.service";
+import { useBehaviorTracker } from "@/common/hooks/useBehaviorTracker";
 
 const formatVND = (price: number) => Number(price).toLocaleString("vi-VN") + " đ";
 
@@ -32,6 +33,7 @@ export default function AiSearchBar({
   className = "",
 }: AiSearchBarProps) {
   const router = useRouter();
+  const { trackSearch } = useBehaviorTracker();
   const [query, setQuery] = useState(initialQuery);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SemanticSearchResultItem[]>([]);
@@ -90,6 +92,10 @@ export default function AiSearchBar({
       if (onSearch) {
         onSearch(trimmed, pkgs);
       }
+
+      // Ghi nhận telemetry tìm kiếm (+5 điểm vào Redis)
+      const matchedSpecialtyId = (pkgs[0] as any)?.specialtyId;
+      trackSearch(trimmed, matchedSpecialtyId);
     } catch (err: any) {
       console.error("AI Semantic Search failed:", err);
       setError("Không thể kết nối đến máy chủ.");
@@ -133,17 +139,17 @@ export default function AiSearchBar({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    if (showDropdown) {
-      router.push(`/dich-vu#health-packages`);
+    if (query.trim()) {
+      trackSearch(query.trim());
+      router.push(`/dich-vu?q=${encodeURIComponent(query.trim())}`);
       setIsOpen(false);
-    } else {
-      executeSearch(query);
     }
   };
 
   const handleSelectPackage = (pkg: SemanticSearchResultItem) => {
     setIsOpen(false);
-    router.push(`/dich-vu#health-packages`);
+    const slug = pkg.code ? pkg.code.toLowerCase() : pkg.id;
+    router.push(`/dich-vu/${slug}`);
   };
 
   const handleSelectDoctor = (doc: SearchDoctorItem) => {
@@ -207,7 +213,7 @@ export default function AiSearchBar({
               type="button"
               onClick={() => {
                 setIsOpen(false);
-                router.push('/dich-vu#health-packages');
+                router.push('/dich-vu');
               }}
               className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 transition cursor-pointer flex items-center gap-0.5"
             >
@@ -335,7 +341,7 @@ export default function AiSearchBar({
               type="button"
               onClick={() => {
                 setIsOpen(false);
-                router.push('/dich-vu#health-packages');
+                router.push('/dich-vu');
               }}
               className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 transition inline-flex items-center gap-1 cursor-pointer"
             >

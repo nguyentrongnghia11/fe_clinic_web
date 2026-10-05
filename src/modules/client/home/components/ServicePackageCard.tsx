@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Button, type ButtonVariant } from '@/modules/client/common/components/ui'
 
 type ServicePackageCardProps = {
@@ -6,9 +7,11 @@ type ServicePackageCardProps = {
   description: string
   price: number | string
   href: string
+  detailHref?: string
   actionLabel?: string
   image?: string
   buttonVariant?: ButtonVariant
+  onClick?: () => void
 }
 
 const DEFAULT_PACKAGE_IMAGES = [
@@ -31,23 +34,38 @@ export default function ServicePackageCard({
   description,
   price,
   href,
+  detailHref,
   actionLabel = 'Đặt khám ngay',
   image,
   buttonVariant = 'soft-emerald',
+  onClick,
 }: ServicePackageCardProps) {
   const formattedPrice = Number(price).toLocaleString('vi-VN') + 'đ'
   const imgSrc = getPackageImage(image, title + category)
 
   return (
-    <article className="flex flex-col rounded-lg border border-slate-200/90 bg-white overflow-hidden shadow-2xs transition-all duration-300 hover:border-emerald-300 hover:shadow-md group">
+    <article
+      onClick={onClick}
+      className="flex flex-col rounded-lg border border-slate-200/90 bg-white overflow-hidden shadow-2xs transition-all duration-300 hover:border-slate-300 hover:shadow-md group"
+    >
       {/* Top Image: Chiếm tỉ lệ 4/10 của card */}
-      <div className="h-36 sm:h-38 w-full overflow-hidden bg-slate-100 relative">
-        <img
-          src={imgSrc}
-          alt={title}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-        />
-      </div>
+      {detailHref ? (
+        <Link href={detailHref} className="h-36 sm:h-38 w-full overflow-hidden bg-slate-100 relative block cursor-pointer">
+          <img
+            src={imgSrc}
+            alt={title}
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        </Link>
+      ) : (
+        <div className="h-36 sm:h-38 w-full overflow-hidden bg-slate-100 relative">
+          <img
+            src={imgSrc}
+            alt={title}
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        </div>
+      )}
 
       {/* Body Content */}
       <div className="flex flex-1 flex-col p-3.5 sm:p-4 justify-between">
@@ -55,9 +73,17 @@ export default function ServicePackageCard({
           <span className="text-[10.5px] font-bold uppercase tracking-wider text-emerald-700">
             {category}
           </span>
-          <h3 className="mt-0.5 text-sm sm:text-[15px] font-bold text-slate-900 line-clamp-2 leading-snug">
-            {title}
-          </h3>
+          {detailHref ? (
+            <Link href={detailHref} className="block cursor-pointer">
+              <h3 className="mt-0.5 text-sm sm:text-[15px] font-bold text-slate-900 line-clamp-2 leading-snug hover:text-emerald-700 transition">
+                {title}
+              </h3>
+            </Link>
+          ) : (
+            <h3 className="mt-0.5 text-sm sm:text-[15px] font-bold text-slate-900 line-clamp-2 leading-snug">
+              {title}
+            </h3>
+          )}
           <p className="mt-1.5 text-xs text-slate-500 line-clamp-2 leading-relaxed">
             {description}
           </p>
@@ -67,13 +93,29 @@ export default function ServicePackageCard({
         <div className="mt-3 pt-2.5 border-t border-slate-100">
           <div className="flex items-baseline justify-between mb-2">
             <span className="text-[11px] font-medium text-slate-400">Chi phí trọn gói</span>
-            <span className="text-base font-extrabold text-emerald-700 tracking-tight">
+            <span className="text-base font-extrabold text-slate-900 tracking-tight">
               {formattedPrice}
             </span>
           </div>
-          <Button href={href} fullWidth size="sm" variant={buttonVariant} className="py-2 text-xs font-bold rounded-lg">
-            {actionLabel}
-          </Button>
+          <div className="flex items-center gap-2">
+            {detailHref && (
+              <Link
+                href={detailHref}
+                className="flex-1 py-2 text-center text-xs font-semibold rounded bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+              >
+                Chi tiết
+              </Link>
+            )}
+            <Button
+              href={href}
+              fullWidth={!detailHref}
+              size="sm"
+              variant={buttonVariant}
+              className={`py-2 text-xs font-bold rounded ${detailHref ? 'flex-1' : ''}`}
+            >
+              {actionLabel}
+            </Button>
+          </div>
         </div>
       </div>
     </article>

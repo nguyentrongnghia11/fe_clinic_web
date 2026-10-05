@@ -5,6 +5,7 @@ export type RecommendationPriority = 'HIGH' | 'MEDIUM' | 'LOW';
 export interface RecommendedPackageItem {
   packageId: string;
   code: string;
+  slug?: string;
   name: string;
   price: number;
   durationMin?: number;
@@ -13,6 +14,7 @@ export interface RecommendedPackageItem {
   priority: RecommendationPriority;
   badge: string;
   clinicalReason: string;
+  sourceType?: 'DROP_OFF' | 'SEARCH_INTENT' | 'RECENT_VIEW' | 'PROFILE_AI' | 'POPULAR';
 }
 
 export interface ProfileRecommendationResponse {
@@ -21,6 +23,23 @@ export interface ProfileRecommendationResponse {
   updatedAt: string;
   source: 'AI_GEMINI' | 'RULE_FALLBACK' | 'REDIS_CACHE';
   packages: RecommendedPackageItem[];
+}
+
+export interface HomeRecommendationResponse {
+  profileId?: string;
+  profileName?: string;
+  updatedAt: string;
+  source: 'HYBRID' | 'AI_PROFILE' | 'BEHAVIOR' | 'FALLBACK';
+  packages: RecommendedPackageItem[];
+}
+
+export interface TrackBehaviorPayload {
+  sessionId: string;
+  profileId?: string;
+  actionType: 'SEARCH' | 'VIEW_PACKAGE' | 'DROP_OFF';
+  targetSpecialtyId?: number;
+  targetPackageId?: string;
+  searchQuery?: string;
 }
 
 export interface SemanticSearchResultItem {
@@ -61,6 +80,31 @@ export interface SemanticSearchResponse {
 }
 
 export const recommendationService = {
+  async getHomeRecommendations(params: {
+    profileId?: string;
+    sessionId?: string;
+    branchId?: string;
+  }): Promise<HomeRecommendationResponse> {
+    const { data } = await apiClient.get('/recommendations/home', {
+      params: {
+        ...(params.profileId ? { profileId: params.profileId } : {}),
+        ...(params.sessionId ? { sessionId: params.sessionId } : {}),
+        ...(params.branchId ? { branchId: params.branchId } : {}),
+      },
+    });
+    return unwrapNestResponse<HomeRecommendationResponse>(data);
+  },
+
+  async trackBehavior(payload: TrackBehaviorPayload): Promise<{ success: boolean }> {
+    try {
+      const { data } = await apiClient.post('/recommendations/track', payload);
+      return unwrapNestResponse<{ success: boolean }>(data);
+    } catch (err) {
+      // Non-blocking failure for telemetry
+      return { success: false };
+    }
+  },
+
   async getProfileRecommendations(
     profileId: string,
     branchId?: string

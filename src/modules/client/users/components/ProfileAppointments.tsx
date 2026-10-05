@@ -5,8 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { BarcodeFormat, QRCodeWriter } from "@zxing/library";
-import { CalendarPlus, Download, AlertTriangle, X, RotateCcw } from "lucide-react";
-import { getCheckInPassAction, getMyAppointmentsAction, getMyClinicalOrderPassAction, getGoogleCalendarUrlAction, downloadIcsAction, cancelMyAppointmentAction } from "@/modules/client/booking/actions/booking.actions";
+import { CalendarPlus, Download, AlertTriangle, X, RotateCcw, CreditCard, CheckCircle2, Loader2, Search } from "lucide-react";
+import { getCheckInPassAction, getMyAppointmentsAction, getMyClinicalOrderPassAction, getGoogleCalendarUrlAction, downloadIcsAction, cancelMyAppointmentAction, getBanksAction, lookupBankAccountAction } from "@/modules/client/booking/actions/booking.actions";
 import type { CheckInPass, ClinicalOrderPass, MyAppointment } from "@/modules/client/booking/services/bookingService";
 import { getDoctorSlug, getBranchSlug } from "@/common/utils/slug";
 import { isAuthenticationError } from "@/modules/client/booking/utils/bookingHelpers";
@@ -518,11 +518,93 @@ function CancelAppointmentModal({
   const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState("");
 
+  const isPaid =
+    (item.paymentStatus || "").toUpperCase() === "SUCCESS" ||
+    (item.paymentStatus || "").toUpperCase() === "PAID" ||
+    (item.invoiceStatus || "").toUpperCase() === "PAID" ||
+    item.status === "CONFIRMED";
+
+  const [banks, setBanks] = useState<any[]>([]);
+  const [selectedBank, setSelectedBank] = useState<any | null>(null);
+  const [accountNumber, setAccountNumber] = useState("");
+  const [accountName, setAccountName] = useState("");
+  const [verifyingAccount, setVerifyingAccount] = useState(false);
+  const [verified, setVerified] = useState(false);
+  const [lookupError, setLookupError] = useState("");
+
+  useEffect(() => {
+    if (!isPaid) return;
+    let mounted = true;
+    getBanksAction().then((res) => {
+      if (mounted && res.success && Array.isArray(res.data) && res.data.length > 0) {
+        setBanks(res.data);
+        const defaultBank = res.data.find((b: any) => b.code === "MB" || b.shortName === "MBBank") || res.data[0];
+        if (defaultBank) setSelectedBank(defaultBank);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [isPaid]);
+
+  const handleVerifyAccount = async () => {
+    if (!selectedBank?.bin) {
+      setLookupError("Vui lòng chọn ngân hàng thụ hưởng.");
+      return;
+    }
+    const cleanAcc = accountNumber.trim().replace(/[^0-9]/g, "");
+    if (!cleanAcc || cleanAcc.length < 6) {
+      setLookupError("Số tài khoản phải từ 6 chữ số trở lên.");
+      return;
+    }
+    setVerifyingAccount(true);
+    setLookupError("");
+    setVerified(false);
+    setAccountName("");
+
+    try {
+      const res = await lookupBankAccountAction(selectedBank.bin, cleanAcc);
+      if (res.success) {
+        if (res.data?.accountName) {
+          setAccountName(res.data.accountName);
+          setVerified(true);
+        } else {
+          setLookupError(res.data?.message || "Không tìm thấy số tài khoản này tại ngân hàng đã chọn.");
+        }
+      } else {
+        setLookupError(res.error || "Không tìm thấy số tài khoản này tại ngân hàng đã chọn.");
+      }
+    } catch {
+      setLookupError("Không thể kết nối đến hệ thống kiểm tra ngân hàng.");
+    } finally {
+      setVerifyingAccount(false);
+    }
+  };
+
   const handleConfirmCancel = async () => {
+    if (isPaid) {
+      if (!accountNumber.trim()) {
+        setModalError("Vui lòng nhập Số tài khoản ngân hàng để phòng khám hoàn tiền.");
+        return;
+      }
+      if (!verified || !accountName) {
+        setModalError("Vui lòng nhấn nút 'Kiểm tra' để xác thực Tên chủ tài khoản trước khi tiếp tục.");
+        return;
+      }
+    }
+
     setSubmitting(true);
     setModalError("");
     try {
-      const res = await cancelMyAppointmentAction(item.id, reason);
+      const refundBank = isPaid && verified ? {
+        bankCode: selectedBank?.code,
+        bankName: selectedBank?.shortName || selectedBank?.name,
+        bankBin: selectedBank?.bin,
+        accountNumber: accountNumber.trim(),
+        accountName: accountName.trim().toUpperCase(),
+      } : undefined;
+
+      const res = await cancelMyAppointmentAction(item.id, reason, refundBank);
       if (res.success) {
         onSuccess(res.data?.message || "Hủy lịch khám thành công.");
       } else {
@@ -564,10 +646,101 @@ function CancelAppointmentModal({
         <div className="my-3 text-xs text-slate-500 bg-amber-50 p-2.5 rounded-lg border-l-2 border-amber-500">
           <p className="font-semibold text-amber-900 mb-1">Chính sách hủy lịch & Hoàn tiền:</p>
           <ul className="list-disc list-inside space-y-0.5 text-[11px] text-amber-800">
-            <li>Hủy trước 24 giờ hoặc trước 16h30 hôm trước: Tự động hoàn 100% phí khám.</li>
+            <li>Hủy trước 24 giờ: Tự động hoàn 100% phí khám.</li>
             <li>Hủy sát giờ (dưới 24h): Lệnh hoàn tiền sẽ được chuyển Quản lý phòng khám xét duyệt.</li>
           </ul>
         </div>
+
+        {/* PHẦN NHẬP THÔNG TIN TÀI KHOẢN NHẬN TIỀN HOÀN KHI ĐÃ THANH TOÁN */}
+        {isPaid && (
+          <div className="my-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 space-y-2.5">
+            <div className="flex items-center gap-1.5 text-emerald-900 font-bold text-xs">
+              <CreditCard className="w-4 h-4 text-emerald-700" />
+              <span>Tài khoản nhận tiền hoàn (Napas 247)</span>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                Ngân hàng thụ hưởng:
+              </label>
+              <select
+                value={selectedBank?.bin || ""}
+                onChange={(e) => {
+                  const b = banks.find((item) => String(item.bin) === e.target.value);
+                  setSelectedBank(b || null);
+                  setVerified(false);
+                  setAccountName("");
+                  setLookupError("");
+                }}
+                className="w-full rounded-lg border border-slate-300 p-2 text-xs bg-white focus:border-emerald-600 focus:outline-none"
+              >
+                {banks.map((b) => (
+                  <option key={b.bin} value={b.bin}>
+                    {b.shortName || b.code} - {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                Số tài khoản ngân hàng:
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={accountNumber}
+                  onChange={(e) => {
+                    setAccountNumber(e.target.value);
+                    setVerified(false);
+                    setAccountName("");
+                    setLookupError("");
+                  }}
+                  onBlur={() => {
+                    if (accountNumber.trim().length >= 6 && !verified && !verifyingAccount) {
+                      void handleVerifyAccount();
+                    }
+                  }}
+                  placeholder="Nhập số tài khoản..."
+                  className="flex-1 rounded-lg border border-slate-300 p-2 text-xs font-mono font-medium focus:border-emerald-600 focus:outline-none bg-white"
+                />
+                <button
+                  type="button"
+                  onClick={handleVerifyAccount}
+                  disabled={verifyingAccount || !accountNumber.trim()}
+                  className="px-3 py-2 bg-emerald-700 text-white rounded-lg text-xs font-semibold hover:bg-emerald-800 disabled:opacity-50 flex items-center gap-1 shrink-0 cursor-pointer shadow-xs"
+                >
+                  {verifyingAccount ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+                  <span>Kiểm tra</span>
+                </button>
+              </div>
+            </div>
+
+            {/* KẾT QUẢ TRA CỨU TÊN CHỦ TÀI KHOẢN */}
+            {verified && accountName && (
+              <div className="rounded-lg bg-white border border-emerald-300 p-2.5 flex items-start gap-2 shadow-2xs animate-in fade-in duration-200">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div className="text-xs">
+                  <span className="text-[10px] uppercase font-bold text-emerald-700 tracking-wider block">
+                    Chủ tài khoản (Đã xác thực Napas):
+                  </span>
+                  <span className="font-extrabold text-slate-900 text-sm">{accountName}</span>
+                  {item.patient?.fullName && (
+                    <span className="block text-[10px] text-slate-500 mt-0.5">
+                      Bệnh nhân: <strong className="text-slate-700">{item.patient.fullName}</strong>
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {lookupError && (
+              <p className="text-[11px] text-red-600 font-medium bg-red-50 p-2 rounded border border-red-200">
+                {lookupError}
+              </p>
+            )}
+          </div>
+        )}
 
         {modalError && (
           <div className="mb-3 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700">
@@ -598,7 +771,7 @@ function CancelAppointmentModal({
           <button
             type="button"
             onClick={handleConfirmCancel}
-            disabled={submitting}
+            disabled={submitting || (isPaid && (!verified || !accountName))}
             className="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50 cursor-pointer"
           >
             {submitting ? "Đang xử lý..." : "Xác nhận hủy lịch"}

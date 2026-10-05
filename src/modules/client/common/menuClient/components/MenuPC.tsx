@@ -12,12 +12,6 @@ import {
   LogOut,
   ShieldCheck,
   Stethoscope,
-  Eye,
-  Activity,
-  Zap,
-  Sparkles,
-  Baby,
-  Wind,
   Building2,
   ChevronDown,
   Search,
@@ -32,18 +26,6 @@ import {
 } from "@/modules/client/directory/hooks/useDirectory";
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
 import { useBookingModalStore } from "@/modules/client/booking/stores/bookingModal.store";
-
-const getSpecialtyMenuIcon = (name: string) => {
-  const lower = (name || '').toLowerCase();
-  if (lower.includes('mắt')) return Eye;
-  if (lower.includes('răng') || lower.includes('hàm')) return Sparkles;
-  if (lower.includes('tim')) return Heart;
-  if (lower.includes('nhi')) return Baby;
-  if (lower.includes('thần kinh')) return Zap;
-  if (lower.includes('hô hấp')) return Wind;
-  if (lower.includes('tai') || lower.includes('mũi') || lower.includes('họng')) return Activity;
-  return Stethoscope;
-};
 
 const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -161,29 +143,32 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               >
                 Chuyên khoa <ChevronDown className="w-3.5 h-3.5" />
               </Link>
-              <div className="hidden group-hover/nav:block absolute left-1/2 top-full w-[720px] -translate-x-1/2 rounded-lg border border-slate-200 bg-white p-4 shadow-2xl z-50 pointer-events-none group-hover/nav:pointer-events-auto">
-                <div className="flex items-center justify-between pb-2 mb-3 border-b border-slate-200">
+              <div className="hidden group-hover/nav:block absolute left-1/2 top-full w-[820px] -translate-x-1/2 rounded-lg border border-slate-200 bg-white p-6 shadow-2xl z-50 pointer-events-none group-hover/nav:pointer-events-auto">
+                <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
                   <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
                     Chuyên khoa nổi bật
                   </p>
                   <Link href="/chuyen-khoa" className="text-xs font-bold text-emerald-700 hover:underline">
-                    Xem tất cả chuyên khoa →
+                    Tất cả chuyên khoa →
                   </Link>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {(homepage?.specialties || []).slice(0, 9).map((spec) => {
-                    const IconComponent = getSpecialtyMenuIcon(spec.name);
+                <div className="grid grid-cols-3 gap-6">
+                  {[0, 1, 2].map((colIdx) => {
+                    const colSpecialties = (homepage?.specialties || []).slice(colIdx * 4, (colIdx + 1) * 4);
                     return (
-                      <Link
-                        key={spec.id}
-                        href={`/chuyen-khoa/${spec.slug || spec.id}`}
-                        className="flex items-center gap-2.5 p-2 rounded-lg hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-xs font-semibold transition-all group/item"
-                      >
-                        <div className="w-7 h-7 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover/item:bg-emerald-600 group-hover/item:text-white transition-colors">
-                          <IconComponent className="w-4 h-4" />
+                      <section key={colIdx} className="border-r border-slate-100 pr-4 last:border-r-0">
+                        <div className="space-y-1">
+                          {colSpecialties.map((spec) => (
+                            <Link
+                              key={spec.id}
+                              href={`/chuyen-khoa/${spec.slug || spec.id}`}
+                              className="block rounded-lg px-2.5 py-1.5 text-xs text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 font-medium transition-colors truncate"
+                            >
+                              {spec.name}
+                            </Link>
+                          ))}
                         </div>
-                        <span className="truncate">{spec.name}</span>
-                      </Link>
+                      </section>
                     );
                   })}
                 </div>

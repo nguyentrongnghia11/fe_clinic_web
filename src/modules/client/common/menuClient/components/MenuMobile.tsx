@@ -8,6 +8,7 @@ import { NAV_LINKS, SERVICE_GROUPS } from "../constants";
 import { useHomepageQuery, useNavigationQuery } from "@/modules/client/directory/hooks/useDirectory";
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
 import { useBookingModalStore } from "@/modules/client/booking/stores/bookingModal.store";
+import NotificationDropdown from "./NotificationDropdown";
 import {
   Menu,
   Search,
@@ -130,6 +131,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
           <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-9 sm:h-10 w-auto max-h-[40px] object-contain" />
         </Link>
         <div className="flex items-center gap-1.5">
+          <NotificationDropdown isTransparent={isTransparent} />
           <button
             type="button"
             onClick={openBookingModal}

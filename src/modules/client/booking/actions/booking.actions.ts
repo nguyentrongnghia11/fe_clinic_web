@@ -207,9 +207,31 @@ export async function downloadIcsAction(appointmentId: string): Promise<BookingA
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 
-export async function cancelMyAppointmentAction(appointmentId: string, reason?: string): Promise<BookingActionResult<{ success: boolean; isUrgent?: boolean; message: string }>> {
+export async function cancelMyAppointmentAction(
+  appointmentId: string,
+  reason?: string,
+  refundBank?: bookingService.RefundBankInfo,
+): Promise<BookingActionResult<{ success: boolean; isUrgent?: boolean; message: string }>> {
   try {
-    return { success: true, data: await withServerAuth((accessToken) => bookingService.cancelMyAppointment(appointmentId, reason, accessToken)) }
+    return {
+      success: true,
+      data: await withServerAuth((accessToken) => bookingService.cancelMyAppointment(appointmentId, reason, accessToken, refundBank)),
+    }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
+export async function getBanksAction(): Promise<BookingActionResult<any[]>> {
+  try {
+    return { success: true, data: await bookingService.getBanks() }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
+export async function lookupBankAccountAction(
+  bin: string,
+  accountNumber: string,
+): Promise<BookingActionResult<{ success: boolean; accountName?: string; message?: string }>> {
+  try {
+    return { success: true, data: await bookingService.lookupBankAccount(bin, accountNumber) }
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 

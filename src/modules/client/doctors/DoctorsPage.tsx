@@ -189,7 +189,7 @@ export default function DoctorsPage() {
             return (
               <article
                 key={doctor.id}
-                className="flex min-h-64 flex-col justify-between border border-slate-200/90 bg-white p-5 rounded-lg shadow-xs transition-all duration-300 hover:border-emerald-300 hover:shadow-md group"
+                className="flex min-h-64 flex-col justify-between border border-slate-200/90 bg-white p-5 rounded-lg shadow-xs transition-all duration-300 hover:border-slate-300 hover:shadow-md group"
               >
                 <div>
                   <div className="flex gap-4">
