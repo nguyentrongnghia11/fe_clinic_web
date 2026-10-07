@@ -125,15 +125,15 @@ export default function Step1ServiceSelection({
     const pkgId = healthPackage?.id || specialtyService?.id
     if (!pkgId) return
 
-    const pkgKey = `${pkgId}_${activeProfile?.id || 'guest'}`
+    const pkgKey = String(pkgId)
     if (lastTrackedPkgRef.current === pkgKey) return
     lastTrackedPkgRef.current = pkgKey
 
     const specId = (healthPackage as any)?.specialtyId || (healthPackage as any)?.specialty?.id || specialtyService?.specialtyId
 
-    trackViewPackage(String(pkgId), specId ? Number(specId) : undefined, activeProfile?.id)
-    trackDropOff(String(pkgId), specId ? Number(specId) : undefined, activeProfile?.id)
-  }, [healthPackage, specialtyService, activeProfile?.id, trackViewPackage, trackDropOff])
+    trackViewPackage(String(pkgId), specId ? Number(specId) : undefined)
+    trackDropOff(String(pkgId), specId ? Number(specId) : undefined)
+  }, [healthPackage, specialtyService, trackViewPackage, trackDropOff])
 
   // 1. Tính toán các ngày có lịch khám khả dụng
   const displayDates = useMemo(() => {

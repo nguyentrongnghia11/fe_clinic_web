@@ -23,16 +23,50 @@ const getDoctorAvatar = (avatarUrl?: string | null, doctorId?: string | number, 
 }
 
 const formatDoctorDisplayName = (fullName: string, academicRank?: string | null) => {
-  let cleanName = (fullName || '').trim()
-  // Loại bỏ toàn bộ các tiền tố chức danh trùng lặp ở đầu họ tên nếu đã có sẵn trong database
-  cleanName = cleanName.replace(/^(Bác sĩ\s+CKII|Bác sĩ\s+CKI|Bác sĩ|BS\.\s*CKII|BS\.\s*CKI|BS\.|BS|CKII|CKI|ThS\.\s*BS|ThS|TS\.\s*BS|TS|PGS\.\s*TS|PGS|GS\.\s*TS|GS|\s)+/gi, '').trim()
-  const rank = (academicRank || '').trim()
-  if (rank) {
-    if (/^(Bác sĩ|BS)/i.test(rank)) {
-      return `${rank} ${cleanName}`
+  const raw = (fullName || '').trim()
+  const cleanName = raw
+    .replace(/^(Phó\s+Giáo\s+sư|Giáo\s+sư|Tiến\s+sĩ|Thạc\s+sĩ|Bác\s+sĩ\s+CKII|Bác\s+sĩ\s+CKI|Bác\s+sĩ|PGS\.?\s*TS\.?\s*BS\.?|PGS\.?\s*TS\.?|PGS\.?|GS\.?\s*TS\.?\s*BS\.?|GS\.?\s*TS\.?|GS\.?|TS\.?\s*BS\.?|TS\.?|ThS\.?\s*BS\.?|ThS\.?|BS\.?\s*CKII|BS\.?\s*CKI|BS\.?|CKII|CKI|,\s*|\.\s*|\s+)+/gi, '')
+    .trim()
+
+  const rankStr = (academicRank || '').trim()
+
+  if (rankStr) {
+    let r = rankStr
+      .replace(/Phó\s+Giáo\s+sư/gi, 'PGS.')
+      .replace(/Giáo\s+sư/gi, 'GS.')
+      .replace(/Tiến\s+sĩ/gi, 'TS.')
+      .replace(/Thạc\s+sĩ/gi, 'ThS.')
+      .replace(/Bác\s+sĩ\s+CKII/gi, 'BS. CKII')
+      .replace(/Bác\s+sĩ\s+CKI/gi, 'BS. CKI')
+      .replace(/Bác\s+sĩ/gi, 'BS.')
+      .replace(/,\s*/g, ' ')
+      .replace(/\.+/g, '.')
+      .replace(/\s+/g, ' ')
+      .trim()
+
+    if (!/BS\b/i.test(r)) {
+      r = `${r} BS.`
     }
-    return `BS. ${rank} ${cleanName}`
+    r = r.replace(/\s*BS\.?$/i, ' BS')
+    return `${r} ${cleanName}`
   }
+
+  const prefixMatch = raw.match(/^(Phó\s+Giáo\s+sư|Giáo\s+sư|Tiến\s+sĩ|Thạc\s+sĩ|PGS|GS|TS|ThS|BS|Bác sĩ)/i)
+  if (prefixMatch) {
+    let prefix = raw.slice(0, raw.length - cleanName.length).trim()
+    prefix = prefix
+      .replace(/Phó\s+Giáo\s+sư/gi, 'PGS.')
+      .replace(/Giáo\s+sư/gi, 'GS.')
+      .replace(/Tiến\s+sĩ/gi, 'TS.')
+      .replace(/Thạc\s+sĩ/gi, 'ThS.')
+      .replace(/Bác\s+sĩ/gi, 'BS.')
+      .replace(/,\s*/g, ' ')
+      .replace(/\.+/g, '.')
+      .replace(/\s+/g, ' ')
+      .trim()
+    return `${prefix} ${cleanName}`
+  }
+
   return `BS. ${cleanName}`
 }
 

@@ -9,10 +9,11 @@ import {
   recommendationService,
   type RecommendedPackageItem,
 } from "../services/recommendation.service";
-import { useBehaviorTracker } from "@/common/hooks/useBehaviorTracker";
 import type { HomepageData } from "@/modules/client/directory/types/directory.types";
 import {
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   RefreshCw,
   User,
   Check,
@@ -93,7 +94,6 @@ export default function ClinicalRecommendationsSection({
   loadingHomepage,
 }: ClinicalRecommendationsSectionProps) {
   const { isAuthenticated } = useAuth();
-  const { sessionId } = useBehaviorTracker();
   const [profiles, setProfiles] = useState<PatientProfile[]>([]);
   const [activeProfileId, setActiveProfileId] = useState<string>("");
   const [recommendedPackages, setRecommendedPackages] = useState<RecommendedPackageItem[]>([]);
@@ -151,6 +151,36 @@ export default function ClinicalRecommendationsSection({
         if (res && Array.isArray(res.packages) && res.packages.length > 0) {
           setRecommendedPackages(res.packages);
           setRecommendationSource(res.source || "AI_PROFILE");
+          const isFromCache = Boolean(res.isCached || res.fromCache || res.dataOrigin === 'CACHE');
+          const cacheLabel = isFromCache ? '⚡ CACHE' : '✨ MỚI (LIVE)';
+          const cacheStyle = isFromCache
+            ? 'color: #059669; font-weight: bold; background: #ecfdf5; padding: 2px 6px; border-radius: 4px;'
+            : 'color: #7c3aed; font-weight: bold; background: #f5f3ff; padding: 2px 6px; border-radius: 4px;';
+
+          console.log(
+            `%c🤖 [VitaCare AI Recommendations] %c${cacheLabel}%c | Nguồn: %c${res.source}%c | %c${res.packages.length} gói khám`,
+            "color: #047857; font-weight: bold;",
+            cacheStyle,
+            "color: #64748b; font-weight: bold;",
+            "color: #0284c7; font-weight: bold; background: #e0f2fe; padding: 2px 6px; border-radius: 4px;",
+            "color: #64748b; font-weight: bold;",
+            "color: #d97706; font-weight: bold;",
+            {
+              src: isFromCache ? "cache" : "new",
+              dataOrigin: isFromCache ? "CACHE" : "NEW",
+              isCached: isFromCache,
+              source: res.source,
+              profileName: res.profileName,
+              totalPackages: res.packages.length,
+              packages: res.packages.map((p) => ({
+                name: p.name,
+                sourceType: p.sourceType,
+                badge: p.badge,
+                priority: p.priority,
+                reason: p.clinicalReason,
+              })),
+            }
+          );
         } else {
           setRecommendedPackages([]);
         }
@@ -214,6 +244,39 @@ export default function ClinicalRecommendationsSection({
     return fallbackSpecialty;
   }, [recommendedPackages, homepage]);
 
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  const checkScrollability = () => {
+    if (scrollContainerRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = scrollContainerRef.current;
+      setCanScrollLeft(scrollLeft > 10);
+      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
+    }
+  };
+
+  useEffect(() => {
+    checkScrollability();
+    const el = scrollContainerRef.current;
+    if (el) {
+      el.addEventListener("scroll", checkScrollability);
+      window.addEventListener("resize", checkScrollability);
+      return () => {
+        el.removeEventListener("scroll", checkScrollability);
+        window.removeEventListener("resize", checkScrollability);
+      };
+    }
+  }, [displayPackages]);
+
+  const handleScroll = (direction: "left" | "right") => {
+    if (scrollContainerRef.current) {
+      const cardWidth = 320;
+      const scrollAmount = direction === "left" ? -cardWidth * 1.5 : cardWidth * 1.5;
+      scrollContainerRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
+    }
+  };
+
   return (
     <section className="bg-white py-14">
       <div className="container-luxury">
@@ -224,16 +287,16 @@ export default function ClinicalRecommendationsSection({
               Gợi ý chuyên khoa
             </p>
             <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">
-              {isAuthenticated ? "Gói khám cá nhân hóa theo hồ sơ" : "Gói khám đề xuất dành cho bạn"}
+              Gợi ý cho bạn
             </h2>
             <p className="mt-1 text-xs text-slate-500">
               {isAuthenticated && activeProfile
-                ? `Đề xuất chuẩn y khoa dựa trên độ tuổi, giới tính và tiền sử sức khỏe của ${activeProfile.fullName}.`
-                : "Gợi ý các gói khám chuyên khoa tiêu biểu và phù hợp với nhu cầu chăm sóc sức khỏe của bạn."}
+                ? `Đề xuất chuẩn y khoa dựa trên độ tuổi, tiền sử bệnh của ${activeProfile.fullName} và hành vi quan tâm gần đây.`
+                : "Gợi ý các gói khám kết hợp từ hồ sơ sức khỏe và nhu cầu tìm kiếm gần đây của bạn."}
             </p>
           </div>
 
-          {/* Right Action: Selector hồ sơ hoặc Xem tất cả */}
+          {/* Right Action: Selector hồ sơ, Mũi tên điều hướng và Xem tất cả */}
           <div className="flex items-center gap-2.5 self-start md:self-end">
             {isAuthenticated && profiles.length > 0 ? (
               <div className="flex items-center gap-2">
@@ -294,14 +357,31 @@ export default function ClinicalRecommendationsSection({
                   />
                 </button>
               </div>
-            ) : !isAuthenticated ? (
-              <Link
-                href="/login"
-                className="text-xs font-semibold text-emerald-700 hover:underline inline-flex items-center gap-1"
-              >
-                Đăng nhập để cá nhân hóa →
-              </Link>
             ) : null}
+
+            {/* Nút điều hướng lướt ngang (Prev / Next) */}
+            {displayPackages.length > 3 && (
+              <div className="hidden sm:flex items-center gap-1.5 ml-1">
+                <button
+                  type="button"
+                  onClick={() => handleScroll("left")}
+                  disabled={!canScrollLeft}
+                  className="p-1.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition text-slate-700 cursor-pointer"
+                  title="Xem trước"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleScroll("right")}
+                  disabled={!canScrollRight}
+                  className="p-1.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition text-slate-700 cursor-pointer"
+                  title="Xem tiếp"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
 
             <Link
               href="/dich-vu"
@@ -312,13 +392,13 @@ export default function ClinicalRecommendationsSection({
           </div>
         </div>
 
-        {/* Danh sách Thẻ Gợi ý - Chuẩn phong cách VitaCare */}
+        {/* Danh sách Thẻ Gợi ý dạng lướt ngang - Chuẩn phong cách VitaCare */}
         {loadingRecs || loadingHomepage ? (
-          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+          <div className="flex gap-5 overflow-hidden">
             {[1, 2, 3, 4].map((i) => (
               <div
                 key={i}
-                className="h-80 animate-pulse rounded-lg bg-slate-100 border border-slate-300"
+                className="h-80 w-[280px] sm:w-[300px] shrink-0 animate-pulse rounded-lg bg-slate-100 border border-slate-200"
               />
             ))}
           </div>
@@ -327,8 +407,11 @@ export default function ClinicalRecommendationsSection({
             Hiện chưa có gói khám đề xuất phù hợp tại cơ sở này. Vui lòng chọn cơ sở khác hoặc xem toàn bộ danh mục gói khám.
           </div>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-            {displayPackages.slice(0, 4).map((item, idx) => {
+          <div
+            ref={scrollContainerRef}
+            className="flex gap-5 overflow-x-auto pb-2 pt-1 snap-x snap-mandatory scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {displayPackages.map((item, idx) => {
               const branch = (homepage?.branches ?? []).find((b) => b.id === selectedBranchId);
               const branchSlug = branch ? getBranchSlug(branch) : selectedBranchId;
               const specialty = (homepage?.specialties ?? []).find((s) => s.id === item.specialtyId);
@@ -374,7 +457,7 @@ export default function ClinicalRecommendationsSection({
               return (
                 <article
                   key={item.packageId}
-                  className="flex flex-col rounded-lg border border-slate-200/90 bg-white overflow-hidden shadow-2xs transition-all duration-300 hover:border-slate-300 hover:shadow-md group"
+                  className="w-[280px] sm:w-[305px] md:w-[315px] shrink-0 snap-start flex flex-col rounded-lg border border-slate-200/90 bg-white overflow-hidden shadow-2xs transition-all duration-300 hover:border-slate-300 hover:shadow-md group"
                 >
                   {/* Top Image: Chiếm tỉ lệ 4/10 card & dẫn tới trang chi tiết */}
                   <Link

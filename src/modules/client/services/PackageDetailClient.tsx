@@ -114,7 +114,7 @@ export default function PackageDetailClient({ slug }: PackageDetailClientProps) 
   // Track Recently Viewed & Interest Behavior
   useEffect(() => {
     if (pkg?.id) {
-      trackViewPackage(pkg.id, pkg.specialtyId ?? undefined, undefined, {
+      trackViewPackage(pkg.id, pkg.specialtyId ?? undefined, {
         name: pkg.name,
         code: pkg.code,
         price: Number(pkg.price),

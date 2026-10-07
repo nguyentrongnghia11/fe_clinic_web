@@ -538,7 +538,7 @@ const ServicesClient = () => {
                           detailHref={`/dich-vu/${packageSlug}`}
                           actionLabel="Đặt khám ngay"
                           onClick={() => {
-                            trackViewPackage(pkg.id, pkg.specialtyId, undefined, {
+                            trackViewPackage(pkg.id, pkg.specialtyId, {
                               name: pkg.name,
                               code: pkg.code,
                               price: Number(pkg.price),

@@ -9,7 +9,7 @@ import { useDirectoryStore } from "@/modules/client/directory/stores/directory.s
 import ServicePackageCard from "./ServicePackageCard";
 import PersonalizedRecommendationSection from "./PersonalizedRecommendationSection";
 import ClinicalRecommendationsSection from "./ClinicalRecommendationsSection";
-import RecentlyViewedSection from "@/modules/client/services/components/RecentlyViewedSection";
+import ExploreHealthPackagesSection from "./ExploreHealthPackagesSection";
 import { Button } from "@/modules/client/common/components/ui";
 import { getBranchSlug, getSpecialtySlug, getServicePackageSlug, getDoctorSlug } from "@/common/utils/slug";
 import {
@@ -469,9 +469,52 @@ function FeaturedDoctorsSection({ homepage, selectedBranchId }: Pick<SectionData
   ]
 
   const formatDoctorName = (fullName: string, rank?: string | null) => {
-    let clean = (fullName || '').trim()
-    clean = clean.replace(/^(Bác sĩ CKI|Bác sĩ CKII|Bác sĩ|BS\.|BS|\s)+/gi, '').trim()
-    return rank ? `${rank} ${clean}` : `BS. ${clean}`
+    const raw = (fullName || '').trim()
+    // Lọc sạch tên thật: bóc tách tất cả các tiền tố danh xưng/học vị bị gắn lặp trong chuỗi fullName
+    const cleanName = raw
+      .replace(/^(Phó\s+Giáo\s+sư|Giáo\s+sư|Tiến\s+sĩ|Thạc\s+sĩ|Bác\s+sĩ\s+CKII|Bác\s+sĩ\s+CKI|Bác\s+sĩ|PGS\.?\s*TS\.?\s*BS\.?|PGS\.?\s*TS\.?|PGS\.?|GS\.?\s*TS\.?\s*BS\.?|GS\.?\s*TS\.?|GS\.?|TS\.?\s*BS\.?|TS\.?|ThS\.?\s*BS\.?|ThS\.?|BS\.?\s*CKII|BS\.?\s*CKI|BS\.?|CKII|CKI|,\s*|\.\s*|\s+)+/gi, '')
+      .trim()
+
+    const rankStr = (rank || '').trim()
+
+    if (rankStr) {
+      let r = rankStr
+        .replace(/Phó\s+Giáo\s+sư/gi, 'PGS.')
+        .replace(/Giáo\s+sư/gi, 'GS.')
+        .replace(/Tiến\s+sĩ/gi, 'TS.')
+        .replace(/Thạc\s+sĩ/gi, 'ThS.')
+        .replace(/Bác\s+sĩ\s+CKII/gi, 'BS. CKII')
+        .replace(/Bác\s+sĩ\s+CKI/gi, 'BS. CKI')
+        .replace(/Bác\s+sĩ/gi, 'BS.')
+        .replace(/,\s*/g, ' ')
+        .replace(/\.+/g, '.')
+        .replace(/\s+/g, ' ')
+        .trim()
+
+      if (!/BS\b/i.test(r)) {
+        r = `${r} BS.`
+      }
+      r = r.replace(/\s*BS\.?$/i, ' BS')
+      return `${r} ${cleanName}`
+    }
+
+    const prefixMatch = raw.match(/^(Phó\s+Giáo\s+sư|Giáo\s+sư|Tiến\s+sĩ|Thạc\s+sĩ|PGS|GS|TS|ThS|BS|Bác sĩ)/i)
+    if (prefixMatch) {
+      let prefix = raw.slice(0, raw.length - cleanName.length).trim()
+      prefix = prefix
+        .replace(/Phó\s+Giáo\s+sư/gi, 'PGS.')
+        .replace(/Giáo\s+sư/gi, 'GS.')
+        .replace(/Tiến\s+sĩ/gi, 'TS.')
+        .replace(/Thạc\s+sĩ/gi, 'ThS.')
+        .replace(/Bác\s+sĩ/gi, 'BS.')
+        .replace(/,\s*/g, ' ')
+        .replace(/\.+/g, '.')
+        .replace(/\s+/g, ' ')
+        .trim()
+      return `${prefix} ${cleanName}`
+    }
+
+    return `BS. ${cleanName}`
   }
 
   return (
@@ -491,6 +534,7 @@ function FeaturedDoctorsSection({ homepage, selectedBranchId }: Pick<SectionData
             const specialty = doctor.specialties.find((item) => item.isPrimary)?.specialty ?? doctor.specialties[0]?.specialty
             const displayName = formatDoctorName(doctor.fullName, doctor.academicRank)
             const avatarSrc = doctor.avatarUrl && doctor.avatarUrl.trim() ? doctor.avatarUrl : DEFAULT_DOCTOR_AVATARS[idx % DEFAULT_DOCTOR_AVATARS.length]
+            const fee = Number(doctor.consultationFee) > 0 ? Number(doctor.consultationFee) : 300000
 
             return (
               <article
@@ -523,11 +567,18 @@ function FeaturedDoctorsSection({ homepage, selectedBranchId }: Pick<SectionData
                   </p>
                 </div>
 
-                <div className="mt-5 pt-3 border-t border-slate-100 flex justify-end">
+                <div className="mt-5 pt-3.5 border-t border-slate-100 flex items-end justify-between gap-3">
+                  <div className="flex flex-col justify-end">
+                    <span className="text-[11px] text-slate-400 font-medium leading-none mb-1">Giá khám từ</span>
+                    <span className="text-sm sm:text-base font-extrabold text-slate-900 leading-none">
+                      {fee.toLocaleString('vi-VN')} đ
+                    </span>
+                  </div>
                   <Button
                     href={`/dat-lich?doctor=${getDoctorSlug(doctor)}${branchSlug ? `&branch=${branchSlug}` : ''}`}
                     size="sm"
                     variant="soft-emerald"
+                    className="shrink-0 leading-none"
                   >
                     Đặt lịch ngay
                   </Button>
@@ -574,27 +625,28 @@ const Home = () => {
         <PersonalizedRecommendationSection selectedBranchId={selectedBranchId} />
       </div>
 
-      {/* Clinical / Personalized Medical Package Recommendations */}
+      {/* Khối 1: Gợi ý cho bạn & Nhắc lịch khám (Hồ sơ + Hành vi AI) - Toàn bộ chi nhánh */}
       <ClinicalRecommendationsSection
         homepage={homepage}
-        selectedBranchId={selectedBranchId}
         loadingHomepage={loadingHomepage}
       />
 
+      {/* Khối 2: Gói khám theo chuyên khoa */}
       <SpecialtyPackagesSection homepage={homepage} loadingHomepage={loadingHomepage} />
 
-      <HealthPackagesSection homepage={homepage} loadingHomepage={loadingHomepage} />
+      {/* Khối 3: Gói khám nổi bật (Tích hợp Tabs: "Tổng quát" | "Xem gần đây") */}
+      <ExploreHealthPackagesSection
+        homepage={homepage}
+        loadingHomepage={loadingHomepage}
+        selectedBranchId={selectedBranchId}
+      />
 
-      {/* Gói khám đã xem gần đây (Bạn đang quan tâm) */}
-      <RecentlyViewedSection selectedBranchId={selectedBranchId} />
-
-      {/* Featured Healthcare Facilities */}
-      <FacilitiesSection homepage={homepage} />
-
+      {/* Khối 4: Đội ngũ Bác sĩ tiêu biểu */}
       <FeaturedDoctorsSection homepage={homepage} selectedBranchId={selectedBranchId} />
 
+      {/* Các khối thông tin cơ sở & Thống kê */}
+      <FacilitiesSection homepage={homepage} />
       <StatsSection homepage={homepage} />
-
       <MedicalNewsSection />
     </div>
   );

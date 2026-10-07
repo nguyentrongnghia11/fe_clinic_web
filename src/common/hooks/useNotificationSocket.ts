@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { io, Socket } from "socket.io-client";
 import { useAuth } from "@/context/AuthContext";
-import toast from "react-hot-toast";
 import { AppNotification } from "@/modules/client/notifications/services/notification.service";
 
 export const useNotificationSocket = (
@@ -11,6 +10,8 @@ export const useNotificationSocket = (
 ) => {
   const { user, isAuthenticated } = useAuth();
   const socketRef = useRef<Socket | null>(null);
+  const notifCallbackRef = useRef(onNewNotification);
+  notifCallbackRef.current = onNewNotification;
 
   useEffect(() => {
     if (!isAuthenticated || !user?.id) {
@@ -38,53 +39,8 @@ export const useNotificationSocket = (
     });
 
     socket.on("notification:new", (notification: AppNotification) => {
-      // Hiển thị toast thông báo
-      toast(
-        (t) => (
-          React.createElement(
-            "div",
-            { className: "flex items-start gap-3" },
-            React.createElement(
-              "div",
-              {
-                className:
-                  "w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center shrink-0 text-emerald-700 font-bold text-sm",
-              },
-              "🔔"
-            ),
-            React.createElement(
-              "div",
-              { className: "flex-1" },
-              React.createElement(
-                "p",
-                { className: "text-xs font-bold text-slate-900" },
-                notification.title
-              ),
-              React.createElement(
-                "p",
-                { className: "text-xs text-slate-600 mt-0.5 line-clamp-2" },
-                notification.content
-              )
-            )
-          )
-        ),
-        {
-          duration: 6000,
-          position: "top-right",
-          style: {
-            background: "#ffffff",
-            color: "#0f172a",
-            boxShadow:
-              "0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
-            borderRadius: "12px",
-            border: "1px solid #e2e8f0",
-            padding: "12px",
-          },
-        }
-      );
-
-      if (onNewNotification) {
-        onNewNotification(notification);
+      if (notifCallbackRef.current) {
+        notifCallbackRef.current(notification);
       }
     });
 
@@ -95,7 +51,7 @@ export const useNotificationSocket = (
         socketRef.current = null;
       }
     };
-  }, [isAuthenticated, user?.id, onNewNotification]);
+  }, [isAuthenticated, user?.id]);
 
   return { socket: socketRef.current };
 };

@@ -5,7 +5,7 @@ import { recommendationService } from '@/modules/client/home/services/recommenda
 
 const GUEST_SESSION_COOKIE = 'vitacare_guest_session_id';
 
-function getOrGenerateGuestSessionId(): string {
+export function getOrGenerateGuestSessionId(): string {
   if (typeof window === 'undefined') return '';
 
   // 1. Kiểm tra localStorage
@@ -14,7 +14,7 @@ function getOrGenerateGuestSessionId(): string {
     if (localId && localId.length >= 16) {
       return localId;
     }
-  } catch {}
+  } catch { }
 
   // 2. Kiểm tra Cookie
   const match = document.cookie.match(new RegExp(`(^| )${GUEST_SESSION_COOKIE}=([^;]+)`));
@@ -27,7 +27,7 @@ function getOrGenerateGuestSessionId(): string {
   try {
     localStorage.setItem(GUEST_SESSION_COOKIE, newId);
     document.cookie = `${GUEST_SESSION_COOKIE}=${newId}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=Lax`;
-  } catch {}
+  } catch { }
 
   return newId;
 }
@@ -95,7 +95,7 @@ export function clearRecentlyViewedFromStorage(): void {
   try {
     localStorage.removeItem(RECENTLY_VIEWED_KEY);
     window.dispatchEvent(new Event('vitacare_recent_packages_updated'));
-  } catch {}
+  } catch { }
 }
 
 export function useBehaviorTracker() {
@@ -122,7 +122,7 @@ export function useBehaviorTracker() {
   }, []);
 
   const trackSearch = useCallback(
-    (query: string, specialtyId?: number, profileId?: string) => {
+    (query: string, specialtyId?: number) => {
       if (!query || query.trim().length < 2) return;
       const cleanQ = query.trim().toLowerCase();
       if (cleanQ === lastTrackedQueryRef.current) return;
@@ -130,13 +130,12 @@ export function useBehaviorTracker() {
 
       const sid = sessionId || getOrGenerateGuestSessionId();
       console.log(
-        '%c[Telemetry] 🔍 SEARCH (+5 pts)',
+        '🔍 SEARCH (+3 pts)',
         'color: #2563eb; font-weight: bold;',
-        { query: cleanQ, specialtyId, profileId, sessionId: sid }
+        { query: cleanQ, specialtyId, sessionId: sid }
       );
       void recommendationService.trackBehavior({
         sessionId: sid,
-        profileId,
         actionType: 'SEARCH',
         searchQuery: cleanQ,
         targetSpecialtyId: specialtyId,
@@ -149,7 +148,6 @@ export function useBehaviorTracker() {
     (
       packageId: string,
       specialtyId?: number,
-      profileId?: string,
       packageDetails?: {
         name?: string;
         code?: string;
@@ -163,9 +161,9 @@ export function useBehaviorTracker() {
       if (!packageId) return;
       const sid = sessionId || getOrGenerateGuestSessionId();
       console.log(
-        '%c[Telemetry] 👁️ VIEW_PACKAGE (+3 pts)',
+        '👁️ VIEW_PACKAGE (+2 pts)',
         'color: #059669; font-weight: bold;',
-        { packageId, specialtyId, profileId, sessionId: sid }
+        { packageId, specialtyId, sessionId: sid }
       );
 
       // Lưu vào danh sách đã xem gần đây
@@ -185,7 +183,6 @@ export function useBehaviorTracker() {
 
       void recommendationService.trackBehavior({
         sessionId: sid,
-        profileId,
         actionType: 'VIEW_PACKAGE',
         targetPackageId: packageId,
         targetSpecialtyId: specialtyId,
@@ -195,17 +192,16 @@ export function useBehaviorTracker() {
   );
 
   const trackDropOff = useCallback(
-    (packageId: string, specialtyId?: number, profileId?: string) => {
+    (packageId: string, specialtyId?: number) => {
       if (!packageId) return;
       const sid = sessionId || getOrGenerateGuestSessionId();
       console.log(
-        '%c[Telemetry] 🎯 DROP_OFF (+8 pts & Bookmark)',
+        '🎯 DROP_OFF (+5 pts & Bookmark)',
         'color: #dc2626; font-weight: bold;',
-        { packageId, specialtyId, profileId, sessionId: sid }
+        { packageId, specialtyId, sessionId: sid }
       );
       void recommendationService.trackBehavior({
         sessionId: sid,
-        profileId,
         actionType: 'DROP_OFF',
         targetPackageId: packageId,
         targetSpecialtyId: specialtyId,

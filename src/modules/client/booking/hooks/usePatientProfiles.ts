@@ -253,7 +253,9 @@ export function usePatientProfiles({
       setSelectedProfileId(result.data.id)
       setShowNewProfile(false)
       resetProfileForm()
-      onSuccess?.()
+      if (typeof onSuccess === "function") {
+        onSuccess()
+      }
     })
   }
 

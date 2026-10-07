@@ -43,6 +43,7 @@ export default function AiSearchBar({
   const [error, setError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const lastExecutedQueryRef = useRef<string>("");
 
   // Sync initial query
   useEffect(() => {
@@ -65,6 +66,7 @@ export default function AiSearchBar({
   const executeSearch = async (searchTerm: string) => {
     const trimmed = searchTerm.trim();
     if (!trimmed) {
+      lastExecutedQueryRef.current = "";
       setResults([]);
       setDoctorResults([]);
       setBranchResults([]);
@@ -73,6 +75,16 @@ export default function AiSearchBar({
       return;
     }
 
+    // Không kích hoạt tìm kiếm lại nếu từ khóa (sau khi trim) không hề thay đổi
+    if (trimmed.toLowerCase() === lastExecutedQueryRef.current.toLowerCase()) {
+      const hasAny = results.length > 0 || doctorResults.length > 0 || branchResults.length > 0;
+      if (showDropdown && hasAny) {
+        setIsOpen(true);
+      }
+      return;
+    }
+
+    lastExecutedQueryRef.current = trimmed;
     setLoading(true);
     setError(null);
 
@@ -92,10 +104,6 @@ export default function AiSearchBar({
       if (onSearch) {
         onSearch(trimmed, pkgs);
       }
-
-      // Ghi nhận telemetry tìm kiếm (+5 điểm vào Redis)
-      const matchedSpecialtyId = (pkgs[0] as any)?.specialtyId;
-      trackSearch(trimmed, matchedSpecialtyId);
     } catch (err: any) {
       console.error("AI Semantic Search failed:", err);
       setError("Không thể kết nối đến máy chủ.");
@@ -113,6 +121,7 @@ export default function AiSearchBar({
     }
 
     if (!val.trim()) {
+      lastExecutedQueryRef.current = "";
       setResults([]);
       setDoctorResults([]);
       setBranchResults([]);
@@ -123,10 +132,11 @@ export default function AiSearchBar({
 
     timeoutRef.current = setTimeout(() => {
       executeSearch(val);
-    }, 400);
+    }, 500);
   };
 
   const handleClear = () => {
+    lastExecutedQueryRef.current = "";
     setQuery("");
     setResults([]);
     setDoctorResults([]);
@@ -139,9 +149,13 @@ export default function AiSearchBar({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    if (query.trim()) {
-      trackSearch(query.trim());
-      router.push(`/dich-vu?q=${encodeURIComponent(query.trim())}`);
+    const trimmed = query.trim();
+    if (trimmed) {
+      if (trimmed.toLowerCase() !== lastExecutedQueryRef.current.toLowerCase()) {
+        trackSearch(trimmed);
+        lastExecutedQueryRef.current = trimmed;
+      }
+      router.push(`/dich-vu?q=${encodeURIComponent(trimmed)}`);
       setIsOpen(false);
     }
   };
