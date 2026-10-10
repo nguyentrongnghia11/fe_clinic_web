@@ -157,15 +157,21 @@ export default function ClinicalRecommendationsSection({
             ? 'color: #059669; font-weight: bold; background: #ecfdf5; padding: 2px 6px; border-radius: 4px;'
             : 'color: #7c3aed; font-weight: bold; background: #f5f3ff; padding: 2px 6px; border-radius: 4px;';
 
+          const activeEvent = res.event || res.triggerEvent || (res.source === 'HYBRID' ? 'CREATE_PROFILE + BEHAVIOR_SCORE' : res.source === 'AI_PROFILE' ? 'CREATE_PROFILE' : res.source === 'BEHAVIOR' ? 'BEHAVIOR_SCORE' : 'DEFAULT_PACKAGES');
           console.log(
-            `%c🤖 [VitaCare AI Recommendations] %c${cacheLabel}%c | Nguồn: %c${res.source}%c | %c${res.packages.length} gói khám`,
+            `%c🤖 [VitaCare AI Recommendations] %c${cacheLabel}%c | Nguồn: %c${res.source}%c | Sự kiện: %c${activeEvent}%c | %c${res.packages.length} gói khám`,
             "color: #047857; font-weight: bold;",
             cacheStyle,
             "color: #64748b; font-weight: bold;",
             "color: #0284c7; font-weight: bold; background: #e0f2fe; padding: 2px 6px; border-radius: 4px;",
             "color: #64748b; font-weight: bold;",
+            "color: #b45309; font-weight: bold; background: #fef3c7; padding: 2px 6px; border-radius: 4px;",
+            "color: #64748b; font-weight: bold;",
             "color: #d97706; font-weight: bold;",
             {
+              event: activeEvent,
+              triggerEvent: activeEvent,
+              triggerReason: res.triggerReason || 'Gợi ý cá nhân hóa thông minh',
               src: isFromCache ? "cache" : "new",
               dataOrigin: isFromCache ? "CACHE" : "NEW",
               isCached: isFromCache,

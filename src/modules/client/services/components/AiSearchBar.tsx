@@ -9,7 +9,6 @@ import {
   type SearchDoctorItem,
   type SearchBranchItem,
 } from "@/modules/client/home/services/recommendation.service";
-import { useBehaviorTracker } from "@/common/hooks/useBehaviorTracker";
 
 const formatVND = (price: number) => Number(price).toLocaleString("vi-VN") + " đ";
 
@@ -33,7 +32,6 @@ export default function AiSearchBar({
   className = "",
 }: AiSearchBarProps) {
   const router = useRouter();
-  const { trackSearch } = useBehaviorTracker();
   const [query, setQuery] = useState(initialQuery);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SemanticSearchResultItem[]>([]);
@@ -152,8 +150,7 @@ export default function AiSearchBar({
     const trimmed = query.trim();
     if (trimmed) {
       if (trimmed.toLowerCase() !== lastExecutedQueryRef.current.toLowerCase()) {
-        trackSearch(trimmed);
-        lastExecutedQueryRef.current = trimmed;
+        executeSearch(trimmed);
       }
       router.push(`/dich-vu?q=${encodeURIComponent(trimmed)}`);
       setIsOpen(false);
