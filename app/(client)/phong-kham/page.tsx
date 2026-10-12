@@ -1,5 +1,5 @@
 import ClientLayout from "@/modules/client/common/layouts/ClientLayout";
-import ClinicsPage from "@/modules/client/clinics/ClinicsPage";
+import ClinicsPage from "@/modules/client/clinics";
 
 export const metadata = {
   title: "Danh sách Bệnh viện & Phòng khám | VitaCare",

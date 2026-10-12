@@ -168,7 +168,7 @@ export default function ExploreHealthPackagesSection({
                       detailHref={detailHref}
                       image={pkg.image}
                       actionLabel="Đặt khám ngay"
-                      buttonVariant="soft-emerald"
+                      buttonVariant="primary"
                     />
                   );
                 })}

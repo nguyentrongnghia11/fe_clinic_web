@@ -257,8 +257,10 @@ export default function ClinicalRecommendationsSection({
   const checkScrollability = () => {
     if (scrollContainerRef.current) {
       const { scrollLeft, scrollWidth, clientWidth } = scrollContainerRef.current;
-      setCanScrollLeft(scrollLeft > 10);
-      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
+      const nextLeft = scrollLeft > 10;
+      const nextRight = scrollLeft < scrollWidth - clientWidth - 10;
+      setCanScrollLeft((prev) => (prev !== nextLeft ? nextLeft : prev));
+      setCanScrollRight((prev) => (prev !== nextRight ? nextRight : prev));
     }
   };
 
@@ -266,11 +268,21 @@ export default function ClinicalRecommendationsSection({
     checkScrollability();
     const el = scrollContainerRef.current;
     if (el) {
-      el.addEventListener("scroll", checkScrollability);
-      window.addEventListener("resize", checkScrollability);
+      let ticking = false;
+      const onScroll = () => {
+        if (!ticking) {
+          window.requestAnimationFrame(() => {
+            checkScrollability();
+            ticking = false;
+          });
+          ticking = true;
+        }
+      };
+      el.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll, { passive: true });
       return () => {
-        el.removeEventListener("scroll", checkScrollability);
-        window.removeEventListener("resize", checkScrollability);
+        el.removeEventListener("scroll", onScroll);
+        window.removeEventListener("resize", onScroll);
       };
     }
   }, [displayPackages]);
@@ -415,7 +427,7 @@ export default function ClinicalRecommendationsSection({
         ) : (
           <div
             ref={scrollContainerRef}
-            className="flex gap-5 overflow-x-auto pb-2 pt-1 snap-x snap-mandatory scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+            className="flex gap-5 overflow-x-auto pb-3 pt-1 snap-x snap-proximity [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
           >
             {displayPackages.map((item, idx) => {
               const branch = (homepage?.branches ?? []).find((b) => b.id === selectedBranchId);
@@ -438,7 +450,7 @@ export default function ClinicalRecommendationsSection({
                 }
                 if (item.badge) {
                   return (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-medium bg-white/95 text-slate-700 backdrop-blur-xs shadow-2xs border border-slate-200/80">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-medium bg-white/95 text-slate-700 shadow-2xs border border-slate-200/80">
                       {item.badge}
                     </span>
                   );
@@ -463,7 +475,7 @@ export default function ClinicalRecommendationsSection({
               return (
                 <article
                   key={item.packageId}
-                  className="w-[280px] sm:w-[305px] md:w-[315px] shrink-0 snap-start flex flex-col rounded-lg border border-slate-200/90 bg-white overflow-hidden shadow-2xs transition-all duration-300 hover:border-slate-300 hover:shadow-md group"
+                  className="w-[280px] sm:w-[305px] md:w-[315px] shrink-0 snap-start flex flex-col rounded-lg border border-slate-200/90 bg-white overflow-hidden shadow-2xs transition-shadow transition-colors duration-200 hover:border-slate-300 hover:shadow-md group"
                 >
                   {/* Top Image: Chiếm tỉ lệ 4/10 card & dẫn tới trang chi tiết */}
                   <Link
@@ -473,7 +485,8 @@ export default function ClinicalRecommendationsSection({
                     <img
                       src={getRecommendationImage(item.name, item.specialtyName)}
                       alt={item.name}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      loading="lazy"
                     />
 
                     {/* 1 Nhãn phân loại duy nhất ở góc trên bên phải */}
@@ -483,7 +496,7 @@ export default function ClinicalRecommendationsSection({
 
                     {/* HOVER OVERLAY: Hiển thị lý do phù hợp khi hover chuột hoặc chạm trên mobile */}
                     <div
-                      className={`absolute inset-0 z-20 bg-slate-900/90 backdrop-blur-[2px] p-3.5 flex flex-col justify-between text-white transition-all duration-300 ${activeReasonId === item.packageId
+                      className={`absolute inset-0 z-20 bg-slate-900/95 p-3.5 flex flex-col justify-between text-white transition-opacity duration-200 ${activeReasonId === item.packageId
                         ? "opacity-100 pointer-events-auto"
                         : "opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto"
                         }`}
@@ -537,7 +550,7 @@ export default function ClinicalRecommendationsSection({
                         <Button
                           href={bookingUrl}
                           size="sm"
-                          variant="soft-emerald"
+                          variant="primary"
                           className="flex-1 py-2 text-xs font-bold rounded"
                         >
                           Đặt khám ngay

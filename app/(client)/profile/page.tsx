@@ -1,5 +1,5 @@
 import ClientLayout from "@/modules/client/common/layouts/ClientLayout";
-import Profile from "@/modules/client/users/components/Profile";
+import Profile from "@/modules/client/users";
 
 export default function ProfilePage() {
   return (

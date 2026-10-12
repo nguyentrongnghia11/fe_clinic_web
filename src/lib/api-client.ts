@@ -83,3 +83,15 @@ export function unwrapNestResponse<T>(payload: NestResponse<T> | T): T {
   }
   return curr as T
 }
+
+export const cleanParams = (params: Record<string, any> = {}) =>
+  Object.fromEntries(
+    Object.entries(params).filter(
+      ([, value]) =>
+        value !== '' &&
+        value !== null &&
+        value !== undefined &&
+        (typeof value !== 'number' || !Number.isNaN(value)),
+    ),
+  )
+

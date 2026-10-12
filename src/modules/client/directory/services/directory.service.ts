@@ -1,4 +1,4 @@
-import { apiClient, unwrapNestResponse } from '@/lib/api-client'
+import { apiClient, unwrapNestResponse, cleanParams } from '@/lib/api-client'
 import type {
   Doctor,
   DoctorFilters,
@@ -9,17 +9,6 @@ import type {
   PaginatedPackagesResponse,
   Specialty,
 } from '../types/directory.types'
-
-const cleanParams = (params: Record<string, unknown>) =>
-  Object.fromEntries(
-    Object.entries(params).filter(
-      ([, value]) =>
-        value !== '' &&
-        value !== null &&
-        value !== undefined &&
-        (typeof value !== 'number' || !Number.isNaN(value)),
-    ),
-  )
 
 export const directoryService = {
   async navigation(): Promise<NavigationData> {

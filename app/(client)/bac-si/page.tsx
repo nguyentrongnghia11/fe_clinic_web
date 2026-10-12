@@ -1,5 +1,5 @@
 import ClientLayout from "@/modules/client/common/layouts/ClientLayout";
-import DoctorsPage from "@/modules/client/doctors/DoctorsPage";
+import DoctorsPage from "@/modules/client/doctors";
 import { Suspense } from "react";
 
 export const metadata = {

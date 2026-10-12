@@ -59,7 +59,7 @@ export default function RecentlyViewedSection({ selectedBranchId }: { selectedBr
                 detailHref={detailHref}
                 image={pkg.image}
                 actionLabel="Đặt khám ngay"
-                buttonVariant="soft-emerald"
+                buttonVariant="primary"
               />
             );
           })}

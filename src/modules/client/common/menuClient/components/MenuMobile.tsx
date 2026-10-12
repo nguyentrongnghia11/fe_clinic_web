@@ -135,7 +135,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
           <button
             type="button"
             onClick={openBookingModal}
-            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition-colors shrink-0 cursor-pointer"
+            className="px-3 py-1.5 bg-[#28a745] hover:bg-[#218838] active:bg-[#1e7e34] text-white text-xs font-bold rounded-lg shadow-sm transition-colors shrink-0 cursor-pointer"
           >
             <span>Đặt khám</span>
           </button>

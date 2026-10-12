@@ -34,7 +34,7 @@ const config: Config = {
           950: "#052e16",
         },
         /* Brand green - main accent */
-        brand: "#15803D",
+        brand: "#28a745",
         /* Neutral grays */
         neutral: {
           50:  "#fafafa",

@@ -130,7 +130,7 @@ export function ProfileAppointments() {
         <h1 className="mt-2 text-2xl sm:text-3xl font-bold text-slate-950">Quản lý lịch khám</h1>
         <p className="mt-1 text-xs sm:text-sm text-slate-500">Theo dõi lịch hẹn, phiếu khám điện tử và mã QR check-in.</p>
       </div>
-      <Link href="/dat-lich" className="w-full sm:w-auto rounded-lg bg-emerald-700 px-5 py-2.5 text-center text-xs sm:text-sm font-semibold text-white hover:bg-emerald-800 transition shadow-xs">
+      <Link href="/dat-lich" className="w-full sm:w-auto rounded-lg bg-[#28a745] px-5 py-2.5 text-center text-xs sm:text-sm font-semibold text-white hover:bg-[#218838] transition shadow-xs">
         Đặt lịch mới
       </Link>
     </div>
@@ -708,7 +708,7 @@ function CancelAppointmentModal({
                   type="button"
                   onClick={handleVerifyAccount}
                   disabled={verifyingAccount || !accountNumber.trim()}
-                  className="px-3 py-2 bg-emerald-700 text-white rounded-lg text-xs font-semibold hover:bg-emerald-800 disabled:opacity-50 flex items-center gap-1 shrink-0 cursor-pointer shadow-xs"
+                  className="px-3 py-2 bg-[#28a745] text-white rounded-lg text-xs font-semibold hover:bg-[#218838] disabled:opacity-50 flex items-center gap-1 shrink-0 cursor-pointer shadow-xs"
                 >
                   {verifyingAccount ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
                   <span>Kiểm tra</span>

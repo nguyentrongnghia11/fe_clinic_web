@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import ClientLayout from "@/modules/client/common/layouts/ClientLayout";
-import PackageDetailClient from "@/modules/client/services/PackageDetailClient";
+import PackageDetailClient from "@/modules/client/services/components/PackageDetailClient";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
