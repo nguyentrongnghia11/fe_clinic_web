@@ -31,80 +31,7 @@ import type {
 
 export * from '../models/booking.model'
 
-type DoctorApiRow = {
-  id: string
-  fullName: string
-  consultationFee?: number | string
-  branchAssignments?: Array<{ branch?: { id?: string } }>
-  specialties?: Array<{ isPrimary?: boolean; specialty?: { id?: string | number; name?: string } }>
-  department?: { id?: string | number; name?: string }
-}
-
 const bearer = (token?: string) => token ? { headers: { Authorization: `Bearer ${token}` } } : undefined
-
-export async function getDoctors(): Promise<Doctor[]> {
-  const response = await apiClient.get('/doctors')
-  const rows = unwrapNestResponse<DoctorApiRow[]>(response.data)
-  return rows.flatMap((row) => {
-    const names = String(row.fullName ?? '').trim().split(/\s+/)
-    const specialties = (row.specialties ?? []).map((item) => item.specialty).filter((item): item is NonNullable<typeof item> => Boolean(item?.id))
-    const doctorSpecialties = specialties.length ? specialties : [{ id: row.department?.id, name: row.department?.name }]
-    return (row.branchAssignments ?? [])
-      .filter((assignment): assignment is { branch: { id: string } } => Boolean(assignment?.branch?.id))
-      .flatMap(({ branch }) => doctorSpecialties.map((specialty) => ({
-        id: row.id,
-        branchId: branch.id,
-        displayName: row.fullName,
-        firstName: names.at(-1) ?? row.fullName,
-        lastName: names[0] ?? '',
-        email: '', bio: '', avatarUrl: '', experienceYears: null,
-        specialtyID: String(specialty?.id ?? row.department?.id ?? ''),
-        specialtyName: specialty?.name ?? row.department?.name ?? 'Đa khoa',
-        consultationFee: Number(row.consultationFee ?? 0),
-      })))
-  })
-}
-
-export async function getSpecialtyServices(branchId: string | undefined, specialtyId: string): Promise<SpecialtyService[]> {
-  const response = await apiClient.get('/public/specialty-services', { params: cleanParams({ branchId, specialtyId }) })
-  return unwrapNestResponse<SpecialtyService[]>(response.data).map((item) => ({ ...item, price: Number(item.price) }))
-}
-
-export async function getScheduleDates(doctorId: string, branchId: string, token?: string): Promise<string[]> {
-  const response = await apiClient.get(`/doctors/${doctorId}/available-dates`, { params: { branchId }, ...bearer(token) })
-  return unwrapNestResponse<string[]>(response.data)
-}
-
-export async function getAvailability(doctorId: string, branchId: string, date: string, token?: string): Promise<Availability> {
-  const response = await apiClient.get(`/doctors/${doctorId}/timeslots`, { params: { branchId, date }, ...bearer(token) })
-  const slots = unwrapNestResponse<TimeSlot[]>(response.data).filter((slot) => slot.isAvailable)
-  return { doctorId, date, slots, hasSchedule: slots.length > 0 }
-}
-
-export async function getBranchScheduleDates(branchId: string, specialtyId?: string): Promise<string[]> {
-  const response = await apiClient.get('/public/branch-available-dates', {
-    params: cleanParams({ branchId, specialtyId }),
-  })
-  return unwrapNestResponse<string[]>(response.data)
-}
-
-export async function getBranchTimeslots(branchId: string, date: string, specialtyId?: string): Promise<TimeSlot[]> {
-  const response = await apiClient.get('/public/branch-timeslots', {
-    params: cleanParams({ branchId, date, specialtyId }),
-  })
-  return unwrapNestResponse<TimeSlot[]>(response.data).filter((slot) => slot.isAvailable)
-}
-
-export async function getSpecialtyScheduleDates(packageId: string): Promise<string[]> {
-  const response = await apiClient.get('/public/service-package-schedule-dates', { params: { packageId } })
-  return unwrapNestResponse<string[]>(response.data)
-}
-
-export async function getSpecialtyAvailability(packageId: string, date: string): Promise<Availability> {
-  const response = await apiClient.get('/public/service-package-timeslots', { params: { packageId, date } })
-  const slots = unwrapNestResponse<TimeSlot[]>(response.data).filter((slot) => slot.isAvailable)
-  return { doctorId: '', date, slots, hasSchedule: slots.length > 0 }
-}
 
 export async function getPatientProfiles(token: string): Promise<PatientProfile[]> {
   const profilesResponse = await apiClient.get('/patient-profiles', bearer(token))
@@ -139,23 +66,14 @@ export async function validateVoucher(code: string, subtotal: number, token?: st
 export async function createBooking(payload: BookingPayload, token: string): Promise<BookingResult> {
   const response = await apiClient.post(
     '/appointments/checkout',
-    payload.bookingType === 'DOCTOR'
-      ? {
-          bookingType: payload.bookingType,
-          patientProfileId: payload.patientProfileId,
-          scheduleSlotId: payload.scheduleSlotId,
-          symptomsDescription: payload.note,
-          voucherCode: payload.voucherCode,
-        }
-      : {
-          bookingType: payload.bookingType,
-          patientProfileId: payload.patientProfileId,
-          servicePackageId: payload.servicePackageId,
-          scheduleSlotId: payload.scheduleSlotId,
-          servicePackageScheduleSlotId: payload.servicePackageScheduleSlotId,
-          symptomsDescription: payload.note,
-          voucherCode: payload.voucherCode,
-        },
+    {
+      bookingMethodCode: payload.bookingMethodCode,
+      patientProfileId: payload.patientProfileId,
+      servicePackageId: payload.servicePackageId,
+      scheduleSlotId: payload.scheduleSlotId,
+      symptomsDescription: payload.note,
+      voucherCode: payload.voucherCode,
+    },
     bearer(token),
   )
   return unwrapNestResponse<BookingResult>(response.data)
@@ -329,6 +247,3 @@ export async function getBookingMethods(branchId?: string): Promise<BookingMetho
   }
   return []
 }
-
-
-

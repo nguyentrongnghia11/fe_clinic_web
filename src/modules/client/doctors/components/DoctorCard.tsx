@@ -69,9 +69,11 @@ export const formatDoctorDisplayName = (fullName: string, academicRank?: string 
 interface DoctorCardProps {
   doctor: any;
   idx: number;
+  bookingType?: string;
 }
 
-export const DoctorCard: React.FC<DoctorCardProps> = ({ doctor, idx }) => {
+export const DoctorCard: React.FC<DoctorCardProps> = ({ doctor, idx, bookingType }) => {
+  const isOnline = bookingType === "online-consultation";
   const specialty = doctor.specialties?.find((item: any) => item.isPrimary)?.specialty ?? doctor.specialties?.[0]?.specialty;
   const branch = doctor.branchAssignments?.find((item: any) => item.isPrimary)?.branch ?? doctor.branchAssignments?.[0]?.branch;
   const displayName = formatDoctorDisplayName(doctor.fullName, doctor.academicRank);
@@ -119,16 +121,18 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({ doctor, idx }) => {
 
       <div className="mt-4 flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
         <p className="text-xs text-slate-500">
-          Phí khám{" "}
+          {isOnline ? "Phí tư vấn" : "Phí khám"}{" "}
           <strong className="ml-1 text-sm font-bold text-emerald-700">
-            {Number(doctor.consultationFee || 0).toLocaleString("vi-VN")}đ
+            {Number(
+              (isOnline ? doctor.onlineConsultationFee || doctor.consultationFee : doctor.consultationFee) || 0
+            ).toLocaleString("vi-VN")}đ
           </strong>
         </p>
         <Link
-          href={`/dat-lich?type=doctor&doctor=${getDoctorSlug(doctor)}${branch ? `&branch=${getBranchSlug(branch)}` : ""}`}
+          href={`/dat-lich?type=${isOnline ? "online-consultation" : "doctor"}&doctor=${getDoctorSlug(doctor)}${branch ? `&branch=${getBranchSlug(branch)}` : ""}`}
           className="border border-emerald-200/90 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 active:bg-emerald-200/80 transition-all shadow-2xs"
         >
-          Chọn bác sĩ
+          {isOnline ? "Tư vấn ngay" : "Chọn bác sĩ"}
         </Link>
       </div>
     </article>

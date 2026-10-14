@@ -94,6 +94,9 @@ export default function DoctorsPage() {
     setPage(1);
   }, [branchId, experience, queryDepartmentId, querySpecialtyId, search, sort]);
 
+  const queryTypeParam = params.get("type") || "";
+  const isOnlineConsultation = queryTypeParam === "online-consultation";
+
   function handleBranchChange(event: React.ChangeEvent<HTMLSelectElement>) {
     const newBranchId = event.target.value;
     setSelectedBranchId(newBranchId);
@@ -105,6 +108,9 @@ export default function DoctorsPage() {
     } else {
       next.delete("branch");
     }
+    if (queryTypeParam) {
+      next.set("type", queryTypeParam);
+    }
     router.push(next.toString() ? `/bac-si?${next.toString()}` : "/bac-si");
   }
 
@@ -113,17 +119,23 @@ export default function DoctorsPage() {
     setExperience("all");
     setPage(1);
     resetDoctorFilters();
-    router.push("/bac-si");
+    router.push(isOnlineConsultation ? "/bac-si?type=online-consultation" : "/bac-si");
   }
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10 sm:px-6 lg:px-8">
       <section className="mx-auto max-w-7xl">
         <header className="border border-slate-300 bg-white px-6 py-8 rounded-lg shadow-sm">
-          <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Đội ngũ chuyên môn</p>
-          <h1 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl">Chọn bác sĩ khám</h1>
+          <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+            {isOnlineConsultation ? "Tư vấn trực tuyến 24/7" : "Đội ngũ chuyên môn"}
+          </p>
+          <h1 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl">
+            {isOnlineConsultation ? "Chọn bác sĩ tư vấn online" : "Chọn bác sĩ khám"}
+          </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-            Tra cứu bác sĩ theo cơ sở và chuyên khoa, sau đó chọn bác sĩ phù hợp để tiếp tục đặt lịch.
+            {isOnlineConsultation
+              ? "Tra cứu bác sĩ theo chuyên khoa và kinh nghiệm, sau đó chọn bác sĩ phù hợp để đặt lịch tư vấn trực tuyến qua video 1:1."
+              : "Tra cứu bác sĩ theo cơ sở và chuyên khoa, sau đó chọn bác sĩ phù hợp để tiếp tục đặt lịch."}
           </p>
         </header>
 
@@ -195,7 +207,7 @@ export default function DoctorsPage() {
               <>
                 <div className="grid gap-5 md:grid-cols-2">
                   {paginatedDoctors.map((doctor, idx) => (
-                    <DoctorCard key={doctor.id} doctor={doctor} idx={idx} />
+                    <DoctorCard key={doctor.id} doctor={doctor} idx={idx} bookingType={queryTypeParam} />
                   ))}
                 </div>
                 {totalPages > 1 && (

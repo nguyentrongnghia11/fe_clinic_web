@@ -36,14 +36,12 @@ export const recommendationService = {
   async getHomeRecommendations(params?: {
     profileId?: string;
     sessionId?: string;
-    branchId?: string;
   }): Promise<HomeRecommendationResponse> {
     const activeSessionId = params?.sessionId || (typeof window !== 'undefined' ? getOrGenerateGuestSessionId() : undefined);
     const { data } = await apiClient.get('/recommendations/home', {
       params: {
         ...(params?.profileId ? { profileId: params.profileId } : {}),
         ...(activeSessionId ? { sessionId: activeSessionId } : {}),
-        ...(params?.branchId ? { branchId: params.branchId } : {}),
       },
     });
     return unwrapNestResponse<HomeRecommendationResponse>(data);
@@ -60,15 +58,12 @@ export const recommendationService = {
   },
 
   async refreshProfileRecommendations(
-    profileId: string,
-    branchId?: string
+    profileId: string
   ): Promise<ProfileRecommendationResponse> {
     const { data } = await apiClient.post(
       `/recommendations/patient-profile/${profileId}/refresh`,
       {},
-      {
-        params: branchId ? { branchId } : undefined,
-      }
+      {}
     );
     return unwrapNestResponse<ProfileRecommendationResponse>(data);
   },

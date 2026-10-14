@@ -1,14 +1,16 @@
 "use client"
 
-import React from "react"
-import { Check, Info, Lock } from "lucide-react"
+import React, { useState } from "react"
+import { Check, Info, Lock, RotateCcw, X } from "lucide-react"
 import type { Doctor, SpecialtyService } from "../../../services/bookingService"
 import { money } from "../../../utils/bookingHelpers"
+import { formatDoctorDisplayName } from "@/modules/client/doctors/components/DoctorCard"
 
 export interface Step1PackageDoctorBlockProps {
   isStage1Complete: boolean
   isHealthPackage: boolean
   isDoctorFlow: boolean
+  bookingFlow?: string
   facilityPackages: any[]
   healthPackage: any
   onSelectHealthPackage?: (pkg: any) => void
@@ -28,6 +30,7 @@ export default function Step1PackageDoctorBlock({
   isStage1Complete,
   isHealthPackage,
   isDoctorFlow,
+  bookingFlow,
   facilityPackages,
   healthPackage,
   onSelectHealthPackage,
@@ -42,6 +45,23 @@ export default function Step1PackageDoctorBlock({
   setSpecialtyService,
   chooseDate,
 }: Step1PackageDoctorBlockProps) {
+  const isOnlineConsultation = bookingFlow === "online-consultation"
+  const [isChangingDoctor, setIsChangingDoctor] = useState(false)
+
+  const getDocFee = (d: any) => {
+    if (!d) return 200000
+    if (isOnlineConsultation) {
+      return Number(d.onlineConsultationFee || d.consultationFee || 200000)
+    }
+    return Number(d.consultationFee || 200000)
+  }
+
+  const getDocFormattedName = (d: any) => {
+    if (!d) return "Bác sĩ"
+    const rawName = d.displayName || `${d.firstName || ""} ${d.lastName || ""}`.trim() || d.fullName || "Bác sĩ"
+    return formatDoctorDisplayName(rawName, d.academicRank)
+  }
+
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
@@ -62,9 +82,11 @@ export default function Step1PackageDoctorBlock({
           >
             {isHealthPackage
               ? "Chọn gói khám sức khỏe"
-              : isDoctorFlow
-                ? "Chọn bác sĩ khám"
-                : "Chọn gói dịch vụ khám"}
+              : isOnlineConsultation
+                ? "Chọn bác sĩ tư vấn trực tuyến"
+                : isDoctorFlow
+                  ? "Chọn bác sĩ khám"
+                  : "Chọn gói dịch vụ khám"}
           </h3>
         </div>
       </div>
@@ -144,11 +166,58 @@ export default function Step1PackageDoctorBlock({
         )
       ) : isDoctorFlow ? (
         /* ========================================================================= */
-        /* HIỂN THỊ DANH SÁCH BÁC SĨ (KHI ĐẶT THEO BÁC SĨ)                           */
+        /* HIỂN THỊ DANH SÁCH HOẶC BÁC SĨ ĐÃ CHỌN (KHI ĐẶT THEO BÁC SĨ)             */
         /* ========================================================================= */
         loadingDoctors ? (
           <div className="p-4 text-center text-xs text-slate-400 border border-slate-200 rounded-lg bg-slate-50">
             Đang tải danh sách bác sĩ chuyên khoa...
+          </div>
+        ) : doctor && !isChangingDoctor ? (
+          /* ======================================================================= */
+          /* KHI ĐÃ CHỌN: CHỈ HIỂN THỊ DUY NHẤT BÁC SĨ ĐÃ CHỌN                       */
+          /* ======================================================================= */
+          <div className="p-3.5 sm:p-4 rounded-xl border border-[#28a745] bg-[#28a745]/5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in duration-200">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="h-12 w-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 font-extrabold text-sm shrink-0 overflow-hidden border border-[#28a745] shadow-2xs">
+                {doctor.avatarUrl ? (
+                  <img src={doctor.avatarUrl} alt={getDocFormattedName(doctor)} className="h-full w-full object-cover" />
+                ) : (
+                  getDocFormattedName(doctor).trim().split(" ").slice(-2).map((w: string) => w[0]).join("") || "BS"
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h4 className="font-bold text-sm sm:text-base text-slate-900 truncate">
+                    {getDocFormattedName(doctor)}
+                  </h4>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-[#28a745]/10 text-[#218838] border border-[#28a745]/30">
+                    <Check className="w-3 h-3 text-[#28a745] stroke-[2.5]" />
+                    Đã chọn
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5 truncate">
+                  {doctor.experienceYears ? `${doctor.experienceYears} năm kinh nghiệm` : "Bác sĩ chuyên khoa"}
+                  {doctor.specialtyName ? ` • ${doctor.specialtyName}` : ""}
+                </p>
+                <div className="mt-1 flex items-baseline gap-1.5">
+                  <span className="text-[11px] text-slate-500">
+                    {isOnlineConsultation ? "Phí tư vấn trực tuyến:" : "Phí khám chuyên gia:"}
+                  </span>
+                  <span className="text-sm sm:text-base font-black text-[#218838]">
+                    {money(getDocFee(doctor))}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsChangingDoctor(true)}
+              className="self-end sm:self-center shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#28a745]/40 bg-white hover:bg-[#28a745]/10 text-[#218838] text-xs font-bold transition shadow-2xs cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-[#28a745]" />
+              <span>Đổi bác sĩ khác</span>
+            </button>
           </div>
         ) : doctorsForSelection.length === 0 ? (
           <div className="p-4 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-lg bg-slate-50/50">
@@ -156,10 +225,25 @@ export default function Step1PackageDoctorBlock({
           </div>
         ) : (
           <div className="space-y-2.5 animate-in fade-in duration-200">
+            {isChangingDoctor && (
+              <div className="flex items-center justify-between pb-1 px-0.5">
+                <span className="text-xs font-semibold text-slate-600">
+                  Chọn bác sĩ khác từ danh sách bên dưới:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsChangingDoctor(false)}
+                  className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800 font-medium cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>Hủy đổi</span>
+                </button>
+              </div>
+            )}
             <div className="grid gap-2.5 sm:grid-cols-2">
               {doctorsForSelection.map((doc) => {
                 const isSelected = doctor?.id === doc.id
-                const docName = doc.displayName || `${doc.firstName || ""} ${doc.lastName || ""}`.trim() || "Bác sĩ"
+                const docFormattedName = getDocFormattedName(doc)
                 return (
                   <div
                     key={doc.id}
@@ -172,27 +256,27 @@ export default function Step1PackageDoctorBlock({
                       if (doctor?.id !== doc.id) {
                         chooseDate("")
                       }
+                      setIsChangingDoctor(false)
                     }}
                     className={`p-3 rounded-lg transition-all cursor-pointer flex flex-col justify-between ${
                       isSelected
-                        ? "border border-emerald-500 bg-white shadow-xs"
-                        : "border border-slate-200 bg-white hover:border-slate-300"
+                        ? "border border-[#28a745] bg-[#28a745]/5 shadow-xs"
+                        : "border border-slate-200 bg-white hover:border-[#28a745]/60 hover:bg-[#28a745]/5"
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="h-9 w-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 font-extrabold text-[11px] shrink-0 overflow-hidden border border-slate-200">
+                          <div className={`h-9 w-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 font-extrabold text-[11px] shrink-0 overflow-hidden border ${isSelected ? "border-[#28a745]" : "border-slate-200"}`}>
                             {doc.avatarUrl ? (
-                              <img src={doc.avatarUrl} alt={docName} className="h-full w-full object-cover" />
+                              <img src={doc.avatarUrl} alt={docFormattedName} className="h-full w-full object-cover" />
                             ) : (
-                              docName.trim().split(" ").slice(-2).map((w: string) => w[0]).join("") || "BS"
+                              docFormattedName.trim().split(" ").slice(-2).map((w: string) => w[0]).join("") || "BS"
                             )}
                           </div>
                           <div className="min-w-0">
                             <h4 className="font-bold text-xs text-slate-900 truncate">
-                              {(doc as any).academicRank ? `${(doc as any).academicRank} ` : "BS. "}
-                              {docName}
+                              {docFormattedName}
                             </h4>
                             <p className="text-[10px] text-slate-400 truncate">
                               {doc.experienceYears
@@ -202,17 +286,21 @@ export default function Step1PackageDoctorBlock({
                           </div>
                         </div>
                         {isSelected ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0 stroke-[1.75]" />
+                          <div className="h-5 w-5 rounded-full bg-[#28a745] text-white flex items-center justify-center shrink-0 shadow-2xs">
+                            <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                          </div>
                         ) : (
-                          <div className="w-3.5 h-3.5 shrink-0" />
+                          <div className="h-5 w-5 shrink-0" />
                         )}
                       </div>
                     </div>
 
                     <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-baseline justify-between">
-                      <span className="text-[10px] text-slate-400">Phí khám chuyên gia:</span>
-                      <span className={`text-xs sm:text-sm font-black ${isSelected ? "text-emerald-700" : "text-slate-900"}`}>
-                        {money(doc.consultationFee || 200000)}
+                      <span className="text-[10px] text-slate-400">
+                        {isOnlineConsultation ? "Phí tư vấn trực tuyến:" : "Phí khám chuyên gia:"}
+                      </span>
+                      <span className={`text-xs sm:text-sm font-black ${isSelected ? "text-[#218838]" : "text-slate-900"}`}>
+                        {money(getDocFee(doc))}
                       </span>
                     </div>
                   </div>
@@ -223,7 +311,11 @@ export default function Step1PackageDoctorBlock({
             {!doctor && (
               <div className="p-2.5 rounded-lg border border-dashed border-emerald-200/80 bg-emerald-50/40 text-center text-xs text-emerald-900 font-medium flex items-center justify-center gap-2">
                 <Info className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                <span>Bấm chọn bác sĩ phụ trách ở trên để mở lịch ngày và giờ tiếp đón.</span>
+                <span>
+                  {isOnlineConsultation
+                    ? "Bấm chọn bác sĩ tư vấn ở trên để mở lịch ngày và giờ tiếp đón trực tuyến."
+                    : "Bấm chọn bác sĩ phụ trách ở trên để mở lịch ngày và giờ tiếp đón."}
+                </span>
               </div>
             )}
           </div>

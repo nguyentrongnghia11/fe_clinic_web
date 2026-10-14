@@ -95,6 +95,15 @@ function BookingWizardContent() {
     paymentMethod,
     setPaymentMethod,
   } = wizard;
+  const bookingMethodCode = bookingFlow === "online-consultation"
+    ? "ONLINE_CONSULTATION"
+    : bookingFlow === "doctor" || bookingFlow === "followup"
+      ? "CONSULTATION"
+      : bookingFlow === "health-package"
+        ? "HEALTH_PACKAGE"
+        : bookingFlow === "after-hours"
+          ? "AFTER_HOURS"
+          : "SPECIALTY_EXAM";
 
   if (bookingFlow === "family") {
     return (
@@ -242,6 +251,7 @@ function BookingWizardContent() {
             {step === 4 && (
               <Step4Confirmation
                 isHealthPackage={isHealthPackage}
+                bookingMethodCode={bookingMethodCode}
                 healthPackage={healthPackage}
                 healthPackageSchedule={healthPackageSchedule || null}
                 healthPackageSlot={healthPackageSlot || null}
@@ -262,6 +272,7 @@ function BookingWizardContent() {
             {step === 5 && (
               <Step5PaymentMethod
                 isHealthPackage={isHealthPackage}
+                bookingMethodCode={bookingMethodCode}
                 healthPackage={healthPackage}
                 healthPackageSchedule={healthPackageSchedule || null}
                 healthPackageSlot={healthPackageSlot || null}

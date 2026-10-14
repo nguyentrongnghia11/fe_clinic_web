@@ -68,7 +68,7 @@ export default function HeroSection({
       id: "online",
       title: "Gọi video bác sĩ",
       icon: Video,
-      href: "/dat-lich?type=online-consultation",
+      href: `/bac-si?type=online-consultation${branchSlug ? `&branch=${branchSlug}` : ""}`,
     },
     {
       id: "followup",

@@ -8,6 +8,7 @@ import { QrCode, ShieldCheck, Check } from "lucide-react"
 
 export interface Step5PaymentMethodProps {
   isHealthPackage: boolean
+  bookingMethodCode?: string
   healthPackage: HealthPackage | null
   healthPackageSchedule: HealthPackageSchedule | null
   healthPackageSlot: { startTime: string; endTime: string } | null
@@ -38,6 +39,7 @@ const PAYMENT_OPTIONS = [
 
 export default function Step5PaymentMethod({
   isHealthPackage,
+  bookingMethodCode,
   healthPackage,
   healthPackageSchedule,
   healthPackageSlot,
@@ -51,9 +53,12 @@ export default function Step5PaymentMethod({
   setPaymentMethod,
   appliedVoucher,
 }: Step5PaymentMethodProps) {
+  const doctorFee = bookingMethodCode === "ONLINE_CONSULTATION"
+    ? (doctor?.onlineConsultationFee || doctor?.consultationFee)
+    : doctor?.consultationFee
   const subtotal = isHealthPackage
     ? Number(healthPackage?.price || 0)
-    : doctor?.consultationFee || specialtyService?.price || 300000
+    : doctorFee || specialtyService?.price || 300000
   const serviceFee = 10000
   const discountAmount = appliedVoucher?.discountAmount || 0
   const totalAmount = Math.max(0, subtotal + serviceFee - discountAmount)

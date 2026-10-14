@@ -67,7 +67,7 @@ const METHOD_METAS: Record<string, {
         icon: Video,
         iconColor: "text-teal-700 bg-teal-50",
         image: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=300&q=80",
-        defaultHref: "/dat-lich?type=online-consultation",
+        defaultHref: "/bac-si?type=online-consultation",
         ctaText: "Tư vấn ngay",
     },
     FOLLOWUP_EXAM: {

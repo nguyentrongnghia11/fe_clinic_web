@@ -139,7 +139,7 @@ export function useBookingSelection({
     setSelectedSpecialtyId(specialtyId)
     setSpecialtyService(null)
     setError("")
-    if (bookingFlow !== "doctor") {
+    if (!choosesDoctor && bookingFlow !== "doctor" && bookingFlow !== "online-consultation") {
       setDoctor(receptionPlaceholder(selectedBranchId, specialtyId, specialtyName))
     }
   }

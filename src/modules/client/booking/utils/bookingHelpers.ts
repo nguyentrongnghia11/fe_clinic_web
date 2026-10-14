@@ -13,15 +13,15 @@ import type { PatientProfile, Doctor } from "../services/bookingService"
 
 export type BookingFlow = "specialty" | "facility" | "health-package" | "online-consultation" | "doctor" | "after-hours" | "family" | "followup"
 
-export const BOOKING_FLOWS: Array<{ id: BookingFlow; title: string; description: string; backendCode?: string }> = [
-  { id: "specialty", title: "Khám theo chuyên khoa", description: "Chọn chuyên khoa, cơ sở và gói khám phù hợp.", backendCode: "SPECIALTY_EXAM" },
-  { id: "followup", title: "Đặt lịch tái khám", description: "Tái khám theo lịch hẹn bác sĩ hoặc theo dõi định kỳ.", backendCode: "SPECIALTY_EXAM" },
-  { id: "family", title: "Đặt khám gia đình", description: "Đặt lịch cho nhiều người thân và thanh toán gộp 1 lần.", backendCode: "FAMILY_BOOKING" },
+export const BOOKING_FLOWS: Array<{ id: BookingFlow; title: string; description: string }> = [
+  { id: "specialty", title: "Khám theo chuyên khoa", description: "Chọn chuyên khoa, cơ sở và gói khám phù hợp." },
+  { id: "followup", title: "Đặt lịch tái khám", description: "Tái khám theo lịch hẹn bác sĩ hoặc theo dõi định kỳ." },
+  { id: "family", title: "Đặt khám gia đình", description: "Đặt lịch cho nhiều người thân và thanh toán gộp 1 lần." },
   { id: "health-package", title: "Gói khám sức khỏe", description: "Chọn gói khám sức khỏe và lịch tiếp nhận của cơ sở." },
-  { id: "doctor", title: "Khám với bác sĩ", description: "Chủ động chọn bác sĩ, dịch vụ và thời gian khám.", backendCode: "SPECIALTY_EXAM" },
-  { id: "facility", title: "Đặt khám tại cơ sở", description: "Chọn cơ sở y tế, sau đó chọn chuyên khoa và gói khám.", backendCode: "SPECIALTY_EXAM" },
-  { id: "online-consultation", title: "Tư vấn online", description: "Chọn bác sĩ để tư vấn trực tuyến theo khung giờ phù hợp.", backendCode: "CONSULTATION" },
-  { id: "after-hours", title: "Khám ngoài giờ", description: "Chọn chuyên khoa và khung giờ ngoài giờ hành chính.", backendCode: "AFTER_HOURS" },
+  { id: "doctor", title: "Khám với bác sĩ", description: "Chủ động chọn bác sĩ và thời gian khám." },
+  { id: "facility", title: "Đặt khám tại cơ sở", description: "Chọn cơ sở y tế, sau đó chọn chuyên khoa và gói khám." },
+  { id: "online-consultation", title: "Tư vấn online", description: "Chọn bác sĩ để tư vấn trực tuyến theo khung giờ phù hợp." },
+  { id: "after-hours", title: "Khám ngoài giờ", description: "Chọn chuyên khoa và khung giờ ngoài giờ hành chính." },
 ]
 
 export const parseBookingFlow = (value: string | null): BookingFlow => {

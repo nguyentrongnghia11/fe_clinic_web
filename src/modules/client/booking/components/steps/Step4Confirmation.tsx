@@ -9,6 +9,7 @@ import VoucherInputSection, { AppliedVoucherState } from "../VoucherInputSection
 
 export interface Step4BookingConfirmationProps {
   isHealthPackage: boolean
+  bookingMethodCode?: string
   healthPackage: HealthPackage | null
   healthPackageSchedule: HealthPackageSchedule | null
   healthPackageSlot: { startTime: string; endTime: string } | null
@@ -29,6 +30,7 @@ export type Step4ConfirmationProps = Step4BookingConfirmationProps
 
 export default function Step4Confirmation({
   isHealthPackage,
+  bookingMethodCode,
   healthPackage,
   healthPackageSchedule,
   healthPackageSlot,
@@ -296,7 +298,9 @@ export default function Step4Confirmation({
           {/* NHẬP MÃ ƯU ĐÃI / VOUCHER */}
           <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
             <VoucherInputSection
-              subtotal={doctor.consultationFee}
+              subtotal={bookingMethodCode === "ONLINE_CONSULTATION"
+                ? (doctor.onlineConsultationFee || doctor.consultationFee)
+                : doctor.consultationFee}
               appliedVoucher={appliedVoucher || null}
               onApplyVoucher={onApplyVoucher || (() => {})}
             />
@@ -357,8 +361,12 @@ export default function Step4Confirmation({
               <h4 className="pb-2 text-xs font-bold uppercase tracking-wider text-slate-700">Chi phí Dự kiến</h4>
               <dl className="mt-2 space-y-2 text-xs">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-600">Phí khám chuyên khoa</dt>
-                  <dd className="font-semibold text-slate-900">{money(doctor.consultationFee)}</dd>
+                  <dt className="text-slate-600">
+                    {bookingMethodCode === "ONLINE_CONSULTATION" ? "Phí tư vấn trực tuyến" : "Phí khám chuyên khoa"}
+                  </dt>
+                  <dd className="font-semibold text-slate-900">{money(bookingMethodCode === "ONLINE_CONSULTATION"
+                    ? (doctor.onlineConsultationFee || doctor.consultationFee)
+                    : doctor.consultationFee)}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-slate-600">Phí tiện ích dịch vụ</dt>
@@ -373,7 +381,9 @@ export default function Step4Confirmation({
                 <div className="flex items-baseline justify-between gap-2 border-t border-[#dbe7d5] pt-2.5 mt-2">
                   <dt className="font-bold text-slate-900 text-sm">Tổng cộng</dt>
                   <dd className="text-lg font-black text-slate-900">
-                    {money(Math.max(0, doctor.consultationFee + 10000 - (appliedVoucher?.discountAmount || 0)))}
+                    {money(Math.max(0, (bookingMethodCode === "ONLINE_CONSULTATION"
+                      ? (doctor.onlineConsultationFee || doctor.consultationFee)
+                      : doctor.consultationFee) + 10000 - (appliedVoucher?.discountAmount || 0)))}
                   </dd>
                 </div>
               </dl>

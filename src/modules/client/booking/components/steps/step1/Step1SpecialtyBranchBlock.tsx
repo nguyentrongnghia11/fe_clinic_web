@@ -1,10 +1,11 @@
 "use client"
 
 import React from "react"
-import { Activity, Stethoscope, ChevronRight, MapPin } from "lucide-react"
+import { Activity, Stethoscope, ChevronRight, MapPin, Video } from "lucide-react"
 
 export interface Step1SpecialtyBranchBlockProps {
   isHealthPackage: boolean
+  bookingFlow?: string
   specialty: string
   selectedSpecialtyId: string
   onOpenSpecialtyModal: () => void
@@ -19,6 +20,7 @@ export interface Step1SpecialtyBranchBlockProps {
 
 export default function Step1SpecialtyBranchBlock({
   isHealthPackage,
+  bookingFlow,
   specialty,
   selectedSpecialtyId: _selectedSpecialtyId,
   onOpenSpecialtyModal,
@@ -30,6 +32,7 @@ export default function Step1SpecialtyBranchBlock({
   nearestBranchId,
   onOpenBranchModal,
 }: Step1SpecialtyBranchBlockProps) {
+  const isOnlineConsultation = bookingFlow === "online-consultation"
   const currentBranchName = (selectedBranchId && branchName(selectedBranchId)) || ""
   const isBranchSelected = Boolean(selectedBranchId && currentBranchName)
 
@@ -50,7 +53,11 @@ export default function Step1SpecialtyBranchBlock({
             1
           </span>
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-            {isHealthPackage ? "Cơ sở y tế & Hình thức khám" : "Chuyên khoa & Cơ sở y tế thăm khám"}
+            {isHealthPackage
+              ? "Cơ sở y tế & Hình thức khám"
+              : isOnlineConsultation
+                ? "Chuyên khoa & Hình thức tư vấn trực tuyến"
+                : "Chuyên khoa & Cơ sở y tế thăm khám"}
           </h3>
         </div>
       </div>
@@ -83,42 +90,65 @@ export default function Step1SpecialtyBranchBlock({
           <div
             onClick={onOpenSpecialtyModal}
             className={`relative flex items-center justify-between p-3 rounded-lg transition-all cursor-pointer group ${
-              specialty ? "border border-emerald-500 bg-white shadow-xs" : "border border-slate-200 bg-white hover:border-slate-300"
+              specialty ? "border border-[#28a745] bg-white shadow-xs" : "border border-slate-200 bg-white hover:border-slate-300"
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <div
                 className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-lg ${
-                  specialty ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"
+                  specialty ? "bg-[#28a745]/10 text-[#218838]" : "bg-slate-100 text-slate-600"
                 }`}
               >
                 <Stethoscope className="h-4 w-4 stroke-[2]" />
               </div>
               <div className="min-w-0 flex-1">
                 <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
-                  Chuyên khoa khám bệnh
+                  {isOnlineConsultation ? "Chuyên khoa tư vấn" : "Chuyên khoa khám bệnh"}
                 </span>
                 <span className="block text-xs font-bold text-slate-900 truncate mt-0.5">
-                  {specialty || "Chọn chuyên khoa"}
+                  {specialty || (isOnlineConsultation ? "Tất cả chuyên khoa (hoặc nhấn để lọc)" : "Chọn chuyên khoa")}
                 </span>
                 <span className="block text-[10px] text-slate-400 truncate">
-                  {specialty ? "Nhấn để đổi chuyên khoa" : "Nhấn để chọn chuyên khoa"}
+                  {specialty ? "Nhấn để đổi chuyên khoa" : isOnlineConsultation ? "Lọc bác sĩ theo chuyên khoa" : "Nhấn để chọn chuyên khoa"}
                 </span>
               </div>
             </div>
-            <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0 ml-1.5 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
+            <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0 ml-1.5 group-hover:text-[#218838] group-hover:translate-x-0.5 transition-all" />
           </div>
         )}
 
-        {/* CARD 2: CƠ SỞ Y TẾ */}
-        <div
-          onClick={onOpenBranchModal}
-          className={`relative flex items-center justify-between p-3 rounded-lg transition-all cursor-pointer group ${
-            isBranchSelected
-              ? "border border-emerald-500 bg-white shadow-xs"
-              : "border border-slate-200 bg-white hover:border-slate-300"
-          }`}
-        >
+        {/* CARD 2: HÌNH THỨC TELEHEALTH HOẶC CƠ SỞ Y TẾ */}
+        {isOnlineConsultation ? (
+          <div className="relative flex items-center justify-between p-3 rounded-lg border border-[#28a745] bg-white shadow-xs">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-lg bg-[#28a745]/10 text-[#218838]">
+                <Video className="h-4 w-4 stroke-[2]" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                  Hình thức tiếp nhận
+                </span>
+                <span className="block text-xs font-bold text-slate-900 truncate mt-0.5">
+                  Tư vấn trực tuyến qua Video HD 1:1
+                </span>
+                <span className="block text-[10px] text-[#218838] font-medium truncate">
+                  Khám từ xa qua phòng khám online VitaCare
+                </span>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1 text-[9px] font-extrabold uppercase text-[#218838] bg-[#28a745]/10 px-2 py-0.5 rounded-md border border-[#28a745]/30">
+              Telehealth
+            </span>
+          </div>
+        ) : (
+          <div
+            onClick={onOpenBranchModal}
+            className={`relative flex items-center justify-between p-3 rounded-lg transition-all cursor-pointer group ${
+              isBranchSelected
+                ? "border border-[#28a745] bg-white shadow-xs"
+                : "border border-slate-200 bg-white hover:border-slate-300"
+            }`}
+          >
           <div className="flex items-center gap-2.5 min-w-0">
             <div
               className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-lg ${
@@ -154,6 +184,7 @@ export default function Step1SpecialtyBranchBlock({
           </div>
           <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0 ml-1.5 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
         </div>
+        )}
       </div>
     </div>
   )

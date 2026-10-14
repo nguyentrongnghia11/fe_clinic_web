@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { BarcodeFormat, QRCodeWriter } from "@zxing/library";
-import { CalendarPlus, Download, AlertTriangle, X, RotateCcw, CreditCard, CheckCircle2, Loader2, Search } from "lucide-react";
+import { CalendarPlus, Download, AlertTriangle, X, RotateCcw, CreditCard, CheckCircle2, Loader2, Search, Video } from "lucide-react";
 import { getCheckInPassAction, getMyAppointmentsAction, getMyClinicalOrderPassAction, getGoogleCalendarUrlAction, downloadIcsAction, cancelMyAppointmentAction, getBanksAction, lookupBankAccountAction } from "@/modules/client/booking/actions/booking.actions";
 import type { CheckInPass, ClinicalOrderPass, MyAppointment } from "@/modules/client/booking/services/bookingService";
 import { getDoctorSlug, getBranchSlug } from "@/common/utils/slug";
@@ -23,6 +23,14 @@ const statusInfo: Record<string, { label: string; style: string }> = {
 
 const money = (value: number) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(value);
 const dateLabel = (value: string | null) => value ? new Date(`${value}T00:00:00`).toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }) : "Chưa xác định";
+
+const isTelehealthAppointment = (item: MyAppointment | CheckInPass | null | undefined): boolean => {
+  if (!item) return false;
+  return Boolean(
+    (item as any).isTelehealth ||
+    (item as any).bookingMethod?.code === "ONLINE_CONSULTATION"
+  );
+};
 
 export function ProfileAppointments() {
   const [items, setItems] = useState<MyAppointment[]>([]);
@@ -150,18 +158,23 @@ export function ProfileAppointments() {
     {error && !isAuthenticationError(error) && <div className="mb-5 rounded-lg border border-red-200 bg-red-50 p-4 text-xs sm:text-sm text-red-700">{error}</div>}
     {loading ? <div className="space-y-4">{[1, 2, 3].map(i => <div key={i} className="h-44 rounded-xl animate-pulse bg-slate-100" />)}</div> : visible.length === 0 ? <div className="rounded-xl border border-dashed border-slate-300 bg-white py-16 text-center"><p className="font-semibold text-slate-700">Chưa có lịch khám phù hợp</p></div> : <div className="space-y-4">{visible.map(item => {
       const status = statusInfo[item.status] ?? { label: item.status, style: "bg-slate-100 text-slate-600" };
-      const title = item.healthPackage?.name || item.service?.name || (item.specialty ? `Khám chuyên khoa ${item.specialty}` : (item.doctor ? `Khám với ${item.doctor.fullName}` : "Lịch khám"));
+      const bookingMethodCode = item.bookingMethod?.code;
+      const title = bookingMethodCode === "ONLINE_CONSULTATION"
+        ? `Tư vấn online${item.doctor ? ` với ${item.doctor.fullName}` : ""}`
+        : item.healthPackage?.name
+          || item.service?.name
+          || (item.specialty ? `Khám chuyên khoa ${item.specialty}` : (item.doctor ? `Khám với ${item.doctor.fullName}` : "Lịch khám"));
       return (
         <article key={item.id} className="rounded-xl border border-slate-200 bg-white shadow-2xs transition hover:border-slate-300 overflow-hidden">
           <div className="grid gap-4 p-4 sm:p-5 md:grid-cols-[1fr_220px] md:items-center">
             <div>
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                  {item.healthPackage ? "Gói khám sức khỏe" : "Khám chuyên khoa"}
+                  {item.bookingMethod?.name || (item.healthPackage ? "Gói khám sức khỏe" : "Khám chuyên khoa")}
                 </span>
-                {item.bookingOrderId && (
+                {item.groupType === "FAMILY" && (
                   <span className="rounded bg-teal-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-teal-700 border border-teal-200">
-                    👨‍👩‍👧 Đặt khám gia đình
+                    Đặt khám gia đình
                   </span>
                 )}
                 <span className="text-slate-300">·</span>
@@ -214,6 +227,15 @@ export function ProfileAppointments() {
                 <p className="text-base font-bold text-emerald-700">{money(item.totalAmount)}</p>
               </div>
               <div className="flex flex-col gap-1.5 w-full">
+                {["CONFIRMED", "CHECKED_IN"].includes(item.status) && isTelehealthAppointment(item) && (
+                  <Link
+                    href={`/tu-van-truc-tuyen/${item.id}`}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 text-xs font-bold transition shadow-xs cursor-pointer"
+                  >
+                    <Video className="w-3.5 h-3.5 shrink-0" />
+                    <span>Vào phòng tư vấn</span>
+                  </Link>
+                )}
                 {["CONFIRMED", "CHECKED_IN"].includes(item.status) && (
                   <button
                     disabled={passLoading === item.id}
@@ -467,8 +489,21 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
           <strong className="font-semibold">Lưu ý:</strong> Quý khách vui lòng đến trước 10–15 phút và xuất trình mã QR này tại quầy tiếp đón.
         </p>
 
+        {/* Telehealth Consultation Button */}
+        {isTelehealthAppointment(pass) && (
+          <div className="mt-3.5">
+            <Link
+              href={`/tu-van-truc-tuyen/${pass.appointmentId}`}
+              className="w-full rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold py-2.5 px-3 flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs"
+            >
+              <Video className="w-4 h-4" />
+              <span>Vào phòng tư vấn trực tuyến ngay</span>
+            </Link>
+          </div>
+        )}
+
         {/* Calendar Sync Buttons */}
-        <div className="mt-3.5 flex flex-col sm:flex-row gap-2">
+        <div className="mt-2.5 flex flex-col sm:flex-row gap-2">
           <button
             type="button"
             onClick={async () => {
@@ -781,4 +816,3 @@ function CancelAppointmentModal({
     </div>
   );
 }
-

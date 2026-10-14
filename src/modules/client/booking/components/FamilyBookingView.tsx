@@ -28,14 +28,11 @@ import {
   simulatePaymentAction,
   getPatientProfilesAction,
   createPatientProfileAction,
-  getDoctorsAction,
-  getAvailabilityAction,
-  getSpecialtyServicesAction,
-  getSpecialtyAvailabilityAction,
-  getSpecialtyScheduleDatesAction,
+  getBookingInitAction,
+  getBookingSlotsAction,
   getMyAppointmentsAction,
 } from "../actions/booking.actions";
-import type { BatchBookingItem, PatientProfile, Doctor, SpecialtyService, TimeSlot, PaymentMethodType, MyAppointment } from "../services/bookingService";
+import type { BatchBookingItem, PatientProfile, Doctor, SpecialtyService, TimeSlot, PaymentMethodType, MyAppointment, BookingSlotsResponse } from "../services/bookingService";
 
 import DocumentCodeScanner from "./modals/DocumentCodeScanner";
 import type { ScannedDocument } from "../utils/documentQrParser";
@@ -49,6 +46,22 @@ const formatTime = (timeStr?: string) => {
   if (timeStr.includes("T")) return timeStr.slice(11, 16);
   return timeStr.slice(0, 5);
 };
+
+const mapBookingSlots = (response: BookingSlotsResponse, doctorId?: string): TimeSlot[] =>
+  response.slots.flatMap((slot) =>
+    slot.doctors
+      .filter((doctor) => !doctorId || doctor.doctorId === doctorId)
+      .map((doctor) => ({
+        id: doctor.slotId,
+        doctorSlotId: doctor.slotId,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        capacity: doctor.remainingSlots,
+        occupiedCount: 0,
+        remainingCapacity: doctor.remainingSlots,
+        isAvailable: !slot.isFull && doctor.remainingSlots > 0,
+      })),
+  );
 
 type MemberSelection = {
   profileId: string;
@@ -233,9 +246,10 @@ export default function FamilyBookingView() {
 
   // Load doctors list & existing active appointments
   useEffect(() => {
-    void getDoctorsAction().then((res) => {
-      if (res.success && Array.isArray(res.data)) {
-        setDoctors(res.data);
+    if (!selectedBranchId) return;
+    void getBookingInitAction({ flow: "doctor", branchId: selectedBranchId }).then((res) => {
+      if (res.success && Array.isArray(res.data.doctors)) {
+        setDoctors(res.data.doctors);
       }
     });
     if (isAuthenticated) {
@@ -245,7 +259,7 @@ export default function FamilyBookingView() {
         }
       });
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, selectedBranchId]);
 
   // Set default branch
   useEffect(() => {
@@ -254,66 +268,24 @@ export default function FamilyBookingView() {
     }
   }, [branches, selectedBranchId]);
 
-  // Tải danh sách ngày khám thực tế từ DB hoặc tự động tạo ngày khám khả dụng
-  const firstMemberServiceId = members[0]?.serviceId;
+  // Tải danh sách ngày khám thực tế từ availability BFF
+  const firstMemberSpecialtyId = members[0]?.specialtyId;
   useEffect(() => {
-    if (firstMemberServiceId && !firstMemberServiceId.startsWith("spec_default_")) {
-      void getSpecialtyScheduleDatesAction(firstMemberServiceId).then((res) => {
-        if (res.success && res.data && res.data.length > 0) {
-          const nowUtc = new Date();
-          const nowVn = new Date(nowUtc.getTime() + 7 * 60 * 60 * 1000);
-          const currentHour = nowVn.getUTCHours();
-          const currentMinute = nowVn.getUTCMinutes();
-          const isPastCutoff = currentHour > 16 || (currentHour === 16 && currentMinute >= 30);
-          const todayVnStr = nowVn.toISOString().slice(0, 10);
-          const tomorrowVn = new Date(nowVn);
-          tomorrowVn.setDate(nowVn.getDate() + 1);
-          const tomorrowVnStr = tomorrowVn.toISOString().slice(0, 10);
-
-          const validDates = res.data.filter((d) => {
-            if (d <= todayVnStr) return false;
-            if (isPastCutoff && d === tomorrowVnStr) return false;
-            return true;
-          });
-
-          if (validDates.length > 0) {
-            setAvailableDates(validDates);
-            if (!selectedDate || !validDates.includes(selectedDate)) {
-              setSelectedDate(validDates[0]);
-            }
-            return;
-          }
-        }
-        generateFallbackDates();
-      });
-    } else {
-      generateFallbackDates();
+    if (!firstMemberSpecialtyId || !selectedBranchId) {
+      setAvailableDates([]);
+      setSelectedDate("");
+      return;
     }
 
-    function generateFallbackDates() {
-      const dates: string[] = [];
-      const nowUtc = new Date();
-      const nowVn = new Date(nowUtc.getTime() + 7 * 60 * 60 * 1000);
-      const currentHour = nowVn.getUTCHours();
-      const currentMinute = nowVn.getUTCMinutes();
-      const isPastCutoff = currentHour > 16 || (currentHour === 16 && currentMinute >= 30);
-      const startOffset = isPastCutoff ? 2 : 1;
-
-      for (let i = startOffset; dates.length < 14; i++) {
-        const d = new Date(nowVn);
-        d.setDate(nowVn.getDate() + i);
-        if (d.getDay() === 0 || d.getDay() === 6) continue; // Bỏ qua Thứ 7 & Chủ Nhật
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, "0");
-        const dd = String(d.getDate()).padStart(2, "0");
-        dates.push(`${yyyy}-${mm}-${dd}`);
-      }
+    void getBookingSlotsAction({
+      branchId: selectedBranchId,
+      specialtyId: firstMemberSpecialtyId,
+    }).then((res) => {
+      const dates = res.success && res.data ? res.data.availableDates : [];
       setAvailableDates(dates);
-      if (!selectedDate || !dates.includes(selectedDate)) {
-        setSelectedDate(dates[0]);
-      }
-    }
-  }, [firstMemberServiceId, selectedDate]);
+      setSelectedDate((current) => current && dates.includes(current) ? current : dates[0] || "");
+    });
+  }, [firstMemberSpecialtyId, selectedBranchId]);
 
   // Toggle member selection
   const handleToggleMember = (profileId: string) => {
@@ -451,22 +423,14 @@ export default function FamilyBookingView() {
   const prepareBookingItems = (): BatchBookingItem[] => {
     return members.map((m) => {
       const slotId = m.timeSlotId || m.doctorSlotId || "";
-      if (m.serviceId && !m.serviceId.startsWith("spec_default_")) {
-        return {
-          patientProfileId: m.profileId,
-          bookingType: "SERVICE_PACKAGE",
-          servicePackageId: m.serviceId,
-          scheduleSlotId: slotId,
-          symptomsDescription: m.symptomsDescription || note || undefined,
-        };
-      } else {
-        return {
-          patientProfileId: m.profileId,
-          bookingType: "DOCTOR",
-          scheduleSlotId: slotId,
-          symptomsDescription: m.symptomsDescription || note || undefined,
-        };
-      }
+      const isPkg = false;
+      return {
+        patientProfileId: m.profileId,
+        bookingMethodCode: isPkg ? "HEALTH_PACKAGE" : "CONSULTATION",
+        scheduleSlotId: slotId,
+        servicePackageId: isPkg ? m.serviceId : undefined,
+        symptomsDescription: m.symptomsDescription || note || undefined,
+      };
     });
   };
 
@@ -1532,13 +1496,20 @@ function MemberRow({
       return;
     }
     setLoadingServices(true);
-    void getSpecialtyServicesAction(undefined, member.specialtyId).then((res) => {
+    void getBookingInitAction({
+      flow: "specialty",
+      branchId: selectedBranchId,
+      specialtyId: member.specialtyId,
+    }).then((res) => {
       setLoadingServices(false);
-      if (res.success && Array.isArray(res.data) && res.data.length > 0) {
-        setServices(res.data);
+      const availableServices = res.success
+        ? (res.data.services || []).filter((service) => !selectedBranchId || service.branchId === selectedBranchId)
+        : [];
+      if (availableServices.length > 0) {
+        setServices(availableServices);
         // Tự động chọn dịch vụ đầu tiên
-        if (!member.serviceId || !res.data.some((s) => s.id === member.serviceId)) {
-          const first = res.data[0];
+        if (!member.serviceId || !availableServices.some((s) => s.id === member.serviceId)) {
+          const first = availableServices[0];
           onUpdate({
             serviceId: first.id,
             serviceName: first.name,
@@ -1565,7 +1536,7 @@ function MemberRow({
         });
       }
     });
-  }, [member.specialtyId, currentSpecialty]);
+  }, [member.specialtyId, currentSpecialty, selectedBranchId]);
 
   // 2. Khi serviceId, doctorId hoặc selectedDate thay đổi -> Tải khung giờ khám
   useEffect(() => {
@@ -1575,90 +1546,26 @@ function MemberRow({
     }
     setLoadingSlots(true);
 
-    // Nếu chọn bác sĩ cụ thể
-    if (member.doctorId) {
-      const doc = memberDoctors.find((d) => d.id === member.doctorId) || memberDoctors[0];
-      if (doc) {
-        void getAvailabilityAction(doc.id, doc.branchId || selectedBranchId, selectedDate).then((res) => {
-          setLoadingSlots(false);
-          if (res.success && res.data?.slots && res.data.slots.length > 0) {
-            setSlots(res.data.slots);
-            const availSlot = res.data.slots.find((s) => s.isAvailable) || res.data.slots[0];
-            if (availSlot) {
-              const timeStr = `${formatTime(availSlot.startTime)}–${formatTime(availSlot.endTime)}`;
-              onUpdate({
-                timeSlotId: availSlot.id,
-                timeSlotString: timeStr,
-                doctorSlotId: availSlot.id,
-              });
-            }
-          } else {
-            setSlots([]);
-            onUpdate({ timeSlotId: "", timeSlotString: "", doctorSlotId: "" });
-          }
-        });
-        return;
-      }
-    }
-
-    // Nếu chọn gói khám
-    if (member.serviceId && !member.serviceId.startsWith("spec_default_")) {
-      void getSpecialtyAvailabilityAction(member.serviceId, selectedDate).then((res) => {
-        setLoadingSlots(false);
-        if (res.success && res.data?.slots && res.data.slots.length > 0) {
-          setSlots(res.data.slots);
-          const availSlot = res.data.slots.find((s) => s.isAvailable) || res.data.slots[0];
-          if (availSlot) {
-            const timeStr = `${formatTime(availSlot.startTime)}–${formatTime(availSlot.endTime)}`;
-            onUpdate({
-              timeSlotId: availSlot.id,
-              timeSlotString: timeStr,
-              doctorSlotId: availSlot.id,
-            });
-          }
-        } else {
-          loadDoctorSlotsFallback();
-        }
-      });
-    } else {
-      loadDoctorSlotsFallback();
-    }
-
-    function loadDoctorSlotsFallback() {
-      const firstDoc = memberDoctors[0];
-      if (firstDoc && selectedDate) {
-        void getAvailabilityAction(firstDoc.id, firstDoc.branchId || selectedBranchId, selectedDate).then((res) => {
-          setLoadingSlots(false);
-          if (res.success && res.data?.slots && res.data.slots.length > 0) {
-            setSlots(res.data.slots);
-            const availSlot = res.data.slots.find((s) => s.isAvailable) || res.data.slots[0];
-            if (availSlot) {
-              const timeStr = `${formatTime(availSlot.startTime)}–${formatTime(availSlot.endTime)}`;
-              onUpdate({
-                timeSlotId: availSlot.id,
-                timeSlotString: timeStr,
-                doctorSlotId: availSlot.id,
-              });
-            }
-          } else {
-            setSlots([]);
-            onUpdate({
-              timeSlotId: "",
-              timeSlotString: "",
-              doctorSlotId: "",
-            });
-          }
+    void getBookingSlotsAction({
+      branchId: selectedBranchId,
+      specialtyId: member.specialtyId,
+      doctorId: member.doctorId || undefined,
+      date: selectedDate,
+    }).then((res) => {
+      setLoadingSlots(false);
+      const loadedSlots = res.success && res.data ? mapBookingSlots(res.data, member.doctorId || undefined) : [];
+      setSlots(loadedSlots);
+      const availSlot = loadedSlots.find((s) => s.isAvailable);
+      if (availSlot) {
+        onUpdate({
+          timeSlotId: availSlot.id,
+          timeSlotString: `${formatTime(availSlot.startTime)}–${formatTime(availSlot.endTime)}`,
+          doctorSlotId: availSlot.id,
         });
       } else {
-        setLoadingSlots(false);
-        setSlots([]);
-        onUpdate({
-          timeSlotId: "",
-          timeSlotString: "",
-          doctorSlotId: "",
-        });
+        onUpdate({ timeSlotId: "", timeSlotString: "", doctorSlotId: "" });
       }
-    }
+    });
   }, [member.serviceId, member.doctorId, selectedDate, memberDoctors, selectedBranchId]);
 
   // Event Handlers

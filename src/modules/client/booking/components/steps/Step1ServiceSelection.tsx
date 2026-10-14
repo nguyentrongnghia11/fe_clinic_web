@@ -220,7 +220,7 @@ export default function Step1ServiceSelection({
   const isStage1Complete = isHealthPackage
     ? Boolean(selectedBranchId)
     : isDoctorFlow
-      ? Boolean(doctor || (selectedSpecialtyId && selectedBranchId))
+      ? true
       : Boolean(selectedSpecialtyId && selectedBranchId)
 
   const isStage2Complete = isHealthPackage
@@ -232,7 +232,7 @@ export default function Step1ServiceSelection({
   const isStage3Complete = isStage2Complete && Boolean(date)
   const isStage4Complete = isStage3Complete && Boolean(time)
 
-  // Danh sách bác sĩ hiển thị ở Khối 2 (khi là flow khám bác sĩ)
+  // Danh sách bác sĩ hiển thị ở Khối 2 (khi là flow khám bác sĩ hoặc tư vấn online)
   const doctorsForSelection = useMemo(() => {
     if (!isDoctorFlow) return []
     let list = filteredDoctors && filteredDoctors.length > 0 ? filteredDoctors : doctors
@@ -240,12 +240,12 @@ export default function Step1ServiceSelection({
       const bySpec = list.filter((d) => String(d.specialtyID) === String(selectedSpecialtyId))
       if (bySpec.length > 0) list = bySpec
     }
-    if (selectedBranchId) {
+    if (selectedBranchId && bookingFlow !== "online-consultation") {
       const byBranch = list.filter((d) => String(d.branchId) === String(selectedBranchId))
       if (byBranch.length > 0) list = byBranch
     }
     return list
-  }, [isDoctorFlow, doctors, filteredDoctors, selectedSpecialtyId, selectedBranchId])
+  }, [isDoctorFlow, doctors, filteredDoctors, selectedSpecialtyId, selectedBranchId, bookingFlow])
 
   // Danh sách bác sĩ trực ca theo slot giờ đã chọn
   const currentSlotDoctors = useMemo(() => {
@@ -264,7 +264,9 @@ export default function Step1ServiceSelection({
           academicRank: (matched.doctor as any).academicRank,
           avatarUrl: matched.doctor.avatarUrl,
           experienceYears: matched.doctor.experienceYears,
-          consultationFee: matched.doctor.consultationFee,
+          consultationFee: bookingFlow === "online-consultation"
+            ? Number((matched.doctor as any).onlineConsultationFee || matched.doctor.consultationFee || 200000)
+            : matched.doctor.consultationFee,
         },
       ]
     }
@@ -278,12 +280,14 @@ export default function Step1ServiceSelection({
           academicRank: (doctor as any).academicRank,
           avatarUrl: doctor.avatarUrl,
           experienceYears: doctor.experienceYears,
-          consultationFee: doctor.consultationFee,
+          consultationFee: bookingFlow === "online-consultation"
+            ? Number((doctor as any).onlineConsultationFee || doctor.consultationFee || 200000)
+            : doctor.consultationFee,
         },
       ]
     }
     return []
-  }, [time, slots, doctor, selectedDoctorSlotId])
+  }, [time, slots, doctor, selectedDoctorSlotId, bookingFlow])
 
   return (
     <div className="space-y-4">
@@ -322,6 +326,7 @@ export default function Step1ServiceSelection({
       {/* 2. KHỐI 1: CHUYÊN KHOA & CƠ SỞ Y TẾ */}
       <Step1SpecialtyBranchBlock
         isHealthPackage={isHealthPackage}
+        bookingFlow={bookingFlow}
         specialty={specialty}
         selectedSpecialtyId={selectedSpecialtyId}
         onOpenSpecialtyModal={() => setOpenSpecialtyModal(true)}
@@ -339,6 +344,7 @@ export default function Step1ServiceSelection({
         isStage1Complete={isStage1Complete}
         isHealthPackage={isHealthPackage}
         isDoctorFlow={isDoctorFlow}
+        bookingFlow={bookingFlow}
         facilityPackages={facilityPackages}
         healthPackage={healthPackage}
         onSelectHealthPackage={onSelectHealthPackage}
@@ -372,9 +378,11 @@ export default function Step1ServiceSelection({
             >
               {isHealthPackage
                 ? "Thời gian tiếp đón tại cơ sở"
-                : isDoctorFlow
-                  ? "Thời gian tiếp đón"
-                  : "Thời gian tiếp đón & Bác sĩ phụ trách"}
+                : bookingFlow === "online-consultation"
+                  ? "Thời gian tư vấn trực tuyến"
+                  : isDoctorFlow
+                    ? "Thời gian tiếp đón"
+                    : "Thời gian tiếp đón & Bác sĩ phụ trách"}
             </h3>
           </div>
           {!isStage2Complete && (
@@ -382,9 +390,11 @@ export default function Step1ServiceSelection({
               <Lock className="w-2.5 h-2.5 text-slate-400" />
               {isHealthPackage
                 ? "Chờ chọn gói khám sức khỏe"
-                : isDoctorFlow
-                  ? "Chờ chọn bác sĩ phụ trách"
-                  : "Chờ chọn gói dịch vụ khám"}
+                : bookingFlow === "online-consultation"
+                  ? "Chờ chọn bác sĩ tư vấn"
+                  : isDoctorFlow
+                    ? "Chờ chọn bác sĩ phụ trách"
+                    : "Chờ chọn gói dịch vụ khám"}
             </span>
           )}
         </div>
@@ -393,7 +403,7 @@ export default function Step1ServiceSelection({
           <div className="p-3.5 rounded-lg border border-dashed border-slate-200 bg-slate-50/50 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
             <Lock className="w-3.5 h-3.5 text-slate-300 shrink-0" />
             <span>
-              Vui lòng chọn <strong>{isHealthPackage ? "Gói khám sức khỏe" : isDoctorFlow ? "Bác sĩ phụ trách" : "Gói dịch vụ khám"}</strong> ở bước 2 để xem ngày và giờ tiếp đón còn trống.
+              Vui lòng chọn <strong>{isHealthPackage ? "Gói khám sức khỏe" : bookingFlow === "online-consultation" ? "Bác sĩ tư vấn" : isDoctorFlow ? "Bác sĩ phụ trách" : "Gói dịch vụ khám"}</strong> ở bước 2 để xem ngày và giờ tiếp đón còn trống.
             </span>
           </div>
         ) : (

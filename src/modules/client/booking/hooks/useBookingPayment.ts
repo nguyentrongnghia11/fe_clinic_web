@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import type { PaymentMethodType, Doctor, SpecialtyService, TimeSlot as Slot, PayosPaymentResult } from "../services/bookingService"
+import type { PaymentMethodType, Doctor, SpecialtyService, TimeSlot as Slot } from "../services/bookingService"
 import type { HealthPackage } from "@/modules/client/directory/types/directory.types"
 import {
   createBookingAction,
@@ -10,6 +10,7 @@ import {
 } from "../actions/booking.actions"
 
 export interface UseBookingPaymentOptions {
+  bookingMethodCode?: string
   isHealthPackage: boolean
   healthPackage: HealthPackage | null
   healthPackageSlot: Slot | null
@@ -20,12 +21,12 @@ export interface UseBookingPaymentOptions {
   doctor: Doctor | null
   isDoctorShiftBooking: boolean
   specialtyService: SpecialtyService | null
-  setStep: React.Dispatch<React.SetStateAction<number>>
   setError: (msg: string) => void
   handleActionError: (msg: string) => void
 }
 
 export function useBookingPayment({
+  bookingMethodCode,
   isHealthPackage,
   healthPackage,
   healthPackageSlot,
@@ -36,7 +37,6 @@ export function useBookingPayment({
   doctor,
   isDoctorShiftBooking,
   specialtyService,
-  setStep,
   setError,
   handleActionError,
 }: UseBookingPaymentOptions) {
@@ -45,13 +45,14 @@ export function useBookingPayment({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("PAYOS")
   const [ticket, setTicket] = useState("")
   const [paymentId, setPaymentId] = useState("")
-  const [payosData, setPayosData] = useState<PayosPaymentResult | null>(null)
-  const [showPayosModal, setShowPayosModal] = useState(false)
 
   // Tính tổng tiền thanh toán
+  const doctorFee = bookingMethodCode === "ONLINE_CONSULTATION"
+    ? (doctor?.onlineConsultationFee || doctor?.consultationFee)
+    : doctor?.consultationFee
   const subtotal = isHealthPackage
     ? Number(healthPackage?.price || 0)
-    : doctor?.consultationFee || specialtyService?.price || 300000
+    : doctorFee || specialtyService?.price || 300000
   const serviceFee = 10000
   const discountAmount = appliedVoucher?.discountAmount || 0
   const totalAmount = Math.max(0, subtotal + serviceFee - discountAmount)
@@ -64,6 +65,10 @@ export function useBookingPayment({
       setError("Hồ sơ người bệnh chưa được chọn.")
       return null
     }
+    if (!bookingMethodCode) {
+      setError("Không xác định được hình thức khám từ dữ liệu đặt lịch.")
+      return null
+    }
 
     const resolvedSlotId =
       healthPackageSlot?.id ||
@@ -73,7 +78,7 @@ export function useBookingPayment({
     if (isHealthPackage) {
       if (!healthPackage || !resolvedSlotId) return null
       return createBookingAction({
-        bookingType: "SERVICE_PACKAGE",
+        bookingMethodCode,
         patientProfileId: selectedProfileId,
         servicePackageId: healthPackage.id,
         scheduleSlotId: resolvedSlotId,
@@ -88,7 +93,7 @@ export function useBookingPayment({
     if (isDoctorShiftBooking) {
       if (!doctor) return null
       return createBookingAction({
-        bookingType: "DOCTOR",
+        bookingMethodCode,
         patientProfileId: selectedProfileId,
         scheduleSlotId: selectedSlot.id,
         voucherCode: appliedVoucher?.code,
@@ -99,7 +104,7 @@ export function useBookingPayment({
     if (!specialtyService) return null
     const slotId = selectedDoctorSlotId || selectedSlot.doctorSlotId || selectedSlot.id
     return createBookingAction({
-      bookingType: "SERVICE_PACKAGE",
+      bookingMethodCode,
       patientProfileId: selectedProfileId,
       servicePackageId: specialtyService.id,
       scheduleSlotId: slotId,
@@ -128,16 +133,12 @@ export function useBookingPayment({
       }
 
       // Khởi tạo thanh toán PayOS (VietQR) và chuyển hướng trực tiếp sang cổng thanh toán mặc định của PayOS
-      console.log("[useBookingPayment] Bắt đầu gọi createPayosPaymentAction với appointmentId:", appointmentId, "totalAmount:", totalAmount);
       const payos = await createPayosPaymentAction(appointmentId, totalAmount)
-      console.log("[useBookingPayment] Kết quả payos:", payos);
       if (!payos.success) return handleActionError(payos.error)
 
       if (payos.data?.checkoutUrl) {
-        console.log("[useBookingPayment] Đang chuyển hướng sang PayOS checkoutUrl:", payos.data.checkoutUrl);
         window.location.assign(payos.data.checkoutUrl)
       } else {
-        console.warn("[useBookingPayment] Không tìm thấy checkoutUrl, chuyển hướng về trang kết quả:", payos.data);
         window.location.assign(`/thanh-toan/ket-qua?appointmentId=${appointmentId}`)
       }
     })

@@ -101,7 +101,10 @@ export function useBookingWizard() {
   })
 
   // 5. Payment hook (from useBookingPayment)
+  const bookingMethodCode = bookingInit?.bookingMethodCode
+
   const payment = useBookingPayment({
+    bookingMethodCode,
     isHealthPackage,
     healthPackage: selection.healthPackage,
     healthPackageSlot: schedule.healthPackageSlot,
@@ -112,7 +115,6 @@ export function useBookingWizard() {
     doctor: selection.doctor,
     isDoctorShiftBooking,
     specialtyService: selection.specialtyService,
-    setStep,
     setError,
     handleActionError,
   })

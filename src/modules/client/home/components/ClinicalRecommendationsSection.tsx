@@ -144,7 +144,6 @@ export default function ClinicalRecommendationsSection({
     recommendationService
       .getHomeRecommendations({
         profileId: isAuthenticated && activeProfileId ? activeProfileId : undefined,
-        branchId: selectedBranchId,
       })
       .then((res) => {
         if (!isMounted) return;
@@ -209,7 +208,7 @@ export default function ClinicalRecommendationsSection({
     if (!activeProfileId || isRefreshing) return;
     try {
       setIsRefreshing(true);
-      const res = await recommendationService.refreshProfileRecommendations(activeProfileId, selectedBranchId);
+      const res = await recommendationService.refreshProfileRecommendations(activeProfileId);
       if (res && Array.isArray(res.packages) && res.packages.length > 0) {
         setRecommendedPackages(res.packages);
       }

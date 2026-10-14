@@ -43,6 +43,7 @@ export type Doctor = {
   specialtyName: string;
   experienceYears: number | null;
   consultationFee: number;
+  onlineConsultationFee?: number;
   avatarUrl: string;
   rating?: number;
 };
@@ -69,6 +70,7 @@ export type TimeSlot = {
     avatarUrl?: string | null;
     experienceYears?: number | null;
     consultationFee: number;
+    onlineConsultationFee?: number;
     roomName?: string | null;
     remainingSlots?: number;
   }>;
@@ -94,30 +96,20 @@ export type SpecialtyService = {
   bookingMethod?: { id: string; code: string; name: string };
 };
 
-export type BookingPayload =
-  | {
-      bookingType: 'SERVICE_PACKAGE';
-      patientProfileId: string;
-      servicePackageId: string;
-      scheduleSlotId: string;
-      servicePackageScheduleSlotId?: string;
-      note?: string;
-      voucherCode?: string;
-    }
-  | {
-      bookingType: 'DOCTOR';
-      patientProfileId: string;
-      scheduleSlotId: string;
-      note?: string;
-      voucherCode?: string;
-    };
+export type BookingPayload = {
+  bookingMethodCode: string;
+  patientProfileId: string;
+  scheduleSlotId: string;
+  servicePackageId?: string;
+  note?: string;
+  voucherCode?: string;
+};
 
 export type BatchBookingItem = {
   patientProfileId: string;
-  bookingType?: 'SERVICE_PACKAGE' | 'DOCTOR';
-  scheduleSlotId?: string;
+  bookingMethodCode: string;
+  scheduleSlotId: string;
   servicePackageId?: string;
-  servicePackageScheduleSlotId?: string;
   symptomsDescription?: string;
   bookedViaAi?: boolean;
 };
@@ -297,6 +289,8 @@ export type MyAppointment = {
   totalAmount: number;
   invoiceStatus: string | null;
   paymentStatus: string | null;
+  isTelehealth?: boolean;
+  bookingMethod?: { code: string; name: string } | null;
 };
 
 export type PatientProfile = {
@@ -374,6 +368,7 @@ export type RescheduleResult = {
 
 export type BookingInitResponse = {
   flow: string;
+  bookingMethodCode: 'SPECIALTY_EXAM' | 'CONSULTATION' | 'HEALTH_PACKAGE' | 'AFTER_HOURS';
   branches: Array<{
     id: string;
     code: string;
@@ -407,6 +402,7 @@ export type CalculatedSlotDoctor = {
   avatarUrl?: string | null;
   experienceYears?: number | null;
   consultationFee: number;
+  onlineConsultationFee?: number;
   roomId?: string | null;
   roomName?: string | null;
   remainingSlots: number;

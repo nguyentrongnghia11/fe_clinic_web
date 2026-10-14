@@ -157,7 +157,11 @@ export default function Step2DateTimeSelection({
   const selectedItemFee = isHealthPackage
     ? Number(healthPackage?.price || 0)
     : isDoctorFlow && doctor
-      ? doctor.consultationFee || 200000
+      ? Number(
+          (bookingFlow === "online-consultation"
+            ? (doctor as any).onlineConsultationFee || doctor.consultationFee
+            : doctor.consultationFee) || 200000
+        )
       : specialtyService?.price || 0
 
   return (

@@ -41,6 +41,7 @@ export type Doctor = {
   experienceYears: number
   biography?: string | null
   consultationFee: number | string
+  onlineConsultationFee?: number | string
   avatarUrl?: string | null
   ratingAverage: number
   ratingCount: number
@@ -71,6 +72,7 @@ export type HealthPackage = {
   name: string
   description?: string | null
   price: number | string
+  bookingMethod?: { id: string; code: string; name: string } | null
   sessionType?: 'MORNING' | 'AFTERNOON' | 'EVENING' | 'OFFICE_HOURS' | 'ALL_DAY' | null
   activeDaysOfWeek?: number[] | null
   items: Array<{
