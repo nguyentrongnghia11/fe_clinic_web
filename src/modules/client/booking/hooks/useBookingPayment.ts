@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
+import { searchAnalytics } from '@/common/utils/searchAnalytics'
 import type { PaymentMethodType, Doctor, SpecialtyService, TimeSlot as Slot } from "../services/bookingService"
 import type { HealthPackage } from "@/modules/client/directory/types/directory.types"
 import {
@@ -10,6 +11,7 @@ import {
 } from "../actions/booking.actions"
 
 export interface UseBookingPaymentOptions {
+  branchId?: string
   bookingMethodCode?: string
   isHealthPackage: boolean
   healthPackage: HealthPackage | null
@@ -26,6 +28,7 @@ export interface UseBookingPaymentOptions {
 }
 
 export function useBookingPayment({
+  branchId,
   bookingMethodCode,
   isHealthPackage,
   healthPackage,
@@ -74,10 +77,14 @@ export function useBookingPayment({
       healthPackageSlot?.id ||
       selectedDoctorSlotId ||
       slots.find((s) => s.startTime === time)?.id
+    const attribution = await searchAnalytics.checkoutSource({
+      packageId: isHealthPackage ? healthPackage?.id : specialtyService?.id, doctorId: doctor?.id, branchId,
+    }).catch(() => ({}))
 
     if (isHealthPackage) {
       if (!healthPackage || !resolvedSlotId) return null
       return createBookingAction({
+        ...attribution,
         bookingMethodCode,
         patientProfileId: selectedProfileId,
         servicePackageId: healthPackage.id,
@@ -93,6 +100,7 @@ export function useBookingPayment({
     if (isDoctorShiftBooking) {
       if (!doctor) return null
       return createBookingAction({
+        ...attribution,
         bookingMethodCode,
         patientProfileId: selectedProfileId,
         scheduleSlotId: selectedSlot.id,
@@ -104,6 +112,7 @@ export function useBookingPayment({
     if (!specialtyService) return null
     const slotId = selectedDoctorSlotId || selectedSlot.doctorSlotId || selectedSlot.id
     return createBookingAction({
+      ...attribution,
       bookingMethodCode,
       patientProfileId: selectedProfileId,
       servicePackageId: specialtyService.id,

@@ -1,5 +1,5 @@
 import { apiClient, unwrapNestResponse } from '@/lib/api-client';
-import { getOrGenerateGuestSessionId } from '@/common/hooks/useBehaviorTracker';
+import { getOrGenerateGuestSessionId } from '@/common/utils/analyticsSession';
 import type {
   RecommendationPriority,
   RecommendedPackageItem,
@@ -25,6 +25,8 @@ export type {
 };
 
 export interface SemanticSearchResponse {
+  searchId?: string;
+  partial?: boolean;
   query: string;
   total: number;
   packages: SemanticSearchResultItem[];
@@ -70,10 +72,12 @@ export const recommendationService = {
 
   async semanticSearch(
     query: string,
-    branchId?: string
+    branchId?: string,
+    signal?: AbortSignal
   ): Promise<SemanticSearchResponse> {
     const { data } = await apiClient.get('/recommendations/semantic-search', {
-      params: { q: query, ...(branchId ? { branchId } : {}) },
+      params: { q: query, sessionId: getOrGenerateGuestSessionId() || undefined, ...(branchId ? { branchId } : {}) },
+      signal,
     });
     return unwrapNestResponse<SemanticSearchResponse>(data);
   },

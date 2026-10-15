@@ -1,18 +1,14 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
+import { analyticsEventId, searchAnalytics } from '@/common/utils/searchAnalytics';
 import Link from "next/link";
-import Image from "next/image";
 import {
   Stethoscope,
   Clock,
-  Calendar,
   ShieldCheck,
   Building2,
-  Phone,
-  MapPin,
   ChevronRight,
-  CheckCircle2,
   AlertCircle,
   Lightbulb,
   ArrowRight,
@@ -96,8 +92,12 @@ export default function PackageDetailClient({ slug }: PackageDetailClientProps) 
   const { trackViewPackage } = useBehaviorTracker();
 
   const [activeBranchId, setActiveBranchId] = useState<string>("");
-  const [selectedDoctorId, setSelectedDoctorId] = useState<string>("");
+  const selectedDoctorId = "";
   const [copied, setCopied] = useState(false);
+  const analyticsViewId = useMemo(() => analyticsEventId(), [slug, activeBranchId]);
+  useEffect(() => {
+    if (pkg?.id && activeBranchId) void searchAnalytics.view(pkg.id, activeBranchId, analyticsViewId).catch(() => {});
+  }, [pkg?.id, activeBranchId, analyticsViewId]);
 
   // Sync selected branch
   useEffect(() => {

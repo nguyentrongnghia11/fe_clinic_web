@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { searchAnalytics } from '@/common/utils/searchAnalytics';
 import { useRouter } from "next/navigation";
 import {
   Users,
@@ -14,9 +15,7 @@ import {
   ArrowRight,
   ChevronDown,
   ChevronLeft,
-  QrCode,
   Plus,
-  X,
   Check,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -102,7 +101,7 @@ export default function FamilyBookingView() {
   const [members, setMembers] = useState<MemberSelection[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("PAYOS");
 
-  const [note, setNote] = useState("");
+  const note = "";
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -420,18 +419,19 @@ export default function FamilyBookingView() {
 
 
   // Helper chuẩn bị danh sách mục đặt khám cho API
-  const prepareBookingItems = (): BatchBookingItem[] => {
-    return members.map((m) => {
+  const prepareBookingItems = async (): Promise<BatchBookingItem[]> => {
+    return Promise.all(members.map(async (m) => {
       const slotId = m.timeSlotId || m.doctorSlotId || "";
       const isPkg = false;
       return {
+        ...await searchAnalytics.checkoutSource({ doctorId: m.doctorId, branchId: selectedBranchId }).catch(() => ({})),
         patientProfileId: m.profileId,
         bookingMethodCode: isPkg ? "HEALTH_PACKAGE" : "CONSULTATION",
         scheduleSlotId: slotId,
         servicePackageId: isPkg ? m.serviceId : undefined,
         symptomsDescription: m.symptomsDescription || note || undefined,
       };
-    });
+    }));
   };
 
   // Submit batch checkout booking
@@ -440,7 +440,7 @@ export default function FamilyBookingView() {
     setIsSubmitting(true);
 
     try {
-      const items = prepareBookingItems();
+      const items = await prepareBookingItems();
 
       const batchRes = await batchCheckoutBookingAction({
         items,
@@ -490,7 +490,7 @@ export default function FamilyBookingView() {
     setErrorMsg("");
 
     try {
-      const items = prepareBookingItems();
+      const items = await prepareBookingItems();
 
       const batchRes = await batchCheckoutBookingAction({
         items,
@@ -1020,7 +1020,6 @@ export default function FamilyBookingView() {
                   {members.map((m, idx) => {
                     const prof = profiles.find((p) => p.id === m.profileId);
                     const isSelf = prof?.isMainProfile || prof?.relationshipToAccount === "SELF";
-                    const initials = prof?.fullName.trim().split(/\s+/).slice(-2).map((p) => p[0]).join("").toUpperCase() || "BN";
                     const age = prof?.dateOfBirth
                       ? Math.floor((Date.now() - new Date(prof.dateOfBirth).getTime()) / (365.25 * 24 * 60 * 60 * 1000))
                       : null;

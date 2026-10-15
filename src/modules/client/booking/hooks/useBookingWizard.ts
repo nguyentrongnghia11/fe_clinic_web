@@ -104,6 +104,7 @@ export function useBookingWizard() {
   const bookingMethodCode = bookingInit?.bookingMethodCode
 
   const payment = useBookingPayment({
+    branchId: selection.selectedBranchId || selection.healthPackageBranchId,
     bookingMethodCode,
     isHealthPackage,
     healthPackage: selection.healthPackage,

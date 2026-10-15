@@ -64,7 +64,8 @@ export default function PatientTelehealthRoom({
     toggleAudio,
     toggleVideo,
     sendMessage,
-    endCall,
+    startCall,
+    leaveRoom,
   } = useWebRTC({
     serverUrl,
     appointmentId,
@@ -72,6 +73,8 @@ export default function PatientTelehealthRoom({
     userName: authenticatedPatientName,
     userRole: "PATIENT",
     userAvatar: patientAvatar,
+    autoStart: false,
+    previewMedia: true,
     onCallEnded: () => {
       setStep("finished");
     },
@@ -139,8 +142,8 @@ export default function PatientTelehealthRoom({
 
   const handleLeaveCall = () => {
     if (confirm("Bạn có chắc chắn muốn rời khỏi phòng tư vấn?")) {
-      endCall();
-      setStep("finished");
+      leaveRoom();
+      setStep("lobby");
     }
   };
 
@@ -270,7 +273,10 @@ export default function PatientTelehealthRoom({
 
             <button
               type="button"
-              onClick={() => setStep("call")}
+              onClick={() => {
+                startCall();
+                setStep("call");
+              }}
               className="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm rounded cursor-pointer transition-colors shadow-xs flex items-center justify-center gap-2 mt-2"
             >
               <span>Vào buồng khám tư vấn ngay</span>

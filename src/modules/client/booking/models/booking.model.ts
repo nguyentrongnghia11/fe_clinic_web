@@ -97,6 +97,9 @@ export type SpecialtyService = {
 };
 
 export type BookingPayload = {
+  analyticsSessionId?: string;
+  searchId?: string;
+  sourceViewId?: string;
   bookingMethodCode: string;
   patientProfileId: string;
   scheduleSlotId: string;
@@ -106,6 +109,9 @@ export type BookingPayload = {
 };
 
 export type BatchBookingItem = {
+  analyticsSessionId?: string;
+  searchId?: string;
+  sourceViewId?: string;
   patientProfileId: string;
   bookingMethodCode: string;
   scheduleSlotId: string;

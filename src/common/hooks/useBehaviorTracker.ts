@@ -3,34 +3,8 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { recommendationService } from '@/modules/client/home/services/recommendation.service';
 
-const GUEST_SESSION_COOKIE = 'vitacare_guest_session_id';
-
-export function getOrGenerateGuestSessionId(): string {
-  if (typeof window === 'undefined') return '';
-
-  // 1. Kiểm tra localStorage
-  try {
-    const localId = localStorage.getItem(GUEST_SESSION_COOKIE);
-    if (localId && localId.length >= 16) {
-      return localId;
-    }
-  } catch { }
-
-  // 2. Kiểm tra Cookie
-  const match = document.cookie.match(new RegExp(`(^| )${GUEST_SESSION_COOKIE}=([^;]+)`));
-  if (match && match[2]) {
-    return match[2];
-  }
-
-  // 3. Khởi tạo UUID v4 mới
-  const newId = 'g_' + Math.random().toString(36).substring(2, 15) + '_' + Date.now().toString(36);
-  try {
-    localStorage.setItem(GUEST_SESSION_COOKIE, newId);
-    document.cookie = `${GUEST_SESSION_COOKIE}=${newId}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=Lax`;
-  } catch { }
-
-  return newId;
-}
+import { getOrGenerateGuestSessionId } from '../utils/analyticsSession';
+export { getOrGenerateGuestSessionId } from '../utils/analyticsSession';
 
 export interface RecentlyViewedPackage {
   id: string;

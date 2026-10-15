@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useEffect, useMemo, useRef } from "react"
+import { searchAnalytics } from '@/common/utils/searchAnalytics'
 import { RotateCcw, Calendar, Lock } from "lucide-react"
 import type { Doctor, SpecialtyService, TimeSlot as Slot } from "../../services/bookingService"
 import { getDoctorName } from "../../utils/bookingHelpers"
@@ -119,6 +120,10 @@ export default function Step1ServiceSelection({
   const [showCalendarModal, setShowCalendarModal] = useState(false)
 
   const lastTrackedPkgRef = useRef<string>('')
+  useEffect(() => {
+    const id = healthPackage?.id || specialtyService?.id
+    if (id) void searchAnalytics.ensureView(String(id), selectedBranchId || undefined).catch(() => {})
+  }, [healthPackage?.id, specialtyService?.id, selectedBranchId])
 
   // Ghi nhận telemetry hành vi khi người dùng chọn gói khám
   useEffect(() => {

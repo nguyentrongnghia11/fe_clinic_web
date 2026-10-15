@@ -19,6 +19,8 @@ export interface UseWebRTCOptions {
   userRole: "DOCTOR" | "PATIENT";
   userAvatar?: string;
   onCallEnded?: () => void;
+  autoStart?: boolean;
+  previewMedia?: boolean;
 }
 
 export function useWebRTC({
@@ -29,7 +31,11 @@ export function useWebRTC({
   userRole,
   userAvatar,
   onCallEnded,
+  autoStart = true,
+  previewMedia = false,
 }: UseWebRTCOptions) {
+  const [started, setStarted] = useState(autoStart);
+  const [mediaEnabled, setMediaEnabled] = useState(autoStart || previewMedia);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [isConnected, setIsConnected] = useState(false);
@@ -181,6 +187,8 @@ export function useWebRTC({
   // 1. Xin quyền và lấy Local Media Stream (Camera + Mic)
   useEffect(() => {
     let mounted = true;
+    let acquiredStream: MediaStream | null = null;
+    if (!mediaEnabled) return;
 
     async function initLocalStream() {
       try {
@@ -196,9 +204,9 @@ export function useWebRTC({
           },
         });
 
-        if (mounted) {
-          setLocalStream(stream);
-        }
+        acquiredStream = stream;
+        if (mounted) setLocalStream(stream);
+        else stream.getTracks().forEach((track) => track.stop());
       } catch (err) {
         console.error("Error accessing camera/microphone:", err);
       }
@@ -208,15 +216,13 @@ export function useWebRTC({
 
     return () => {
       mounted = false;
-      if (localStream) {
-        localStream.getTracks().forEach((track) => track.stop());
-      }
+      acquiredStream?.getTracks().forEach((track) => track.stop());
     };
-  }, []);
+  }, [mediaEnabled]);
 
   // 2. Kết nối Socket.IO Signaling Server
   useEffect(() => {
-    if (!localStream) return;
+    if (!started || !localStream) return;
 
     setConnectionStatus("connecting");
     const socketBase = serverUrl.replace(/\/api\/v\d+\/?$/, "");
@@ -299,7 +305,22 @@ export function useWebRTC({
       setMessages((prev) => [...prev, msg]);
     });
 
+    const closeLocalCall = () => {
+      socket.disconnect();
+      localStream?.getTracks().forEach((track) => track.stop());
+      if (peerConnectionRef.current) {
+        peerConnectionRef.current.close();
+        peerConnectionRef.current = null;
+      }
+      setLocalStream(null);
+      setRemoteStream(null);
+      setIsPeerInRoom(false);
+      setIsConnected(false);
+    };
+
     socket.on("telehealth:call-ended", () => {
+      closeLocalCall();
+      setMediaEnabled(false);
       setConnectionStatus("disconnected");
       onCallEndedRef.current?.();
     });
@@ -319,12 +340,35 @@ export function useWebRTC({
     userName,
     userRole,
     userAvatar,
+    started,
     localStream,
     sendOffer,
     handleReceiveOffer,
     handleReceiveAnswer,
     handleReceiveCandidate,
   ]);
+
+  const startCall = useCallback(() => {
+    setMediaEnabled(true);
+    setStarted(true);
+  }, []);
+
+  const leaveRoom = useCallback(() => {
+    socketRef.current?.disconnect();
+    socketRef.current = null;
+    peerConnectionRef.current?.close();
+    peerConnectionRef.current = null;
+    setStarted(false);
+    setMediaEnabled(previewMedia);
+    if (!previewMedia) {
+      localStream?.getTracks().forEach((track) => track.stop());
+      setLocalStream(null);
+    }
+    setRemoteStream(null);
+    setIsPeerInRoom(false);
+    setIsConnected(false);
+    setConnectionStatus("idle");
+  }, [localStream, previewMedia]);
 
   // Bật / Tắt Mic
   const toggleAudio = useCallback(() => {
@@ -399,5 +443,7 @@ export function useWebRTC({
     toggleVideo,
     sendMessage,
     endCall,
+    startCall,
+    leaveRoom,
   };
 }
