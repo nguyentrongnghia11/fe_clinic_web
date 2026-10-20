@@ -73,8 +73,7 @@ export type HealthPackage = {
   description?: string | null
   price: number | string
   bookingMethod?: { id: string; code: string; name: string } | null
-  sessionType?: 'MORNING' | 'AFTERNOON' | 'EVENING' | 'OFFICE_HOURS' | 'ALL_DAY' | null
-  activeDaysOfWeek?: number[] | null
+  receptionSchedules?: { branchId: string; dayOfWeek: number; sessions: ("MORNING" | "AFTERNOON" | "EVENING")[] }[];
   items: Array<{
     quantity: number
     medicalService: { id: string; code: string; name: string; category: string }
@@ -107,8 +106,7 @@ export type SpecialtyPackage = {
   description?: string | null
   price: number | string
   durationMin: number
-  sessionType?: 'MORNING' | 'AFTERNOON' | 'EVENING' | 'OFFICE_HOURS' | 'ALL_DAY' | null
-  activeDaysOfWeek?: number[] | null
+  receptionSchedules?: { branchId: string; dayOfWeek: number; sessions: ("MORNING" | "AFTERNOON" | "EVENING")[] }[];
   specialty: Specialty
 }
 

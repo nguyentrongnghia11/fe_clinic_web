@@ -2,16 +2,12 @@
 
 import React, { useState, useMemo, useEffect } from "react"
 import {
-  Clock,
-  Check,
   Calendar,
-  X,
   Info,
   Sun,
   Sunset,
-  Lock,
+  Moon,
   RotateCcw,
-  MapPin,
   Stethoscope,
   UserCheck,
 } from "lucide-react"
@@ -51,7 +47,6 @@ export default function Step2DateTimeSelection({
   specialty = "",
   selectedBranchId = "",
   branchName = (id) => id,
-  directory,
   specialtyService = null,
   dates = [],
   date = "",
@@ -61,10 +56,6 @@ export default function Step2DateTimeSelection({
   time = "",
   selectTimeSlot,
   doctor = null,
-  setDoctor,
-  availableDoctors = [],
-  selectedDoctorSlotId = "",
-  setSelectedDoctorSlotId,
   bookingFlow = "",
   choosesDoctor = false,
   isHealthPackage = false,
@@ -143,8 +134,13 @@ export default function Step2DateTimeSelection({
     return Array.from(map.values()).sort((a, b) => a.startTime.localeCompare(b.startTime))
   }, [slots])
 
-  const morningSlots = uniqueSlots.filter((s) => Number(s.startTime.slice(0, 2)) < 12)
-  const afternoonSlots = uniqueSlots.filter((s) => Number(s.startTime.slice(0, 2)) >= 12)
+  const slotGroups = [
+    { code: "MORNING", label: "Buổi sáng", Icon: Sun },
+    { code: "AFTERNOON", label: "Buổi chiều", Icon: Sunset },
+    { code: "EVENING", label: "Buổi tối", Icon: Moon },
+  ].map((group) => ({
+    ...group, slots: uniqueSlots.filter((slot) => slot.period === group.code),
+  })).filter((group) => group.slots.length > 0)
 
   const isDoctorFlow = bookingFlow === "doctor" || Boolean(choosesDoctor)
 
@@ -305,14 +301,14 @@ export default function Step2DateTimeSelection({
             </div>
           ) : (
             <div className="space-y-3">
-              {morningSlots.length > 0 && (
-                <div className="space-y-1.5">
+              {slotGroups.map((group) => (
+                <div key={group.code} className="space-y-1.5">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-800">
-                    <Sun className="w-3 h-3 text-amber-500" />
-                    <span>Buổi sáng</span>
+                    <group.Icon className="w-3 h-3 text-amber-500" />
+                    <span>{group.label}</span>
                   </div>
                   <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-1.5">
-                    {morningSlots.map((slot) => {
+                    {group.slots.map((slot) => {
                       const isSelected = time === slot.startTime
                       const isAvailable = slot.isAvailable !== false
                       return (
@@ -334,38 +330,7 @@ export default function Step2DateTimeSelection({
                     })}
                   </div>
                 </div>
-              )}
-
-              {afternoonSlots.length > 0 && (
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-orange-800">
-                    <Sunset className="w-3 h-3 text-orange-500" />
-                    <span>Buổi chiều</span>
-                  </div>
-                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-1.5">
-                    {afternoonSlots.map((slot) => {
-                      const isSelected = time === slot.startTime
-                      const isAvailable = slot.isAvailable !== false
-                      return (
-                        <button
-                          key={slot.id || slot.startTime}
-                          type="button"
-                          disabled={!isAvailable}
-                          onClick={() => selectTimeSlot(slot.startTime)}
-                          className={`p-2 rounded-lg border text-center transition cursor-pointer text-xs font-bold flex items-center justify-center ${isSelected
-                              ? "border-emerald-600 bg-emerald-700 text-white shadow-xs"
-                              : isAvailable
-                                ? "border-slate-200 bg-white hover:border-emerald-400 text-slate-800 hover:bg-emerald-50/30"
-                                : "border-slate-100 bg-slate-50 text-slate-300 cursor-not-allowed"
-                            }`}
-                        >
-                          {slot.startTime}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
+              ))}
             </div>
           )}
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { packageBookingHref } from "../../booking/utils/bookingHelpers";
+
 import { useEffect, useState, useMemo } from "react";
 import { analyticsEventId, searchAnalytics } from '@/common/utils/searchAnalytics';
 import Link from "next/link";
@@ -72,18 +74,18 @@ const getPackageCoverImage = (name: string, specialtyName?: string, customImage?
   return DEFAULT_COVER_IMAGES[hash % DEFAULT_COVER_IMAGES.length];
 };
 
-const getSessionTypeLabel = (session?: string | null) => {
-  switch (session) {
-    case "MORNING":
-      return "07:30 - 11:30";
-    case "AFTERNOON":
-      return "13:30 - 17:00";
-    case "OFFICE_HOURS":
-      return "07:30 - 17:00";
-    case "ALL_DAY":
-    default:
-      return "07:00 - 20:00";
+const getReceptionLabel = (days: { branchId: string; dayOfWeek: number; sessions: string[] }[] = [], branchId?: string) => {
+  const selected = branchId ? days.filter((day) => day.branchId === branchId) : days;
+  if (!selected.length) return 'Chưa mở lịch tiếp nhận';
+  if (!branchId && new Set(selected.map((day) => day.branchId)).size > 1) return 'Theo lịch tiếp nhận từng cơ sở';
+  const labels: Record<string, string> = { MORNING: 'Sáng 07:30–11:30', AFTERNOON: 'Chiều 13:30–17:00', EVENING: 'Tối 17:00–20:30' };
+  const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  const groups = new Map<string, string[]>();
+  for (const day of selected) {
+    const label = [...day.sessions].sort().map((session) => labels[session]).join(', ');
+    groups.set(label, [...(groups.get(label) || []), dayNames[day.dayOfWeek]]);
   }
+  return [...groups].map(([label, days]) => `${days.length === 7 ? 'Cả tuần' : days.join(', ')}: ${label}`).join(' · ');
 };
 
 export default function PackageDetailClient({ slug }: PackageDetailClientProps) {
@@ -135,16 +137,14 @@ export default function PackageDetailClient({ slug }: PackageDetailClientProps) 
     if (!pkg) return "/dat-lich";
     const branchSlug = activeBranch ? getBranchSlug(activeBranch) : "";
     const packageSlug = getServicePackageSlug(pkg);
-    const isSpecialty = Boolean(pkg.specialtyId);
     const specialtySlug = pkg.specialty ? getSpecialtySlug(pkg.specialty) : "";
     const doctor = pkg.doctors?.find((d: any) => d.id === selectedDoctorId);
     const doctorSlug = doctor ? getDoctorSlug(doctor) : "";
 
-    let url = isSpecialty
-      ? `/dat-lich?type=specialty&branch=${branchSlug}&specialty=${specialtySlug}&service=${packageSlug}`
-      : `/dat-lich?type=health-package&branch=${branchSlug}&package=${packageSlug}`;
+    const method = pkg.bookingMethods?.find((method: { branchId: string; code: string }) => method.branchId === activeBranch?.id);
+    let url = packageBookingHref(method?.code, packageSlug, branchSlug, specialtySlug);
 
-    if (doctorSlug) {
+    if (doctorSlug && url.startsWith('/dat-lich?')) {
       url += `&doctor=${doctorSlug}`;
     }
     return url;
@@ -361,7 +361,7 @@ export default function PackageDetailClient({ slug }: PackageDetailClientProps) 
                 <div className="flex items-center gap-2">
                   <Activity className="w-4 h-4 text-slate-400 shrink-0" />
                   <span className="text-slate-500">Khung giờ:</span>
-                  <strong className="font-semibold text-slate-900">{getSessionTypeLabel(pkg.sessionType)}</strong>
+                  <strong className="font-semibold text-slate-900">{getReceptionLabel(pkg.receptionSchedules, activeBranchId || selectedBranchId || undefined)}</strong>
                 </div>
                 <div className="flex items-center gap-2 min-w-0">
                   <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
@@ -504,7 +504,7 @@ export default function PackageDetailClient({ slug }: PackageDetailClientProps) 
       </div>
 
       {/* GÓI KHÁM ĐÃ XEM GẦN ĐÂY */}
-      <RecentlyViewedSection selectedBranchId={activeBranchId} />
+      <RecentlyViewedSection />
     </div>
   );
 }

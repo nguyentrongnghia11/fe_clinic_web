@@ -34,7 +34,6 @@ export default function Step1PackageDoctorBlock({
   facilityPackages,
   healthPackage,
   onSelectHealthPackage,
-  selectedBranchId,
   doctorsForSelection,
   doctor,
   setDoctor,
@@ -92,7 +91,7 @@ export default function Step1PackageDoctorBlock({
       </div>
 
       {!isStage1Complete ? (
-        <div className="p-3 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 rounded-lg bg-slate-50/50 flex items-center justify-center gap-1.5">
+        <div className="p-3 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 rounded bg-slate-50/50 flex items-center justify-center gap-1.5">
           <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           <span>
             {isHealthPackage
@@ -105,7 +104,7 @@ export default function Step1PackageDoctorBlock({
         /* HIỂN THỊ DANH SÁCH GÓI KHÁM SỨC KHỎE ĐỊNH KỲ                             */
         /* ========================================================================= */
         facilityPackages.length === 0 ? (
-          <div className="p-4 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-lg bg-slate-50/50">
+          <div className="p-4 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded bg-slate-50/50">
             Cơ sở này hiện chưa có gói khám định kỳ khả dụng. Vui lòng chọn cơ sở khác.
           </div>
         ) : (
@@ -123,9 +122,9 @@ export default function Step1PackageDoctorBlock({
                       chooseDate("")
                     }
                   }}
-                  className={`p-3 rounded-lg transition-all cursor-pointer flex flex-col justify-between ${
+                  className={`p-3 rounded transition-all cursor-pointer flex flex-col justify-between ${
                     isSelected
-                      ? "border border-emerald-500 bg-white shadow-xs"
+                      ? "border border-slate-200 bg-[#28a745]/[0.06]"
                       : "border border-slate-200 bg-white hover:border-slate-300"
                   }`}
                 >
@@ -169,16 +168,16 @@ export default function Step1PackageDoctorBlock({
         /* HIỂN THỊ DANH SÁCH HOẶC BÁC SĨ ĐÃ CHỌN (KHI ĐẶT THEO BÁC SĨ)             */
         /* ========================================================================= */
         loadingDoctors ? (
-          <div className="p-4 text-center text-xs text-slate-400 border border-slate-200 rounded-lg bg-slate-50">
+          <div className="p-4 text-center text-xs text-slate-400 border border-slate-200 rounded bg-slate-50">
             Đang tải danh sách bác sĩ chuyên khoa...
           </div>
         ) : doctor && !isChangingDoctor ? (
           /* ======================================================================= */
           /* KHI ĐÃ CHỌN: CHỈ HIỂN THỊ DUY NHẤT BÁC SĨ ĐÃ CHỌN                       */
           /* ======================================================================= */
-          <div className="p-3.5 sm:p-4 rounded-xl border border-[#28a745] bg-[#28a745]/5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in duration-200">
+          <div className="p-3.5 sm:p-4 rounded border border-slate-200 bg-[#28a745]/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in duration-200">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="h-12 w-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 font-extrabold text-sm shrink-0 overflow-hidden border border-[#28a745] shadow-2xs">
+              <div className="h-12 w-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 font-extrabold text-sm shrink-0 overflow-hidden border border-slate-200 shadow-2xs">
                 {doctor.avatarUrl ? (
                   <img src={doctor.avatarUrl} alt={getDocFormattedName(doctor)} className="h-full w-full object-cover" />
                 ) : (
@@ -190,10 +189,6 @@ export default function Step1PackageDoctorBlock({
                   <h4 className="font-bold text-sm sm:text-base text-slate-900 truncate">
                     {getDocFormattedName(doctor)}
                   </h4>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-[#28a745]/10 text-[#218838] border border-[#28a745]/30">
-                    <Check className="w-3 h-3 text-[#28a745] stroke-[2.5]" />
-                    Đã chọn
-                  </span>
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5 truncate">
                   {doctor.experienceYears ? `${doctor.experienceYears} năm kinh nghiệm` : "Bác sĩ chuyên khoa"}
@@ -203,7 +198,7 @@ export default function Step1PackageDoctorBlock({
                   <span className="text-[11px] text-slate-500">
                     {isOnlineConsultation ? "Phí tư vấn trực tuyến:" : "Phí khám chuyên gia:"}
                   </span>
-                  <span className="text-sm sm:text-base font-black text-[#218838]">
+                  <span className="text-sm sm:text-base font-black">
                     {money(getDocFee(doctor))}
                   </span>
                 </div>
@@ -213,14 +208,14 @@ export default function Step1PackageDoctorBlock({
             <button
               type="button"
               onClick={() => setIsChangingDoctor(true)}
-              className="self-end sm:self-center shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#28a745]/40 bg-white hover:bg-[#28a745]/10 text-[#218838] text-xs font-bold transition shadow-2xs cursor-pointer"
+              className="self-end sm:self-center shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold transition shadow-2xs cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-[#28a745]" />
-              <span>Đổi bác sĩ khác</span>
+              <RotateCcw className="w-3.5 h-3.5 text-black" />
+              <span >Đổi bác sĩ khác</span>
             </button>
           </div>
         ) : doctorsForSelection.length === 0 ? (
-          <div className="p-4 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-lg bg-slate-50/50">
+          <div className="p-4 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded bg-slate-50/50">
             Hiện chưa có bác sĩ trực tại cơ sở hoặc chuyên khoa đã chọn. Vui lòng chọn tiêu chí khác.
           </div>
         ) : (
@@ -258,16 +253,16 @@ export default function Step1PackageDoctorBlock({
                       }
                       setIsChangingDoctor(false)
                     }}
-                    className={`p-3 rounded-lg transition-all cursor-pointer flex flex-col justify-between ${
+                    className={`p-3 rounded transition-all cursor-pointer flex flex-col justify-between ${
                       isSelected
-                        ? "border border-[#28a745] bg-[#28a745]/5 shadow-xs"
-                        : "border border-slate-200 bg-white hover:border-[#28a745]/60 hover:bg-[#28a745]/5"
+                        ? "border border-slate-200 bg-[#28a745]/[0.06]"
+                        : "border border-slate-200 bg-white hover:bg-slate-50"
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className={`h-9 w-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 font-extrabold text-[11px] shrink-0 overflow-hidden border ${isSelected ? "border-[#28a745]" : "border-slate-200"}`}>
+                          <div className={`h-9 w-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 font-extrabold text-[11px] shrink-0 overflow-hidden border border-slate-200`}>
                             {doc.avatarUrl ? (
                               <img src={doc.avatarUrl} alt={docFormattedName} className="h-full w-full object-cover" />
                             ) : (
@@ -309,7 +304,7 @@ export default function Step1PackageDoctorBlock({
             </div>
 
             {!doctor && (
-              <div className="p-2.5 rounded-lg border border-dashed border-emerald-200/80 bg-emerald-50/40 text-center text-xs text-emerald-900 font-medium flex items-center justify-center gap-2">
+              <div className="p-2.5 rounded border border-dashed border-emerald-200/80 bg-emerald-50/40 text-center text-xs text-emerald-900 font-medium flex items-center justify-center gap-2">
                 <Info className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                 <span>
                   {isOnlineConsultation
@@ -325,7 +320,7 @@ export default function Step1PackageDoctorBlock({
         /* HIỂN THỊ GÓI DỊCH VỤ KHÁM (KHI ĐẶT THEO CHUYÊN KHOA)                      */
         /* ========================================================================= */
         visibleSpecialtyServices.length === 0 ? (
-          <div className="p-4 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-lg bg-slate-50/50">
+          <div className="p-4 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded bg-slate-50/50">
             Hiện chưa có gói dịch vụ khám cho chuyên khoa này tại cơ sở đã chọn. Vui lòng chọn cơ sở khác.
           </div>
         ) : (
@@ -345,9 +340,9 @@ export default function Step1PackageDoctorBlock({
                         current ? { ...current, consultationFee: service.price } : current
                       )
                     }}
-                    className={`p-3 rounded-lg transition-all cursor-pointer flex flex-col justify-between ${
+                    className={`p-3 rounded transition-all cursor-pointer flex flex-col justify-between ${
                       isSelected
-                        ? "border border-emerald-500 bg-white shadow-xs"
+                        ? "border border-slate-200 bg-[#28a745]/[0.06]"
                         : "border border-slate-200 bg-white hover:border-slate-300"
                     }`}
                   >
@@ -373,7 +368,7 @@ export default function Step1PackageDoctorBlock({
 
                     <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-baseline justify-between">
                       <span className="text-[10px] text-slate-400">Chi phí dự kiến:</span>
-                      <span className={`text-xs sm:text-sm font-black ${isSelected ? "text-emerald-700" : "text-slate-900"}`}>
+                      <span className={`text-xs sm:text-sm font-black text-slate-900`}>
                         {money(service.price)}
                       </span>
                     </div>

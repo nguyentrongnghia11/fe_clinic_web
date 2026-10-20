@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, Variants } from "framer-motion";
 import { usePaginatedPosts } from "../hooks/usePost";
-import { Post, PostStatus } from "../models/post.model";
+import { Post } from "../models/post.model";
 import {
   ArrowLeft,
   ChevronDown,
@@ -29,7 +29,7 @@ const cardVariant: Variants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.4 } },
 };
 
-import { SAMPLE_POSTS, CATEGORY_TREE, TreeCategory } from "../mocks/post.mock";
+import { SAMPLE_POSTS, CATEGORY_TREE } from "../mocks/post.mock";
 
 const CategorySidebarList: React.FC = () => {
   const [page, setPage] = useState(1);
@@ -44,7 +44,7 @@ const CategorySidebarList: React.FC = () => {
   });
 
   const limit = 6;
-  const { data: apiData, isLoading } = usePaginatedPosts(page, limit);
+  const { data: apiData } = usePaginatedPosts(page, limit);
 
   const [postsList, setPostsList] = useState<Post[]>(SAMPLE_POSTS);
   const [totalPosts, setTotalPosts] = useState(SAMPLE_POSTS.length);
@@ -140,7 +140,6 @@ const CategorySidebarList: React.FC = () => {
   };
 
   // Featured news for sidebar (latest 5 posts)
-  const featuredPosts = SAMPLE_POSTS.slice(0, 5);
 
   return (
     <div className="w-full bg-white min-h-screen text-[#1A1A2E] font-sans pb-10 pt-4">

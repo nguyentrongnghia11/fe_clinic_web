@@ -1,7 +1,6 @@
 'use server'
 
 import axios from 'axios'
-import { cookies } from 'next/headers'
 import { withServerAuth } from '@/lib/server-auth'
 import * as bookingService from '../services/bookingService'
 
@@ -33,6 +32,7 @@ export async function getBookingInitAction(params: {
 }
 
 export async function getBookingSlotsAction(params: {
+  bookingMethodCode?: string
   branchId?: string
   date?: string
   specialtyId?: string

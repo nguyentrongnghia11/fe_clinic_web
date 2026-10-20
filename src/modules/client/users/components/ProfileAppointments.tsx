@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { BarcodeFormat, QRCodeWriter } from "@zxing/library";
 import { CalendarPlus, Download, AlertTriangle, X, RotateCcw, CreditCard, CheckCircle2, Loader2, Search, Video } from "lucide-react";
-import { getCheckInPassAction, getMyAppointmentsAction, getMyClinicalOrderPassAction, getGoogleCalendarUrlAction, downloadIcsAction, cancelMyAppointmentAction, getBanksAction, lookupBankAccountAction } from "@/modules/client/booking/actions/booking.actions";
+import { getCheckInPassAction, getMyAppointmentsAction, getGoogleCalendarUrlAction, downloadIcsAction, cancelMyAppointmentAction, getBanksAction, lookupBankAccountAction } from "@/modules/client/booking/actions/booking.actions";
 import type { CheckInPass, ClinicalOrderPass, MyAppointment } from "@/modules/client/booking/services/bookingService";
 import { getDoctorSlug, getBranchSlug } from "@/common/utils/slug";
 import { isAuthenticationError } from "@/modules/client/booking/utils/bookingHelpers";
@@ -106,21 +106,6 @@ export function ProfileAppointments() {
     }
     setPassLoading("");
   };
-  const showClinicalPass = async (id: string) => {
-    setClinicalLoading(id); setError("");
-    const result = await getMyClinicalOrderPassAction(id);
-    if (result.success) {
-      setClinicalPass(result.data);
-    } else {
-      if (isAuthenticationError(result.error)) {
-        setIsRedirecting(true);
-        router.replace(`/login?redirect=${encodeURIComponent("/profile/appointments")}`);
-        return;
-      }
-      setError(result.error);
-    }
-    setClinicalLoading("");
-  };
 
   if (isRedirecting) {
     return (
@@ -165,7 +150,7 @@ export function ProfileAppointments() {
           || item.service?.name
           || (item.specialty ? `Khám chuyên khoa ${item.specialty}` : (item.doctor ? `Khám với ${item.doctor.fullName}` : "Lịch khám"));
       return (
-        <article key={item.id} className="rounded-xl border border-slate-200 bg-white shadow-2xs transition hover:border-slate-300 overflow-hidden">
+        <article key={item.id} className="rounded-xl border border-slate-200 bg-[#28a745]/[0.06] shadow-2xs transition hover:border-slate-300 overflow-hidden">
           <div className="grid gap-4 p-4 sm:p-5 md:grid-cols-[1fr_220px] md:items-center">
             <div>
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -359,7 +344,6 @@ function ClinicalPassModal({ pass, onClose }: { pass: ClinicalOrderPass; onClose
   );
 }
 
-function Detail({ label, value }: { label: string; value: string }) { return <div className="border-b border-r border-slate-200 p-3"><dt className="text-[11px] uppercase tracking-wide text-slate-400">{label}</dt><dd className="mt-1 font-medium text-slate-700">{value}</dd></div> }
 
 function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) {
   const matrix = new QRCodeWriter().encode(pass.qrPayload, BarcodeFormat.QR_CODE, 33, 33, new Map());
@@ -369,7 +353,6 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
 
   const birthYear = pass.patient?.dateOfBirth ? pass.patient.dateOfBirth.slice(0, 4) : "";
   const genderLabel = pass.patient?.gender === "MALE" ? "Nam" : pass.patient?.gender === "FEMALE" ? "Nữ" : "";
-  const patientSubInfo = [birthYear, genderLabel].filter(Boolean).join(" – ");
 
   const doctorTitle = pass.doctor
     ? `${pass.doctor.academicRank ? pass.doctor.academicRank + " " : ""}${pass.doctor.fullName}`

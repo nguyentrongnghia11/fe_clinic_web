@@ -275,7 +275,7 @@ export function useWebRTC({
       }
     });
 
-    socket.on("telehealth:peer-left", (data) => {
+    socket.on("telehealth:peer-left", () => {
       setIsPeerInRoom(false);
       setRemoteStream(null);
       setConnectionStatus("waiting_peer");

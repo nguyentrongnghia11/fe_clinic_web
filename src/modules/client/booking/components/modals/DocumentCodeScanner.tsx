@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { BrowserMultiFormatReader, DecodeHintType, BarcodeFormat } from '@zxing/library'
 import { parseDocumentCode, type ScannedDocument } from '../../utils/documentQrParser'
@@ -305,9 +305,9 @@ export function DocumentCodeScanner({ onScanned }: Props) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center justify-center gap-2 h-9 px-3.5 text-xs font-semibold rounded-lg border border-emerald-600 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition active:scale-95 cursor-pointer shadow-xs whitespace-nowrap"
+        className="inline-flex items-center justify-center gap-2 h-9 px-3.5 text-xs font-semibold rounded-lg border border-brand/30 bg-brand/5 text-primary-700 hover:border-brand hover:bg-brand/10 transition active:scale-95 cursor-pointer shadow-xs whitespace-nowrap"
       >
-        <QrCode className="w-4 h-4 text-emerald-600 shrink-0" />
+        <QrCode className="w-4 h-4 text-primary-700 shrink-0" />
         <span>Quét mã QR / CCCD</span>
       </button>
 

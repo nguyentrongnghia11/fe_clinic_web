@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   XCircle,
   Eye,
-  MapPin,
   Calendar,
   Building2,
   Search,
@@ -18,7 +17,6 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { UserService } from "../services/user.service";
-import { toast } from "react-hot-toast";
 
 interface Transaction {
   id: string;

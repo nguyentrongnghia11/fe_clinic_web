@@ -95,11 +95,11 @@ export function useBookingSelection({
   }, [requestedDoctor, requestedBranchId, requestedSpecialtyId])
 
   useEffect(() => {
-    if (appointmentBranches.length > 0) {
+    if (selectedBranchId && appointmentBranches.length > 0) {
       const isValid = appointmentBranches.some((b: any) => b.id === selectedBranchId)
       if (!isValid) {
-        setSelectedBranchId(appointmentBranches[0].id)
-        setHealthPackageBranchId(appointmentBranches[0].id)
+        setSelectedBranchId("")
+        setHealthPackageBranchId("")
       }
     }
   }, [appointmentBranches, selectedBranchId])

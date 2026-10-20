@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useBehaviorTracker } from "@/common/hooks/useBehaviorTracker";
 import { getBranchSlug, getServicePackageSlug, toSlug } from "@/common/utils/slug";
@@ -17,7 +17,6 @@ interface ExploreHealthPackagesSectionProps {
 export default function ExploreHealthPackagesSection({
   homepage,
   loadingHomepage,
-  selectedBranchId,
 }: ExploreHealthPackagesSectionProps) {
   const [activeTab, setActiveTab] = useState<"general" | "recent">("general");
   const { recentlyViewed, clearRecentlyViewed } = useBehaviorTracker();
@@ -149,9 +148,6 @@ export default function ExploreHealthPackagesSection({
               <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
                 {recentlyViewed.slice(0, 4).map((pkg) => {
                   const packageSlug = pkg.code ? toSlug(pkg.code) : toSlug(pkg.name);
-                  const bookingHref = `/dat-lich?type=health-package&package=${packageSlug}${
-                    selectedBranchId ? `&branch=${selectedBranchId}` : ""
-                  }`;
                   const detailHref = `/dich-vu/${packageSlug}`;
 
                   return (
@@ -164,10 +160,10 @@ export default function ExploreHealthPackagesSection({
                         "Gói khám và tư vấn chuyên khoa toàn diện tại hệ thống VitaCare Clinic."
                       }
                       price={pkg.price}
-                      href={bookingHref}
+                      href={detailHref}
                       detailHref={detailHref}
                       image={pkg.image}
-                      actionLabel="Đặt khám ngay"
+                      actionLabel="Xem lịch khám"
                       buttonVariant="primary"
                     />
                   );

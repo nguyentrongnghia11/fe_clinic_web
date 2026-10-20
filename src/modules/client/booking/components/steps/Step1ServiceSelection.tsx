@@ -2,16 +2,14 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react"
 import { searchAnalytics } from '@/common/utils/searchAnalytics'
-import { RotateCcw, Calendar, Lock } from "lucide-react"
+import { Lock } from "lucide-react"
 import type { Doctor, SpecialtyService, TimeSlot as Slot } from "../../services/bookingService"
 import { getDoctorName } from "../../utils/bookingHelpers"
 import { calculateBranchDistances } from "../../utils/locationDistanceHelper"
-import { useBookingModalStore } from "../../stores/bookingModal.store"
 
 import CalendarPickerModal from "../modals/CalendarPickerModal"
 import SpecialtySelectionModal from "../modals/SpecialtySelectionModal"
 import BranchSelectionModal from "../modals/BranchSelectionModal"
-import FollowupBanner from "../FollowupBanner"
 
 import Step1SpecialtyBranchBlock from "./step1/Step1SpecialtyBranchBlock"
 import Step1PackageDoctorBlock from "./step1/Step1PackageDoctorBlock"
@@ -96,11 +94,7 @@ export default function Step1ServiceSelection({
   selectTimeSlot,
   doctor,
   setDoctor,
-  selectedDoctorSlotId,
   setSelectedDoctorSlotId,
-  isFollowupMode = false,
-  followupDiagnosis,
-  followupLastVisitDate,
   activeProfile,
   bookingFlow,
   choosesDoctor,
@@ -113,8 +107,7 @@ export default function Step1ServiceSelection({
   facilityPackages = [],
   onSelectHealthPackage,
 }: Step1ExactImageLayoutProps) {
-  const { openFollowupModal } = useBookingModalStore()
-  const { trackViewPackage, trackDropOff } = useBehaviorTracker()
+  const { trackViewPackage } = useBehaviorTracker()
   const [openSpecialtyModal, setOpenSpecialtyModal] = useState(false)
   const [openBranchModal, setOpenBranchModal] = useState(false)
   const [showCalendarModal, setShowCalendarModal] = useState(false)
@@ -137,8 +130,7 @@ export default function Step1ServiceSelection({
     const specId = (healthPackage as any)?.specialtyId || (healthPackage as any)?.specialty?.id || specialtyService?.specialtyId
 
     trackViewPackage(String(pkgId), specId ? Number(specId) : undefined)
-    trackDropOff(String(pkgId), specId ? Number(specId) : undefined)
-  }, [healthPackage, specialtyService, trackViewPackage, trackDropOff])
+  }, [healthPackage, specialtyService, trackViewPackage])
 
   // 1. Tính toán các ngày có lịch khám khả dụng
   const displayDates = useMemo(() => {
@@ -210,8 +202,6 @@ export default function Step1ServiceSelection({
     return Array.from(map.values()).sort((a, b) => a.startTime.localeCompare(b.startTime))
   }, [slots])
 
-  const morningSlots = uniqueSlots.filter((s) => Number(s.startTime.slice(0, 2)) < 12)
-  const afternoonSlots = uniqueSlots.filter((s) => Number(s.startTime.slice(0, 2)) >= 12)
 
   // 3. Tính khoảng cách địa lý
   const branchDistanceAnalysis = useMemo(() => {
@@ -254,79 +244,13 @@ export default function Step1ServiceSelection({
 
   // Danh sách bác sĩ trực ca theo slot giờ đã chọn
   const currentSlotDoctors = useMemo(() => {
-    if (!time || !slots || slots.length === 0) return []
-    const matched = slots.find((s) => s.startTime === time)
-    if (matched?.availableDoctors && matched.availableDoctors.length > 0) {
-      return matched.availableDoctors
-    }
-    if (matched?.doctor && matched.doctor.id) {
-      return [
-        {
-          id: matched.doctor.id,
-          slotId: matched.doctorSlotId || matched.id,
-          displayName: matched.doctor.displayName || (matched.doctor as any).fullName,
-          fullName: (matched.doctor as any).fullName || matched.doctor.displayName,
-          academicRank: (matched.doctor as any).academicRank,
-          avatarUrl: matched.doctor.avatarUrl,
-          experienceYears: matched.doctor.experienceYears,
-          consultationFee: bookingFlow === "online-consultation"
-            ? Number((matched.doctor as any).onlineConsultationFee || matched.doctor.consultationFee || 200000)
-            : matched.doctor.consultationFee,
-        },
-      ]
-    }
-    if (doctor && doctor.id && doctor.displayName !== "Tiếp nhận chuyên khoa") {
-      return [
-        {
-          id: doctor.id,
-          slotId: selectedDoctorSlotId || "",
-          displayName: doctor.displayName,
-          fullName: (doctor as any).fullName || doctor.displayName,
-          academicRank: (doctor as any).academicRank,
-          avatarUrl: doctor.avatarUrl,
-          experienceYears: doctor.experienceYears,
-          consultationFee: bookingFlow === "online-consultation"
-            ? Number((doctor as any).onlineConsultationFee || doctor.consultationFee || 200000)
-            : doctor.consultationFee,
-        },
-      ]
-    }
-    return []
-  }, [time, slots, doctor, selectedDoctorSlotId, bookingFlow])
+    if (!time) return []
+    const matched = slots.find((slot) => slot.startTime === time)
+    return matched?.availableDoctors?.filter((item) => (item.remainingSlots ?? 0) > 0) || []
+  }, [slots, time])
 
   return (
     <div className="space-y-4">
-      {/* 1. BANNER TÁI KHÁM */}
-      {isFollowupMode && doctor && (
-        <FollowupBanner
-          doctor={doctor}
-          branchName={branchName(selectedBranchId)}
-          diagnosis={followupDiagnosis}
-          lastVisitDate={followupLastVisitDate}
-        />
-      )}
-
-      {isFollowupMode && !doctor && (
-        <div className="p-5 sm:p-6 rounded-lg border border-dashed border-slate-300 bg-slate-50/50 text-center">
-          <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-600 mx-auto flex items-center justify-center mb-2.5 border border-slate-200">
-            <RotateCcw className="w-4 h-4 text-slate-600" />
-          </div>
-          <h4 className="text-sm sm:text-base font-bold text-slate-900">
-            Chọn ca khám đã hoàn thành để đặt lịch tái khám
-          </h4>
-          <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto leading-relaxed">
-            Hệ thống cần biết bạn muốn tái khám cho ca khám hoặc chuyên khoa nào đã khám xong tại VitaCare để bác sĩ chuẩn bị phác đồ.
-          </p>
-          <button
-            type="button"
-            onClick={() => openFollowupModal()}
-            className="mt-3.5 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer"
-          >
-            <Calendar className="w-3.5 h-3.5" />
-            <span>Mở danh sách ca khám đã xong</span>
-          </button>
-        </div>
-      )}
 
       {/* 2. KHỐI 1: CHUYÊN KHOA & CƠ SỞ Y TẾ */}
       <Step1SpecialtyBranchBlock
@@ -428,9 +352,7 @@ export default function Step1ServiceSelection({
               isStage4Complete={isStage4Complete}
               isHealthPackage={isHealthPackage}
               isDoctorFlow={isDoctorFlow}
-              slots={slots}
-              morningSlots={morningSlots}
-              afternoonSlots={afternoonSlots}
+              slots={uniqueSlots}
               time={time}
               selectTimeSlot={selectTimeSlot}
               currentSlotDoctors={currentSlotDoctors}

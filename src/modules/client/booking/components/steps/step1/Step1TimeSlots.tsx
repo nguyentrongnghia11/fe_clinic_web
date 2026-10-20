@@ -10,8 +10,6 @@ export interface Step1TimeSlotsProps {
   isHealthPackage: boolean
   isDoctorFlow: boolean
   slots: Slot[]
-  morningSlots: Slot[]
-  afternoonSlots: Slot[]
   time: string
   selectTimeSlot: (timeStr: string) => void
   currentSlotDoctors: any[]
@@ -29,8 +27,6 @@ export default function Step1TimeSlots({
   isHealthPackage,
   isDoctorFlow,
   slots,
-  morningSlots,
-  afternoonSlots,
   time,
   selectTimeSlot,
   currentSlotDoctors,
@@ -41,6 +37,16 @@ export default function Step1TimeSlots({
   selectedSpecialtyId,
   specialty,
 }: Step1TimeSlotsProps) {
+  const periods = [
+    { code: "MORNING", label: "Buổi sáng" },
+    { code: "AFTERNOON", label: "Buổi chiều" },
+    { code: "EVENING", label: "Buổi tối" },
+  ] as const
+  const groups = periods.map((period) => ({
+    ...period,
+    slots: slots.filter((slot) => slot.period === period.code),
+  })).filter((group) => group.slots.length > 0)
+
   return (
     <div className="pt-2.5 border-t border-slate-100">
       <div className="flex items-center justify-between mb-2">
@@ -48,38 +54,30 @@ export default function Step1TimeSlots({
           KHUNG GIỜ CÒN TRỐNG
         </span>
         <span className="text-[10px] text-slate-400 font-medium">
-          Giờ làm việc: 07:30 - 16:30
+          Chọn khung giờ tiếp nhận
         </span>
       </div>
 
       {!isStage3Complete ? (
-        <div className="p-3 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 rounded-lg bg-slate-50/50 flex items-center justify-center gap-1.5">
+        <div className="p-3 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 rounded bg-slate-50/50 flex items-center justify-center gap-1.5">
           <Calendar className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
           <span>Vui lòng bấm chọn một ngày khám ở trên để xem các khung giờ tiếp đón còn trống.</span>
         </div>
       ) : slots.length === 0 ? (
-        <div className="p-3 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 rounded-lg bg-slate-50/50">
+        <div className="p-3 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 rounded bg-slate-50/50">
           Không có khung giờ nhận khám trong ngày này. Vui lòng chọn ngày khác.
         </div>
       ) : (
         <div className="space-y-3">
           <div className="grid gap-4 sm:grid-cols-2 items-start">
-            {/* CỘT TRÁI: BUỔI SÁNG */}
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 pb-1 border-b border-slate-100">
-                <span className="text-xs font-bold text-slate-800">Buổi sáng</span>
-                <span className="text-[10px] font-medium text-slate-400">
-                  ({morningSlots.length} khung giờ)
-                </span>
-              </div>
-
-              {morningSlots.length === 0 ? (
-                <div className="py-2.5 px-3 text-center text-[11px] text-slate-400 bg-slate-50 rounded-lg border border-slate-100">
-                  Hết khung giờ buổi sáng
+            {groups.map((group) => (
+              <div key={group.code} className="space-y-1.5">
+                <div className="flex items-center gap-1.5 pb-1 border-b border-slate-100">
+                  <span className="text-xs font-bold text-slate-800">{group.label}</span>
+                  <span className="text-[10px] font-medium text-slate-400">({group.slots.length} khung giờ)</span>
                 </div>
-              ) : (
                 <div className="grid grid-cols-2 gap-1.5">
-                  {morningSlots.map((slot) => {
+                  {group.slots.map((slot) => {
                     const isSelected = time === slot.startTime
                     const isFull = slot.remainingCapacity <= 0
                     const remainingPct = Math.round((slot.remainingCapacity / (slot.capacity || 1)) * 100)
@@ -89,19 +87,17 @@ export default function Step1TimeSlots({
                         key={slot.id}
                         type="button"
                         disabled={isFull}
+                        aria-pressed={isSelected}
                         onClick={() => selectTimeSlot(slot.startTime)}
                         title={`Còn ${slot.remainingCapacity}/${slot.capacity} chỗ (${remainingPct}% trống)`}
-                        className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`py-1.5 px-2 rounded text-[11px] font-semibold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                           isSelected
-                            ? "border border-emerald-500 bg-white text-slate-900 shadow-xs"
+                            ? "border-slate-200 bg-[#28a745] text-white"
                             : isFull
                               ? "border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed"
                               : "border border-slate-200 bg-white hover:border-slate-300 text-slate-700"
                         }`}
                       >
-                        {isSelected && (
-                          <Check className="h-3 w-3 text-emerald-600 stroke-[2.5]" />
-                        )}
                         <span>
                           {slot.startTime} - {slot.endTime}
                         </span>
@@ -110,63 +106,13 @@ export default function Step1TimeSlots({
                     )
                   })}
                 </div>
-              )}
-            </div>
-
-            {/* CỘT PHẢI: BUỔI CHIỀU */}
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 pb-1 border-b border-slate-100">
-                <span className="text-xs font-bold text-slate-800">Buổi chiều</span>
-                <span className="text-[10px] font-medium text-slate-400">
-                  ({afternoonSlots.length} khung giờ)
-                </span>
               </div>
-
-              {afternoonSlots.length === 0 ? (
-                <div className="py-2.5 px-3 text-center text-[11px] text-slate-400 bg-slate-50 rounded-lg border border-slate-100">
-                  Hết khung giờ buổi chiều
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-1.5">
-                  {afternoonSlots.map((slot) => {
-                    const isSelected = time === slot.startTime
-                    const isFull = slot.remainingCapacity <= 0
-                    const isAfterHours = Number(slot.startTime.slice(0, 2)) >= 16
-                    const remainingPct = Math.round((slot.remainingCapacity / (slot.capacity || 1)) * 100)
-
-                    return (
-                      <button
-                        key={slot.id}
-                        type="button"
-                        disabled={isFull}
-                        onClick={() => selectTimeSlot(slot.startTime)}
-                        title={`Còn ${slot.remainingCapacity}/${slot.capacity} chỗ (${remainingPct}% trống)${isAfterHours ? " - Ngoài giờ" : ""}`}
-                        className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                          isSelected
-                            ? "border border-emerald-500 bg-white text-slate-900 shadow-xs"
-                            : isFull
-                              ? "border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed"
-                              : "border border-slate-200 bg-white hover:border-slate-300 text-slate-700"
-                        }`}
-                      >
-                        {isSelected && (
-                          <Check className="h-3 w-3 text-emerald-600 stroke-[2.5]" />
-                        )}
-                        <span>
-                          {slot.startTime} - {slot.endTime}
-                        </span>
-                        {isFull && <span className="text-[9px] font-normal text-slate-400">(Hết)</span>}
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
+            ))}
           </div>
 
           {/* THÔNG BÁO TIẾP ĐÓN ĐỐI VỚI GÓI KHÁM SỨC KHỎE */}
           {isStage4Complete && isHealthPackage && (
-            <div className="pt-2.5 border-t border-slate-100 flex items-center gap-2 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium animate-in fade-in duration-200">
+            <div className="pt-2.5 border-t border-slate-100 flex items-center gap-2 p-3 rounded bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium animate-in fade-in duration-200">
               <Check className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>
                 Hệ thống đã tự động giữ chỗ tiếp đón lúc <strong>{time}</strong> tại cơ sở. Bác sĩ chuyên khoa phụ trách thăm khám và tư vấn kết quả sẽ do phòng khám điều phối theo ca trực.
@@ -182,11 +128,6 @@ export default function Step1TimeSlots({
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
                     Bác sĩ phụ trách thăm khám
                   </span>
-                  {currentSlotDoctors.length > 1 && (
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      {currentSlotDoctors.length} bác sĩ trực ca (Bấm để chọn)
-                    </span>
-                  )}
                 </div>
                 <span className="text-[11px] text-slate-500 font-medium">
                   Khung giờ: <strong className="text-slate-800">{time}</strong>
@@ -222,17 +163,17 @@ export default function Step1TimeSlots({
                             setSelectedDoctorSlotId(docItem.slotId)
                           }
                         }}
-                        className={`p-2.5 rounded-lg border transition-all cursor-pointer flex items-center justify-between shadow-xs ${
+                        className={`p-2.5 rounded border transition-all cursor-pointer flex items-center justify-between shadow-xs ${
                           isSelected
-                            ? "border-emerald-600 bg-emerald-50/50 ring-1 ring-emerald-500/30"
-                            : "border-slate-200 bg-white hover:border-emerald-300 hover:bg-slate-50/60"
+                            ? "border-slate-200 bg-[#28a745]/[0.06]"
+                            : "border-slate-200 bg-white hover:bg-slate-50/60"
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div
                             className={`h-9 w-9 rounded-full font-extrabold text-[11px] flex items-center justify-center shrink-0 overflow-hidden border ${
                               isSelected
-                                ? "bg-emerald-100 text-emerald-900 border-emerald-300"
+                                ? "bg-[#28a745]/10 text-[#218838] border-slate-200"
                                 : "bg-slate-100 text-slate-700 border-slate-200"
                             }`}
                           >
@@ -289,7 +230,7 @@ export default function Step1TimeSlots({
                   })}
                 </div>
               ) : (
-                <div className="p-2.5 rounded-lg border border-dashed border-slate-200 bg-slate-50 text-center text-[11px] text-slate-500">
+                <div className="p-2.5 rounded border border-dashed border-slate-200 bg-slate-50 text-center text-[11px] text-slate-500">
                   Phòng khám sẽ tự phân bổ bác sĩ chuyên khoa phù hợp theo ca trực.
                 </div>
               )}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { use } from "react";
+import { use } from "react";
 import PatientTelehealthRoom from "@/modules/client/telehealth/components/PatientTelehealthRoom";
 
 interface PageProps {

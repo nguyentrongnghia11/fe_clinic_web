@@ -14,7 +14,6 @@ import {
   Search,
   X,
   ChevronDown,
-  ChevronRight,
   Home,
   Building2,
   Newspaper,
@@ -40,7 +39,6 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [mounted, setMounted] = useState(false);
   const { data: navigation } = useNavigationQuery();
-  const selectedBranchId = useDirectoryStore((state) => state.selectedBranchId);
   const { data: homepage } = useHomepageQuery("");
   const setDoctorSearch = useDirectoryStore((state) => state.setDoctorSearch);
   const serviceGroups = homepage?.bookingMethods.length ? [{ number: 1, label: 'Hình thức đặt khám', items: homepage.bookingMethods.map((method) => ({ label: method.displayName, href: method.route || '/dat-lich' })) }, ...SERVICE_GROUPS.slice(1)] : SERVICE_GROUPS;

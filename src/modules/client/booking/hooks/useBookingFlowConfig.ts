@@ -28,7 +28,7 @@ export function useBookingFlowConfig({ directory, doctors }: UseBookingFlowConfi
   }, [bookingFlow])
 
   const choosesDoctor = bookingFlow === "online-consultation" || bookingFlow === "doctor" || isFollowupMode
-  const isDoctorShiftBooking = bookingFlow === "doctor" || bookingFlow === "online-consultation"
+  const isDoctorShiftBooking = choosesDoctor
   const showsDoctorPicker = choosesDoctor
   const isHealthPackage = bookingFlow === "health-package"
   const hasDoctorStep = !choosesDoctor && !isHealthPackage

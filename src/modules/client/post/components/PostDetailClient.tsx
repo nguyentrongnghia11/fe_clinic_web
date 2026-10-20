@@ -8,12 +8,10 @@ import {
   Calendar,
   ArrowLeft,
   Share2,
-  Newspaper,
   Hash,
   Mail,
   ChevronRight,
   List,
-  Folder,
 } from "lucide-react";
 import { getFallbackPost, MOCK_RECENT_POSTS } from "../mocks/post.mock";
 

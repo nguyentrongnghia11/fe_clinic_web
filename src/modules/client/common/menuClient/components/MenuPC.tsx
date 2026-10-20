@@ -8,11 +8,8 @@ import {
   FileText,
   UserCog,
   Key,
-  Heart,
   LogOut,
   ShieldCheck,
-  Stethoscope,
-  Building2,
   ChevronDown,
   Search,
   CreditCard,
@@ -32,7 +29,6 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const pathname = usePathname();
   const { data: navigation } = useNavigationQuery();
-  const selectedBranchId = useDirectoryStore((state) => state.selectedBranchId);
   const { data: homepage } = useHomepageQuery("");
   const setDoctorSearch = useDirectoryStore((state) => state.setDoctorSearch);
 

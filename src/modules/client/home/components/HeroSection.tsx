@@ -12,7 +12,6 @@ import {
   Stethoscope,
   UserCheck,
   Video,
-  CalendarClock,
   Clock,
   Users,
 } from "lucide-react";
@@ -40,10 +39,8 @@ export type HeroSectionProps = {
 
 export default function HeroSection({
   homepage,
-  loadingHomepage,
   selectedBranchId = "",
   hideSearchBar = false,
-  badgeText = "Hệ thống y tế đạt chuẩn quốc tế",
   title,
   description = "Hơn 350+ bác sĩ chuyên khoa giỏi. Đặt lịch khám nhanh chóng, chủ động thời gian.",
 }: HeroSectionProps) {
@@ -66,15 +63,9 @@ export default function HeroSection({
     },
     {
       id: "online",
-      title: "Gọi video bác sĩ",
+      title: "Tư vấn online",
       icon: Video,
       href: `/bac-si?type=online-consultation${branchSlug ? `&branch=${branchSlug}` : ""}`,
-    },
-    {
-      id: "followup",
-      title: "Tái khám theo hẹn",
-      icon: CalendarClock,
-      href: `/dat-lich?flow=followup${branchSlug ? `&branch=${branchSlug}` : ""}`,
     },
     {
       id: "after-hours",
@@ -132,7 +123,7 @@ export default function HeroSection({
                 href="#dich-vu"
                 className="w-full sm:w-auto justify-center sm:justify-start text-slate-700 hover:text-[#28a745] font-semibold text-sm transition-colors cursor-pointer py-2 flex items-center gap-1.5"
               >
-                <span>Xem Gói Khám &amp; Bảng Giá</span>
+                <span>Xem Tất Cả Gói Khám </span>
                 <ArrowRight className="w-4 h-4" />
               </a>
             </div>

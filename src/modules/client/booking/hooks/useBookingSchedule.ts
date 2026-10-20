@@ -6,6 +6,7 @@ import { getBookingSlotsAction } from "../actions/booking.actions"
 import type { HealthPackage } from "@/modules/client/directory/types/directory.types"
 
 export interface UseBookingScheduleOptions {
+  bookingMethodCode?: string
   isHealthPackage: boolean
   isDoctorShiftBooking: boolean
   choosesDoctor: boolean
@@ -20,48 +21,55 @@ export interface UseBookingScheduleOptions {
   handleActionError: (msg: string) => void
 }
 
+const EMPTY_DOCTOR_DETAILS = {
+  branchId: "", firstName: "", lastName: "", email: "", bio: "", specialtyID: "", specialtyName: "",
+}
+
 /** Map CalculatedSlot (từ BFF) sang TimeSlot shape dùng trong UI */
-function mapCalculatedSlots(
-  calculatedSlots: CalculatedSlot[],
-  doctor: Doctor | null,
-): Slot[] {
-  return calculatedSlots.map((s) => ({
-    id: s.representativeSlotId || `${s.startTime}`,
-    startTime: s.startTime,
-    endTime: s.endTime,
-    isAvailable: !s.isFull,
-    capacity: s.totalCapacity,
-    occupiedCount: s.occupiedCount,
-    remainingCapacity: s.remainingSlots,
-    doctorSlotId: s.representativeSlotId,
-    doctor: s.doctors?.[0]
-      ? ({
-          id: s.doctors[0].doctorId,
-          displayName: s.doctors[0].doctorName,
-          fullName: s.doctors[0].doctorName,
-          academicRank: s.doctors[0].academicRank,
-          avatarUrl: s.doctors[0].avatarUrl || "",
-          experienceYears: s.doctors[0].experienceYears,
-          consultationFee: s.doctors[0].consultationFee,
-        } as any)
-      : doctor || undefined,
-    availableDoctors: s.doctors?.map((d) => ({
-      id: d.doctorId,
-      slotId: d.slotId,
-      displayName: d.doctorName,
-      fullName: d.doctorName,
-      academicRank: d.academicRank,
-      avatarUrl: d.avatarUrl || "",
-      experienceYears: d.experienceYears,
-      consultationFee: d.consultationFee,
-      roomName: d.roomName,
-      remainingSlots: d.remainingSlots,
-    })) || [],
-  }))
+function mapCalculatedSlots(calculatedSlots: CalculatedSlot[]): Slot[] {
+  return calculatedSlots.map((slot) => {
+    const doctors = slot.doctors.filter((doctor) => doctor.remainingSlots > 0)
+    const firstDoctor = doctors[0]
+    return {
+      id: firstDoctor?.slotId || slot.representativeSlotId,
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+      period: slot.period,
+      isAvailable: !slot.isFull && doctors.length > 0,
+      capacity: slot.totalCapacity,
+      occupiedCount: slot.occupiedCount,
+      remainingCapacity: slot.remainingSlots,
+      doctorSlotId: firstDoctor?.slotId,
+      doctor: firstDoctor ? {
+        ...EMPTY_DOCTOR_DETAILS,
+        id: firstDoctor.doctorId,
+        displayName: firstDoctor.doctorName,
+        fullName: firstDoctor.doctorName,
+        academicRank: firstDoctor.academicRank,
+        avatarUrl: firstDoctor.avatarUrl || "",
+        experienceYears: firstDoctor.experienceYears ?? null,
+        consultationFee: firstDoctor.consultationFee,
+        onlineConsultationFee: firstDoctor.onlineConsultationFee,
+      } : undefined,
+      availableDoctors: doctors.map((doctor) => ({
+        id: doctor.doctorId,
+        slotId: doctor.slotId,
+        displayName: doctor.doctorName,
+        fullName: doctor.doctorName,
+        academicRank: doctor.academicRank,
+        avatarUrl: doctor.avatarUrl || "",
+        experienceYears: doctor.experienceYears,
+        consultationFee: doctor.consultationFee,
+        onlineConsultationFee: doctor.onlineConsultationFee,
+        roomName: doctor.roomName,
+        remainingSlots: doctor.remainingSlots,
+      })),
+    }
+  })
 }
 
 export function useBookingSchedule({
-  isHealthPackage,
+  bookingMethodCode,
   isDoctorShiftBooking,
   choosesDoctor,
   doctor,
@@ -88,7 +96,8 @@ export function useBookingSchedule({
   // → tránh Effect 2 gọi API lần 2 cho cùng ngày đó
   const autoLoadedDateRef = useRef("")
 
-  const activeBranchId = selectedBranchId || healthPackageBranchId || doctor?.branchId || undefined
+  const activeBranchId = selectedBranchId || healthPackageBranchId ||
+    ((choosesDoctor || isDoctorShiftBooking) ? doctor?.branchId : undefined)
   const activeSpecialtyId = selectedSpecialtyId || undefined
   const activeDoctorId = (choosesDoctor || isDoctorShiftBooking) ? doctor?.id : undefined
   const activePackageId = specialtyService?.id || healthPackage?.id || undefined
@@ -107,8 +116,16 @@ export function useBookingSchedule({
     setDate("")
     setTime("")
     setSlots([])
+    setSelectedDoctorSlotId("")
+    setAvailableDoctors([])
+
+    if (!bookingMethodCode || (!activeBranchId && bookingMethodCode !== "ONLINE_CONSULTATION")) {
+      setLoadingSlots(false)
+      return
+    }
 
     void getBookingSlotsAction({
+      bookingMethodCode,
       branchId: activeBranchId,
       specialtyId: activeSpecialtyId,
       doctorId: activeDoctorId,
@@ -134,7 +151,7 @@ export function useBookingSchedule({
 
         if (res.data.slots?.length) {
           autoLoadedDateRef.current = firstDate
-          setSlots(mapCalculatedSlots(res.data.slots, doctor))
+          setSlots(mapCalculatedSlots(res.data.slots))
         } else {
           setSlots([])
         }
@@ -154,20 +171,21 @@ export function useBookingSchedule({
     return () => {
       isCancelled = true
     }
-  }, [activeBranchId, activeSpecialtyId, activeDoctorId, activePackageId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [bookingMethodCode, activeBranchId, activeSpecialtyId, activeDoctorId, activePackageId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─────────────────────────────────────────────────────────────
   // Effect 2: User chủ động chọn ngày khác → tải slots mới
   // Bỏ qua nếu ngày này đã được Effect 1 load sẵn
   // ─────────────────────────────────────────────────────────────
   useEffect(() => {
-    if (!date || date === autoLoadedDateRef.current) return
+    if (!bookingMethodCode || !date || date === autoLoadedDateRef.current) return
 
     let isCancelled = false
     setLoadingSlots(true)
     setSlotError("")
 
     void getBookingSlotsAction({
+      bookingMethodCode,
       branchId: activeBranchId,
       specialtyId: activeSpecialtyId,
       doctorId: activeDoctorId,
@@ -185,7 +203,7 @@ export function useBookingSchedule({
       }
 
       if (res.data.slots?.length) {
-        setSlots(mapCalculatedSlots(res.data.slots, doctor))
+        setSlots(mapCalculatedSlots(res.data.slots))
       } else {
         setSlots([])
       }
@@ -243,48 +261,38 @@ export function useBookingSchedule({
   }
 
   const selectTimeSlot = (timeStr: string) => {
-    setTime(timeStr)
     setError("")
-    const matchedSlot = slots.find((s) => s.startTime === timeStr)
-    if (matchedSlot?.doctorSlotId) {
-      setSelectedDoctorSlotId(matchedSlot.doctorSlotId)
+    const matchedSlot = slots.find((slot) => slot.startTime === timeStr)
+    const docs = matchedSlot?.availableDoctors?.filter((item) => (item.remainingSlots ?? 0) > 0) || []
+    const currentDoctor = docs.find((item) => item.id === doctor?.id)
+    const assignedDoctor = (choosesDoctor || isDoctorShiftBooking) ? currentDoctor : currentDoctor || docs[0]
+
+    if (!matchedSlot?.isAvailable || !assignedDoctor) {
+      setTime("")
+      setSelectedDoctorSlotId("")
+      setAvailableDoctors([])
+      return
     }
-    const docs = (matchedSlot as any)?.availableDoctors || []
-    if (docs.length > 0) {
-      setAvailableDoctors(
-        docs.map((d: any) => ({
-          doctor: {
-            id: d.id,
-            displayName: d.displayName,
-            fullName: d.fullName,
-            academicRank: d.academicRank,
-            avatarUrl: d.avatarUrl,
-            experienceYears: d.experienceYears,
-            consultationFee: d.consultationFee,
-          } as any,
-          slotId: d.slotId,
-        }))
-      )
-      if (setDoctor && !choosesDoctor && !isDoctorShiftBooking) {
-        const foundCurr = doctor && docs.some((d: any) => String(d.id) === String(doctor.id))
-        if (!foundCurr) {
-          const firstDoc = docs[0]
-          setDoctor({
-            id: firstDoc.id,
-            displayName: firstDoc.displayName,
-            fullName: firstDoc.fullName,
-            academicRank: firstDoc.academicRank,
-            avatarUrl: firstDoc.avatarUrl,
-            experienceYears: firstDoc.experienceYears,
-            consultationFee: firstDoc.consultationFee,
-          } as any)
-          if (firstDoc.slotId) {
-            setSelectedDoctorSlotId(firstDoc.slotId)
-          }
-        }
-      }
-    } else if (matchedSlot?.doctor && setDoctor && !choosesDoctor && !isDoctorShiftBooking) {
-      setDoctor(matchedSlot.doctor)
+
+    setTime(timeStr)
+    setSelectedDoctorSlotId(assignedDoctor.slotId)
+    const available = docs.map((item) => ({
+      doctor: {
+        ...EMPTY_DOCTOR_DETAILS,
+        ...item,
+        avatarUrl: item.avatarUrl || "",
+        experienceYears: item.experienceYears ?? null,
+        branchId: activeBranchId || "",
+        specialtyID: selectedSpecialtyId,
+        specialtyName: doctor?.specialtyName || "",
+      },
+      slotId: item.slotId,
+    }))
+    setAvailableDoctors(available)
+
+    if (setDoctor && !choosesDoctor && !isDoctorShiftBooking) {
+      const selected = available.find((item) => item.slotId === assignedDoctor.slotId)
+      if (selected) setDoctor(selected.doctor)
     }
   }
 

@@ -10,12 +10,9 @@ import {
   FileText,
   Stethoscope,
   Calendar,
-  Building,
   Clock,
-  CheckCircle2,
   AlertCircle,
   Activity,
-  Plus,
   RotateCcw,
 } from "lucide-react";
 import { getDoctorSlug, getBranchSlug, toSlug } from "@/common/utils/slug";
@@ -197,12 +194,6 @@ export function ProfileMedicalRecords() {
     <div className="mx-auto max-w-5xl space-y-5">
       {/* Navigation & Header */}
       <div>
-        <Link
-          href="/profile"
-          className="text-sm font-semibold text-brand hover:underline inline-flex items-center gap-1 mb-2"
-        >
-          ← Hồ sơ cá nhân
-        </Link>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-slate-950 flex items-center gap-2.5">

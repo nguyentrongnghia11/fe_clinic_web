@@ -90,7 +90,7 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({ doctor, idx, bookingType
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 truncate">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#28a745] truncate">
                 {specialty?.name ?? "Đa khoa"}
               </p>
               <div className="flex items-center gap-1 text-xs font-bold text-amber-500 shrink-0 bg-amber-50/90 border border-amber-200/80 px-2 py-0.5 rounded-md">
@@ -101,7 +101,7 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({ doctor, idx, bookingType
                 )}
               </div>
             </div>
-            <h2 className="mt-1 text-base font-bold text-slate-900 leading-snug group-hover:text-emerald-700 transition-colors">
+            <h2 className="mt-1 text-base font-bold leading-snug group-hover:text-[#218838] transition-colors">
               {displayName}
             </h2>
             <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
@@ -122,7 +122,7 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({ doctor, idx, bookingType
       <div className="mt-4 flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
         <p className="text-xs text-slate-500">
           {isOnline ? "Phí tư vấn" : "Phí khám"}{" "}
-          <strong className="ml-1 text-sm font-bold text-emerald-700">
+          <strong className="ml-1 text-sm font-bold text-black">
             {Number(
               (isOnline ? doctor.onlineConsultationFee || doctor.consultationFee : doctor.consultationFee) || 0
             ).toLocaleString("vi-VN")}đ
@@ -130,7 +130,7 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({ doctor, idx, bookingType
         </p>
         <Link
           href={`/dat-lich?type=${isOnline ? "online-consultation" : "doctor"}&doctor=${getDoctorSlug(doctor)}${branch ? `&branch=${getBranchSlug(branch)}` : ""}`}
-          className="border border-emerald-200/90 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800 rounded-lg hover:bg-emerald-100 hover:border-emerald-300 active:bg-emerald-200/80 transition-all shadow-2xs"
+          className="bg-[#28a745] px-4 py-2 text-xs font-bold text-white rounded-lg hover:bg-[#218838] active:bg-[#1e7e34] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28a745] transition-colors shadow-2xs"
         >
           {isOnline ? "Tư vấn ngay" : "Chọn bác sĩ"}
         </Link>

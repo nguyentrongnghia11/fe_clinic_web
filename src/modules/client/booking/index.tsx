@@ -11,7 +11,6 @@ import Step4Confirmation from "./components/steps/Step4Confirmation";
 import Step5PaymentMethod from "./components/steps/Step5PaymentMethod";
 import Step6PaymentRedirect from "./components/Step6PaymentRedirect";
 import PatientProfileDetailModal from "./components/modals/PatientProfileDetailModal";
-import FollowupSelectionModal from "./components/modals/FollowupSelectionModal";
 import BookingTypeModal from "./components/modals/BookingTypeModal";
 import FamilyBookingView from "./components/FamilyBookingView";
 
@@ -95,6 +94,19 @@ function BookingWizardContent() {
     paymentMethod,
     setPaymentMethod,
   } = wizard;
+  const previousStep = React.useRef(step);
+  React.useEffect(() => {
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    if (bookingFlow === "family") return;
+
+    const frame = window.requestAnimationFrame(() => {
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reduceMotion ? "instant" : "smooth" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [step, bookingFlow]);
+
   const bookingMethodCode = bookingFlow === "online-consultation"
     ? "ONLINE_CONSULTATION"
     : bookingFlow === "doctor" || bookingFlow === "followup"
@@ -106,11 +118,7 @@ function BookingWizardContent() {
           : "SPECIALTY_EXAM";
 
   if (bookingFlow === "family") {
-    return (
-      <div className="min-h-screen bg-[#f6f8f7] px-4 pb-20 pt-8 text-slate-900 sm:px-6 lg:px-8">
-        <FamilyBookingView />
-      </div>
-    );
+    return <FamilyBookingView />;
   }
 
   return (
@@ -282,6 +290,8 @@ function BookingWizardContent() {
                 choosesDoctor={choosesDoctor}
                 date={date}
                 time={time}
+                slots={slots}
+                branchName={branchName}
                 paymentMethod={paymentMethod}
                 setPaymentMethod={setPaymentMethod}
                 appliedVoucher={appliedVoucher}
@@ -306,7 +316,6 @@ function BookingWizardContent() {
         provincesList={profileForm.provincesList}
       />
 
-      <FollowupSelectionModal />
       <BookingTypeModal />
     </div>
   );

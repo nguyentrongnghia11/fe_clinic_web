@@ -42,10 +42,9 @@ export interface HomeRecommendationResponse {
 
 export interface TrackBehaviorPayload {
   sessionId: string;
-  actionType: 'SEARCH' | 'VIEW_PACKAGE' | 'DROP_OFF';
+  actionType: 'VIEW_PACKAGE';
   targetSpecialtyId?: number;
   targetPackageId?: string;
-  searchQuery?: string;
 }
 
 export interface SemanticSearchResultItem {

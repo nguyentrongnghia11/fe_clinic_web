@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useMemo, useRef } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { getPatientProfilesAction } from "@/modules/client/booking/actions/booking.actions";
@@ -20,7 +20,7 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { Button } from "@/modules/client/common/components/ui";
-import { getBranchSlug, getSpecialtySlug, toSlug } from "@/common/utils/slug";
+import { toSlug } from "@/common/utils/slug";
 
 interface ClinicalRecommendationsSectionProps {
   homepage?: HomepageData | null;
@@ -429,13 +429,8 @@ export default function ClinicalRecommendationsSection({
             className="flex gap-5 overflow-x-auto pb-3 pt-1 snap-x snap-proximity [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
           >
             {displayPackages.map((item, idx) => {
-              const branch = (homepage?.branches ?? []).find((b) => b.id === selectedBranchId);
-              const branchSlug = branch ? getBranchSlug(branch) : selectedBranchId;
-              const specialty = (homepage?.specialties ?? []).find((s) => s.id === item.specialtyId);
-              const specialtySlug = specialty ? getSpecialtySlug(specialty) : (item.specialtyId ? String(item.specialtyId) : "");
               const serviceSlug = (item as any).slug || toSlug(item.name) || item.packageId;
-              const bookingUrl = `/dat-lich?type=specialty&specialty=${specialtySlug}&service=${serviceSlug}${branchSlug ? `&branch=${branchSlug}` : ""
-                }`;
+              const bookingUrl = `/dich-vu/${serviceSlug}`;
               const clinicalText = formatClinicalReason(item.clinicalReason);
 
               // Render nhãn theo nguồn gợi ý (Hồ sơ AI / Khuyến nghị lâm sàng)

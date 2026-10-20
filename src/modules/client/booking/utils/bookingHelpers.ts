@@ -13,6 +13,21 @@ import type { PatientProfile, Doctor } from "../services/bookingService"
 
 export type BookingFlow = "specialty" | "facility" | "health-package" | "online-consultation" | "doctor" | "after-hours" | "family" | "followup"
 
+export function timeRangesOverlap(start: string | null | undefined, end: string | null | undefined, otherStart: string | null | undefined, otherEnd: string | null | undefined): boolean {
+  if (!start || !end || !otherStart || !otherEnd) return false
+  const clock = (value: string) => value.includes('T') ? value.slice(11, 16) : value.slice(0, 5)
+  return clock(start) < clock(otherEnd) && clock(end) > clock(otherStart)
+}
+
+export function packageBookingHref(methodCode: string | undefined, service: string, branch?: string, specialty?: string): string {
+  const type = methodCode === "SPECIALTY_EXAM" ? "specialty" : methodCode === "AFTER_HOURS" ? "after-hours" : methodCode === "HEALTH_PACKAGE" ? "health-package" : undefined
+  if (!type) return `/dich-vu/${encodeURIComponent(service)}`
+  const params = new URLSearchParams({ type, [type === "health-package" ? "package" : "service"]: service })
+  if (branch) params.set("branch", branch)
+  if (specialty && type !== "health-package") params.set("specialty", specialty)
+  return `/dat-lich?${params}`
+}
+
 export const BOOKING_FLOWS: Array<{ id: BookingFlow; title: string; description: string }> = [
   { id: "specialty", title: "Khám theo chuyên khoa", description: "Chọn chuyên khoa, cơ sở và gói khám phù hợp." },
   { id: "followup", title: "Đặt lịch tái khám", description: "Tái khám theo lịch hẹn bác sĩ hoặc theo dõi định kỳ." },
@@ -21,13 +36,26 @@ export const BOOKING_FLOWS: Array<{ id: BookingFlow; title: string; description:
   { id: "doctor", title: "Khám với bác sĩ", description: "Chủ động chọn bác sĩ và thời gian khám." },
   { id: "facility", title: "Đặt khám tại cơ sở", description: "Chọn cơ sở y tế, sau đó chọn chuyên khoa và gói khám." },
   { id: "online-consultation", title: "Tư vấn online", description: "Chọn bác sĩ để tư vấn trực tuyến theo khung giờ phù hợp." },
-  { id: "after-hours", title: "Khám ngoài giờ", description: "Chọn chuyên khoa và khung giờ ngoài giờ hành chính." },
+  { id: "after-hours", title: "Khám ngoài giờ", description: "Chọn chuyên khoa và khung giờ khám thứ Bảy, Chủ nhật." },
 ]
 
 export const parseBookingFlow = (value: string | null): BookingFlow => {
   if (value === "consultation") return "online-consultation"
   if (value === "followup" || value === "re-exam" || value === "tai-kham") return "followup"
   return BOOKING_FLOWS.some((item) => item.id === value) ? (value as BookingFlow) : "specialty"
+}
+
+export function bookingSubtotal(
+  bookingMethodCode: string | undefined,
+  doctor: Pick<Doctor, "consultationFee" | "onlineConsultationFee"> | null,
+  servicePackage: { price?: number | string | null } | null,
+): number {
+  const price = bookingMethodCode === "ONLINE_CONSULTATION"
+    ? doctor?.onlineConsultationFee ?? doctor?.consultationFee
+    : bookingMethodCode === "CONSULTATION"
+      ? doctor?.consultationFee
+      : servicePackage?.price
+  return Number(price ?? 0)
 }
 
 export const formatDate = (value: string, full = false) => {

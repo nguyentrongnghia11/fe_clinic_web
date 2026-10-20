@@ -6,10 +6,8 @@ import ClientLayout from '@/modules/client/common/layouts/ClientLayout'
 import {
   QrCode,
   Calendar,
-  UserCheck,
   FileText,
   CreditCard,
-  Clock,
   HelpCircle,
   CheckCircle2,
   ArrowRight,
@@ -17,7 +15,6 @@ import {
   ChevronDown,
   ChevronUp,
   Stethoscope,
-  Building2,
   Pill,
 } from 'lucide-react'
 

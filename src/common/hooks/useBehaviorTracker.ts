@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { recommendationService } from '@/modules/client/home/services/recommendation.service';
 
 import { getOrGenerateGuestSessionId } from '../utils/analyticsSession';
@@ -75,7 +75,6 @@ export function clearRecentlyViewedFromStorage(): void {
 export function useBehaviorTracker() {
   const [sessionId, setSessionId] = useState<string>('');
   const [recentlyViewed, setRecentlyViewed] = useState<RecentlyViewedPackage[]>([]);
-  const lastTrackedQueryRef = useRef<string>('');
 
   useEffect(() => {
     const id = getOrGenerateGuestSessionId();
@@ -94,29 +93,6 @@ export function useBehaviorTracker() {
       window.removeEventListener('storage', handleStorageUpdate);
     };
   }, []);
-
-  const trackSearch = useCallback(
-    (query: string, specialtyId?: number) => {
-      if (!query || query.trim().length < 2) return;
-      const cleanQ = query.trim().toLowerCase();
-      if (cleanQ === lastTrackedQueryRef.current) return;
-      lastTrackedQueryRef.current = cleanQ;
-
-      const sid = sessionId || getOrGenerateGuestSessionId();
-      console.log(
-        '🔍 SEARCH (+3 pts)',
-        'color: #2563eb; font-weight: bold;',
-        { query: cleanQ, specialtyId, sessionId: sid }
-      );
-      void recommendationService.trackBehavior({
-        sessionId: sid,
-        actionType: 'SEARCH',
-        searchQuery: cleanQ,
-        targetSpecialtyId: specialtyId,
-      });
-    },
-    [sessionId]
-  );
 
   const trackViewPackage = useCallback(
     (
@@ -165,25 +141,6 @@ export function useBehaviorTracker() {
     [sessionId]
   );
 
-  const trackDropOff = useCallback(
-    (packageId: string, specialtyId?: number) => {
-      if (!packageId) return;
-      const sid = sessionId || getOrGenerateGuestSessionId();
-      console.log(
-        '🎯 DROP_OFF (+5 pts & Bookmark)',
-        'color: #dc2626; font-weight: bold;',
-        { packageId, specialtyId, sessionId: sid }
-      );
-      void recommendationService.trackBehavior({
-        sessionId: sid,
-        actionType: 'DROP_OFF',
-        targetPackageId: packageId,
-        targetSpecialtyId: specialtyId,
-      });
-    },
-    [sessionId]
-  );
-
   const clearRecentlyViewed = useCallback(() => {
     clearRecentlyViewedFromStorage();
     setRecentlyViewed([]);
@@ -192,9 +149,7 @@ export function useBehaviorTracker() {
   return {
     sessionId,
     recentlyViewed,
-    trackSearch,
     trackViewPackage,
-    trackDropOff,
     clearRecentlyViewed,
   };
 }

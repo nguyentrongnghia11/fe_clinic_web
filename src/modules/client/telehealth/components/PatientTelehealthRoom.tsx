@@ -14,8 +14,6 @@ import {
   Clock,
   ShieldCheck,
   CheckCircle2,
-  AlertCircle,
-  FileText,
   ChevronLeft,
 } from "lucide-react";
 import { useWebRTC } from "../hooks/useWebRTC";
@@ -55,7 +53,6 @@ export default function PatientTelehealthRoom({
     localStream,
     remoteStream,
     isPeerInRoom,
-    connectionStatus,
     isAudioMuted,
     isVideoOff,
     peerAudioMuted,

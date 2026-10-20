@@ -1,6 +1,5 @@
 "use client"
 
-import React from "react"
 import { Button } from "@/modules/client/common/components/ui"
 import { useBookingWizardContext } from "@/modules/client/booking/context/BookingWizardContext"
 
@@ -22,6 +21,7 @@ export default function BookingFooterActions() {
     isDoctorShiftBooking,
     specialtyService,
     selectedProfileId,
+    paymentMethod,
     next,
     submit,
     handleSimulatePayment,
@@ -34,16 +34,17 @@ export default function BookingFooterActions() {
       (isHealthPackage
         ? !healthPackage || (!healthPackageBranchId && !selectedBranchId) || !date || !time
         : !date || !time || (choosesDoctor && !doctor) || (!isDoctorShiftBooking && !specialtyService))) ||
-    (step === 3 && !selectedProfileId)
+    (step === 3 && !selectedProfileId) ||
+    (step === 5 && !paymentMethod)
 
   const nextButtonText =
     step === 1
-      ? "Chọn hồ sơ →"
+      ? "Chọn hồ sơ"
       : step === 4
-        ? "Thanh toán →"
+        ? "Thanh toán"
         : step === 5
           ? "Thanh toán"
-          : "Tiếp tục →"
+          : "Tiếp tục"
 
 
   return (
@@ -61,17 +62,17 @@ export default function BookingFooterActions() {
         }}
         className="disabled:invisible text-slate-600 hover:text-slate-900 cursor-pointer text-xs sm:text-sm px-2.5 sm:px-4"
       >
-        ← Quay lại
+        Quay lại
       </Button>
       <div className="flex items-center gap-2 sm:gap-3 ml-auto">
         {step === 5 && (
           <button
             type="button"
-            disabled={pending}
+            disabled={pending || !paymentMethod}
             onClick={handleSimulatePayment}
-            className="rounded-lg bg-amber-500 px-3 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition hover:bg-amber-600 disabled:opacity-50 whitespace-nowrap"
+            className="rounded bg-slate-100 px-3 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-slate-600 transition hover:bg-slate-200 disabled:opacity-50 whitespace-nowrap"
           >
-            {pending ? "Đang xử lý..." : "⚡ Thanh toán Demo"}
+            {pending ? "Đang xử lý..." : "Thanh toán Demo"}
           </button>
         )}
         <Button
@@ -79,7 +80,7 @@ export default function BookingFooterActions() {
           onClick={step === 5 ? submit : next}
           isLoading={pending}
           size="md"
-          className="px-4 sm:px-7 py-2 sm:py-2.5 text-xs sm:text-sm whitespace-nowrap"
+          className="!rounded px-4 sm:px-7 py-2 sm:py-2.5 text-xs sm:text-sm whitespace-nowrap"
         >
           {nextButtonText}
         </Button>

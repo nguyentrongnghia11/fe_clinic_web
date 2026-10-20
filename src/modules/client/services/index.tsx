@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import { packageBookingHref } from "../booking/utils/bookingHelpers";
+
+import { useEffect, useState, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import {
-  Stethoscope,
   Search,
   ChevronLeft,
   ChevronRight,
@@ -11,7 +12,6 @@ import {
   SlidersHorizontal,
   ChevronDown,
   Filter,
-  Layers,
 } from "lucide-react";
 import { useHomepageQuery } from "@/modules/client/directory/hooks/useDirectory";
 import { usePackagesPaginatedQuery } from "./hooks/useServicePackages";
@@ -515,10 +515,7 @@ const ServicesClient = () => {
                         pkg.branchSlug || (branch ? getBranchSlug(branch) : pkg.branchId);
                       const packageSlug = getServicePackageSlug(pkg);
                       const specialtySlug = getSpecialtySlug(pkg.specialty || { id: pkg.specialtyId });
-                      const isSpecialty = Boolean(pkg.specialtyId);
-                      const bookingHref = isSpecialty
-                        ? `/dat-lich?type=specialty&branch=${branchSlug}&specialty=${specialtySlug}&service=${packageSlug}`
-                        : `/dat-lich?type=health-package&branch=${branchSlug}&package=${packageSlug}`;
+                      const bookingHref = packageBookingHref(pkg.bookingMethod?.code, packageSlug, branchSlug, specialtySlug);
 
                       return (
                         <ServicePackageCard
@@ -654,7 +651,7 @@ const ServicesClient = () => {
       />
 
       {/* 4. SECTION GÓI KHÁM ĐÃ XEM GẦN ĐÂY (FULL-WIDTH BÊN DƯỚI) */}
-      <RecentlyViewedSection selectedBranchId={selectedBranchId} />
+      <RecentlyViewedSection />
     </div>
   );
 };

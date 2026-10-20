@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, Variants } from "framer-motion";
 import { usePaginatedPosts } from "./hooks/usePost";
-import { Post, PostStatus } from "./models/post.model";
+import { Post } from "./models/post.model";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { SAMPLE_POSTS, CATEGORIES } from "./mocks/post.mock";
@@ -35,7 +35,7 @@ const PostListClient: React.FC = () => {
   const limit = 9; // 3 spotlight + 6 grid items
 
   // Fetch real posts using the react-query hook
-  const { data: apiData, isLoading, error } = usePaginatedPosts(page, limit);
+  const { data: apiData } = usePaginatedPosts(page, limit);
 
   const [postsList, setPostsList] = useState<Post[]>(SAMPLE_POSTS);
   const [totalPosts, setTotalPosts] = useState(SAMPLE_POSTS.length);
@@ -83,10 +83,6 @@ const PostListClient: React.FC = () => {
     setPage(1);
   };
 
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSearchTerm(e.target.value);
-    setPage(1);
-  };
 
   const handlePrevPage = () => {
     if (page > 1) setPage((prev) => prev - 1);

@@ -10,12 +10,6 @@ import {
   Camera,
   Loader2,
   ArrowLeft,
-  User,
-  Phone,
-  Calendar,
-  MapPin,
-  FileText,
-  AlertCircle,
 } from "lucide-react";
 
 export const ProfileEdit: React.FC = () => {

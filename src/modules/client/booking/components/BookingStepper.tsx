@@ -1,6 +1,5 @@
 "use client"
 
-import React from "react"
 import { Check } from "lucide-react"
 import { useBookingWizardContext } from "@/modules/client/booking/context/BookingWizardContext"
 
@@ -39,46 +38,81 @@ export default function BookingStepper() {
       >
         {titleText}
       </h1>
-      <div className="relative grid grid-cols-4">
-        <div className="absolute left-[12%] right-[12%] top-3.5 h-px -translate-y-1/2 bg-slate-200" />
-        <div
-          className="absolute left-[12%] top-3.5 h-px -translate-y-1/2 bg-emerald-200 transition-all duration-500"
-          style={{
-            width: `${(currentIdx / 3) * 76}%`,
-          }}
-        />
-        {(steps as string[]).map((label: string, index: number) => {
-          const number = index + 1
-          const done = index < currentIdx
-          const active = index === currentIdx
-          return (
-            <div className="relative z-10 flex flex-col items-center gap-1 sm:gap-1.5 px-0.5" key={label}>
+      <BookingTimeline steps={steps} currentIndex={currentIdx} />
+    </div>
+  )
+}
+
+export function BookingTimeline({
+  steps,
+  currentIndex,
+  onStepClick,
+}: {
+  steps: string[]
+  currentIndex: number
+  onStepClick?: (index: number) => void
+}) {
+  const inset = 50 / Math.max(steps.length, 1)
+  const progress = steps.length > 1 ? (currentIndex / (steps.length - 1)) * (100 - inset * 2) : 0
+
+  return (
+    <nav aria-label="Tiến trình đặt lịch" className="relative">
+      {steps.length > 1 && (
+        <>
+          <div
+            className="absolute top-3.5 h-px -translate-y-1/2 bg-slate-200"
+            style={{ left: `${inset}%`, right: `${inset}%` }}
+          />
+          <div
+            className="absolute top-3.5 h-px -translate-y-1/2 bg-brand transition-all duration-500"
+            style={{ left: `${inset}%`, width: `${progress}%` }}
+          />
+        </>
+      )}
+      <ol className="relative grid" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+        {steps.map((label, index) => {
+          const done = index < currentIndex
+          const active = index === currentIndex
+          const content = (
+            <>
               <span
                 className={`flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 aspect-square items-center justify-center rounded-full text-[11px] sm:text-xs transition-all ${
                   active
-                    ? "border-2 border-emerald-600 bg-white text-emerald-700 font-bold shadow-2xs"
+                    ? "border-2 border-brand bg-brand text-white font-bold shadow-2xs"
                     : done
-                      ? "border border-emerald-200 bg-emerald-50 text-emerald-600 font-medium"
+                      ? "border border-brand bg-brand text-white font-medium"
                       : "border border-slate-200 bg-white text-slate-400 font-medium"
                 }`}
               >
-                {done ? <Check className="w-3.5 h-3.5 stroke-[2]" /> : number}
+                {done ? <Check className="w-3.5 h-3.5 stroke-[2]" /> : index + 1}
               </span>
               <span
                 className={`text-center text-[9px] sm:text-[11px] leading-tight transition-colors line-clamp-2 ${
-                  active
-                    ? "text-slate-900 font-bold"
-                    : done
-                      ? "text-slate-600 font-medium"
-                      : "text-slate-400 font-normal"
+                  active ? "text-brand-dark font-bold" : done ? "text-brand-dark font-medium" : "text-slate-400 font-normal"
                 }`}
               >
                 {label}
               </span>
-            </div>
+            </>
+          )
+          const itemClassName = "flex w-full flex-col items-center gap-1 sm:gap-1.5 px-0.5"
+          return (
+            <li key={label} className="relative z-10" aria-current={active ? "step" : undefined}>
+              {onStepClick ? (
+                <button
+                  type="button"
+                  onClick={() => onStepClick(index)}
+                  className={`${itemClassName} rounded-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30`}
+                >
+                  {content}
+                </button>
+              ) : (
+                <div className={itemClassName}>{content}</div>
+              )}
+            </li>
           )
         })}
-      </div>
-    </div>
+      </ol>
+    </nav>
   )
 }

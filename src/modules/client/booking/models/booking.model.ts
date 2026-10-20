@@ -32,6 +32,7 @@ export type RoomSummary = {
 };
 
 export type Doctor = {
+  academicRank?: string | null;
   id: string;
   branchId: string;
   displayName: string;
@@ -51,6 +52,7 @@ export type Doctor = {
 export type BookingDoctor = Doctor;
 
 export type TimeSlot = {
+  period?: CalculatedSlot['period'];
   id: string;
   doctorSlotId?: string;
   startTime: string;
@@ -374,7 +376,7 @@ export type RescheduleResult = {
 
 export type BookingInitResponse = {
   flow: string;
-  bookingMethodCode: 'SPECIALTY_EXAM' | 'CONSULTATION' | 'HEALTH_PACKAGE' | 'AFTER_HOURS';
+  bookingMethodCode: 'SPECIALTY_EXAM' | 'CONSULTATION' | 'ONLINE_CONSULTATION' | 'HEALTH_PACKAGE' | 'AFTER_HOURS';
   branches: Array<{
     id: string;
     code: string;

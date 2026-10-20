@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useMemo } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useAuth } from "@/context/AuthContext"
 import {
@@ -10,13 +10,11 @@ import {
 } from "./useBookingQueries"
 import { usePatientProfiles } from "./usePatientProfiles"
 import { useBookingPayment } from "./useBookingPayment"
-import { isAuthenticationError } from "../utils/bookingHelpers"
-import { useBookingModalStore } from "../stores/bookingModal.store"
+import { isAuthenticationError, parseBookingFlow } from "../utils/bookingHelpers"
 
 export function useBookingWizard() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { openFollowupModal } = useBookingModalStore()
   const { isAuthenticated, logout } = useAuth()
   const [step, setStep] = useState(1)
   const [error, setError] = useState("")
@@ -36,7 +34,7 @@ export function useBookingWizard() {
   const rawSpecialtyParam = searchParams.get("specialty") || searchParams.get("specialtyId") || undefined
 
   const { data: bookingInit, isLoading: loadingBookingInit } = useBookingInitQuery({
-    flow: urlFlow,
+    flow: urlFlow === "all" ? urlFlow : parseBookingFlow(urlFlow),
     branchId: rawBranchParam,
     specialtyId: rawSpecialtyParam,
   })
@@ -68,16 +66,14 @@ export function useBookingWizard() {
     flowConfig,
     choosesDoctor,
     isDoctorShiftBooking,
-    showsDoctorPicker,
     isHealthPackage,
-    hasDoctorStep,
     steps,
     requestedProfileId,
-    requestedDoctor,
   } = selection
 
   // 3. Schedule hook (from useBookingQueries)
   const schedule = useBookingSchedule({
+    bookingMethodCode: bookingInit?.bookingMethodCode,
     isHealthPackage,
     isDoctorShiftBooking,
     choosesDoctor,
@@ -119,13 +115,6 @@ export function useBookingWizard() {
     setError,
     handleActionError,
   })
-
-  // Auto open followup modal if in followup mode but doctor not yet chosen
-  useEffect(() => {
-    if (isFollowupMode && !requestedDoctor && !selection.doctor) {
-      openFollowupModal()
-    }
-  }, [isFollowupMode, requestedDoctor, selection.doctor, openFollowupModal])
 
   // Stepper navigation
   const next = () => {

@@ -24,8 +24,7 @@ export interface HealthPackage {
   name: string;
   description?: string | null;
   price: number | string;
-  sessionType?: "MORNING" | "AFTERNOON" | "EVENING" | "OFFICE_HOURS" | "ALL_DAY" | null;
-  activeDaysOfWeek?: number[] | null;
+  receptionSchedules?: { branchId: string; dayOfWeek: number; sessions: ("MORNING" | "AFTERNOON" | "EVENING")[] }[];
   durationMin?: number;
   specialtyId?: number;
   specialty?: Specialty;
@@ -48,8 +47,7 @@ export interface SpecialtyPackage {
   description?: string | null;
   price: number | string;
   durationMin: number;
-  sessionType?: "MORNING" | "AFTERNOON" | "EVENING" | "OFFICE_HOURS" | "ALL_DAY" | null;
-  activeDaysOfWeek?: number[] | null;
+  receptionSchedules?: { branchId: string; dayOfWeek: number; sessions: ("MORNING" | "AFTERNOON" | "EVENING")[] }[];
   specialty: Specialty;
   [key: string]: any;
 }

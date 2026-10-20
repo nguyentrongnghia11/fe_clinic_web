@@ -50,7 +50,7 @@ const METHOD_METAS: Record<string, {
         iconColor: "text-emerald-700 bg-emerald-50",
         image: "https://images.unsplash.com/photo-1532938911079-1b06ac7ceec7?auto=format&fit=crop&w=300&q=80",
         defaultHref: "/dat-lich?type=specialty",
-        ctaText: "Đặt khám ngay",
+        ctaText: "Đặt khám trong giờ",
     },
     CONSULTATION: {
         badge: "Chuyên gia",
@@ -89,13 +89,13 @@ const METHOD_METAS: Record<string, {
         ctaText: "Xem gói gia đình",
     },
     AFTER_HOURS: {
-        badge: "17:30 - 20:30",
+        badge: "17:00 - 20:30",
         badgeColor: "bg-amber-50 text-amber-800",
         icon: Clock,
         iconColor: "text-amber-800 bg-amber-50",
         image: "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=300&q=80",
         defaultHref: "/dat-lich?type=after-hours",
-        ctaText: "Đặt ngoài giờ",
+        ctaText: "Đặt khám ngoài giờ",
     },
     HEALTH_PACKAGE: {
         badge: "Tiết kiệm",
@@ -112,8 +112,8 @@ const FALLBACK_OPTIONS: BookingOption[] = [
     {
         id: "specialty",
         code: "SPECIALTY_EXAM",
-        title: "Khám Chuyên Khoa",
-        desc: "Hơn 12 chuyên khoa mũi nhọn (Tim mạch, Mắt, Nhi, Da liễu, Tai Mũi Họng...)",
+        title: "Khám Trong Giờ",
+        desc: "Đặt lịch trong giờ hoạt động của phòng khám theo chuyên khoa phù hợp",
         ...METHOD_METAS.SPECIALTY_EXAM,
         href: METHOD_METAS.SPECIALTY_EXAM.defaultHref,
     },
@@ -152,15 +152,15 @@ const FALLBACK_OPTIONS: BookingOption[] = [
     {
         id: "after-hours",
         code: "AFTER_HOURS",
-        title: "Khám Ngoài Giờ Linh Hoạt",
-        desc: "Khung giờ 17:30 - 20:30 tiện lợi cho người bận rộn, không lo gián đoạn công việc",
+        title: "Khám Ngoài Giờ",
+        desc: "Khung giờ 17:00 - 20:30 tiện lợi cho người bận rộn",
         ...METHOD_METAS.AFTER_HOURS,
         href: METHOD_METAS.AFTER_HOURS.defaultHref,
     },
 ];
 
 export default function BookingTypeModal() {
-    const { isOpen, closeBookingModal, openFollowupModal } = useBookingModalStore();
+    const { isOpen, closeBookingModal } = useBookingModalStore();
     const [mounted, setMounted] = useState(false);
     const router = useRouter();
 
@@ -195,8 +195,16 @@ export default function BookingTypeModal() {
                 return {
                     id: String(bm.id || bm.bookingMethodId || codeKey.toLowerCase()),
                     code: codeKey,
-                    title: bm.displayName || bm.name || "Hình thức khám bệnh",
-                    desc: bm.description || "Dịch vụ thăm khám sức khỏe chất lượng cao tại VitaCare",
+                    title: codeKey === "SPECIALTY_EXAM"
+                        ? "Khám Trong Giờ"
+                        : codeKey === "AFTER_HOURS"
+                            ? "Khám Ngoài Giờ"
+                            : bm.displayName || bm.name || "Hình thức khám bệnh",
+                    desc: codeKey === "SPECIALTY_EXAM"
+                        ? "Đặt lịch trong giờ hoạt động của phòng khám theo chuyên khoa phù hợp"
+                        : codeKey === "AFTER_HOURS"
+                            ? "Khung giờ 17:00 - 20:30 tiện lợi cho người bận rộn"
+                            : bm.description || "Dịch vụ thăm khám sức khỏe chất lượng cao tại VitaCare",
                     badge: meta.badge,
                     badgeColor: meta.badgeColor,
                     icon: meta.icon,
@@ -232,10 +240,6 @@ export default function BookingTypeModal() {
 
     const handleSelectOption = (opt: BookingOption) => {
         closeBookingModal();
-        if (opt.id === "followup" || opt.code === "FOLLOWUP_EXAM" || opt.href.includes("flow=followup")) {
-            openFollowupModal();
-            return;
-        }
         router.push(opt.href);
     };
 

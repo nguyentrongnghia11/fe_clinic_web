@@ -1,21 +1,13 @@
 import { apiClient, unwrapNestResponse, cleanParams } from '@/lib/api-client'
 import type {
-  Branch,
   BookingMethodItem,
-  Doctor,
-  TimeSlot,
-  Availability,
-  SpecialtyService,
   BookingPayload,
-  BatchBookingItem,
   BatchBookingPayload,
   BatchBookingResult,
   BookingResult,
   VoucherItem,
   ValidateVoucherResult,
   PayosPaymentResult,
-  PaymentMethodType,
-  RoomSummary,
   PaymentStatusResult,
   CheckInPass,
   ClinicalOrderPass,
@@ -24,8 +16,6 @@ import type {
   CreatePatientProfilePayload,
   RescheduleResult,
   BookingInitResponse,
-  CalculatedSlotDoctor,
-  CalculatedSlot,
   BookingSlotsResponse,
 } from '../models/booking.model'
 
@@ -65,7 +55,7 @@ export async function validateVoucher(code: string, subtotal: number, token?: st
 
 export async function createBooking(payload: BookingPayload, token: string): Promise<BookingResult> {
   const response = await apiClient.post(
-    '/appointments/checkout',
+    '/bookings/checkout',
     {
       bookingMethodCode: payload.bookingMethodCode,
       patientProfileId: payload.patientProfileId,
@@ -83,10 +73,9 @@ export async function createBooking(payload: BookingPayload, token: string): Pro
 }
 
 export async function createBatchBooking(payload: BatchBookingPayload, token: string): Promise<BatchBookingResult> {
-  const response = await apiClient.post('/appointments/batch-checkout', payload, bearer(token))
+  const response = await apiClient.post('/bookings/batch-checkout', payload, bearer(token))
   return unwrapNestResponse<BatchBookingResult>(response.data)
 }
-
 
 export async function createPayosPayment(appointmentId: string, amount: number, description?: string, token?: string): Promise<PayosPaymentResult> {
   const response = await apiClient.post('/payments/create', { appointmentId, amount, description }, {
@@ -119,9 +108,8 @@ export async function syncPayment(payload: { appointmentId?: string; orderCode?:
   return unwrapNestResponse(response.data)
 }
 
-
 export async function getPaymentStatus(appointmentId: string, token: string): Promise<PaymentStatusResult> {
-  const response = await apiClient.get(`/appointments/${appointmentId}/payment-status`, bearer(token))
+  const response = await apiClient.get(`/payments/appointments/${appointmentId}/status`, bearer(token))
   return unwrapNestResponse<PaymentStatusResult>(response.data)
 }
 
@@ -178,7 +166,6 @@ export async function cancelMyAppointment(
   return unwrapNestResponse<{ success: boolean; isUrgent?: boolean; message: string }>(response.data)
 }
 
-
 export async function rescheduleMyAppointment(
   appointmentId: string,
   newScheduleSlotId: string,
@@ -202,7 +189,6 @@ export async function getMyClinicalOrderPass(appointmentId: string, token: strin
 // BFF / Facade Pattern: API Hướng nghiệp vụ cho Flow Đặt lịch
 // ─────────────────────────────────────────────────────────────
 
-
 /**
  * API 1: Khởi tạo dữ liệu theo luồng (Bootstrap API)
  * GET /api/v1/booking/init?flow=doctor | specialty | health-package | facility
@@ -221,6 +207,7 @@ export async function getBookingInit(params: {
  * GET /api/v1/booking/slots?branchId=...&specialtyId=...&doctorId=...&date=...
  */
 export async function getBookingSlots(params: {
+  bookingMethodCode?: string
   branchId?: string
   date?: string
   specialtyId?: string

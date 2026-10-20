@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Calendar, Clock, RefreshCw, X } from 'lucide-react'
 import { Button } from '@/modules/client/common/components/ui/Button'
 import type { MyAppointment, TimeSlot } from '@/modules/client/booking/services/bookingService'
