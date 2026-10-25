@@ -10,8 +10,8 @@ import type { BookingInitResponse } from "../services/bookingService"
 export const bookingQueryKeys = {
   init: (flow?: string, branchId?: string, specialtyId?: string) =>
     ["booking", "init", flow || "all", branchId || "", specialtyId || ""] as const,
-  slots: (branchId?: string, date?: string, specialtyId?: string, doctorId?: string, servicePackageId?: string) =>
-    ["booking", "slots", branchId || "", date || "", specialtyId || "", doctorId || "", servicePackageId || ""] as const,
+  slots: (branchId?: string, date?: string, specialtyId?: string, doctorId?: string, servicePackageId?: string, bookingMethodCode?: string) =>
+    ["booking", "slots", branchId || "", date || "", specialtyId || "", doctorId || "", servicePackageId || "", bookingMethodCode || ""] as const,
 }
 
 // ─────────────────────────────────────────────────────────────

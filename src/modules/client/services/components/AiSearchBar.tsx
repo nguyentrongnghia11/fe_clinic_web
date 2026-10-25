@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { searchAnalytics } from '@/common/utils/searchAnalytics';
 import { Search, X, Loader2, Stethoscope, ArrowRight, UserRound, MapPin, Building2 } from "lucide-react";
 import {
   recommendationService,
@@ -9,7 +10,6 @@ import {
   type SearchDoctorItem,
   type SearchBranchItem,
 } from "@/modules/client/home/services/recommendation.service";
-import { useBehaviorTracker } from "@/common/hooks/useBehaviorTracker";
 
 const formatVND = (price: number) => Number(price).toLocaleString("vi-VN") + " đ";
 
@@ -33,7 +33,6 @@ export default function AiSearchBar({
   className = "",
 }: AiSearchBarProps) {
   const router = useRouter();
-  const { trackSearch } = useBehaviorTracker();
   const [query, setQuery] = useState(initialQuery);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SemanticSearchResultItem[]>([]);
@@ -41,14 +40,42 @@ export default function AiSearchBar({
   const [branchResults, setBranchResults] = useState<SearchBranchItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const searchIdRef = useRef<string | undefined>(undefined);
+  useEffect(() => { searchAnalytics.resume(); }, []);
   const containerRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const lastExecutedQueryRef = useRef<string>("");
+  const requestIdRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const branchRef = useRef(selectedBranchId);
+  useEffect(() => () => {
+    requestIdRef.current++;
+    abortRef.current?.abort();
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+  }, []);
+  useEffect(() => {
+    if (branchRef.current === selectedBranchId) return;
+    branchRef.current = selectedBranchId;
+    requestIdRef.current++;
+    abortRef.current?.abort();
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    lastExecutedQueryRef.current = "";
+    setResults([]); setDoctorResults([]); setBranchResults([]);
+    setLoading(false);
+    if (query.trim().length >= 2) void executeSearch(query);
+  }, [selectedBranchId]);
 
   // Sync initial query
   useEffect(() => {
-    if (initialQuery !== query) {
-      setQuery(initialQuery);
-    }
+    requestIdRef.current++;
+    abortRef.current?.abort();
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    lastExecutedQueryRef.current = "";
+    setQuery(initialQuery);
+    setResults([]); setDoctorResults([]); setBranchResults([]);
+    setLoading(false);
+    setError(null);
+    if (initialQuery.trim().length >= 2) void executeSearch(initialQuery);
   }, [initialQuery]);
 
   // Handle click outside to close dropdown
@@ -64,7 +91,8 @@ export default function AiSearchBar({
 
   const executeSearch = async (searchTerm: string) => {
     const trimmed = searchTerm.trim();
-    if (!trimmed) {
+    if (trimmed.length < 2 || trimmed.length > 200) {
+      lastExecutedQueryRef.current = "";
       setResults([]);
       setDoctorResults([]);
       setBranchResults([]);
@@ -73,11 +101,29 @@ export default function AiSearchBar({
       return;
     }
 
+    // Không kích hoạt tìm kiếm lại nếu từ khóa (sau khi trim) không hề thay đổi
+    const key = `${selectedBranchId || 'all'}:${trimmed.toLowerCase()}`;
+    if (key === lastExecutedQueryRef.current) {
+      const hasAny = results.length > 0 || doctorResults.length > 0 || branchResults.length > 0;
+      if (showDropdown && hasAny) {
+        setIsOpen(true);
+      }
+      return;
+    }
+
+    const requestId = ++requestIdRef.current;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setLoading(true);
     setError(null);
 
     try {
-      const res = await recommendationService.semanticSearch(trimmed, selectedBranchId);
+      const res = await recommendationService.semanticSearch(trimmed, selectedBranchId, controller.signal);
+      if (requestId !== requestIdRef.current) return;
+      searchIdRef.current = res.searchId;
+      lastExecutedQueryRef.current = res.partial ? '' : key;
+      if (res.partial) setError('Một số kết quả chưa tải được. Vui lòng thử lại.');
       const pkgs = res?.packages || [];
       const docs = res?.doctors || [];
       const branches = res?.branches || [];
@@ -92,19 +138,23 @@ export default function AiSearchBar({
       if (onSearch) {
         onSearch(trimmed, pkgs);
       }
-
-      // Ghi nhận telemetry tìm kiếm (+5 điểm vào Redis)
-      const matchedSpecialtyId = (pkgs[0] as any)?.specialtyId;
-      trackSearch(trimmed, matchedSpecialtyId);
     } catch (err: any) {
+      if (requestId !== requestIdRef.current) return;
+      lastExecutedQueryRef.current = "";
       console.error("AI Semantic Search failed:", err);
       setError("Không thể kết nối đến máy chủ.");
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    requestIdRef.current++;
+    abortRef.current?.abort();
+    setLoading(false);
+    setError(null);
+    lastExecutedQueryRef.current = "";
+    setResults([]); setDoctorResults([]); setBranchResults([]);
     const val = e.target.value;
     setQuery(val);
 
@@ -113,6 +163,7 @@ export default function AiSearchBar({
     }
 
     if (!val.trim()) {
+      lastExecutedQueryRef.current = "";
       setResults([]);
       setDoctorResults([]);
       setBranchResults([]);
@@ -123,10 +174,15 @@ export default function AiSearchBar({
 
     timeoutRef.current = setTimeout(() => {
       executeSearch(val);
-    }, 400);
+    }, 500);
   };
 
   const handleClear = () => {
+    requestIdRef.current++;
+    abortRef.current?.abort();
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    setLoading(false);
+    lastExecutedQueryRef.current = "";
     setQuery("");
     setResults([]);
     setDoctorResults([]);
@@ -139,27 +195,33 @@ export default function AiSearchBar({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    if (query.trim()) {
-      trackSearch(query.trim());
-      router.push(`/dich-vu?q=${encodeURIComponent(query.trim())}`);
+    const trimmed = query.trim();
+    if (trimmed) {
+      if (`${selectedBranchId || 'all'}:${trimmed.toLowerCase()}` !== lastExecutedQueryRef.current) {
+        executeSearch(trimmed);
+      }
+      router.push(`/dich-vu?q=${encodeURIComponent(trimmed)}`);
       setIsOpen(false);
     }
   };
 
-  const handleSelectPackage = (pkg: SemanticSearchResultItem) => {
+  const handleSelectPackage = async (pkg: SemanticSearchResultItem) => {
+    await searchAnalytics.click(searchIdRef.current, 'PACKAGE', pkg.id, results.findIndex(item => item.id === pkg.id) + 1).catch(() => {});
     setIsOpen(false);
     const slug = pkg.code ? pkg.code.toLowerCase() : pkg.id;
     router.push(`/dich-vu/${slug}`);
   };
 
-  const handleSelectDoctor = (doc: SearchDoctorItem) => {
+  const handleSelectDoctor = async (doc: SearchDoctorItem) => {
+    await searchAnalytics.click(searchIdRef.current, 'DOCTOR', doc.id, doctorResults.findIndex(item => item.id === doc.id) + 1).catch(() => {});
     setIsOpen(false);
-    router.push(`/bac-si?q=${encodeURIComponent(doc.fullName)}`);
+    router.push(`/dat-lich?flow=doctor&doctorId=${encodeURIComponent(doc.id)}`);
   };
 
-  const handleSelectBranch = (branch: SearchBranchItem) => {
+  const handleSelectBranch = async (branch: SearchBranchItem) => {
+    await searchAnalytics.click(searchIdRef.current, 'BRANCH', branch.id, branchResults.findIndex(item => item.id === branch.id) + 1, branch.id).catch(() => {});
     setIsOpen(false);
-    router.push(`/phong-kham`);
+    router.push(`/dat-lich?branchId=${encodeURIComponent(branch.id)}`);
   };
 
   return (
@@ -178,6 +240,7 @@ export default function AiSearchBar({
           {/* Ô nhập liệu: Bo góc mềm mại, nền trắng sạch */}
           <input
             type="text"
+            maxLength={200}
             value={query}
             onChange={handleChange}
             onFocus={() => {
@@ -200,6 +263,18 @@ export default function AiSearchBar({
           )}
         </div>
       </form>
+      {error && (
+        <div role="alert" className="mt-2 text-xs text-slate-600">
+          {error}
+          <button type="button" className="ml-2 font-semibold" onClick={() => void executeSearch(query)}>Thử lại</button>
+        </div>
+      )}
+      {error && (
+        <div role="alert" className="mt-2 text-xs text-slate-600">
+          {error}
+          <button type="button" className="ml-2 font-semibold" onClick={() => void executeSearch(query)}>Thử lại</button>
+        </div>
+      )}
 
       {/* Danh sách kết quả gợi ý trực tiếp phân nhóm rõ ràng: Cơ sở, Bác sĩ, Gói khám */}
       {showDropdown && isOpen && (results.length > 0 || doctorResults.length > 0 || branchResults.length > 0) && (

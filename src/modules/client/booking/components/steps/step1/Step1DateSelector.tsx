@@ -1,6 +1,5 @@
 "use client"
 
-import React from "react"
 import { Calendar } from "lucide-react"
 
 export interface DisplayDateItem {
@@ -44,7 +43,7 @@ export default function Step1DateSelector({
 
       {/* Dải các ngày khả dụng + Nút Ngày khác */}
       {displayDates.length === 0 ? (
-        <div className="p-3 rounded-lg border border-dashed border-amber-200 bg-amber-50/60 text-xs text-amber-800 flex items-center justify-between gap-2">
+        <div className="p-3 rounded border border-dashed border-amber-200 bg-amber-50/60 text-xs text-amber-800 flex items-center justify-between gap-2">
           <span>Hiện chưa có ngày khám khả dụng trong thời gian tới.</span>
           <button
             type="button"
@@ -63,23 +62,24 @@ export default function Step1DateSelector({
               <button
                 key={item.dateStr}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => chooseDate(item.dateStr)}
-                className={`py-1.5 px-1 rounded-lg border text-center transition cursor-pointer flex flex-col items-center justify-center relative ${
+            className={`py-1.5 px-1 rounded border text-center transition cursor-pointer flex flex-col items-center justify-center relative ${
                   isSelected
-                    ? "border border-emerald-500 bg-white shadow-xs z-10"
+                    ? "border-slate-200 bg-[#28a745] text-white z-10"
                     : "bg-white hover:bg-slate-50/80 border-slate-200 text-slate-700 hover:border-slate-300"
                 }`}
               >
                 <span
                   className={`text-[9px] font-bold uppercase tracking-tight ${
-                    isSelected ? "text-emerald-700" : "text-slate-400"
+                    isSelected ? "text-white/90" : "text-slate-400"
                   }`}
                 >
                   {item.dayLabel}
                 </span>
                 <span
                   className={`text-xs mt-0.5 ${
-                    isSelected ? "font-black text-slate-900" : "font-bold text-slate-800"
+                    isSelected ? "font-black text-white" : "font-bold text-slate-800"
                   }`}
                 >
                   {item.dateLabel}
@@ -92,17 +92,18 @@ export default function Step1DateSelector({
           <button
             type="button"
             onClick={onOpenCalendarModal}
-            className={`py-1.5 px-1 rounded-lg border text-center transition cursor-pointer flex flex-col items-center justify-center ${
+            aria-pressed={isOtherDateSelected}
+            className={`py-1.5 px-1 rounded border text-center transition cursor-pointer flex flex-col items-center justify-center ${
               isOtherDateSelected
-                ? "border border-emerald-500 bg-white text-slate-900 shadow-xs z-10"
-                : "bg-white hover:bg-slate-50/80 border-dashed border-slate-300 hover:border-emerald-500 text-slate-600 hover:text-emerald-700"
+                ? "border-slate-200 bg-[#28a745] text-white z-10"
+                : "bg-white hover:bg-slate-50/80 border-dashed border-slate-300 text-slate-600 hover:text-[#218838]"
             }`}
           >
             <Calendar
-              className={`w-3.5 h-3.5 mb-0.5 ${isOtherDateSelected ? "text-emerald-700" : "text-slate-400"}`}
+              className={`w-3.5 h-3.5 mb-0.5 ${isOtherDateSelected ? "text-white" : "text-slate-400"}`}
             />
             <span
-              className={`text-[10px] ${isOtherDateSelected ? "font-black text-slate-900" : "font-bold"}`}
+              className={`text-[10px] ${isOtherDateSelected ? "font-black text-white" : "font-bold"}`}
             >
               {isOtherDateSelected && date
                 ? `${date.slice(8, 10)}/${date.slice(5, 7)}`

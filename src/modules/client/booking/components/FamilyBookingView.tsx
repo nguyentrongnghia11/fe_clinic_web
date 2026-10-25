@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { searchAnalytics } from '@/common/utils/searchAnalytics';
 import { useRouter } from "next/navigation";
 import {
   Users,
@@ -14,9 +15,7 @@ import {
   ArrowRight,
   ChevronDown,
   ChevronLeft,
-  QrCode,
   Plus,
-  X,
   Check,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -28,16 +27,15 @@ import {
   simulatePaymentAction,
   getPatientProfilesAction,
   createPatientProfileAction,
-  getDoctorsAction,
-  getAvailabilityAction,
-  getSpecialtyServicesAction,
-  getSpecialtyAvailabilityAction,
-  getSpecialtyScheduleDatesAction,
+  getBookingInitAction,
+  getBookingSlotsAction,
   getMyAppointmentsAction,
 } from "../actions/booking.actions";
-import type { BatchBookingItem, PatientProfile, Doctor, SpecialtyService, TimeSlot, PaymentMethodType, MyAppointment } from "../services/bookingService";
+import type { BatchBookingResult, BatchBookingItem, PatientProfile, SpecialtyService, CalculatedSlot, PaymentMethodType, MyAppointment } from "../services/bookingService";
 
 import DocumentCodeScanner from "./modals/DocumentCodeScanner";
+import { BookingTimeline } from "./BookingStepper";
+import { timeRangesOverlap } from "../utils/bookingHelpers";
 import type { ScannedDocument } from "../utils/documentQrParser";
 import { parseAndMatchVietnamAddress } from "../utils/vietnamAddressParser";
 import VoucherInputSection, { AppliedVoucherState } from "./VoucherInputSection";
@@ -55,6 +53,7 @@ type MemberSelection = {
   specialtyId: string;
   specialtyName?: string;
   serviceId: string;
+  bookingMethodCode?: string;
   serviceName?: string;
   servicePrice: number;
   timeSlotString: string;
@@ -79,7 +78,6 @@ export default function FamilyBookingView() {
 
   const [profiles, setProfiles] = useState<PatientProfile[]>([]);
   const [loadingProfiles, setLoadingProfiles] = useState(true);
-  const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [existingAppointments, setExistingAppointments] = useState<MyAppointment[]>([]);
 
   const [selectedBranchId, setSelectedBranchId] = useState("");
@@ -89,7 +87,7 @@ export default function FamilyBookingView() {
   const [members, setMembers] = useState<MemberSelection[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("PAYOS");
 
-  const [note, setNote] = useState("");
+  const note = "";
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -141,7 +139,7 @@ export default function FamilyBookingView() {
             specialtyName: firstSpec?.name || "",
             serviceId: "",
             serviceName: "",
-            servicePrice: 300000,
+            servicePrice: 0,
             timeSlotString: "",
             timeSlotId: "",
             doctorId: "",
@@ -184,7 +182,7 @@ export default function FamilyBookingView() {
               specialtyName: firstSpec?.name || "",
               serviceId: "",
               serviceName: "",
-              servicePrice: 300000,
+              servicePrice: 0,
               timeSlotString: "",
               timeSlotId: "",
               doctorId: "",
@@ -218,7 +216,7 @@ export default function FamilyBookingView() {
               specialtyName: firstSpec?.name || "",
               serviceId: "",
               serviceName: "",
-              servicePrice: 300000,
+              servicePrice: 0,
               timeSlotString: "",
               timeSlotId: "",
               doctorId: "",
@@ -231,13 +229,8 @@ export default function FamilyBookingView() {
     });
   }, [isAuthenticated, specialties]);
 
-  // Load doctors list & existing active appointments
+  // Load existing active appointments
   useEffect(() => {
-    void getDoctorsAction().then((res) => {
-      if (res.success && Array.isArray(res.data)) {
-        setDoctors(res.data);
-      }
-    });
     if (isAuthenticated) {
       void getMyAppointmentsAction().then((res) => {
         if (res.success && Array.isArray(res.data)) {
@@ -254,66 +247,31 @@ export default function FamilyBookingView() {
     }
   }, [branches, selectedBranchId]);
 
-  // Tải danh sách ngày khám thực tế từ DB hoặc tự động tạo ngày khám khả dụng
+  // Tải danh sách ngày khám thực tế từ availability BFF
+  const firstMemberSpecialtyId = members[0]?.specialtyId;
   const firstMemberServiceId = members[0]?.serviceId;
+  const firstMemberMethodCode = members[0]?.bookingMethodCode;
   useEffect(() => {
-    if (firstMemberServiceId && !firstMemberServiceId.startsWith("spec_default_")) {
-      void getSpecialtyScheduleDatesAction(firstMemberServiceId).then((res) => {
-        if (res.success && res.data && res.data.length > 0) {
-          const nowUtc = new Date();
-          const nowVn = new Date(nowUtc.getTime() + 7 * 60 * 60 * 1000);
-          const currentHour = nowVn.getUTCHours();
-          const currentMinute = nowVn.getUTCMinutes();
-          const isPastCutoff = currentHour > 16 || (currentHour === 16 && currentMinute >= 30);
-          const todayVnStr = nowVn.toISOString().slice(0, 10);
-          const tomorrowVn = new Date(nowVn);
-          tomorrowVn.setDate(nowVn.getDate() + 1);
-          const tomorrowVnStr = tomorrowVn.toISOString().slice(0, 10);
-
-          const validDates = res.data.filter((d) => {
-            if (d <= todayVnStr) return false;
-            if (isPastCutoff && d === tomorrowVnStr) return false;
-            return true;
-          });
-
-          if (validDates.length > 0) {
-            setAvailableDates(validDates);
-            if (!selectedDate || !validDates.includes(selectedDate)) {
-              setSelectedDate(validDates[0]);
-            }
-            return;
-          }
-        }
-        generateFallbackDates();
-      });
-    } else {
-      generateFallbackDates();
+    let cancelled = false;
+    if (!firstMemberSpecialtyId || !firstMemberServiceId || !firstMemberMethodCode || !selectedBranchId) {
+      setAvailableDates([]);
+      setSelectedDate("");
+      return;
     }
 
-    function generateFallbackDates() {
-      const dates: string[] = [];
-      const nowUtc = new Date();
-      const nowVn = new Date(nowUtc.getTime() + 7 * 60 * 60 * 1000);
-      const currentHour = nowVn.getUTCHours();
-      const currentMinute = nowVn.getUTCMinutes();
-      const isPastCutoff = currentHour > 16 || (currentHour === 16 && currentMinute >= 30);
-      const startOffset = isPastCutoff ? 2 : 1;
-
-      for (let i = startOffset; dates.length < 14; i++) {
-        const d = new Date(nowVn);
-        d.setDate(nowVn.getDate() + i);
-        if (d.getDay() === 0 || d.getDay() === 6) continue; // Bỏ qua Thứ 7 & Chủ Nhật
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, "0");
-        const dd = String(d.getDate()).padStart(2, "0");
-        dates.push(`${yyyy}-${mm}-${dd}`);
-      }
+    void getBookingSlotsAction({
+      branchId: selectedBranchId,
+      specialtyId: firstMemberSpecialtyId,
+      servicePackageId: firstMemberServiceId,
+      bookingMethodCode: firstMemberMethodCode,
+    }).then((res) => {
+      if (cancelled) return;
+      const dates = res.success && res.data ? res.data.availableDates : [];
       setAvailableDates(dates);
-      if (!selectedDate || !dates.includes(selectedDate)) {
-        setSelectedDate(dates[0]);
-      }
-    }
-  }, [firstMemberServiceId, selectedDate]);
+      setSelectedDate((current) => current && dates.includes(current) ? current : dates[0] || "");
+    });
+    return () => { cancelled = true; };
+  }, [firstMemberSpecialtyId, firstMemberServiceId, firstMemberMethodCode, selectedBranchId]);
 
   // Toggle member selection
   const handleToggleMember = (profileId: string) => {
@@ -339,7 +297,7 @@ export default function FamilyBookingView() {
           specialtyName: firstSpec?.name || "",
           serviceId: "",
           serviceName: "",
-          servicePrice: 300000,
+          servicePrice: 0,
           timeSlotString: "",
           timeSlotId: "",
           doctorId: "",
@@ -363,7 +321,7 @@ export default function FamilyBookingView() {
 
   // Calculate total amount
   const subtotal = useMemo(() => {
-    return members.reduce((sum, m) => sum + (m.servicePrice || 300000), 0);
+    return members.reduce((sum, m) => sum + Number(m.servicePrice ?? 0), 0);
   }, [members]);
   const serviceFee = 10000;
   const discountAmount = appliedVoucher?.discountAmount || 0;
@@ -372,7 +330,7 @@ export default function FamilyBookingView() {
   // Kiểm tra xung đột / trùng lịch khám real-time
   const memberConflicts = useMemo(() => {
     const conflicts: Record<string, { type: "EXISTING_BOOKING" | "DUPLICATE_PROFILE"; message: string }> = {};
-    const activeStatuses = ["HOLD", "CONFIRMED", "CHECKED_IN"];
+    const activeStatuses = ["HOLD", "CONFIRMED", "CHECKED_IN", "IN_EXAMINATION"];
 
     members.forEach((m, idx) => {
       const prof = profiles.find((p) => p.id === m.profileId);
@@ -386,8 +344,9 @@ export default function FamilyBookingView() {
         if (!activeStatuses.includes(appt.status)) return false;
         const sameProfile = appt.patient?.id === m.profileId;
         const sameSlot = Boolean(appt.scheduleSlotId && appt.scheduleSlotId === slotId);
-        const sameDateAndDoctor = appt.appointmentDate === selectedDate && appt.doctorId === m.doctorId && Boolean(m.doctorId);
-        return sameProfile && (sameSlot || sameDateAndDoctor);
+        const times = m.timeSlotString.match(/\d{2}:\d{2}/g) || [];
+        const overlapping = appt.appointmentDate?.slice(0, 10) === selectedDate && timeRangesOverlap(appt.startTime, appt.endTime, times[0], times[1]);
+        return sameProfile && (sameSlot || overlapping);
       });
 
       if (existingConflict) {
@@ -412,6 +371,10 @@ export default function FamilyBookingView() {
     for (const m of members) {
       const prof = profiles.find((p) => p.id === m.profileId);
       const name = prof?.fullName || "thành viên";
+      if (!m.serviceId) {
+        setErrorMsg(`Vui lòng chọn gói khám khả dụng cho ${name}.`);
+        return;
+      }
       if (!m.specialtyId) {
         setErrorMsg(`Vui lòng chọn chuyên khoa khám cho ${name}.`);
         return;
@@ -448,42 +411,44 @@ export default function FamilyBookingView() {
 
 
   // Helper chuẩn bị danh sách mục đặt khám cho API
-  const prepareBookingItems = (): BatchBookingItem[] => {
-    return members.map((m) => {
+  const prepareBookingItems = async (): Promise<BatchBookingItem[]> => {
+    return Promise.all(members.map(async (m) => {
+      if (!m.bookingMethodCode) throw new Error('Gói khám chưa có hình thức đặt khám hợp lệ. Vui lòng chọn lại gói.')
       const slotId = m.timeSlotId || m.doctorSlotId || "";
-      if (m.serviceId && !m.serviceId.startsWith("spec_default_")) {
-        return {
-          patientProfileId: m.profileId,
-          bookingType: "SERVICE_PACKAGE",
-          servicePackageId: m.serviceId,
-          scheduleSlotId: slotId,
-          symptomsDescription: m.symptomsDescription || note || undefined,
-        };
-      } else {
-        return {
-          patientProfileId: m.profileId,
-          bookingType: "DOCTOR",
-          scheduleSlotId: slotId,
-          symptomsDescription: m.symptomsDescription || note || undefined,
-        };
-      }
-    });
+      return {
+        ...await searchAnalytics.checkoutSource({ packageId: m.serviceId, doctorId: m.doctorId, branchId: selectedBranchId }).catch(() => ({})),
+        patientProfileId: m.profileId,
+        bookingMethodCode: m.bookingMethodCode,
+        scheduleSlotId: slotId,
+        servicePackageId: m.serviceId,
+        symptomsDescription: m.symptomsDescription || note || undefined,
+      };
+    }));
+  };
+
+  const heldOrder = useRef<{ key: string; data: BatchBookingResult } | null>(null);
+  const checkoutBusy = useRef(false);
+  const resolveFamilyOrder = async () => {
+    const key = JSON.stringify([selectedBranchId, selectedDate, members.map(member => [member.profileId, member.serviceId, member.bookingMethodCode, member.doctorSlotId || member.timeSlotId]), note, appliedVoucher?.code]);
+    if (heldOrder.current) {
+      if (heldOrder.current.key !== key) throw new Error('Bạn đang có đơn gia đình giữ chỗ. Vui lòng hoàn tất hoặc hủy đơn đó trước khi đổi lựa chọn.');
+      if (heldOrder.current.data.holdExpiresAt && new Date(heldOrder.current.data.holdExpiresAt).getTime() <= Date.now()) throw new Error('Đã hết thời gian giữ chỗ. Vui lòng đặt lịch lại.');
+      return { success: true as const, data: heldOrder.current.data };
+    }
+    const result = await batchCheckoutBookingAction({ items: await prepareBookingItems(), groupType: 'FAMILY', note: note || undefined, voucherCode: appliedVoucher?.code });
+    if (result.success) heldOrder.current = { key, data: result.data };
+    return result;
   };
 
   // Submit batch checkout booking
   const handleSubmitBooking = async () => {
+    if (checkoutBusy.current) return;
+    checkoutBusy.current = true;
     setErrorMsg("");
     setIsSubmitting(true);
 
     try {
-      const items = prepareBookingItems();
-
-      const batchRes = await batchCheckoutBookingAction({
-        items,
-        groupType: "FAMILY",
-        note: note || undefined,
-        voucherCode: appliedVoucher?.code,
-      });
+      const batchRes = await resolveFamilyOrder();
 
       if (!batchRes.success) {
         setErrorMsg(batchRes.error);
@@ -491,14 +456,14 @@ export default function FamilyBookingView() {
         return;
       }
 
-      const { paymentId, bookingOrderId } = batchRes.data;
+      const { bookingOrderId } = batchRes.data;
 
       if (paymentMethod === "COUNTER") {
         router.push(`/thanh-toan/ket-qua?bookingOrderId=${bookingOrderId}`);
         return;
       }
 
-      const payosRes = await createPayosPaymentAction(bookingOrderId, finalTotalAmount, `GIA DINH ${bookingOrderId.slice(0, 8)}`);
+      const payosRes = await createPayosPaymentAction(bookingOrderId, batchRes.data.totalAmount ?? finalTotalAmount, `GIA DINH ${bookingOrderId.slice(0, 8)}`);
       if (!payosRes.success) {
         setErrorMsg(payosRes.error || "Không thể khởi tạo cổng thanh toán PayOS.");
         setIsSubmitting(false);
@@ -510,30 +475,24 @@ export default function FamilyBookingView() {
         return;
       }
 
-      await simulatePaymentAction(paymentId || bookingOrderId);
-      router.push(`/thanh-toan/ket-qua?bookingOrderId=${bookingOrderId}`);
-      return;
+      throw new Error("PayOS chưa trả về liên kết thanh toán. Vui lòng thử lại.");
     } catch (err: any) {
       setErrorMsg(err?.message || "Đã xảy ra lỗi trong quá trình đặt lịch.");
     } finally {
+      checkoutBusy.current = false;
       setIsSubmitting(false);
     }
   };
 
   // Xử lý giả lập thanh toán Demo
   const handleSimulatePayment = async () => {
+    if (checkoutBusy.current) return;
+    checkoutBusy.current = true;
     setIsSubmitting(true);
     setErrorMsg("");
 
     try {
-      const items = prepareBookingItems();
-
-      const batchRes = await batchCheckoutBookingAction({
-        items,
-        groupType: "FAMILY",
-        note: note || undefined,
-        voucherCode: appliedVoucher?.code,
-      });
+      const batchRes = await resolveFamilyOrder();
 
       if (!batchRes.success) {
         setErrorMsg(batchRes.error);
@@ -553,6 +512,7 @@ export default function FamilyBookingView() {
     } catch (err: any) {
       setErrorMsg(err?.message || "Đã xảy ra lỗi trong quá trình giả lập thanh toán.");
     } finally {
+      checkoutBusy.current = false;
       setIsSubmitting(false);
     }
   };
@@ -561,112 +521,50 @@ export default function FamilyBookingView() {
   const selectedBranchName = branches.find((b) => b.id === selectedBranchId)?.name || "Cơ sở phòng khám";
 
   return (
-    <div className="min-h-screen bg-slate-50/60 pb-16 pt-4 sm:pt-6">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 space-y-4">
-        {/* Khung Card chính thống nhất */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
-          {/* Header tiêu đề */}
-          <div className="border-b border-slate-100 px-6 py-5 flex flex-wrap items-center justify-between gap-3">
+    <div className="min-h-screen bg-[#f5f8f5] py-4 sm:py-6">
+      <div className="mx-auto max-w-7xl px-2 sm:px-4">
+        <header className="mx-auto mb-5 max-w-[1000px] px-1 py-1 sm:px-2">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="text-lg sm:text-xl font-bold text-slate-900">Đặt khám gia đình (Nhiều người)</h1>
+              <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Đặt khám gia đình (Nhiều người)</h1>
               <p className="text-xs text-slate-500 mt-0.5">
                 Cấu hình chuyên khoa, gói khám, bác sĩ cho từng người thân và thanh toán gộp 1 lần
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200/60">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/5 px-3 py-1 text-xs font-semibold text-primary-700 border border-brand/20">
               <Users className="h-3.5 w-3.5" /> Tối đa 5 người
             </span>
           </div>
 
-          {/* Thanh Tiến trình (Stepper) 3 bước */}
-          <div className="border-b border-slate-100 bg-slate-50/40 px-6 py-3.5">
-            <div className="flex items-center justify-center max-w-xl mx-auto">
-              {/* Bước 1 */}
-              <button
-                type="button"
-                onClick={() => {
+          <div>
+            <BookingTimeline
+              steps={["Thông tin người khám", "Xác nhận lịch hẹn", "Thanh toán"]}
+              currentIndex={currentStep - 1}
+              onStepClick={(index) => {
+                if (index === 0) {
                   setCurrentStep(1);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-                className="flex items-center gap-2 text-left focus:outline-none"
-              >
-                <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${currentStep === 1
-                    ? "bg-emerald-600 text-white shadow-xs"
-                    : currentStep > 1
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-slate-100 text-slate-400"
-                    }`}
-                >
-                  {currentStep > 1 ? "✓" : "1"}
-                </span>
-                <span className={`text-xs font-semibold ${currentStep === 1 ? "text-slate-900" : "text-slate-500"}`}>
-                  Thông tin người khám
-                </span>
-              </button>
-
-              <div className={`h-0.5 w-8 sm:w-12 mx-2 sm:mx-3 transition-all ${currentStep >= 2 ? "bg-emerald-600" : "bg-slate-200"}`} />
-
-              {/* Bước 2 */}
-              <button
-                type="button"
-                onClick={() => {
-                  if (currentStep > 2) {
-                    setCurrentStep(2);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  } else {
+                } else if (index === 1) {
+                  if (currentStep > 2) setCurrentStep(2);
+                  else {
                     handleProceedToStep2();
+                    return;
                   }
-                }}
-                className="flex items-center gap-2 text-left focus:outline-none"
-              >
-                <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${currentStep === 2
-                    ? "bg-emerald-600 text-white shadow-xs"
-                    : currentStep > 2
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-slate-100 text-slate-400"
-                    }`}
-                >
-                  {currentStep > 2 ? "✓" : "2"}
-                </span>
-                <span className={`text-xs font-semibold ${currentStep === 2 ? "text-slate-900" : currentStep > 2 ? "text-slate-500" : "text-slate-400"}`}>
-                  Xác nhận lịch hẹn
-                </span>
-              </button>
-
-              <div className={`h-0.5 w-8 sm:w-12 mx-2 sm:mx-3 transition-all ${currentStep === 3 ? "bg-emerald-600" : "bg-slate-200"}`} />
-
-              {/* Bước 3 */}
-              <button
-                type="button"
-                onClick={() => {
-                  if (currentStep === 2) {
-                    setCurrentStep(3);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }
-                }}
-                className="flex items-center gap-2 text-left focus:outline-none"
-              >
-                <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${currentStep === 3
-                    ? "bg-emerald-600 text-white shadow-xs"
-                    : "bg-slate-100 text-slate-400"
-                    }`}
-                >
-                  3
-                </span>
-                <span className={`text-xs font-semibold ${currentStep === 3 ? "text-slate-900" : "text-slate-400"}`}>
-                  Thanh toán
-                </span>
-              </button>
-            </div>
+                } else if (currentStep === 2) {
+                  setCurrentStep(3);
+                } else {
+                  return;
+                }
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            />
           </div>
 
-          {/* Body nội dung */}
-          <div className="p-5 sm:p-7 space-y-6">
+        </header>
+
+        <div className="mx-auto max-w-[1000px] overflow-hidden rounded-md border border-slate-200/90 bg-white shadow-2xs">
+          <div className="p-3 sm:p-5 space-y-6">
             {errorMsg && (
-              <div className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 shadow-2xs">
+              <div className="flex items-start gap-2.5 rounded border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 shadow-2xs">
                 <AlertCircle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
                 <div>
                   <strong className="font-semibold">Lưu ý: </strong>
@@ -683,7 +581,7 @@ export default function FamilyBookingView() {
                 {/* 1. Cơ sở phòng khám & Ngày khám */}
                 <section className="space-y-3">
                   <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-[11px] font-bold text-emerald-800">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-[11px] font-bold text-slate-700">
                       1
                     </span>
                     Địa điểm & Ngày khám chung
@@ -698,7 +596,7 @@ export default function FamilyBookingView() {
                         <select
                           value={selectedBranchId}
                           onChange={(e) => setSelectedBranchId(e.target.value)}
-                          className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2.5 pl-3 pr-9 text-xs sm:text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30"
+                          className="w-full appearance-none rounded border border-slate-200 bg-white py-2.5 pl-3 pr-9 text-xs sm:text-sm font-medium text-slate-900 focus:border-slate-300 focus:outline-none focus:ring-0"
                         >
                           {branches.map((b) => (
                             <option key={b.id} value={b.id}>
@@ -718,7 +616,7 @@ export default function FamilyBookingView() {
                         <select
                           value={selectedDate}
                           onChange={(e) => setSelectedDate(e.target.value)}
-                          className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2.5 pl-3 pr-9 text-xs sm:text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30"
+                          className="w-full appearance-none rounded border border-slate-200 bg-white py-2.5 pl-3 pr-9 text-xs sm:text-sm font-medium text-slate-900 focus:border-slate-300 focus:outline-none focus:ring-0"
                         >
                           {availableDates.map((d) => (
                             <option key={d} value={d}>
@@ -741,7 +639,7 @@ export default function FamilyBookingView() {
                 <section className="space-y-3 pt-2 border-t border-slate-100">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
-                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-[11px] font-bold text-emerald-800">
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-[11px] font-bold text-slate-700">
                         2
                       </span>
                       Chọn người tham gia khám ({members.length}/5)
@@ -762,16 +660,16 @@ export default function FamilyBookingView() {
                   {loadingProfiles ? (
                     <div className="flex flex-wrap gap-3">
                       {[1, 2].map((i) => (
-                        <div key={i} className="h-24 w-60 animate-pulse rounded-2xl bg-slate-100" />
+                        <div key={i} className="h-24 w-60 animate-pulse rounded bg-slate-100" />
                       ))}
                     </div>
                   ) : profiles.length === 0 ? (
-                    <div className="rounded-lg border border-dashed border-slate-300 p-5 text-center">
+                    <div className="rounded border border-dashed border-slate-200 p-5 text-center">
                       <p className="text-xs font-semibold text-slate-700">Chưa có hồ sơ người thân nào.</p>
                       <button
                         type="button"
                         onClick={() => router.push("/profile")}
-                        className="mt-2.5 rounded-lg bg-emerald-700 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
+                        className="mt-2.5 rounded-lg bg-brand px-3.5 py-1.5 text-xs font-bold text-white hover:bg-primary-700"
                       >
                         Tạo hồ sơ bệnh nhân
                       </button>
@@ -803,14 +701,14 @@ export default function FamilyBookingView() {
                             key={prof.id}
                             type="button"
                             onClick={() => handleToggleMember(prof.id)}
-                            className={`relative flex flex-col gap-2 rounded-2xl border p-3 text-left transition-all duration-150 w-full sm:w-[250px] ${isSelected
-                              ? "border-emerald-500 bg-emerald-50/30 shadow-2xs ring-1 ring-emerald-500/20"
-                              : "border-slate-200 bg-white hover:border-emerald-300 hover:shadow-2xs"
+                            className={`relative flex flex-col gap-2 rounded border p-3 text-left transition-all duration-150 w-full sm:w-[250px] ${isSelected
+                              ? "border-slate-200 bg-brand/[0.06]"
+                              : "border-slate-200 bg-white hover:border-slate-300"
                               }`}
                           >
                             {/* Select indicator */}
                             <span
-                              className={`absolute right-3 top-3 flex h-4.5 w-4.5 items-center justify-center rounded-full border-2 transition-all ${isSelected ? "border-emerald-500 bg-emerald-500 text-white" : "border-slate-300 bg-white"
+                              className={`absolute right-3 top-3 flex h-4.5 w-4.5 items-center justify-center rounded-full border-2 transition-all ${isSelected ? "border-brand bg-brand text-white" : "border-slate-200 bg-white"
                                 }`}
                             >
                               {isSelected && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
@@ -819,7 +717,7 @@ export default function FamilyBookingView() {
                             {/* Avatar + name row */}
                             <div className="flex items-center gap-2">
                               <span
-                                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold leading-none ${isSelf ? "bg-emerald-600 text-white" : "bg-sky-500 text-white"
+                                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold leading-none ${isSelf ? "bg-brand text-white" : "bg-primary-100 text-primary-800"
                                   }`}
                               >
                                 {initials || "BN"}
@@ -827,7 +725,7 @@ export default function FamilyBookingView() {
                               <div className="min-w-0 pr-4">
                                 <p className="truncate text-xs font-bold text-slate-900 leading-tight">{prof.fullName}</p>
                                 <span
-                                  className={`inline-block rounded px-1.5 py-0.2 text-[9px] font-semibold mt-0.5 ${isSelf ? "bg-emerald-100/70 text-emerald-800" : "bg-sky-100/70 text-sky-800"
+                                  className={`inline-block rounded px-1.5 py-0.2 text-[9px] font-semibold mt-0.5 ${isSelf ? "bg-brand/10 text-primary-800" : "bg-primary-50 text-primary-700"
                                     }`}
                                 >
                                   {relationLabel}
@@ -858,23 +756,21 @@ export default function FamilyBookingView() {
                 {/* 3. Cấu hình theo từng thành viên */}
                 <section className="space-y-3 pt-2 border-t border-slate-100">
                   <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-[11px] font-bold text-emerald-800">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-[11px] font-bold text-slate-700">
                       3
                     </span>
                     Chọn dịch vụ khám cho từng người
                   </h2>
 
                   <div className="space-y-4">
-                    {members.map((m, idx) => {
+                    {members.map((m) => {
                       const prof = profiles.find((p) => p.id === m.profileId);
                       return (
                         <MemberRow
                           key={m.profileId}
-                          index={idx + 1}
                           member={m}
                           profile={prof}
                           specialties={specialties}
-                          doctors={doctors}
                           selectedBranchId={selectedBranchId}
                           selectedDate={selectedDate}
                           conflict={memberConflicts[m.profileId]}
@@ -891,7 +787,7 @@ export default function FamilyBookingView() {
                   <h3 className="text-sm font-bold text-sky-600 flex items-center gap-2">
                     Thông tin người đặt
                   </h3>
-                  <div className="grid gap-4 sm:grid-cols-2 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-5">
+                  <div className="grid gap-4 sm:grid-cols-2 rounded-lg border border-slate-200 bg-slate-50/50 p-5">
                     {/* Họ và tên */}
                     <div>
                       <label className="block text-xs font-bold text-slate-800 mb-1.5">
@@ -905,9 +801,9 @@ export default function FamilyBookingView() {
                           if (e.target.value.trim()) setBookerErrors((err) => ({ ...err, fullName: undefined }));
                         }}
                         placeholder="Nhập họ và tên người đặt"
-                        className={`w-full rounded-lg border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${bookerErrors.fullName
+                        className={`w-full rounded border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${bookerErrors.fullName
                           ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
-                          : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                          : "border-slate-200 bg-white text-slate-900 focus:border-slate-300 focus:ring-0"
                           }`}
                       />
                       {bookerErrors.fullName && (
@@ -926,9 +822,9 @@ export default function FamilyBookingView() {
                           setBookerInfo((prev) => ({ ...prev, relationship: e.target.value }));
                           if (e.target.value) setBookerErrors((err) => ({ ...err, relationship: undefined }));
                         }}
-                        className={`w-full rounded-lg border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${bookerErrors.relationship
+                        className={`w-full rounded border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${bookerErrors.relationship
                           ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
-                          : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                          : "border-slate-200 bg-white text-slate-900 focus:border-slate-300 focus:ring-0"
                           }`}
                       >
                         <option value="">Chọn mối quan hệ</option>
@@ -958,9 +854,9 @@ export default function FamilyBookingView() {
                           if (val.length >= 10) setBookerErrors((err) => ({ ...err, phoneNumber: undefined }));
                         }}
                         placeholder="Nhập số điện thoại người đặt"
-                        className={`w-full rounded-lg border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${bookerErrors.phoneNumber
+                        className={`w-full rounded border px-3.5 py-2.5 text-xs sm:text-sm font-medium outline-none transition ${bookerErrors.phoneNumber
                           ? "border-red-400 bg-red-50/30 text-red-900 focus:border-red-500 ring-1 ring-red-400"
-                          : "border-slate-200 bg-white text-slate-900 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                          : "border-slate-200 bg-white text-slate-900 focus:border-slate-300 focus:ring-0"
                           }`}
                       />
                       {bookerErrors.phoneNumber && (
@@ -978,7 +874,7 @@ export default function FamilyBookingView() {
                         value={bookerInfo.email}
                         onChange={(e) => setBookerInfo((prev) => ({ ...prev, email: e.target.value }))}
                         placeholder="Nhập địa chỉ email người đặt"
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                        className="w-full rounded border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-900 outline-none transition focus:border-slate-300 focus:ring-0"
                       />
                     </div>
                   </div>
@@ -994,9 +890,8 @@ export default function FamilyBookingView() {
 
                   <Button
                     onClick={handleProceedToStep2}
-                    rightIcon={<ArrowRight className="h-4 w-4" />}
                   >
-                    Tiếp tục: Xác nhận thông tin
+                    Xác nhận thông tin
                   </Button>
                 </div>
               </div>
@@ -1008,15 +903,15 @@ export default function FamilyBookingView() {
             {currentStep === 2 && (
               <div className="space-y-6 max-w-4xl mx-auto">
                 {/* 1. Thanh thông tin buổi khám tinh gọn */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
                     <span className="flex items-center gap-1.5 font-bold text-slate-900">
-                      <Building2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <Building2 className="h-4 w-4 text-primary-700 shrink-0" />
                       {selectedBranchName}
                     </span>
                     <span className="text-slate-300 hidden sm:inline">•</span>
                     <span className="flex items-center gap-1.5 text-slate-700 font-medium">
-                      <Calendar className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <Calendar className="h-4 w-4 text-primary-700 shrink-0" />
                       {new Date(`${selectedDate}T00:00:00`).toLocaleDateString("vi-VN", {
                         weekday: "long",
                         day: "2-digit",
@@ -1030,7 +925,7 @@ export default function FamilyBookingView() {
                     <span>
                       Người đặt: <strong className="text-slate-900 font-semibold">{bookerInfo.fullName}</strong> ({bookerInfo.phoneNumber})
                     </span>
-                    <span className="rounded-full bg-emerald-100/80 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+                    <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-bold text-primary-800">
                       {members.length} người khám
                     </span>
                   </div>
@@ -1056,7 +951,6 @@ export default function FamilyBookingView() {
                   {members.map((m, idx) => {
                     const prof = profiles.find((p) => p.id === m.profileId);
                     const isSelf = prof?.isMainProfile || prof?.relationshipToAccount === "SELF";
-                    const initials = prof?.fullName.trim().split(/\s+/).slice(-2).map((p) => p[0]).join("").toUpperCase() || "BN";
                     const age = prof?.dateOfBirth
                       ? Math.floor((Date.now() - new Date(prof.dateOfBirth).getTime()) / (365.25 * 24 * 60 * 60 * 1000))
                       : null;
@@ -1076,13 +970,13 @@ export default function FamilyBookingView() {
                     return (
                       <div
                         key={m.profileId}
-                        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between hover:border-emerald-300 transition-all"
+                        className="rounded border border-slate-200 bg-white p-5 flex flex-col justify-between hover:border-slate-300 transition-all"
                       >
                         <div>
                           {/* Tiêu đề Hóa đơn người khám */}
                           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                             <div className="flex items-center gap-2 min-w-0">
-                              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/70">
+                              <span className="text-[11px] font-bold uppercase tracking-wider text-primary-800 bg-brand/5 px-2 py-0.5 rounded border border-brand/20">
                                 #{idx + 1}
                               </span>
                               <h3 className="text-base font-bold text-slate-900 truncate">
@@ -1137,7 +1031,7 @@ export default function FamilyBookingView() {
 
                             <div className="py-2.5 flex items-center justify-between gap-4">
                               <dt className="text-slate-500 font-medium">Khung giờ khám</dt>
-                              <dd className="text-right font-bold text-emerald-800">
+                              <dd className="text-right font-bold text-primary-800">
                                 {m.timeSlotString || "08:00 – 11:30"}
                               </dd>
                             </div>
@@ -1163,7 +1057,7 @@ export default function FamilyBookingView() {
                         {/* Chân hóa đơn: Tiền khám */}
                         <div className="mt-2 pt-3.5 border-t border-dashed border-slate-200 flex items-center justify-between">
                           <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Tiền khám</span>
-                          <span className="text-base font-extrabold text-emerald-700">
+                          <span className="text-base font-extrabold text-primary-700">
                             {money(m.servicePrice || 300000)}
                           </span>
                         </div>
@@ -1174,7 +1068,7 @@ export default function FamilyBookingView() {
 
                 {/* Khối Voucher & Chi phí chi tiết */}
                 <div className="mt-5 grid gap-4 md:grid-cols-2 items-start">
-                  <div className="rounded-lg border border-slate-200 bg-white p-4">
+                  <div className="rounded border border-slate-200 bg-white p-4">
                     <VoucherInputSection
                       subtotal={subtotal}
                       appliedVoucher={appliedVoucher}
@@ -1182,8 +1076,8 @@ export default function FamilyBookingView() {
                     />
                   </div>
 
-                  <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 space-y-2 text-xs">
-                    <h4 className="font-bold text-slate-900 uppercase tracking-wider text-[11px] pb-1 border-b border-slate-200">
+                  <div className="rounded border border-slate-200 bg-slate-50/70 p-4 space-y-2 text-xs">
+                    <h4 className="font-bold text-slate-900 uppercase tracking-wider text-[11px] pb-1 border-b border-slate-100">
                       Bảng tổng kết chi phí
                     </h4>
                     <div className="flex justify-between text-slate-600">
@@ -1194,24 +1088,24 @@ export default function FamilyBookingView() {
                       <span>Phí tiện ích dịch vụ:</span>
                       <span className="font-semibold text-slate-900">{money(serviceFee)}</span>
                     </div>
-                    <p className="text-[10px] text-emerald-700 font-medium">
+                    <p className="text-[10px] text-primary-700 font-medium">
                       * Ưu đãi: Chỉ thu 1 lần phí tiện ích cho toàn bộ các thành viên trong đơn khám gia đình.
                     </p>
                     {appliedVoucher && appliedVoucher.discountAmount > 0 && (
-                      <div className="flex justify-between text-emerald-800 font-medium pt-1 border-t border-dashed border-slate-200">
+                      <div className="flex justify-between text-primary-800 font-medium pt-1 border-t border-dashed border-slate-200">
                         <span>Mã ưu đãi ({appliedVoucher.code}):</span>
                         <span className="font-bold">-{money(appliedVoucher.discountAmount)}</span>
                       </div>
                     )}
-                    <div className="flex justify-between items-baseline pt-2 border-t border-slate-200 text-slate-900 font-bold text-sm">
+                    <div className="flex justify-between items-baseline pt-2 border-t border-slate-100 text-slate-900 font-bold text-sm">
                       <span>Tổng cộng thanh toán:</span>
-                      <span className="text-base text-emerald-800 font-black">{money(finalTotalAmount)}</span>
+                      <span className="text-base text-primary-800 font-black">{money(finalTotalAmount)}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* 4. Footer Bar Bước 2 tinh tế */}
-                <div className="border-t border-slate-200 bg-white pt-4 flex flex-wrap items-center justify-between gap-4">
+                <div className="border-t border-slate-100 bg-white pt-4 flex flex-wrap items-center justify-between gap-4">
                   <Button
                     variant="outline"
                     onClick={() => {
@@ -1226,7 +1120,7 @@ export default function FamilyBookingView() {
                   <div className="flex items-center gap-4">
                     <div className="text-right">
                       <span className="text-[11px] text-slate-500 block">Tổng cộng ({members.length} người)</span>
-                      <span className="text-lg font-black text-emerald-700">{money(finalTotalAmount)}</span>
+                      <span className="text-lg font-black text-primary-700">{money(finalTotalAmount)}</span>
                     </div>
 
                     <Button
@@ -1236,7 +1130,7 @@ export default function FamilyBookingView() {
                       }}
                       rightIcon={<ArrowRight className="h-4 w-4" />}
                     >
-                      Tiến hành thanh toán
+                      Thanh toán
                     </Button>
                   </div>
                 </div>
@@ -1250,7 +1144,7 @@ export default function FamilyBookingView() {
               <div>
                 <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-[1fr_320px]">
                   {/* CỘT TRÁI: Chọn phương thức thanh toán */}
-                  <section className="flex min-h-[430px] flex-col rounded-md border border-slate-200 bg-white p-7 sm:p-10">
+                  <section className="flex min-h-[430px] flex-col rounded-lg border border-slate-200 bg-white p-7 sm:p-10">
                     <div className="flex-1">
                       <h2 className="text-lg font-semibold text-slate-950">Chọn phương thức thanh toán</h2>
                       <p className="mt-1 text-sm text-slate-500">
@@ -1264,9 +1158,9 @@ export default function FamilyBookingView() {
                             label: "Chuyển khoản VietQR",
                             description: "Quét mã QR tự động xác nhận qua mọi ứng dụng ngân hàng & ví điện tử",
                             badge: "Khuyên dùng",
-                            badgeColor: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
-                            activeClass: "border-slate-300 bg-white shadow-2xs",
-                            checkClass: "border-emerald-600 bg-emerald-600 text-white",
+                            badgeColor: "bg-brand/5 text-primary-700 border-brand/20",
+                            activeClass: "border-slate-200 bg-brand/[0.06]",
+                            checkClass: "border-brand bg-brand text-white",
                           },
                         ].map((opt) => {
                           const isSelected = paymentMethod === opt.value;
@@ -1275,9 +1169,9 @@ export default function FamilyBookingView() {
                               key={opt.value}
                               type="button"
                               onClick={() => setPaymentMethod(opt.value)}
-                              className={`flex items-center gap-4 rounded-lg border p-4 text-left transition cursor-pointer ${isSelected
+                              className={`flex items-center gap-4 rounded border p-4 text-left transition cursor-pointer ${isSelected
                                 ? opt.activeClass
-                                : "border-slate-200 bg-white hover:border-slate-300"
+                                : "border-slate-200 bg-white hover:border-slate-200"
                                 }`}
                             >
                               <div className="h-11 w-24 shrink-0 rounded-md bg-white border border-slate-200 shadow-2xs px-2 py-1 flex items-center justify-center">
@@ -1303,7 +1197,7 @@ export default function FamilyBookingView() {
                               <div
                                 className={`grid h-5 w-5 place-items-center rounded-full border-2 ${isSelected
                                   ? opt.checkClass
-                                  : "border-slate-300 bg-white"
+                                  : "border-slate-200 bg-white"
                                   }`}
                               >
                                 {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
@@ -1322,8 +1216,8 @@ export default function FamilyBookingView() {
 
                   {/* CỘT PHẢI: Chi tiết lịch hẹn & Hướng dẫn thanh toán */}
                   <aside className="space-y-4">
-                    <section className="rounded-md border border-slate-200 bg-white p-5">
-                      <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+                    <section className="rounded-lg border border-slate-200 bg-white p-5">
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                         <h2 className="font-semibold text-slate-950">Chi tiết lịch hẹn</h2>
                         <button
                           type="button"
@@ -1382,21 +1276,21 @@ export default function FamilyBookingView() {
                         </div>
 
                         {appliedVoucher && appliedVoucher.discountAmount > 0 && (
-                          <div className="flex justify-between gap-4 text-emerald-800">
+                          <div className="flex justify-between gap-4 text-primary-800">
                             <dt className="font-medium">Mã ưu đãi ({appliedVoucher.code})</dt>
                             <dd className="font-bold text-right">-{money(appliedVoucher.discountAmount)}</dd>
                           </div>
                         )}
 
-                        <div className="flex items-end justify-between border-t border-slate-200 pt-3">
+                        <div className="flex items-end justify-between border-t border-slate-100 pt-3">
                           <dt className="font-semibold text-slate-900">Tổng cộng</dt>
-                          <dd className="text-lg font-bold text-green-700">{money(finalTotalAmount)}</dd>
+                          <dd className="text-lg font-bold text-primary-700">{money(finalTotalAmount)}</dd>
                         </div>
                       </dl>
                     </section>
 
-                    <section className="rounded-md border border-[#dce7cf] bg-[#f1f6eb] p-5">
-                      <h2 className="text-xs font-semibold uppercase tracking-wider text-green-800">
+                    <section className="rounded-lg border border-brand/20 bg-brand/5 p-5">
+                      <h2 className="text-xs font-semibold uppercase tracking-wider text-primary-800">
                         Hướng dẫn thanh toán
                       </h2>
                       <ol className="mt-3 list-inside list-decimal space-y-2 text-xs leading-5 text-slate-600">
@@ -1409,7 +1303,7 @@ export default function FamilyBookingView() {
                 </div>
 
                 {/* Footer Action Buttons Bước 3 */}
-                <footer className="mt-6 flex items-center justify-between border-t border-slate-200 bg-white pt-4">
+                <footer className="mt-6 flex items-center justify-between border-t border-slate-100 bg-white pt-4">
                   <button
                     type="button"
                     onClick={() => {
@@ -1457,22 +1351,18 @@ export default function FamilyBookingView() {
 // COMPONENT CHO TỪNG HÀNG THÀNH VIÊN: Layout 2 cột rộng rãi, input to rõ ràng, lọc bác sĩ chính xác
 // =========================================================================================
 function MemberRow({
-  index,
   member,
   profile,
   specialties,
-  doctors,
   selectedBranchId,
   selectedDate,
   conflict,
   onUpdate,
   onRemove,
 }: {
-  index: number;
   member: MemberSelection;
   profile?: PatientProfile;
   specialties: Array<{ id: number | string; name: string }>;
-  doctors: Doctor[];
   selectedBranchId: string;
   selectedDate: string;
   conflict?: { type: string; message: string };
@@ -1486,180 +1376,87 @@ function MemberRow({
   const [loadingServices, setLoadingServices] = useState(false);
 
   // Local state for slots of this service
-  const [slots, setSlots] = useState<TimeSlot[]>([]);
+  const [slots, setSlots] = useState<CalculatedSlot[]>([]);
+  const [slotError, setSlotError] = useState("");
   const [loadingSlots, setLoadingSlots] = useState(false);
 
-  // Lọc danh sách Bác sĩ thuộc chuyên khoa (hỗ trợ cả khớp ID, Code và khớp Tên khoa)
-  const currentSpecialty = specialties.find((s) => String(s.id) === String(member.specialtyId));
-  const currentSpecialtyName = (currentSpecialty?.name || member.specialtyName || "").toLowerCase().trim();
+  const selectedSlot = slots.find((slot) => `${slot.startTime}–${slot.endTime}` === member.timeSlotString);
+  const memberDoctors = selectedSlot?.doctors.filter((doctor) => doctor.remainingSlots > 0) || [];
 
-  const memberDoctors = useMemo(() => {
-    if (!member.specialtyId && !currentSpecialtyName) return [];
-
-    // 1. Khớp chính xác chuyên khoa
-    const matched = doctors.filter((doc) => {
-      const docSpecId = String(doc.specialtyID || "");
-      const docSpecName = (doc.specialtyName || "").toLowerCase().trim();
-      const matchSpec =
-        docSpecId === String(member.specialtyId) ||
-        (Boolean(currentSpecialtyName) && (docSpecName.includes(currentSpecialtyName) || currentSpecialtyName.includes(docSpecName)));
-      const matchBranch = !selectedBranchId || doc.branchId === selectedBranchId;
-      return matchSpec && matchBranch;
-    });
-
-    if (matched.length > 0) return matched;
-
-    // 2. Fallback nếu không lọc theo chi nhánh
-    const matchedNoBranch = doctors.filter((doc) => {
-      const docSpecId = String(doc.specialtyID || "");
-      const docSpecName = (doc.specialtyName || "").toLowerCase().trim();
-      return (
-        docSpecId === String(member.specialtyId) ||
-        (Boolean(currentSpecialtyName) && (docSpecName.includes(currentSpecialtyName) || currentSpecialtyName.includes(docSpecName)))
-      );
-    });
-
-    if (matchedNoBranch.length > 0) return matchedNoBranch;
-
-    // 3. Fallback danh sách bác sĩ của cơ sở
-    return doctors.filter((doc) => !selectedBranchId || doc.branchId === selectedBranchId);
-  }, [doctors, member.specialtyId, currentSpecialtyName, selectedBranchId]);
-
-  // 1. Khi specialtyId thay đổi -> Tải dịch vụ của chuyên khoa đó
+  // Dịch vụ phải tồn tại trong danh mục của chuyên khoa và chi nhánh.
   useEffect(() => {
-    if (!member.specialtyId) {
-      setServices([]);
+    let cancelled = false;
+    setServices([]);
+    if (!member.specialtyId || !selectedBranchId) {
+      setLoadingServices(false);
       return;
     }
     setLoadingServices(true);
-    void getSpecialtyServicesAction(undefined, member.specialtyId).then((res) => {
+    void getBookingInitAction({
+      flow: "specialty",
+      branchId: selectedBranchId,
+      specialtyId: member.specialtyId,
+    }).then((res) => {
+      if (cancelled) return;
       setLoadingServices(false);
-      if (res.success && Array.isArray(res.data) && res.data.length > 0) {
-        setServices(res.data);
-        // Tự động chọn dịch vụ đầu tiên
-        if (!member.serviceId || !res.data.some((s) => s.id === member.serviceId)) {
-          const first = res.data[0];
-          onUpdate({
-            serviceId: first.id,
-            serviceName: first.name,
-            servicePrice: Number(first.price) || 220000,
-          });
-        }
-      } else {
-        // Fallback gói khám tiêu chuẩn nếu chuyên khoa chưa tạo gói con
-        const fallbackName = currentSpecialty?.name ? `Khám ${currentSpecialty.name} chuyên khoa` : "Khám chuyên khoa tiêu chuẩn";
-        const fallbackService: SpecialtyService = {
-          id: `spec_default_${member.specialtyId}`,
-          code: `DEFAULT_${member.specialtyId}`,
-          name: fallbackName,
-          price: 220000,
-          durationMin: 30,
-          branchId: selectedBranchId,
-          specialtyId: Number(member.specialtyId) || 0,
-        };
-        setServices([fallbackService]);
+      const availableServices = res.success ? res.data.services || [] : [];
+      setServices(availableServices);
+      const selectedService = availableServices.find((service) => service.id === member.serviceId);
+      if (!selectedService || selectedService.bookingMethod?.code !== member.bookingMethodCode) {
+        const first = selectedService || availableServices[0];
         onUpdate({
-          serviceId: fallbackService.id,
-          serviceName: fallbackService.name,
-          servicePrice: 220000,
-        });
-      }
-    });
-  }, [member.specialtyId, currentSpecialty]);
-
-  // 2. Khi serviceId, doctorId hoặc selectedDate thay đổi -> Tải khung giờ khám
-  useEffect(() => {
-    if ((!member.serviceId && !member.doctorId) || !selectedDate) {
-      setSlots([]);
-      return;
-    }
-    setLoadingSlots(true);
-
-    // Nếu chọn bác sĩ cụ thể
-    if (member.doctorId) {
-      const doc = memberDoctors.find((d) => d.id === member.doctorId) || memberDoctors[0];
-      if (doc) {
-        void getAvailabilityAction(doc.id, doc.branchId || selectedBranchId, selectedDate).then((res) => {
-          setLoadingSlots(false);
-          if (res.success && res.data?.slots && res.data.slots.length > 0) {
-            setSlots(res.data.slots);
-            const availSlot = res.data.slots.find((s) => s.isAvailable) || res.data.slots[0];
-            if (availSlot) {
-              const timeStr = `${formatTime(availSlot.startTime)}–${formatTime(availSlot.endTime)}`;
-              onUpdate({
-                timeSlotId: availSlot.id,
-                timeSlotString: timeStr,
-                doctorSlotId: availSlot.id,
-              });
-            }
-          } else {
-            setSlots([]);
-            onUpdate({ timeSlotId: "", timeSlotString: "", doctorSlotId: "" });
-          }
-        });
-        return;
-      }
-    }
-
-    // Nếu chọn gói khám
-    if (member.serviceId && !member.serviceId.startsWith("spec_default_")) {
-      void getSpecialtyAvailabilityAction(member.serviceId, selectedDate).then((res) => {
-        setLoadingSlots(false);
-        if (res.success && res.data?.slots && res.data.slots.length > 0) {
-          setSlots(res.data.slots);
-          const availSlot = res.data.slots.find((s) => s.isAvailable) || res.data.slots[0];
-          if (availSlot) {
-            const timeStr = `${formatTime(availSlot.startTime)}–${formatTime(availSlot.endTime)}`;
-            onUpdate({
-              timeSlotId: availSlot.id,
-              timeSlotString: timeStr,
-              doctorSlotId: availSlot.id,
-            });
-          }
-        } else {
-          loadDoctorSlotsFallback();
-        }
-      });
-    } else {
-      loadDoctorSlotsFallback();
-    }
-
-    function loadDoctorSlotsFallback() {
-      const firstDoc = memberDoctors[0];
-      if (firstDoc && selectedDate) {
-        void getAvailabilityAction(firstDoc.id, firstDoc.branchId || selectedBranchId, selectedDate).then((res) => {
-          setLoadingSlots(false);
-          if (res.success && res.data?.slots && res.data.slots.length > 0) {
-            setSlots(res.data.slots);
-            const availSlot = res.data.slots.find((s) => s.isAvailable) || res.data.slots[0];
-            if (availSlot) {
-              const timeStr = `${formatTime(availSlot.startTime)}–${formatTime(availSlot.endTime)}`;
-              onUpdate({
-                timeSlotId: availSlot.id,
-                timeSlotString: timeStr,
-                doctorSlotId: availSlot.id,
-              });
-            }
-          } else {
-            setSlots([]);
-            onUpdate({
-              timeSlotId: "",
-              timeSlotString: "",
-              doctorSlotId: "",
-            });
-          }
-        });
-      } else {
-        setLoadingSlots(false);
-        setSlots([]);
-        onUpdate({
+          serviceId: first?.id || "",
+          bookingMethodCode: first?.bookingMethod?.code,
+          serviceName: first?.name || "",
+          servicePrice: Number(first?.price) || 0,
           timeSlotId: "",
           timeSlotString: "",
           doctorSlotId: "",
+          doctorId: "",
+          doctorName: "",
+          roomName: "",
         });
       }
+    });
+    return () => { cancelled = true; };
+  }, [member.specialtyId, selectedBranchId]);
+
+  // API trả mỗi khung giờ một nhóm, kèm các bác sĩ và slot thực tế.
+  useEffect(() => {
+    let cancelled = false;
+    setSlots([]);
+    setSlotError("");
+    onUpdate({ timeSlotId: "", doctorSlotId: "", timeSlotString: "", doctorId: "", doctorName: "", roomName: "" });
+    if (!member.serviceId || !member.bookingMethodCode || !member.specialtyId || !selectedBranchId || !selectedDate) {
+      setLoadingSlots(false);
+      return;
     }
-  }, [member.serviceId, member.doctorId, selectedDate, memberDoctors, selectedBranchId]);
+    setLoadingSlots(true);
+    void getBookingSlotsAction({
+      branchId: selectedBranchId,
+      specialtyId: member.specialtyId,
+      servicePackageId: member.serviceId,
+      bookingMethodCode: member.bookingMethodCode,
+      date: selectedDate,
+    }).then((res) => {
+      if (cancelled) return;
+      setLoadingSlots(false);
+      const loadedSlots = res.success ? res.data.slots : [];
+      setSlots(loadedSlots);
+      if (!res.success) setSlotError(res.error);
+      const first = loadedSlots.find((slot) => !slot.isFull && slot.doctors.some((doctor) => doctor.remainingSlots > 0));
+      const assignedDoctor = first?.doctors.find((doctor) => doctor.remainingSlots > 0);
+      onUpdate({
+        timeSlotId: assignedDoctor?.slotId || "",
+        doctorSlotId: assignedDoctor?.slotId || "",
+        timeSlotString: first ? `${first.startTime}–${first.endTime}` : "",
+        doctorId: "",
+        doctorName: "",
+        roomName: assignedDoctor?.roomName || "",
+      });
+    });
+    return () => { cancelled = true; };
+  }, [member.serviceId, member.bookingMethodCode, member.specialtyId, selectedDate, selectedBranchId]);
 
   // Event Handlers
   const handleSelectSpecialty = (specId: string) => {
@@ -1669,7 +1466,7 @@ function MemberRow({
       specialtyName: spec?.name || "",
       serviceId: "",
       serviceName: "",
-      servicePrice: 300000,
+      servicePrice: 0,
       timeSlotId: "",
       timeSlotString: "",
       doctorId: "",
@@ -1682,8 +1479,9 @@ function MemberRow({
     const svc = services.find((s) => s.id === svcId);
     onUpdate({
       serviceId: svcId,
+      bookingMethodCode: svc?.bookingMethod?.code,
       serviceName: svc?.name || "",
-      servicePrice: Number(svc?.price) || 300000,
+      servicePrice: Number(svc?.price) || 0,
       timeSlotId: "",
       timeSlotString: "",
       doctorId: "",
@@ -1692,43 +1490,40 @@ function MemberRow({
     });
   };
 
-  const handleSelectSlot = (slotId: string) => {
-    const slot = slots.find((s) => s.id === slotId);
-    const timeStr = slot ? `${formatTime(slot.startTime)}–${formatTime(slot.endTime)}` : "";
-    const roomName = (slot as any)?.room?.name || "";
+  const handleSelectSlot = (time: string) => {
+    const slot = slots.find((item) => `${item.startTime}–${item.endTime}` === time);
+    const availableDoctors = slot?.doctors.filter((doctor) => doctor.remainingSlots > 0) || [];
+    const preferred = availableDoctors.find((doctor) => doctor.doctorId === member.doctorId);
+    const assignedDoctor = preferred || availableDoctors[0];
     onUpdate({
-      timeSlotId: slotId,
-      timeSlotString: timeStr,
-      doctorSlotId: slotId,
-      roomName,
+      timeSlotId: assignedDoctor?.slotId || "",
+      timeSlotString: assignedDoctor ? time : "",
+      doctorSlotId: assignedDoctor?.slotId || "",
+      doctorId: preferred?.doctorId || "",
+      doctorName: preferred?.doctorName || "",
+      roomName: assignedDoctor?.roomName || "",
     });
   };
 
-  const handleSelectDoctor = (docId: string) => {
-    if (!docId) {
-      onUpdate({ doctorId: "", doctorName: "", doctorSlotId: "", timeSlotId: "", timeSlotString: "" });
-      return;
-    }
-    const doc = memberDoctors.find((d) => d.id === docId);
-    if (doc) {
-      onUpdate({
-        doctorId: doc.id,
-        doctorName: doc.displayName,
-        doctorSlotId: "",
-        timeSlotId: "",
-        timeSlotString: "",
-      });
-    }
+  const handleSelectDoctor = (doctorId: string) => {
+    const assignedDoctor = doctorId
+      ? memberDoctors.find((doctor) => doctor.doctorId === doctorId)
+      : memberDoctors[0];
+    if (!assignedDoctor) return;
+    onUpdate({
+      doctorId,
+      doctorName: doctorId ? assignedDoctor.doctorName : "",
+      timeSlotId: assignedDoctor.slotId,
+      doctorSlotId: assignedDoctor.slotId,
+      roomName: assignedDoctor.roomName || "",
+    });
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 transition-all space-y-3.5 shadow-2xs">
+    <div className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5 transition-all space-y-3.5">
       {/* Header hồ sơ */}
-      <div className="flex items-center justify-between border-b border-slate-200/80 pb-2.5">
+      <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
         <div className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-700 text-[11px] font-bold text-white shadow-2xs">
-            {index}
-          </span>
           <span className="text-sm font-bold text-slate-900">{profile?.fullName}</span>
           <span className="ml-1 rounded bg-slate-200/80 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
             {isMain ? "Bản thân" : profile?.relationshipToAccount || "Người thân"}
@@ -1758,7 +1553,7 @@ function MemberRow({
             <select
               value={member.specialtyId || ""}
               onChange={(e) => handleSelectSpecialty(e.target.value)}
-              className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-semibold text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30"
+              className="w-full appearance-none rounded border border-slate-200 bg-white py-2 pl-2.5 pr-7 text-xs font-semibold text-slate-900 focus:border-slate-300 focus:outline-none focus:ring-0"
             >
               <option value="">-- Chọn chuyên khoa --</option>
               {specialties.map((s) => (
@@ -1781,12 +1576,12 @@ function MemberRow({
               value={member.serviceId || ""}
               disabled={!member.specialtyId || loadingServices}
               onChange={(e) => handleSelectService(e.target.value)}
-              className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 disabled:bg-slate-100 disabled:text-slate-400"
+              className="w-full appearance-none rounded border border-slate-200 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-slate-300 focus:outline-none focus:ring-0 disabled:bg-slate-100 disabled:text-slate-400"
             >
               {loadingServices ? (
                 <option value="">Đang tải gói khám...</option>
               ) : services.length === 0 ? (
-                <option value="">Khám chuyên khoa tiêu chuẩn (220.000 đ)</option>
+                <option value="">-- Chưa có gói khám khả dụng --</option>
               ) : (
                 services.map((svc) => (
                   <option key={svc.id} value={svc.id}>
@@ -1803,14 +1598,14 @@ function MemberRow({
         {/* 3. KHUNG GIỜ KHÁM */}
         <div>
           <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-            3. Khung giờ ({slots.length} giờ)
+            3. Khung giờ ({slots.length} khung giờ)
           </label>
           <div className="relative">
             <select
-              value={member.timeSlotId || ""}
-              disabled={!member.serviceId || loadingSlots}
+              value={member.timeSlotString || ""}
+              disabled={!member.serviceId || !selectedDate || loadingSlots}
               onChange={(e) => handleSelectSlot(e.target.value)}
-              className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 disabled:bg-slate-100 disabled:text-slate-400"
+              className="w-full appearance-none rounded border border-slate-200 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-slate-300 focus:outline-none focus:ring-0 disabled:bg-slate-100 disabled:text-slate-400"
             >
               {loadingSlots ? (
                 <option value="">Đang tải khung giờ...</option>
@@ -1823,8 +1618,8 @@ function MemberRow({
                     const st = formatTime(s.startTime);
                     const et = formatTime(s.endTime);
                     return (
-                      <option key={s.id} value={s.id} disabled={!s.isAvailable}>
-                        {st}–{et} {s.isAvailable ? `(Còn ${s.remainingCapacity ?? s.capacity} chỗ)` : "(Hết chỗ)"}
+                      <option key={`${s.startTime}–${s.endTime}`} value={`${s.startTime}–${s.endTime}`} disabled={s.isFull}>
+                        {st}–{et} {!s.isFull ? `(Còn ${s.remainingSlots} chỗ)` : "(Hết chỗ)"}
                       </option>
                     );
                   })}
@@ -1843,14 +1638,14 @@ function MemberRow({
           <div className="relative">
             <select
               value={member.doctorId || ""}
-              disabled={!member.specialtyId}
+              disabled={!selectedSlot || loadingSlots || memberDoctors.length === 0}
               onChange={(e) => handleSelectDoctor(e.target.value)}
-              className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600/30 disabled:bg-slate-100 disabled:text-slate-400"
+              className="w-full appearance-none rounded border border-slate-200 bg-white py-2 pl-2.5 pr-7 text-xs font-medium text-slate-900 focus:border-slate-300 focus:outline-none focus:ring-0 disabled:bg-slate-100 disabled:text-slate-400"
             >
               <option value="">Bác sĩ do phòng khám phân công</option>
               {memberDoctors.map((doc) => (
-                <option key={doc.id} value={doc.id}>
-                  BS. {doc.displayName} ({money(Number(doc.consultationFee) || 300000)})
+                <option key={doc.slotId} value={doc.doctorId}>
+                  {doc.doctorName} (Còn {doc.remainingSlots} chỗ)
                 </option>
               ))}
             </select>
@@ -1859,8 +1654,10 @@ function MemberRow({
         </div>
       </div>
 
+      {slotError && <p role="alert" className="text-xs text-rose-700">{slotError}</p>}
+
       {conflict && (
-        <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 animate-fadeIn shadow-2xs">
+        <div className="flex items-center gap-2 rounded border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 animate-fadeIn shadow-2xs">
           <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
           <span>{conflict.message}</span>
         </div>

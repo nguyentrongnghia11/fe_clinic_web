@@ -95,11 +95,11 @@ export function useBookingSelection({
   }, [requestedDoctor, requestedBranchId, requestedSpecialtyId])
 
   useEffect(() => {
-    if (appointmentBranches.length > 0) {
+    if (selectedBranchId && appointmentBranches.length > 0) {
       const isValid = appointmentBranches.some((b: any) => b.id === selectedBranchId)
       if (!isValid) {
-        setSelectedBranchId(appointmentBranches[0].id)
-        setHealthPackageBranchId(appointmentBranches[0].id)
+        setSelectedBranchId("")
+        setHealthPackageBranchId("")
       }
     }
   }, [appointmentBranches, selectedBranchId])
@@ -139,7 +139,7 @@ export function useBookingSelection({
     setSelectedSpecialtyId(specialtyId)
     setSpecialtyService(null)
     setError("")
-    if (bookingFlow !== "doctor") {
+    if (!choosesDoctor && bookingFlow !== "doctor" && bookingFlow !== "online-consultation") {
       setDoctor(receptionPlaceholder(selectedBranchId, specialtyId, specialtyName))
     }
   }

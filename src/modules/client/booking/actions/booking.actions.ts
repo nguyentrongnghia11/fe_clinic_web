@@ -1,7 +1,6 @@
 'use server'
 
 import axios from 'axios'
-import { cookies } from 'next/headers'
 import { withServerAuth } from '@/lib/server-auth'
 import * as bookingService from '../services/bookingService'
 
@@ -33,6 +32,7 @@ export async function getBookingInitAction(params: {
 }
 
 export async function getBookingSlotsAction(params: {
+  bookingMethodCode?: string
   branchId?: string
   date?: string
   specialtyId?: string
@@ -41,54 +41,6 @@ export async function getBookingSlotsAction(params: {
   days?: string
 } = {}): Promise<BookingActionResult<bookingService.BookingSlotsResponse>> {
   try { return { success: true, data: await bookingService.getBookingSlots(params) } }
-  catch (error) { return { success: false, error: messageOf(error) } }
-}
-
-export async function getDoctorsAction(): Promise<BookingActionResult<bookingService.Doctor[]>> {
-  try { return { success: true, data: await bookingService.getDoctors() } }
-  catch (error) { return { success: false, error: messageOf(error) } }
-}
-
-export async function getSpecialtyServicesAction(branchId: string | undefined, specialtyId: string): Promise<BookingActionResult<bookingService.SpecialtyService[]>> {
-  try { return { success: true, data: await bookingService.getSpecialtyServices(branchId, specialtyId) } }
-  catch (error) { return { success: false, error: messageOf(error) } }
-}
-
-export async function getScheduleDatesAction(doctorId: string, branchId: string): Promise<BookingActionResult<string[]>> {
-  try {
-    const cookieStore = await cookies()
-    const token = cookieStore.get('token')?.value
-    return { success: true, data: await bookingService.getScheduleDates(doctorId, branchId, token) }
-  } catch (error) { return { success: false, error: messageOf(error) } }
-}
-
-export async function getAvailabilityAction(doctorId: string, branchId: string, date: string): Promise<BookingActionResult<bookingService.Availability>> {
-  try {
-    const cookieStore = await cookies()
-    const token = cookieStore.get('token')?.value
-    return { success: true, data: await bookingService.getAvailability(doctorId, branchId, date, token) }
-  } catch (error) { return { success: false, error: messageOf(error) } }
-}
-
-export async function getBranchScheduleDatesAction(branchId: string, specialtyId?: string): Promise<BookingActionResult<string[]>> {
-  try {
-    return { success: true, data: await bookingService.getBranchScheduleDates(branchId, specialtyId) }
-  } catch (error) { return { success: false, error: messageOf(error) } }
-}
-
-export async function getBranchTimeslotsAction(branchId: string, date: string, specialtyId?: string): Promise<BookingActionResult<bookingService.TimeSlot[]>> {
-  try {
-    return { success: true, data: await bookingService.getBranchTimeslots(branchId, date, specialtyId) }
-  } catch (error) { return { success: false, error: messageOf(error) } }
-}
-
-export async function getSpecialtyScheduleDatesAction(packageId: string): Promise<BookingActionResult<string[]>> {
-  try { return { success: true, data: await bookingService.getSpecialtyScheduleDates(packageId) } }
-  catch (error) { return { success: false, error: messageOf(error) } }
-}
-
-export async function getSpecialtyAvailabilityAction(packageId: string, date: string): Promise<BookingActionResult<bookingService.Availability>> {
-  try { return { success: true, data: await bookingService.getSpecialtyAvailability(packageId, date) } }
   catch (error) { return { success: false, error: messageOf(error) } }
 }
 
@@ -151,10 +103,7 @@ export async function createPayosPaymentAction(appointmentId: string, amount: nu
     console.log(`[createPayosPaymentAction] Bắt đầu gọi PayOS cho appointmentId: ${appointmentId}, amount: ${amount}`);
     const data = await withServerAuth((accessToken) =>
       bookingService.createPayosPayment(appointmentId, amount, description, accessToken),
-    ).catch((err) => {
-      console.warn(`[createPayosPaymentAction] withServerAuth fallback:`, err?.message);
-      return bookingService.createPayosPayment(appointmentId, amount, description);
-    });
+    );
     console.log(`[createPayosPaymentAction] PayOS data:`, JSON.stringify(data));
     return { success: true, data };
   } catch (error) {
@@ -171,7 +120,7 @@ export async function simulatePaymentAction(paymentId: string): Promise<BookingA
 
 export async function syncPaymentAction(payload: { appointmentId?: string; orderCode?: string | number }): Promise<BookingActionResult<any>> {
   try {
-    const data = await withServerAuth((accessToken) => bookingService.syncPayment(payload, accessToken)).catch(() => bookingService.syncPayment(payload))
+    const data = await withServerAuth((accessToken) => bookingService.syncPayment(payload, accessToken))
     return { success: true, data }
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
@@ -257,4 +206,3 @@ export async function rescheduleMyAppointmentAction(
     return { success: false, error: messageOf(error) }
   }
 }
-

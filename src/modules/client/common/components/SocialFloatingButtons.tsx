@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 
 const iconImageClass = "object-contain w-7 h-7 sm:w-8 sm:h-8";

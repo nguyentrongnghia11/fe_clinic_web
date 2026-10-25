@@ -1,5 +1,5 @@
 import ClientLayout from "@/modules/client/common/layouts/ClientLayout";
-import TrainingClient from "@/modules/client/training/TrainingClient";
+import TrainingClient from "@/modules/client/training";
 
 export const metadata = {
   title: "Đào tạo môi giới | Môi giới Bất động sản Sổ đỏ",

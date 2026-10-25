@@ -1,13 +1,11 @@
 "use client";
 import { useState } from "react";
 import { usePasswordReset } from "../common/hooks/usePasswordReset";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import AuthLayout from "../common/components/AuthLayout";
 import { Mail, ArrowLeft, ArrowRight, KeyRound, AlertCircle, Loader2 } from "lucide-react";
 
 const ForgotPassword = () => {
-  const router = useRouter();
   const { loading, error, requestPasswordReset } = usePasswordReset();
   const [email, setEmail] = useState("");
   const [success, setSuccess] = useState(false);

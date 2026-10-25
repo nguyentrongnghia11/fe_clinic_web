@@ -10,12 +10,6 @@ import {
   Camera,
   Loader2,
   ArrowLeft,
-  User,
-  Phone,
-  Calendar,
-  MapPin,
-  FileText,
-  AlertCircle,
 } from "lucide-react";
 
 export const ProfileEdit: React.FC = () => {
@@ -294,7 +288,7 @@ export const ProfileEdit: React.FC = () => {
             <button
               type="submit"
               disabled={updating}
-              className="w-full sm:w-auto bg-emerald-700 text-white px-6 py-2.5 rounded-lg text-xs sm:text-sm font-semibold hover:bg-emerald-800 shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto bg-[#28a745] text-white px-6 py-2.5 rounded-lg text-xs sm:text-sm font-semibold hover:bg-[#218838] shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
             >
               {updating && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{updating ? "Đang lưu..." : "Lưu thay đổi"}</span>

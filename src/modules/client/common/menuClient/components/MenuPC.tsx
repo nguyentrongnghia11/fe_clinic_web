@@ -8,11 +8,8 @@ import {
   FileText,
   UserCog,
   Key,
-  Heart,
   LogOut,
   ShieldCheck,
-  Stethoscope,
-  Building2,
   ChevronDown,
   Search,
   CreditCard,
@@ -32,7 +29,6 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const pathname = usePathname();
   const { data: navigation } = useNavigationQuery();
-  const selectedBranchId = useDirectoryStore((state) => state.selectedBranchId);
   const { data: homepage } = useHomepageQuery("");
   const setDoctorSearch = useDirectoryStore((state) => state.setDoctorSearch);
 
@@ -41,19 +37,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
     return pathname.startsWith(href)
   }
 
-  const serviceGroups = homepage?.bookingMethods.length
-    ? [
-        {
-          number: 1,
-          label: "Hình thức đặt khám",
-          items: homepage.bookingMethods.map((method) => ({
-            label: method.displayName,
-            href: method.route || "/dat-lich",
-          })),
-        },
-        ...SERVICE_GROUPS.slice(1),
-      ]
-    : SERVICE_GROUPS;
+  const serviceGroups = SERVICE_GROUPS;
   const { isAuthenticated, logout, user, hasAdminAccess } = useAuth();
   const router = useRouter();
   const openBookingModal = useBookingModalStore((state) => state.openBookingModal);
@@ -105,10 +89,10 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               </Link>
               <div className="hidden group-hover/nav:block absolute left-0 top-full w-[820px] rounded-lg border border-slate-200 bg-white p-6 shadow-2xl z-50 pointer-events-none group-hover/nav:pointer-events-auto">
                 <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-[#28a745]">
                     Dịch vụ dành cho bệnh nhân
                   </p>
-                  <Link href="/dat-lich" className="text-xs font-bold text-emerald-700 hover:underline">
+                  <Link href="/dat-lich" className="text-xs font-bold text-[#28a745] hover:underline">
                     Tất cả dịch vụ →
                   </Link>
                 </div>
@@ -123,7 +107,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                           <Link
                             key={item.label}
                             href={item.href}
-                            className="block rounded-lg px-2.5 py-1.5 text-xs text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 font-medium transition-colors"
+                            className="block rounded-lg px-2.5 py-1.5 text-xs text-slate-600 hover:bg-[#28a745]/10 hover:text-[#28a745] font-medium transition-colors"
                           >
                             {item.label}
                           </Link>
@@ -145,10 +129,10 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               </Link>
               <div className="hidden group-hover/nav:block absolute left-1/2 top-full w-[820px] -translate-x-1/2 rounded-lg border border-slate-200 bg-white p-6 shadow-2xl z-50 pointer-events-none group-hover/nav:pointer-events-auto">
                 <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-[#28a745]">
                     Chuyên khoa nổi bật
                   </p>
-                  <Link href="/chuyen-khoa" className="text-xs font-bold text-emerald-700 hover:underline">
+                  <Link href="/chuyen-khoa" className="text-xs font-bold text-[#28a745] hover:underline">
                     Tất cả chuyên khoa →
                   </Link>
                 </div>
@@ -161,8 +145,8 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                           {colSpecialties.map((spec) => (
                             <Link
                               key={spec.id}
-                              href={`/chuyen-khoa/${spec.slug || spec.id}`}
-                              className="block rounded-lg px-2.5 py-1.5 text-xs text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 font-medium transition-colors truncate"
+                              href={`/dich-vu?specialtyId=${spec.id}`}
+                              className="block rounded-lg px-2.5 py-1.5 text-xs text-slate-600 hover:bg-[#28a745]/10 hover:text-[#28a745] font-medium transition-colors truncate"
                             >
                               {spec.name}
                             </Link>
@@ -248,9 +232,9 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                   <div className="space-y-0.5">
                     <Link
                       href="/profile"
-                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
+                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-[#28a745]/10 hover:text-[#28a745] transition-colors group"
                     >
-                      <User className="w-4 h-4 text-neutral-400 group-hover:text-brand transition-colors shrink-0" />
+                      <User className="w-4 h-4 text-neutral-400 group-hover:text-[#28a745] transition-colors shrink-0" />
                       <span>Thông tin tài khoản</span>
                     </Link>
                   </div>
@@ -259,35 +243,35 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
 
                   {/* Patient Utilities */}
                   <div className="space-y-0.5">
-                    <p className="px-3 pt-1 pb-1 text-[11px] font-semibold text-brand uppercase tracking-wider">
+                    <p className="px-3 pt-1 pb-1 text-[11px] font-semibold text-[#28a745] uppercase tracking-wider">
                       Tiện ích bệnh nhân
                     </p>
                     <Link
                       href="/profile/appointments"
-                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
+                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-[#28a745]/10 hover:text-[#28a745] transition-colors group"
                     >
-                      <Calendar className="w-4 h-4 text-neutral-400 group-hover:text-brand transition-colors shrink-0" />
+                      <Calendar className="w-4 h-4 text-neutral-400 group-hover:text-[#28a745] transition-colors shrink-0" />
                       <span>Quản lý lịch khám</span>
                     </Link>
                     <Link
                       href="/profile/records"
-                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
+                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-[#28a745]/10 hover:text-[#28a745] transition-colors group"
                     >
-                      <FileText className="w-4 h-4 text-neutral-400 group-hover:text-brand transition-colors shrink-0" />
+                      <FileText className="w-4 h-4 text-neutral-400 group-hover:text-[#28a745] transition-colors shrink-0" />
                       <span>Hồ sơ bệnh án</span>
                     </Link>
                     <Link
                       href="/profile/edit"
-                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
+                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-[#28a745]/10 hover:text-[#28a745] transition-colors group"
                     >
-                      <UserCog className="w-4 h-4 text-neutral-400 group-hover:text-brand transition-colors shrink-0" />
+                      <UserCog className="w-4 h-4 text-neutral-400 group-hover:text-[#28a745] transition-colors shrink-0" />
                       <span>Chỉnh sửa thông tin</span>
                     </Link>
                     <Link
                       href="/profile/change-password"
-                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
+                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-[#28a745]/10 hover:text-[#28a745] transition-colors group"
                     >
-                      <Key className="w-4 h-4 text-neutral-400 group-hover:text-brand transition-colors shrink-0" />
+                      <Key className="w-4 h-4 text-neutral-400 group-hover:text-[#28a745] transition-colors shrink-0" />
                       <span>Đổi mật khẩu</span>
                     </Link>
                   </div>
@@ -298,17 +282,17 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                   <div className="space-y-0.5">
                     <Link
                       href="/profile/transactions"
-                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
+                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-[#28a745]/10 hover:text-[#28a745] transition-colors group"
                     >
-                      <CreditCard className="w-4 h-4 text-neutral-400 group-hover:text-brand transition-colors shrink-0" />
+                      <CreditCard className="w-4 h-4 text-neutral-400 group-hover:text-[#28a745] transition-colors shrink-0" />
                       <span>Lịch sử giao dịch</span>
                     </Link>
                     {hasAdminAccess() && (
                       <Link
                         href="/admin"
-                        className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-emerald-50 hover:text-brand transition-colors group"
+                        className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-[#28a745]/10 hover:text-[#28a745] transition-colors group"
                       >
-                        <ShieldCheck className="w-4 h-4 text-neutral-400 group-hover:text-brand transition-colors shrink-0" />
+                        <ShieldCheck className="w-4 h-4 text-neutral-400 group-hover:text-[#28a745] transition-colors shrink-0" />
                         <span>Quản trị</span>
                       </Link>
                     )}
@@ -342,7 +326,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
             <button
               type="button"
               onClick={openBookingModal}
-              className="ml-1.5 xl:ml-2 inline-flex items-center gap-2 px-4 2xl:px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs 2xl:text-sm font-bold shadow-sm transition-all whitespace-nowrap cursor-pointer shrink-0"
+              className="ml-1.5 xl:ml-2 inline-flex items-center gap-2 px-4 2xl:px-5 py-2 rounded-lg bg-[#28a745] hover:bg-[#218838] active:bg-[#1e7e34] text-white text-xs 2xl:text-sm font-bold shadow-sm transition-all whitespace-nowrap cursor-pointer shrink-0"
             >
               <Calendar className="w-4 h-4 stroke-[2]" />
               <span>Đặt lịch khám</span>

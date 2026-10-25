@@ -87,7 +87,7 @@ export default function Step3ProfileSelection({
                 <button
                   type="button"
                   onClick={() => setShowNewProfile(false)}
-                  className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   <span>Quay lại</span>
@@ -101,7 +101,7 @@ export default function Step3ProfileSelection({
                 </div>
 
                 {/* Segmented Control Tab */}
-                <div className="inline-flex p-1 rounded-lg bg-slate-100/90 border border-slate-200/60 shrink-0 self-start sm:self-auto">
+                <div className="inline-flex p-1 rounded bg-slate-100/90 border border-slate-200/60 shrink-0 self-start sm:self-auto">
                   <button
                     type="button"
                     onClick={() => {
@@ -109,18 +109,18 @@ export default function Step3ProfileSelection({
                       const selfProfile = profiles.find((p) => isSelfProfile(p))
                       if (selfProfile) setSelectedProfileId(selfProfile.id)
                     }}
-                    className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer ${
+                    className={`flex items-center gap-2 rounded px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer ${
                       profileGroup === "self"
                         ? "bg-white text-slate-900 shadow-xs font-bold"
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    <User className={`h-4 w-4 shrink-0 ${profileGroup === "self" ? "text-emerald-600" : "text-slate-400"}`} />
+                    <User className={`h-4 w-4 shrink-0 ${profileGroup === "self" ? "text-[#28a745]" : "text-slate-400"}`} />
                     <span className="whitespace-nowrap">Bản thân</span>
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                         profileGroup === "self"
-                          ? "bg-emerald-50 text-emerald-700"
+                          ? "bg-[#28a745]/10 text-[#28a745]"
                           : "bg-slate-200/80 text-slate-600"
                       }`}
                     >
@@ -139,18 +139,18 @@ export default function Step3ProfileSelection({
                         else setSelectedProfileId("")
                       }
                     }}
-                    className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer ${
+                    className={`flex items-center gap-2 rounded px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer ${
                       profileGroup === "relative"
                         ? "bg-white text-slate-900 shadow-xs font-bold"
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    <Users className={`h-4 w-4 shrink-0 ${profileGroup === "relative" ? "text-emerald-600" : "text-slate-400"}`} />
+                    <Users className={`h-4 w-4 shrink-0 ${profileGroup === "relative" ? "text-[#28a745]" : "text-slate-400"}`} />
                     <span className="whitespace-nowrap">Người thân</span>
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                         profileGroup === "relative"
-                          ? "bg-emerald-50 text-emerald-700"
+                          ? "bg-[#28a745]/10 text-[#28a745]"
                           : "bg-slate-200/80 text-slate-600"
                       }`}
                     >

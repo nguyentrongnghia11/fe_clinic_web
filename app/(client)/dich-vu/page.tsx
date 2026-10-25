@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import ClientLayout from "@/modules/client/common/layouts/ClientLayout";
-import ServicesClient from "@/modules/client/services/ServicesClient";
+import ServicesClient from "@/modules/client/services";
 
 export const metadata = {
   title: "Dịch Vụ Y Tế Chuyên Sâu - VitaCare",

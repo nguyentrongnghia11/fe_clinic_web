@@ -13,7 +13,6 @@ const AuthLayout: React.FC<AuthLayoutProps> = ({
   children,
   title,
   subtitle,
-  showDecorations = true,
 }) => {
   return (
     <div className="min-h-screen flex bg-neutral-50">

@@ -1,7 +1,7 @@
 "use client"
 
-import React, { useState, useRef, useEffect } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { useState, useRef, useEffect } from "react"
+import { motion } from "framer-motion"
 import {
   Mic,
   MicOff,
@@ -15,7 +15,6 @@ import {
   X,
   ArrowRight,
   LogIn,
-  Package,
   RotateCcw,
   HeartPulse,
   ShieldCheck,
@@ -102,7 +101,6 @@ const SUGGESTION_CARDS = [
 
 export default function AiBookingAgentWidget({
   onApplyToWizard,
-  onSelectPackage,
   isOpen = true,
   onClose,
   isChatbotModal = false,

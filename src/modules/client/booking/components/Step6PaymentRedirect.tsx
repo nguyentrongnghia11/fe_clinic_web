@@ -1,6 +1,5 @@
 "use client"
 
-import React from "react"
 import Link from "next/link"
 import { useBookingWizardContext } from "@/modules/client/booking/context/BookingWizardContext"
 import { QrCode } from "lucide-react"

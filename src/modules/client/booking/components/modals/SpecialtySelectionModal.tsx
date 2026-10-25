@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useMemo } from "react"
+import { useState, useMemo } from "react"
 import { Stethoscope, Search, X, Check } from "lucide-react"
 import {
   POPULAR_SYMPTOM_CHIPS,

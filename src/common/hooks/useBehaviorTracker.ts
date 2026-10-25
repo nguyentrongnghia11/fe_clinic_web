@@ -1,36 +1,10 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { recommendationService } from '@/modules/client/home/services/recommendation.service';
 
-const GUEST_SESSION_COOKIE = 'vitacare_guest_session_id';
-
-function getOrGenerateGuestSessionId(): string {
-  if (typeof window === 'undefined') return '';
-
-  // 1. Kiểm tra localStorage
-  try {
-    const localId = localStorage.getItem(GUEST_SESSION_COOKIE);
-    if (localId && localId.length >= 16) {
-      return localId;
-    }
-  } catch {}
-
-  // 2. Kiểm tra Cookie
-  const match = document.cookie.match(new RegExp(`(^| )${GUEST_SESSION_COOKIE}=([^;]+)`));
-  if (match && match[2]) {
-    return match[2];
-  }
-
-  // 3. Khởi tạo UUID v4 mới
-  const newId = 'g_' + Math.random().toString(36).substring(2, 15) + '_' + Date.now().toString(36);
-  try {
-    localStorage.setItem(GUEST_SESSION_COOKIE, newId);
-    document.cookie = `${GUEST_SESSION_COOKIE}=${newId}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=Lax`;
-  } catch {}
-
-  return newId;
-}
+import { getOrGenerateGuestSessionId } from '../utils/analyticsSession';
+export { getOrGenerateGuestSessionId } from '../utils/analyticsSession';
 
 export interface RecentlyViewedPackage {
   id: string;
@@ -95,13 +69,12 @@ export function clearRecentlyViewedFromStorage(): void {
   try {
     localStorage.removeItem(RECENTLY_VIEWED_KEY);
     window.dispatchEvent(new Event('vitacare_recent_packages_updated'));
-  } catch {}
+  } catch { }
 }
 
 export function useBehaviorTracker() {
   const [sessionId, setSessionId] = useState<string>('');
   const [recentlyViewed, setRecentlyViewed] = useState<RecentlyViewedPackage[]>([]);
-  const lastTrackedQueryRef = useRef<string>('');
 
   useEffect(() => {
     const id = getOrGenerateGuestSessionId();
@@ -121,35 +94,10 @@ export function useBehaviorTracker() {
     };
   }, []);
 
-  const trackSearch = useCallback(
-    (query: string, specialtyId?: number, profileId?: string) => {
-      if (!query || query.trim().length < 2) return;
-      const cleanQ = query.trim().toLowerCase();
-      if (cleanQ === lastTrackedQueryRef.current) return;
-      lastTrackedQueryRef.current = cleanQ;
-
-      const sid = sessionId || getOrGenerateGuestSessionId();
-      console.log(
-        '%c[Telemetry] 🔍 SEARCH (+5 pts)',
-        'color: #2563eb; font-weight: bold;',
-        { query: cleanQ, specialtyId, profileId, sessionId: sid }
-      );
-      void recommendationService.trackBehavior({
-        sessionId: sid,
-        profileId,
-        actionType: 'SEARCH',
-        searchQuery: cleanQ,
-        targetSpecialtyId: specialtyId,
-      });
-    },
-    [sessionId]
-  );
-
   const trackViewPackage = useCallback(
     (
       packageId: string,
       specialtyId?: number,
-      profileId?: string,
       packageDetails?: {
         name?: string;
         code?: string;
@@ -163,9 +111,9 @@ export function useBehaviorTracker() {
       if (!packageId) return;
       const sid = sessionId || getOrGenerateGuestSessionId();
       console.log(
-        '%c[Telemetry] 👁️ VIEW_PACKAGE (+3 pts)',
+        '👁️ VIEW_PACKAGE (+2 pts)',
         'color: #059669; font-weight: bold;',
-        { packageId, specialtyId, profileId, sessionId: sid }
+        { packageId, specialtyId, sessionId: sid }
       );
 
       // Lưu vào danh sách đã xem gần đây
@@ -185,28 +133,7 @@ export function useBehaviorTracker() {
 
       void recommendationService.trackBehavior({
         sessionId: sid,
-        profileId,
         actionType: 'VIEW_PACKAGE',
-        targetPackageId: packageId,
-        targetSpecialtyId: specialtyId,
-      });
-    },
-    [sessionId]
-  );
-
-  const trackDropOff = useCallback(
-    (packageId: string, specialtyId?: number, profileId?: string) => {
-      if (!packageId) return;
-      const sid = sessionId || getOrGenerateGuestSessionId();
-      console.log(
-        '%c[Telemetry] 🎯 DROP_OFF (+8 pts & Bookmark)',
-        'color: #dc2626; font-weight: bold;',
-        { packageId, specialtyId, profileId, sessionId: sid }
-      );
-      void recommendationService.trackBehavior({
-        sessionId: sid,
-        profileId,
-        actionType: 'DROP_OFF',
         targetPackageId: packageId,
         targetSpecialtyId: specialtyId,
       });
@@ -222,9 +149,7 @@ export function useBehaviorTracker() {
   return {
     sessionId,
     recentlyViewed,
-    trackSearch,
     trackViewPackage,
-    trackDropOff,
     clearRecentlyViewed,
   };
 }

@@ -32,9 +32,9 @@ export type ButtonAsLink = BaseButtonProps &
 export type ButtonProps = ButtonAsButton | ButtonAsLink
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800 shadow-sm',
-  brand: 'bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800 shadow-sm',
-  'soft-emerald': 'border border-emerald-200/90 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:border-emerald-600 hover:text-white active:bg-emerald-700 shadow-2xs font-bold transition-all duration-200',
+  primary: 'bg-[#28a745] text-white hover:bg-[#218838] active:bg-[#1e7e34] shadow-sm',
+  brand: 'bg-[#28a745] text-white hover:bg-[#218838] active:bg-[#1e7e34] shadow-sm',
+  'soft-emerald': 'bg-[#28a745] text-white hover:bg-[#218838] active:bg-[#1e7e34] shadow-sm font-bold transition-all duration-200',
   secondary: 'bg-slate-100 text-slate-800 hover:bg-slate-200 active:bg-slate-300',
   outline: 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 active:bg-slate-100',
   ghost: 'bg-transparent text-slate-600 hover:bg-slate-100 active:bg-slate-200',
@@ -42,7 +42,7 @@ const variantClasses: Record<ButtonVariant, string> = {
 }
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'px-3.5 py-1.5 text-xs rounded-md font-semibold',
+  sm: 'px-4 py-2 text-xs font-bold rounded-lg',
   md: 'px-6 py-2.5 text-xs sm:text-sm font-bold rounded-lg',
   lg: 'px-7 py-3 text-sm sm:text-base font-bold rounded-lg',
   icon: 'h-10 w-10 p-0 rounded-lg justify-center',

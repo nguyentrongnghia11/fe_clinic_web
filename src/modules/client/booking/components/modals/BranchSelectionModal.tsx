@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useMemo } from "react"
+import { useState, useMemo } from "react"
 import { MapPin, X, Compass, Check } from "lucide-react"
 import { calculateBranchDistances } from "../../utils/locationDistanceHelper"
 

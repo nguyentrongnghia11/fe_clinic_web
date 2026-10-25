@@ -37,7 +37,7 @@ export default function ServicePackageCard({
   detailHref,
   actionLabel = 'Đặt khám ngay',
   image,
-  buttonVariant = 'soft-emerald',
+  buttonVariant = 'primary',
   onClick,
 }: ServicePackageCardProps) {
   const formattedPrice = Number(price).toLocaleString('vi-VN') + 'đ'

@@ -1,14 +1,11 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Calendar, Clock, RefreshCw, X } from 'lucide-react'
 import { Button } from '@/modules/client/common/components/ui/Button'
 import type { MyAppointment, TimeSlot } from '@/modules/client/booking/services/bookingService'
 import {
-  getScheduleDatesAction,
-  getAvailabilityAction,
-  getSpecialtyScheduleDatesAction,
-  getSpecialtyAvailabilityAction,
+  getBookingSlotsAction,
   rescheduleMyAppointmentAction,
 } from '@/modules/client/booking/actions/booking.actions'
 
@@ -45,12 +42,13 @@ export function RescheduleModal({
       setError('')
       try {
         let resDates: string[] = []
-        if (isPackage && targetPackageId) {
-          const res = await getSpecialtyScheduleDatesAction(targetPackageId)
-          if (res.success && res.data) resDates = res.data
-        } else if (targetDoctorId) {
-          const res = await getScheduleDatesAction(targetDoctorId, targetBranchId)
-          if (res.success && res.data) resDates = res.data
+        if ((isPackage && targetPackageId) || targetDoctorId) {
+          const res = await getBookingSlotsAction({
+            branchId: targetBranchId,
+            doctorId: isPackage ? undefined : targetDoctorId,
+            servicePackageId: isPackage ? targetPackageId : undefined,
+          })
+          if (res.success && res.data) resDates = res.data.availableDates
         }
 
         if (!cancelled) {
@@ -85,12 +83,27 @@ export function RescheduleModal({
       setError('')
       try {
         let loadedSlots: TimeSlot[] = []
-        if (isPackage && targetPackageId) {
-          const res = await getSpecialtyAvailabilityAction(targetPackageId, selectedDate)
-          if (res.success && res.data?.slots) loadedSlots = res.data.slots
-        } else if (targetDoctorId) {
-          const res = await getAvailabilityAction(targetDoctorId, targetBranchId, selectedDate)
-          if (res.success && res.data?.slots) loadedSlots = res.data.slots
+        if ((isPackage && targetPackageId) || targetDoctorId) {
+          const res = await getBookingSlotsAction({
+            branchId: targetBranchId,
+            date: selectedDate,
+            doctorId: isPackage ? undefined : targetDoctorId,
+            servicePackageId: isPackage ? targetPackageId : undefined,
+          })
+          if (res.success && res.data?.slots) {
+            loadedSlots = res.data.slots.flatMap((slot) =>
+              slot.doctors.map((doctor) => ({
+                id: doctor.slotId,
+                startTime: slot.startTime,
+                endTime: slot.endTime,
+                capacity: doctor.remainingSlots,
+                occupiedCount: 0,
+                isAvailable: !slot.isFull && doctor.remainingSlots > 0,
+                remainingCapacity: doctor.remainingSlots,
+                doctorSlotId: doctor.slotId,
+              })),
+            )
+          }
         }
 
         if (!cancelled) {

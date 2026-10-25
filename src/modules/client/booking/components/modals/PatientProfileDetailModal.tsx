@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useMemo, useEffect } from "react"
+import { useState, useMemo, useEffect } from "react"
 import { X, Pencil, Activity, AlertCircle, MapPin } from "lucide-react"
 import { Button } from "../../../common/components/ui/Button"
 import type { PatientProfile } from "../../services/bookingService"

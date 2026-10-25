@@ -1,17 +1,15 @@
 import ClientLayout from "@/modules/client/common/layouts/ClientLayout";
-import CategorySidebarListPage from "@/modules/client/pages/CategorySidebarListPage";
-import dynamic from "next/dynamic";
-
+import CategorySidebarList from "@/modules/client/post/components/CategorySidebarList";
 
 export const metadata = {
-  title: "Danh mục Tin tức | Bất động sản sổ đỏ",
-  description: "Duyệt tìm tin tức bất động sản theo danh mục: tin tức, hướng dẫn, kiến thức, mẹo hay, công nghệ.",
+  title: "Danh mục Tin tức Y tế | VitaCare Clinic",
+  description: "Duyệt tìm tin tức y khoa theo danh mục: cẩm nang y tế, kiến thức sức khỏe, phòng chống bệnh lý, công nghệ y khoa.",
 };
 
 export default function CategorySidebarApp() {
   return (
     <ClientLayout>
-      <CategorySidebarListPage />
+      <CategorySidebarList />
     </ClientLayout>
   );
 }

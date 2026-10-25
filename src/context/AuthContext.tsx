@@ -10,7 +10,6 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import { apiClient, unwrapNestResponse } from "@/lib/api-client";
 import {
   getCurrentUserAction,
   getCurrentPermissionsAction,

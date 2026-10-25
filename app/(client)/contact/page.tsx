@@ -1,10 +1,10 @@
-import ClientLayout from "@/modules/client/common/layouts/ClientLayout"; // Đường dẫn đúng theo module
-import ContactClientPage from "@/modules/client/pages/ContactClientPage";
+import ClientLayout from "@/modules/client/common/layouts/ClientLayout";
+import ContactClient from "@/modules/client/contacts";
 
-export default function AboutApp() {
+export default function ContactPage() {
   return (
     <ClientLayout>
-      <ContactClientPage />
+      <ContactClient />
     </ClientLayout>
   );
 }

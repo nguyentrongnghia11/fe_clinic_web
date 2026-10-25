@@ -1,6 +1,5 @@
 'use client'
 
-import React from 'react'
 import Link from 'next/link'
 import { Globe, Share2, Mail, MapPin, Phone } from 'lucide-react'
 

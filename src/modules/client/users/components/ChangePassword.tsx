@@ -253,7 +253,7 @@ export const ChangePassword: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-emerald-700 text-white py-2.5 rounded-lg text-xs sm:text-sm font-semibold hover:bg-emerald-800 shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full bg-[#28a745] text-white py-2.5 rounded-lg text-xs sm:text-sm font-semibold hover:bg-[#218838] shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{loading ? "Đang xử lý..." : "Cập nhật mật khẩu"}</span>

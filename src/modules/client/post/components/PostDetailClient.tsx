@@ -4,25 +4,15 @@ import React from "react";
 import Link from "next/link";
 import { motion, Variants } from "framer-motion";
 import { transformSunEditorHtml } from "@/utils/transformSunEditorHtml";
-import { Post, PostStatus } from "../models/post.model";
 import {
   Calendar,
   ArrowLeft,
   Share2,
-  Newspaper,
   Hash,
   Mail,
   ChevronRight,
   List,
-  BookOpen,
-  GraduationCap,
-  Lightbulb,
-  TrendingUp,
-  Sun,
-  Folder,
 } from "lucide-react";
-import "@/styles/globals.css";
-import "@/styles/suneditor.min.css";
 import { getFallbackPost, MOCK_RECENT_POSTS } from "../mocks/post.mock";
 
 interface PostDetailClientProps {
@@ -35,8 +25,6 @@ interface TocItem {
   level: number;
 }
 
-
-
 // ── Motion Variants ──
 const fadeInUp: Variants = {
   hidden: { opacity: 0, y: 20 },
@@ -48,12 +36,9 @@ const slideInRight: Variants = {
   visible: { opacity: 1, x: 0, transition: { duration: 0.5, ease: "easeOut" } },
 };
 
-
-
 export default function PostDetailClient({ slug }: PostDetailClientProps) {
-  // TẮT CALL API: Lấy trực tiếp dữ liệu mock chuẩn để render cực nhanh và ổn định
+  // Lấy trực tiếp dữ liệu mock chuẩn để render cực nhanh và ổn định
   const post = getFallbackPost(slug);
-  const isLoading = false;
   const recentPosts = MOCK_RECENT_POSTS;
 
   const [activeId, setActiveId] = React.useState<string>("");

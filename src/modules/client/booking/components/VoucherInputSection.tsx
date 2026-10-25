@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useState, useTransition } from "react"
+import { useEffect, useState, useTransition } from "react"
 import { Tag, Check, X, ChevronDown, ChevronUp, Loader2 } from "lucide-react"
 import { getAvailableVouchersAction, validateVoucherAction } from "../actions/booking.actions"
 import type { VoucherItem } from "../services/bookingService"
@@ -49,6 +49,7 @@ export default function VoucherInputSection({
   }, [])
 
   const handleApply = (codeToApply?: string) => {
+    if (isPending) return
     const code = (codeToApply || inputCode).trim().toUpperCase()
     if (!code) {
       setErrorMsg("Vui lòng nhập mã ưu đãi")
@@ -82,7 +83,7 @@ export default function VoucherInputSection({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
           <Tag className="h-3.5 w-3.5 text-slate-500" />
           <span>Mã ưu đãi / Voucher</span>
@@ -104,15 +105,15 @@ export default function VoucherInputSection({
       </div>
 
       {appliedVoucher ? (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs shadow-xs">
+        <div className="flex items-center justify-between gap-2 rounded border border-slate-200 bg-white px-3 py-2 text-xs shadow-xs">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="grid h-6 w-6 place-items-center rounded bg-emerald-100 text-emerald-800 shrink-0">
+            <span className="grid h-6 w-6 place-items-center rounded bg-[#28a745]/10 text-[#218838] shrink-0">
               <Check className="h-3.5 w-3.5" />
             </span>
             <div className="min-w-0">
-              <p className="font-bold text-emerald-950 truncate">
+              <p className="font-bold text-[#218838] truncate">
                 {appliedVoucher.code}{" "}
-                <span className="font-normal text-emerald-700">
+                <span className="font-normal text-[#218838]">
                   (-{money(appliedVoucher.discountAmount)})
                 </span>
               </p>
@@ -125,32 +126,34 @@ export default function VoucherInputSection({
             type="button"
             onClick={handleRemove}
             title="Gỡ mã giảm giá"
-            className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+            className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
       ) : (
         <div className="space-y-2">
-          <div className="flex gap-1.5">
+          <div className="flex items-stretch gap-2">
             <input
               type="text"
               value={inputCode}
               onChange={(e) => setInputCode(e.target.value.toUpperCase())}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                   e.preventDefault()
                   handleApply()
                 }
               }}
-              placeholder="Nhập mã (VD: CHAOBANMOI)"
-              className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs uppercase tracking-wider font-semibold text-slate-900 placeholder:normal-case placeholder:font-normal placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              placeholder="Nhập mã ưu đãi"
+              aria-label="Mã ưu đãi"
+              disabled={isPending}
+              className="h-10 min-w-0 flex-1 rounded border border-slate-200 bg-white px-3 py-1.5 text-xs uppercase tracking-wider font-semibold text-slate-900 placeholder:normal-case placeholder:font-normal placeholder:text-slate-400 focus:border-slate-200 focus:outline-none focus:ring-1 focus:ring-[#28a745]/20"
             />
             <button
               type="button"
               onClick={() => handleApply()}
               disabled={isPending || !inputCode.trim()}
-              className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center gap-1 shrink-0 cursor-pointer"
+              className="h-10 rounded bg-[#28a745] px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#218838] disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center gap-1 shrink-0 cursor-pointer"
             >
               {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               <span>Áp dụng</span>
@@ -161,16 +164,16 @@ export default function VoucherInputSection({
             <p className="text-[11px] font-medium text-rose-600 animate-fadeIn">{errorMsg}</p>
           )}
           {successMsg && (
-            <p className="text-[11px] font-medium text-emerald-700 animate-fadeIn">{successMsg}</p>
+            <p className="text-[11px] font-medium text-[#218838] animate-fadeIn">{successMsg}</p>
           )}
         </div>
       )}
 
       {/* Available Vouchers Drawer */}
       {showVoucherList && (
-        <div className="pt-2 border-t border-emerald-600/15 space-y-2 max-h-48 overflow-y-auto">
-          <p className="text-[11px] font-semibold text-emerald-950 flex items-center gap-1.5">
-            <Tag className="h-3 w-3 text-emerald-600" />
+        <div className="pt-2 border-t border-slate-200 space-y-2 max-h-48 overflow-y-auto">
+          <p className="text-[11px] font-semibold text-[#218838] flex items-center gap-1.5">
+            <Tag className="h-3 w-3 text-[#218838]" />
             <span>Mã ưu đãi có thể dùng:</span>
           </p>
           {loadingVouchers ? (
@@ -186,18 +189,18 @@ export default function VoucherInputSection({
               return (
                 <div
                   key={v.id}
-                  className={`flex items-center justify-between gap-2 p-2 rounded-lg border text-xs transition ${
+                  className={`flex items-center justify-between gap-2 p-2 rounded border text-xs transition ${
                     isCurrent
-                      ? "border-emerald-400 bg-emerald-50"
-                      : "border-slate-200 bg-white hover:border-emerald-300"
+                      ? "border-slate-200 bg-[#28a745]/[0.06]"
+                      : "border-slate-200 bg-white hover:border-slate-200"
                   }`}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-emerald-900 uppercase tracking-wide">
+                      <span className="font-bold text-[#218838] uppercase tracking-wide">
                         {v.code}
                       </span>
-                      <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">
+                      <span className="text-[10px] font-semibold text-[#218838] bg-[#28a745]/10 px-1.5 py-0.5 rounded">
                         {v.discountType === "PERCENTAGE"
                           ? `Giảm ${v.discountValue}%`
                           : `Giảm ${money(v.discountValue)}`}
@@ -218,12 +221,12 @@ export default function VoucherInputSection({
                       if (isCurrent) handleRemove()
                       else handleApply(v.code)
                     }}
-                    disabled={!isEligible}
+                    disabled={isPending || !isEligible}
                     className={`px-2.5 py-1 rounded text-[11px] font-bold shrink-0 transition cursor-pointer ${
                       isCurrent
                         ? "bg-slate-100 text-slate-700 hover:bg-rose-50 hover:text-rose-600"
                         : isEligible
-                        ? "bg-emerald-600 text-white hover:bg-emerald-700 shadow-2xs"
+                        ? "bg-[#28a745] text-white hover:bg-[#218838] shadow-2xs"
                         : "bg-slate-100 text-slate-400 cursor-not-allowed"
                     }`}
                   >

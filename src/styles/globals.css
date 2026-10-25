@@ -9,9 +9,9 @@
 /* ---------- DESIGN TOKENS (CSS Variables) ---------- */
 :root {
   /* Brand Colors */
-  --color-brand: #15803D;
-  --color-brand-light: #16a34a;
-  --color-brand-dark: #14532d;
+  --color-brand: #28a745;
+  --color-brand-light: #34ce57;
+  --color-brand-dark: #218838;
 
   /* Gold Accent */
   --color-gold: #c9a84c;
@@ -156,7 +156,7 @@
 
   /* ── BUTTON - BRAND (Green) ── */
   .btn-brand {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-brand text-white text-sm font-semibold rounded-lg shadow-lg hover:bg-primary-700 hover:shadow-lift transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#28a745] text-white text-sm font-semibold rounded-lg shadow-lg hover:bg-[#218838] hover:shadow-lift transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[#28a745] focus:ring-offset-2;
   }
 
   /* ── BUTTON - DANGER ── */
@@ -271,11 +271,11 @@
 
   /* ── NAVIGATION ── */
   .nav-link {
-    @apply relative flex items-center h-full text-sm font-semibold text-charcoal-800 hover:text-emerald-700 transition-colors duration-200 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2.5px] after:bg-emerald-600 after:rounded-full after:transition-all after:duration-300 hover:after:w-full;
+    @apply relative flex items-center h-full text-sm font-semibold text-charcoal-800 hover:text-[#28a745] transition-colors duration-200 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2.5px] after:bg-[#28a745] after:rounded-full after:transition-all after:duration-300 hover:after:w-full;
   }
 
   .nav-link.active {
-    @apply text-emerald-800 font-extrabold after:w-full;
+    @apply text-[#28a745] font-extrabold after:w-full;
   }
 
   /* Header transparent */

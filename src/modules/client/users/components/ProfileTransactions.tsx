@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   XCircle,
   Eye,
-  MapPin,
   Calendar,
   Building2,
   Search,
@@ -18,7 +17,6 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { UserService } from "../services/user.service";
-import { toast } from "react-hot-toast";
 
 interface Transaction {
   id: string;
@@ -178,7 +176,7 @@ const EmptyState = () => (
     </p>
     <Link
       href="/dat-lich"
-      className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-700 text-white rounded-lg text-xs sm:text-sm font-semibold hover:bg-emerald-800 transition-colors shadow-xs"
+      className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#28a745] text-white rounded-lg text-xs sm:text-sm font-semibold hover:bg-[#218838] transition-colors shadow-xs"
     >
       <CreditCard className="w-4 h-4" />
       <span>Đặt lịch khám ngay</span>
