@@ -29,15 +29,126 @@ function hooks() {
     useEffect(fn, next) { const index = cursor++; if (!deps[index] || next.some((value, i) => !Object.is(value, deps[index][i]))) { deps[index] = next; effects.push(() => { cleanups[index]?.(); cleanups[index] = fn(); }); } },
     useTransition() { return [false, fn => { pending.push(Promise.resolve(fn())); }]; },
   };
-  return { react, pending, render(component, props) { cursor = 0; const result = component(props); while (effects.length) effects.shift()(); return result; } };
+  return { react, pending, render(component, props, commit) { cursor = 0; const result = component(props); commit?.(result); while (effects.length) effects.shift()(); return result; } };
 }
 function elements(tree, predicate) {
   if (!tree || typeof tree !== 'object') return [];
   if (Array.isArray(tree)) return tree.flatMap(child => elements(child, predicate));
   return [...(predicate(tree) ? [tree] : []), ...elements(tree.props?.children, predicate)];
 }
+
+test('family booking waits for auth, redirects guests with the return URL, and mounts only for signed-in users', () => {
+  for (const query of ['type=family&branch=east', 'flow=family']) {
+    for (const state of [
+      { isInitializing: true, isAuthenticated: false },
+      { isInitializing: false, isAuthenticated: false },
+      { isInitializing: false, isAuthenticated: true },
+    ]) {
+      const h = hooks();
+      const redirects = [];
+      const Provider = () => null;
+      const { default: Page } = load('index.tsx', {
+        react: h.react,
+        'next/navigation': { useRouter: () => ({ replace: url => redirects.push(url) }), useSearchParams: () => new URLSearchParams(query) },
+        '@/context/AuthContext': { useAuth: () => state },
+        './context/BookingWizardContext': { BookingWizardProvider: Provider },
+      });
+      const tree = h.render(Page);
+      assert.equal(tree.type === Provider, state.isAuthenticated);
+      assert.deepEqual(redirects, !state.isInitializing && !state.isAuthenticated
+        ? ['/login?redirect=' + encodeURIComponent('/dat-lich?' + query)] : []);
+    }
+  }
+});
+
+test('other booking flows remain accessible to guests', () => {
+  const h = hooks();
+  const Provider = () => null;
+  const { default: Page } = load('index.tsx', {
+    react: h.react,
+    'next/navigation': { useRouter: () => ({ replace: () => assert.fail('unexpected login redirect') }), useSearchParams: () => new URLSearchParams('type=specialty') },
+    '@/context/AuthContext': { useAuth: () => ({ isInitializing: false, isAuthenticated: false }) },
+    './context/BookingWizardContext': { BookingWizardProvider: Provider },
+  });
+  assert.equal(h.render(Page).type, Provider);
+});
 const settle = () => new Promise(setImmediate);
 const helpers = load('utils/bookingHelpers.ts', {}, { URLSearchParams });
+
+test('recommendation impressions count only visible cards and clicks carry the signed backend receipt', async () => {
+  const h = hooks(), events = [], observers = [];
+  const cards = ['first', 'second'].map((id, index) => ({ dataset: { packageId: id, position: String(index + 1) } }));
+  const visibility = { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} };
+  class Observer {
+    constructor(callback) { this.callback = callback; observers.push(this); }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  const Component = load('../home/components/ClinicalRecommendationsSection.tsx', {
+    react: h.react,
+    '@/context/AuthContext': { useAuth: () => ({ isAuthenticated: false }) },
+    '@/common/utils/searchAnalytics': { searchAnalytics: { recommendation: async (...args) => events.push(args) } },
+    '../services/recommendation.service': { recommendationService: { getHomeRecommendations: async () => ({
+      trackingToken: 'signed-backend-receipt', packages: cards.map(card => ({ packageId: card.dataset.packageId, slug: card.dataset.packageId,
+        name: 'Gói khám', price: 100000, specialtyName: 'Chuyên khoa', sourceType: 'POPULAR' })),
+    }) } },
+  }, { document: visibility, window: { addEventListener() {}, removeEventListener() {} }, IntersectionObserver: Observer }).default;
+  h.render(Component); await settle();
+  const tree = h.render(Component, undefined, tree => {
+    const container = elements(tree, node => !!node.props?.ref && node.type === 'div')[0];
+    container.props.ref.current = { querySelectorAll: () => cards, addEventListener() {}, removeEventListener() {} };
+  });
+  assert.equal(observers.length, 1);
+  const observe = entries => observers[0].callback(entries);
+  observe([{ target: cards[1], isIntersecting: true, intersectionRatio: 0.2 }]);
+  visibility.visibilityState = 'hidden';
+  observe([{ target: cards[0], isIntersecting: true, intersectionRatio: 1 }]);
+  assert.equal(events.length, 0);
+  visibility.visibilityState = 'visible';
+  observe([{ target: cards[0], isIntersecting: true, intersectionRatio: 0.8 }]);
+  observe([{ target: cards[0], isIntersecting: true, intersectionRatio: 1 }]);
+  assert.deepEqual(events, [['RECOMMEND_IMPRESSION', 'signed-backend-receipt', 'first', 1]]);
+  const article = elements(tree, node => node.type === 'article')[0];
+  article.props.onClickCapture({ target: { closest: () => null } });
+  assert.equal(events.length, 1);
+  article.props.onClickCapture({ target: { closest: () => ({}) } });
+  await settle();
+  assert.deepEqual(events[1], ['RECOMMEND_CLICK', 'signed-backend-receipt', 'first', 1]);
+});
+
+test('refreshing profile recommendations reloads the merged list and preserves behavior cards', async () => {
+  const h = hooks(), calls = [];
+  let authenticated = true;
+  const packages = [{ packageId: 'shared', slug: 'shared', name: 'Gói chung', price: 100000, specialtyName: 'Chuyên khoa', badge: 'Phù hợp cả hai', sourceType: 'BOTH', clinicalReason: 'Lý do theo hai nguồn' },
+    { packageId: 'behavior', slug: 'behavior', name: 'Gói theo quan tâm', price: 150000, specialtyName: 'Chuyên khoa', sourceType: 'SEARCH_INTENT', clinicalReason: 'Theo tìm kiếm' }];
+  const Component = load('../home/components/ClinicalRecommendationsSection.tsx', {
+    react: h.react,
+    '@/context/AuthContext': { useAuth: () => ({ isAuthenticated: authenticated }) },
+    '@/modules/client/booking/actions/booking.actions': { getPatientProfilesAction: async () => ({ success: true, data: [{ id: 'adult', fullName: 'Người khám', isMainProfile: true }] }) },
+    '../services/recommendation.service': { recommendationService: {
+      getHomeRecommendations: async params => { calls.push(['home', params.profileId]); return { packages: params.profileId ? packages : [packages[1]] }; },
+      refreshProfileRecommendations: async id => { calls.push(['refresh', id]); return { packages: [{ packageId: 'profile-only', name: 'Không được thay thế danh sách gộp' }] }; },
+    } },
+  }, { document: { addEventListener() {}, removeEventListener() {} }, window: {} }).default;
+  const render = () => h.render(Component, {});
+  render(); await settle(); render(); await settle();
+  const tree = render();
+  assert.equal(elements(tree, node => node.type === 'article').length, 2);
+  const refresh = elements(tree, node => node.type === 'button' && node.props.onClick?.name === 'handleRefresh')[0];
+  await refresh.props.onClick();
+  render(); await settle();
+  const refreshed = render();
+  assert.ok(calls.some(call => call[0] === 'refresh' && call[1] === 'adult'));
+  assert.equal(calls[calls.length - 1][0], 'home');
+  assert.equal(elements(refreshed, node => node.type === 'article').length, 2);
+  assert.equal(elements(refreshed, node => node.type === 'h3' && node.props.children === 'Gói theo quan tâm').length, 1);
+  assert.equal(elements(refreshed, node => node.props?.children === 'Phù hợp cả hai').length, 1);
+  authenticated = false;
+  render(); await settle(); render(); await settle();
+  assert.equal(calls[calls.length - 1][1], undefined);
+  assert.equal(elements(render(), node => node.type === 'h3' && node.props.children === 'Gói chung').length, 0);
+});
 
 test('selecting a package records a view but never fabricates an abandoned checkout', async () => {
   const h = hooks(), events = [];

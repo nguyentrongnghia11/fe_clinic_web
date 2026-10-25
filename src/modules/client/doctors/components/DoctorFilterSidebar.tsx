@@ -18,6 +18,9 @@ interface DoctorFilterSidebarProps {
   };
   experience: string;
   setExperience: (val: string) => void;
+  priceRange: string;
+  setPriceRange: (val: string) => void;
+  isOnlineConsultation: boolean;
   querySpecialtyId: number | null;
   activeBranchSlug: string;
 }
@@ -32,6 +35,9 @@ export const DoctorFilterSidebar: React.FC<DoctorFilterSidebarProps> = ({
   navigation,
   experience,
   setExperience,
+  priceRange,
+  setPriceRange,
+  isOnlineConsultation,
   querySpecialtyId,
   activeBranchSlug,
 }) => {
@@ -74,7 +80,7 @@ export const DoctorFilterSidebar: React.FC<DoctorFilterSidebarProps> = ({
         <select
           value={branchId || ""}
           onChange={handleBranchChange}
-          className="mt-1.5 h-10 w-full border border-slate-300 bg-white px-3 text-sm rounded outline-none text-slate-800 cursor-pointer"
+          className="mt-1.5 h-10 w-full border border-slate-300 bg-white px-3 text-sm font-normal rounded outline-none text-slate-800 cursor-pointer"
         >
           <option value="">Tất cả cơ sở</option>
           {navigation?.branches?.map((branch) => (
@@ -89,12 +95,26 @@ export const DoctorFilterSidebar: React.FC<DoctorFilterSidebarProps> = ({
         <select
           value={experience}
           onChange={(event) => setExperience(event.target.value)}
-          className="mt-1.5 h-10 w-full border border-slate-300 bg-white px-3 text-sm rounded outline-none text-slate-800 cursor-pointer"
+          className="mt-1.5 h-10 w-full border border-slate-300 bg-white px-3 text-sm font-normal rounded outline-none text-slate-800 cursor-pointer"
         >
           <option value="all">Tất cả kinh nghiệm</option>
           <option value="under5">Dưới 5 năm</option>
           <option value="5to10">5–10 năm</option>
           <option value="over10">Trên 10 năm</option>
+        </select>
+      </label>
+      <label className="mt-4 block text-xs font-bold uppercase text-slate-500">
+        {isOnlineConsultation ? "Phí tư vấn (VNĐ)" : "Phí khám (VNĐ)"}
+        <select
+          value={priceRange}
+          onChange={(event) => setPriceRange(event.target.value)}
+          className="mt-1.5 h-10 w-full rounded border border-slate-300 bg-white px-3 text-sm font-normal text-slate-800 outline-none cursor-pointer"
+        >
+          <option value="all">Tất cả mức giá</option>
+          <option value="0-200000">Dưới 200.000đ</option>
+          <option value="200000-300000">200.000đ đến dưới 300.000đ</option>
+          <option value="300000-500000">300.000đ đến dưới 500.000đ</option>
+          <option value="500000-">Từ 500.000đ</option>
         </select>
       </label>
       <div className="mt-5 border-t border-slate-200 pt-4">

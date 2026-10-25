@@ -155,8 +155,8 @@ export default function Step2DateTimeSelection({
     : isDoctorFlow && doctor
       ? Number(
           (bookingFlow === "online-consultation"
-            ? (doctor as any).onlineConsultationFee || doctor.consultationFee
-            : doctor.consultationFee) || 200000
+            ? (doctor as any).onlineConsultationFee ?? doctor.consultationFee
+            : doctor.consultationFee) ?? 0
         )
       : specialtyService?.price || 0
 

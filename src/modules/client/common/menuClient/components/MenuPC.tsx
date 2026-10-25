@@ -37,19 +37,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
     return pathname.startsWith(href)
   }
 
-  const serviceGroups = homepage?.bookingMethods.length
-    ? [
-        {
-          number: 1,
-          label: "Hình thức đặt khám",
-          items: homepage.bookingMethods.map((method) => ({
-            label: method.displayName,
-            href: method.route || "/dat-lich",
-          })),
-        },
-        ...SERVICE_GROUPS.slice(1),
-      ]
-    : SERVICE_GROUPS;
+  const serviceGroups = SERVICE_GROUPS;
   const { isAuthenticated, logout, user, hasAdminAccess } = useAuth();
   const router = useRouter();
   const openBookingModal = useBookingModalStore((state) => state.openBookingModal);
@@ -157,7 +145,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                           {colSpecialties.map((spec) => (
                             <Link
                               key={spec.id}
-                              href={`/chuyen-khoa/${spec.slug || spec.id}`}
+                              href={`/dich-vu?specialtyId=${spec.id}`}
                               className="block rounded-lg px-2.5 py-1.5 text-xs text-slate-600 hover:bg-[#28a745]/10 hover:text-[#28a745] font-medium transition-colors truncate"
                             >
                               {spec.name}

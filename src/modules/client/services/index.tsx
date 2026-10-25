@@ -46,13 +46,20 @@ const ServicesClient = () => {
 
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get("q") || searchParams.get("search") || searchParams.get("ai_q") || "";
+  const specialtyParam = Number(searchParams.get("specialtyId"));
+  const querySpecialtyId = Number.isSafeInteger(specialtyParam) && specialtyParam > 0 ? specialtyParam : null;
 
-  const [selectedSpecialtyId, setSelectedSpecialtyId] = useState<number | null>(null);
+  const [selectedSpecialtyId, setSelectedSpecialtyId] = useState<number | null>(querySpecialtyId);
   const [searchQuery, setSearchQuery] = useState<string>(initialQuery);
   const [priceRange, setPriceRange] = useState<PriceRangeFilter>("all");
   const [sortBy, setSortBy] = useState<SortOption>("default");
   const [showMobileFilter, setShowMobileFilter] = useState(false);
   const [currentPage, setCurrentPage] = useState<number>(1);
+
+  useEffect(() => {
+    setSelectedSpecialtyId(querySpecialtyId);
+    setCurrentPage(1);
+  }, [querySpecialtyId]);
 
   // Sync url search query on load
   useEffect(() => {
@@ -121,12 +128,12 @@ const ServicesClient = () => {
   }, [specialties, selectedSpecialtyId]);
 
   return (
-    <div className="w-full bg-[#f8fafc] min-h-screen">
+    <div className="w-full bg-[#f5f8f5] min-h-screen">
       {/* 1. HERO BANNER CÓ THANH TÌM KIẾM DÙNG CHUNG NHƯ HOMEPAGE */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#fcfefe] via-[#f3faf6] to-[#e7f7ee] border-b border-emerald-100/70 py-10 lg:py-14">
+      <section className="relative overflow-hidden bg-gradient-to-br from-white via-primary-50/60 to-primary-100/60 border-b border-primary-100/70 py-10 lg:py-14">
         <div className="container-luxury relative z-10">
           <div className="max-w-3xl space-y-3">
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+            <p className="text-xs font-bold uppercase tracking-wider text-brand">
               Hệ Thống Dịch Vụ Y Tế VitaCare
             </p>
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">
@@ -164,10 +171,10 @@ const ServicesClient = () => {
                 className="w-full flex items-center justify-between p-3.5 rounded-lg bg-white border border-slate-200 text-slate-800 font-semibold shadow-2xs cursor-pointer"
               >
                 <div className="flex items-center gap-2 text-sm">
-                  <Filter className="w-4 h-4 text-emerald-700" />
+                  <Filter className="w-4 h-4 text-brand" />
                   <span>Bộ lọc tìm kiếm</span>
                   {hasActiveFilters && (
-                    <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
+                    <span className="w-2 h-2 rounded-full bg-brand animate-pulse" />
                   )}
                 </div>
                 <ChevronDown
@@ -187,14 +194,14 @@ const ServicesClient = () => {
               {/* Header */}
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2">
-                  <SlidersHorizontal className="w-4 h-4 text-emerald-700" />
+                  <SlidersHorizontal className="w-4 h-4 text-brand" />
                   <h3 className="font-bold text-slate-900 text-sm sm:text-base">Bộ lọc dịch vụ</h3>
                 </div>
                 {hasActiveFilters && (
                   <button
                     type="button"
                     onClick={handleResetFilters}
-                    className="text-xs text-emerald-700 hover:text-emerald-800 font-semibold hover:underline cursor-pointer transition"
+                    className="text-xs text-brand hover:text-primary-800 font-semibold hover:underline cursor-pointer transition"
                   >
                     Thiết lập lại
                   </button>
@@ -210,7 +217,7 @@ const ServicesClient = () => {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Lọc nhanh tên gói..."
-                    className="w-full h-10 pl-10 pr-8 rounded-lg bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 outline-none transition shadow-2xs"
+                    className="w-full h-10 pl-10 pr-8 rounded-lg bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 focus:border-brand focus:ring-1 focus:ring-brand text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 outline-none transition shadow-2xs"
                   />
                   {searchQuery && (
                     <button
@@ -238,15 +245,15 @@ const ServicesClient = () => {
                     }}
                     className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs sm:text-sm transition text-left cursor-pointer ${
                       selectedSpecialtyId === null
-                        ? "bg-emerald-50 text-emerald-800 font-bold border border-emerald-200/90 shadow-2xs"
-                        : "text-slate-700 hover:bg-emerald-50/60 hover:text-emerald-800 border border-transparent"
+                        ? "bg-primary-50 text-primary-800 font-bold border border-primary-200/90 shadow-2xs"
+                        : "text-slate-700 hover:bg-primary-50/60 hover:text-primary-800 border border-transparent"
                     }`}
                   >
                     <span className="truncate">Tất cả gói khám</span>
                     <span
                       className={`text-[11px] px-2 py-0.5 rounded-full ${
                         selectedSpecialtyId === null
-                          ? "bg-emerald-100/90 text-emerald-800 font-bold"
+                          ? "bg-primary-100/90 text-primary-800 font-bold"
                           : "text-slate-400 bg-slate-100 font-medium"
                       }`}
                     >
@@ -268,8 +275,8 @@ const ServicesClient = () => {
                         }}
                         className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs sm:text-sm transition text-left cursor-pointer ${
                           isSelected
-                            ? "bg-emerald-50 text-emerald-800 font-bold border border-emerald-200/90 shadow-2xs"
-                            : "text-slate-700 hover:bg-emerald-50/60 hover:text-emerald-800 border border-transparent"
+                            ? "bg-primary-50 text-primary-800 font-bold border border-primary-200/90 shadow-2xs"
+                            : "text-slate-700 hover:bg-primary-50/60 hover:text-primary-800 border border-transparent"
                         }`}
                       >
                         <span className="truncate">{spec.name}</span>
@@ -277,7 +284,7 @@ const ServicesClient = () => {
                           <span
                             className={`text-[11px] px-2 py-0.5 rounded-full ${
                               isSelected
-                                ? "bg-emerald-100/90 text-emerald-800 font-bold"
+                                ? "bg-primary-100/90 text-primary-800 font-bold"
                                 : "text-slate-400 bg-slate-100 font-medium"
                             }`}
                           >
@@ -302,18 +309,18 @@ const ServicesClient = () => {
                       onClick={() => setSelectedBranchId("")}
                       className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer text-left ${
                         !selectedBranchId
-                          ? "bg-emerald-50/80 text-emerald-800 font-bold"
-                          : "text-slate-600 hover:text-emerald-800 hover:bg-slate-50"
+                          ? "bg-primary-50/80 text-primary-800 font-bold"
+                          : "text-slate-600 hover:text-primary-800 hover:bg-slate-50"
                       }`}
                     >
                       <span
                         className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 transition ${
                           !selectedBranchId
-                            ? "border-2 border-emerald-600 bg-white ring-2 ring-emerald-100"
+                            ? "border-2 border-brand bg-white ring-2 ring-primary-100"
                             : "border border-slate-300 bg-white"
                         }`}
                       >
-                        {!selectedBranchId && <span className="w-2 h-2 rounded-full bg-emerald-600" />}
+                        {!selectedBranchId && <span className="w-2 h-2 rounded-full bg-brand" />}
                       </span>
                       <span className="truncate">
                         Tất cả cơ sở
@@ -328,18 +335,18 @@ const ServicesClient = () => {
                           onClick={() => setSelectedBranchId(branch.id)}
                           className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer text-left ${
                             isSelected
-                              ? "bg-emerald-50/80 text-emerald-800 font-bold"
-                              : "text-slate-600 hover:text-emerald-800 hover:bg-slate-50"
+                              ? "bg-primary-50/80 text-primary-800 font-bold"
+                              : "text-slate-600 hover:text-primary-800 hover:bg-slate-50"
                           }`}
                         >
                           <span
                             className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 transition ${
                               isSelected
-                                ? "border-2 border-emerald-600 bg-white ring-2 ring-emerald-100"
+                                ? "border-2 border-brand bg-white ring-2 ring-primary-100"
                                 : "border border-slate-300 bg-white"
                             }`}
                           >
-                            {isSelected && <span className="w-2 h-2 rounded-full bg-emerald-600" />}
+                            {isSelected && <span className="w-2 h-2 rounded-full bg-brand" />}
                           </span>
                           <span className="truncate">
                             {branch.name}
@@ -366,18 +373,18 @@ const ServicesClient = () => {
                         onClick={() => setPriceRange(opt.id)}
                         className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer text-left ${
                           isSelected
-                            ? "bg-emerald-50/80 text-emerald-800 font-bold"
-                            : "text-slate-600 hover:text-emerald-800 hover:bg-slate-50"
+                            ? "bg-primary-50/80 text-primary-800 font-bold"
+                            : "text-slate-600 hover:text-primary-800 hover:bg-slate-50"
                         }`}
                       >
                         <span
                           className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 transition ${
                             isSelected
-                              ? "border-2 border-emerald-600 bg-white ring-2 ring-emerald-100"
+                              ? "border-2 border-brand bg-white ring-2 ring-primary-100"
                               : "border border-slate-300 bg-white"
                           }`}
                         >
-                          {isSelected && <span className="w-2 h-2 rounded-full bg-emerald-600" />}
+                          {isSelected && <span className="w-2 h-2 rounded-full bg-brand" />}
                         </span>
                         <span className="truncate">
                           {opt.label}
@@ -393,15 +400,15 @@ const ServicesClient = () => {
           {/* CỘT PHẢI: NỘI DUNG DANH MỤC GÓI KHÁM */}
           <main className="flex-1 min-w-0 space-y-6">
             {/* Header thanh kết quả */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-3">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-3">
                   <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                     {selectedSpecialtyName
                       ? `Chuyên khoa: ${selectedSpecialtyName}`
                       : "Tất cả gói khám y tế"}
                   </h2>
-                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80">
+                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-primary-50 text-primary-800 border border-primary-200/80">
                     {totalCount} gói khám
                   </span>
                 </div>
@@ -410,11 +417,11 @@ const ServicesClient = () => {
                 {hasActiveFilters && (
                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs">
                     {selectedSpecialtyId !== null && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-900 border border-emerald-200 text-xs font-medium shadow-2xs">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary-50 text-primary-900 border border-primary-200 text-xs font-medium shadow-2xs">
                         Chuyên khoa: {selectedSpecialtyName}
                         <button
                           onClick={() => setSelectedSpecialtyId(null)}
-                          className="hover:text-emerald-950 p-0.5 cursor-pointer"
+                          className="hover:text-primary-950 p-0.5 cursor-pointer"
                         >
                           <X className="w-3 h-3" />
                         </button>
@@ -476,13 +483,14 @@ const ServicesClient = () => {
               </div>
 
               {/* Sắp xếp dropdown */}
-              <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-                <span className="text-xs text-slate-400">Sắp xếp:</span>
-                <div className="relative">
+              <div className="flex w-full items-center gap-2 self-start sm:w-auto sm:self-center shrink-0">
+                <label htmlFor="service-sort" className="shrink-0 whitespace-nowrap text-xs text-slate-400">Sắp xếp:</label>
+                <div className="relative min-w-0 flex-1 sm:w-48 sm:flex-none">
                   <select
+                    id="service-sort"
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as SortOption)}
-                    className="appearance-none h-8.5 pl-3 pr-8 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:border-slate-300 focus:outline-none focus:border-slate-400 transition cursor-pointer shadow-2xs"
+                    className="block h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white py-2 pl-3 pr-9 text-sm font-normal leading-5 text-slate-700 shadow-2xs transition hover:border-primary-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/10 cursor-pointer"
                   >
                     {SORT_OPTIONS.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -573,7 +581,7 @@ const ServicesClient = () => {
                             if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
                           }}
                           disabled={currentPage === 1}
-                          className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 flex items-center justify-center hover:border-emerald-700 hover:text-emerald-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer shadow-2xs"
+                          className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 flex items-center justify-center hover:border-primary-700 hover:text-brand disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer shadow-2xs"
                           aria-label="Trang trước"
                         >
                           <ChevronLeft className="w-4 h-4" />
@@ -592,8 +600,8 @@ const ServicesClient = () => {
                               }}
                               className={`w-8 h-8 rounded-lg text-xs font-bold transition cursor-pointer shadow-2xs flex items-center justify-center ${
                                 isActive
-                                  ? "bg-emerald-700 text-white border border-emerald-700"
-                                  : "bg-white border border-slate-200 text-slate-700 hover:border-emerald-700 hover:text-emerald-700"
+                                  ? "bg-brand text-white border border-brand"
+                                  : "bg-white border border-slate-200 text-slate-700 hover:border-primary-700 hover:text-brand"
                               }`}
                             >
                               {pageNum}
@@ -609,7 +617,7 @@ const ServicesClient = () => {
                             if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
                           }}
                           disabled={currentPage === totalPages}
-                          className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 flex items-center justify-center hover:border-emerald-700 hover:text-emerald-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer shadow-2xs"
+                          className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 flex items-center justify-center hover:border-primary-700 hover:text-brand disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer shadow-2xs"
                           aria-label="Trang sau"
                         >
                           <ChevronRight className="w-4 h-4" />
@@ -631,7 +639,7 @@ const ServicesClient = () => {
                     <button
                       type="button"
                       onClick={handleResetFilters}
-                      className="mt-3 text-xs font-bold text-emerald-700 hover:text-emerald-800 hover:underline cursor-pointer"
+                      className="mt-3 text-xs font-bold text-brand hover:text-primary-800 hover:underline cursor-pointer"
                     >
                       Xóa tất cả bộ lọc
                     </button>
@@ -644,11 +652,7 @@ const ServicesClient = () => {
       </div>
 
       {/* 3. SECTION GỢI Ý CÁ NHÂN HÓA DỰA TRÊN HỒ SƠ & HÀNH VI (FULL-WIDTH BÊN DƯỚI) */}
-      <ClinicalRecommendationsSection
-        homepage={homepage}
-        selectedBranchId={selectedBranchId}
-        loadingHomepage={loadingHomepage}
-      />
+      <ClinicalRecommendationsSection />
 
       {/* 4. SECTION GÓI KHÁM ĐÃ XEM GẦN ĐÂY (FULL-WIDTH BÊN DƯỚI) */}
       <RecentlyViewedSection />

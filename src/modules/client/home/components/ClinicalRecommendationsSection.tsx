@@ -9,7 +9,7 @@ import {
   recommendationService,
   type RecommendedPackageItem,
 } from "../services/recommendation.service";
-import type { HomepageData } from "@/modules/client/directory/types/directory.types";
+import { searchAnalytics } from "@/common/utils/searchAnalytics";
 import {
   ChevronDown,
   ChevronLeft,
@@ -21,12 +21,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/modules/client/common/components/ui";
 import { toSlug } from "@/common/utils/slug";
-
-interface ClinicalRecommendationsSectionProps {
-  homepage?: HomepageData | null;
-  selectedBranchId?: string;
-  loadingHomepage?: boolean;
-}
 
 const formatClinicalReason = (reason?: string): string => {
   if (!reason || !reason.trim()) {
@@ -88,20 +82,18 @@ const getRecommendationImage = (name: string, specialtyName?: string): string =>
   return DEFAULT_RECOMMENDATION_IMAGES[hash % DEFAULT_RECOMMENDATION_IMAGES.length];
 };
 
-export default function ClinicalRecommendationsSection({
-  homepage,
-  selectedBranchId,
-  loadingHomepage,
-}: ClinicalRecommendationsSectionProps) {
-  const { isAuthenticated } = useAuth();
+export default function ClinicalRecommendationsSection() {
+  const { isAuthenticated, user } = useAuth();
   const [profiles, setProfiles] = useState<PatientProfile[]>([]);
   const [activeProfileId, setActiveProfileId] = useState<string>("");
   const [recommendedPackages, setRecommendedPackages] = useState<RecommendedPackageItem[]>([]);
-  const [recommendationSource, setRecommendationSource] = useState<string>("FALLBACK");
+  const [isFallback, setIsFallback] = useState(false);
+  const [recommendationsError, setRecommendationsError] = useState(false);
+  const [trackingToken, setTrackingToken] = useState<string>();
   const [loadingRecs, setLoadingRecs] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
-  const [activeReasonId, setActiveReasonId] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Đóng dropdown khi click ngoài
@@ -117,7 +109,9 @@ export default function ClinicalRecommendationsSection({
 
   // 1. Tải danh sách hồ sơ khi đã đăng nhập
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated) { setProfiles([]); setActiveProfileId(""); return; }
+    setProfiles([]);
+    setActiveProfileId("");
 
     let isMounted = true;
     getPatientProfilesAction().then((res) => {
@@ -134,12 +128,16 @@ export default function ClinicalRecommendationsSection({
     return () => {
       isMounted = false;
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user?.id]);
 
-  // 2. Tải gói khám đề xuất chuyên sâu theo Hồ sơ y tế (100% Profile-based)
+  // 2. Tải danh sách đã được backend gộp từ hai nguồn độc lập.
   useEffect(() => {
     let isMounted = true;
     setLoadingRecs(true);
+    setIsFallback(false);
+    setRecommendationsError(false);
+    setRecommendedPackages([]);
+    setTrackingToken(undefined);
 
     recommendationService
       .getHomeRecommendations({
@@ -147,52 +145,20 @@ export default function ClinicalRecommendationsSection({
       })
       .then((res) => {
         if (!isMounted) return;
+        setTrackingToken(res?.trackingToken);
+        setIsFallback(res?.source === 'FALLBACK');
         if (res && Array.isArray(res.packages) && res.packages.length > 0) {
           setRecommendedPackages(res.packages);
-          setRecommendationSource(res.source || "AI_PROFILE");
-          const isFromCache = Boolean(res.isCached || res.fromCache || res.dataOrigin === 'CACHE');
-          const cacheLabel = isFromCache ? '⚡ CACHE' : '✨ MỚI (LIVE)';
-          const cacheStyle = isFromCache
-            ? 'color: #059669; font-weight: bold; background: #ecfdf5; padding: 2px 6px; border-radius: 4px;'
-            : 'color: #7c3aed; font-weight: bold; background: #f5f3ff; padding: 2px 6px; border-radius: 4px;';
-
-          const activeEvent = res.event || res.triggerEvent || (res.source === 'HYBRID' ? 'CREATE_PROFILE + BEHAVIOR_SCORE' : res.source === 'AI_PROFILE' ? 'CREATE_PROFILE' : res.source === 'BEHAVIOR' ? 'BEHAVIOR_SCORE' : 'DEFAULT_PACKAGES');
-          console.log(
-            `%c🤖 [VitaCare AI Recommendations] %c${cacheLabel}%c | Nguồn: %c${res.source}%c | Sự kiện: %c${activeEvent}%c | %c${res.packages.length} gói khám`,
-            "color: #047857; font-weight: bold;",
-            cacheStyle,
-            "color: #64748b; font-weight: bold;",
-            "color: #0284c7; font-weight: bold; background: #e0f2fe; padding: 2px 6px; border-radius: 4px;",
-            "color: #64748b; font-weight: bold;",
-            "color: #b45309; font-weight: bold; background: #fef3c7; padding: 2px 6px; border-radius: 4px;",
-            "color: #64748b; font-weight: bold;",
-            "color: #d97706; font-weight: bold;",
-            {
-              event: activeEvent,
-              triggerEvent: activeEvent,
-              triggerReason: res.triggerReason || 'Gợi ý cá nhân hóa thông minh',
-              src: isFromCache ? "cache" : "new",
-              dataOrigin: isFromCache ? "CACHE" : "NEW",
-              isCached: isFromCache,
-              source: res.source,
-              profileName: res.profileName,
-              totalPackages: res.packages.length,
-              packages: res.packages.map((p) => ({
-                name: p.name,
-                sourceType: p.sourceType,
-                badge: p.badge,
-                priority: p.priority,
-                reason: p.clinicalReason,
-              })),
-            }
-          );
         } else {
           setRecommendedPackages([]);
         }
       })
       .catch((err) => {
         console.warn("Failed to load clinical recommendations:", err);
-        if (isMounted) setRecommendedPackages([]);
+        if (isMounted) {
+          setRecommendedPackages([]);
+          setRecommendationsError(true);
+        }
       })
       .finally(() => {
         if (isMounted) setLoadingRecs(false);
@@ -201,17 +167,15 @@ export default function ClinicalRecommendationsSection({
     return () => {
       isMounted = false;
     };
-  }, [isAuthenticated, activeProfileId, selectedBranchId]);
+  }, [isAuthenticated, user?.id, activeProfileId, reload]);
 
   // 3. Làm mới gợi ý bằng AI
   const handleRefresh = async () => {
     if (!activeProfileId || isRefreshing) return;
     try {
       setIsRefreshing(true);
-      const res = await recommendationService.refreshProfileRecommendations(activeProfileId);
-      if (res && Array.isArray(res.packages) && res.packages.length > 0) {
-        setRecommendedPackages(res.packages);
-      }
+      await recommendationService.refreshProfileRecommendations(activeProfileId);
+      setReload(value => value + 1);
     } catch (err) {
       console.error("Failed to refresh recommendations:", err);
     } finally {
@@ -224,34 +188,36 @@ export default function ClinicalRecommendationsSection({
     return profiles.find((p) => p.id === activeProfileId) || profiles[0];
   }, [profiles, activeProfileId]);
 
-  // 4. Danh sách hiển thị: Ưu tiên gói gợi ý tổng hợp, nếu không có thì lấy gói tiêu biểu từ homepage
-  const displayPackages = useMemo(() => {
-    if (recommendedPackages.length > 0) {
-      return recommendedPackages;
-    }
-
-    // Fallback sạch sẽ từ homepage.specialtyPackages hoặc healthPackages
-    const fallbackSpecialty = (homepage?.specialtyPackages ?? []).slice(0, 4).map((p, idx) => ({
-      packageId: p.id,
-      code: p.code || `SP-${p.id}`,
-      name: p.name,
-      price: p.price,
-      durationMin: p.durationMin || 30,
-      specialtyId: p.specialtyId,
-      specialtyName: p.specialty?.name || "Chuyên khoa mũi nhọn",
-      priority: "HIGH" as const,
-      badge: idx === 0 ? "Khuyên dùng" : "Tầm soát định kỳ",
-      clinicalReason:
-        p.description || "Nhu cầu kiểm tra và chăm sóc sức khỏe chuyên khoa định kỳ.",
-      sourceType: "POPULAR" as const,
-    }));
-
-    return fallbackSpecialty;
-  }, [recommendedPackages, homepage]);
+  // Backend already supplies eligible fallback packages; never bypass its profile filters here.
+  const displayPackages = recommendedPackages;
 
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!trackingToken || loadingRecs || !scrollContainerRef.current || typeof IntersectionObserver === 'undefined') return;
+    const seen = new Set<string>();
+    const record = (element: HTMLElement) => {
+      const packageId = element.dataset.packageId;
+      if (!packageId || seen.has(packageId)) return;
+      seen.add(packageId);
+      void searchAnalytics.recommendation('RECOMMEND_IMPRESSION', trackingToken, packageId, Number(element.dataset.position)).catch(() => {});
+    };
+    const observer = new IntersectionObserver(entries => {
+      if (document.visibilityState === 'hidden') return;
+      for (const entry of entries) if (entry.isIntersecting && entry.intersectionRatio >= 0.5) record(entry.target as HTMLElement);
+    }, { threshold: [0.5] });
+    const cards = scrollContainerRef.current.querySelectorAll<HTMLElement>('[data-package-id]');
+    cards.forEach(card => observer.observe(card));
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        cards.forEach(card => { observer.unobserve(card); observer.observe(card); });
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { observer.disconnect(); document.removeEventListener('visibilitychange', onVisible); };
+  }, [trackingToken, loadingRecs, displayPackages]);
 
   const checkScrollability = () => {
     if (scrollContainerRef.current) {
@@ -301,15 +267,17 @@ export default function ClinicalRecommendationsSection({
         <div className="mb-8 flex flex-col justify-between gap-3 md:flex-row md:items-end">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-              Gợi ý chuyên khoa
+              {isAuthenticated ? "Gợi ý chuyên khoa" : "Khám phá dịch vụ"}
             </p>
             <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">
-              Gợi ý cho bạn
+              {isAuthenticated ? "Gợi ý cho bạn" : "Gói khám nổi bật"}
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              {isAuthenticated && activeProfile
-                ? `Đề xuất chuẩn y khoa dựa trên độ tuổi, tiền sử bệnh của ${activeProfile.fullName} và hành vi quan tâm gần đây.`
-                : "Gợi ý các gói khám kết hợp từ hồ sơ sức khỏe và nhu cầu tìm kiếm gần đây của bạn."}
+              {!isAuthenticated || isFallback
+                ? "Khám phá các gói khám nổi bật và được khám nhiều tại VitaCare Clinic."
+                : isAuthenticated && activeProfile
+                ? `Gợi ý tham khảo theo hồ sơ sức khỏe của ${activeProfile.fullName} và quan tâm gần đây.`
+                : "Khám phá các gói khám phù hợp với nhu cầu của bạn."}
             </p>
           </div>
 
@@ -410,7 +378,7 @@ export default function ClinicalRecommendationsSection({
         </div>
 
         {/* Danh sách Thẻ Gợi ý dạng lướt ngang - Chuẩn phong cách VitaCare */}
-        {loadingRecs || loadingHomepage ? (
+        {loadingRecs ? (
           <div className="flex gap-5 overflow-hidden">
             {[1, 2, 3, 4].map((i) => (
               <div
@@ -419,23 +387,30 @@ export default function ClinicalRecommendationsSection({
               />
             ))}
           </div>
+        ) : recommendationsError ? (
+          <div className="rounded-lg border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
+            <p>Không thể tải gợi ý lúc này.</p>
+            <button type="button" onClick={() => setReload(value => value + 1)} className="mt-3 rounded-lg border border-emerald-200 px-4 py-2 font-semibold text-emerald-700 cursor-pointer">
+              Thử lại
+            </button>
+          </div>
         ) : displayPackages.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
-            Hiện chưa có gói khám đề xuất phù hợp tại cơ sở này. Vui lòng chọn cơ sở khác hoặc xem toàn bộ danh mục gói khám.
+            Hiện chưa có gói khám gợi ý phù hợp. Bạn có thể xem toàn bộ danh mục gói khám.
           </div>
         ) : (
           <div
             ref={scrollContainerRef}
             className="flex gap-5 overflow-x-auto pb-3 pt-1 snap-x snap-proximity [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
           >
-            {displayPackages.map((item, idx) => {
-              const serviceSlug = (item as any).slug || toSlug(item.name) || item.packageId;
+            {displayPackages.map((item, index) => {
+              const serviceSlug = item.slug || toSlug(item.name) || item.packageId;
               const bookingUrl = `/dich-vu/${serviceSlug}`;
               const clinicalText = formatClinicalReason(item.clinicalReason);
 
               // Render nhãn theo nguồn gợi ý (Hồ sơ AI / Khuyến nghị lâm sàng)
               const renderBadge = () => {
-                if (item.sourceType === "PROFILE_AI" || idx === 0) {
+                if (item.sourceType === "PROFILE_AI" || item.sourceType === "BOTH") {
                   return (
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[10.5px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/90 shadow-2xs">
                       {item.badge || "Khuyến nghị cá nhân"}
@@ -457,11 +432,14 @@ export default function ClinicalRecommendationsSection({
               };
 
               const renderSourceHint = () => {
-                if (item.sourceType === "PROFILE_AI") return "Dựa trên hồ sơ bệnh án cá nhân (AI)";
+                if (item.sourceType === "BOTH") return "Phù hợp với hồ sơ và quan tâm gần đây";
+                if (item.sourceType === "PROFILE_AI") return "Dựa trên hồ sơ sức khỏe";
                 if (item.sourceType === "SEARCH_INTENT") return "Phù hợp với triệu chứng tìm kiếm gần đây";
                 if (item.sourceType === "DROP_OFF") return "Gói khám bạn từng quan tâm đặt lịch";
                 if (item.sourceType === "RECENT_VIEW") return "Dựa trên chuyên khoa bạn vừa xem nhiều";
-                return "Dựa trên khuyến nghị hội đồng y khoa VitaCare";
+                if (item.sourceType === "POPULAR" && item.badge === "Gói khám nổi bật") return "Gói khám nổi bật được VitaCare Clinic lựa chọn";
+                if (item.sourceType === "POPULAR" && item.badge === "Được khám nhiều") return "Được khám nhiều trong 90 ngày gần nhất";
+                return "Gói khám đang được cung cấp";
               };
 
               const detailUrl = `/dich-vu/${serviceSlug}`;
@@ -469,6 +447,12 @@ export default function ClinicalRecommendationsSection({
               return (
                 <article
                   key={item.packageId}
+                  data-package-id={item.packageId}
+                  data-position={index + 1}
+                  onClickCapture={(event) => {
+                    if (!trackingToken || !(event.target as HTMLElement).closest('a')) return;
+                    void searchAnalytics.recommendation('RECOMMEND_CLICK', trackingToken, item.packageId, index + 1).catch(() => {});
+                  }}
                   className="w-[280px] sm:w-[305px] md:w-[315px] shrink-0 snap-start flex flex-col rounded-lg border border-slate-200/90 bg-white overflow-hidden shadow-2xs transition-shadow transition-colors duration-200 hover:border-slate-300 hover:shadow-md group"
                 >
                   {/* Top Image: Chiếm tỉ lệ 4/10 card & dẫn tới trang chi tiết */}
@@ -490,15 +474,12 @@ export default function ClinicalRecommendationsSection({
 
                     {/* HOVER OVERLAY: Hiển thị lý do phù hợp khi hover chuột hoặc chạm trên mobile */}
                     <div
-                      className={`absolute inset-0 z-20 bg-slate-900/95 p-3.5 flex flex-col justify-between text-white transition-opacity duration-200 ${activeReasonId === item.packageId
-                        ? "opacity-100 pointer-events-auto"
-                        : "opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto"
-                        }`}
+                      className="absolute inset-0 z-20 bg-slate-900/95 p-3.5 flex flex-col justify-between text-white transition-opacity duration-200 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto"
                     >
                       <div className="overflow-y-auto pr-1">
                         <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-200 mb-1.5">
                           <Stethoscope className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span>Chỉ định phù hợp:</span>
+                          <span>Lý do gợi ý:</span>
                         </div>
                         <p className="text-xs text-slate-200 leading-relaxed font-normal select-none">
                           {clinicalText}
@@ -522,7 +503,7 @@ export default function ClinicalRecommendationsSection({
                         </h3>
                       </Link>
                       <p className="mt-1.5 text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                        Gói khám chuyên sâu được hệ thống đề xuất dựa trên tiền sử sức khỏe và chỉ định y khoa.
+                        {renderSourceHint()}
                       </p>
                     </div>
 

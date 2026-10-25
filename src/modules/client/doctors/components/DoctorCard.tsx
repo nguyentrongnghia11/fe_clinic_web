@@ -101,7 +101,7 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({ doctor, idx, bookingType
                 )}
               </div>
             </div>
-            <h2 className="mt-1 text-base font-bold leading-snug group-hover:text-[#218838] transition-colors">
+            <h2 className="mt-1 text-base font-bold leading-snug text-slate-900">
               {displayName}
             </h2>
             <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
@@ -124,7 +124,7 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({ doctor, idx, bookingType
           {isOnline ? "Phí tư vấn" : "Phí khám"}{" "}
           <strong className="ml-1 text-sm font-bold text-black">
             {Number(
-              (isOnline ? doctor.onlineConsultationFee || doctor.consultationFee : doctor.consultationFee) || 0
+              (isOnline ? doctor.onlineConsultationFee ?? doctor.consultationFee : doctor.consultationFee) ?? 0
             ).toLocaleString("vi-VN")}đ
           </strong>
         </p>

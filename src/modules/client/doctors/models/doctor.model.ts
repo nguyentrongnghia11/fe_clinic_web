@@ -18,6 +18,7 @@ export interface Doctor {
   biography?: string | null;
   consultationFee: number | string;
   onlineConsultationFee?: number | string;
+  isOnlineConsultationEnabled?: boolean;
   avatarUrl?: string | null;
   ratingAverage: number;
   ratingCount: number;

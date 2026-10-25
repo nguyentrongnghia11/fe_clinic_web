@@ -17,6 +17,8 @@ export default function DoctorsPage() {
   const queryDepartmentId = Number(params.get("departmentId")) || null;
   const querySpecialtyId = Number(params.get("specialtyId")) || null;
   const querySearch = params.get("q") || "";
+  const queryTypeParam = params.get("type") || "";
+  const isOnlineConsultation = queryTypeParam === "online-consultation";
   const selectedBranchId = useDirectoryStore((state) => state.selectedBranchId);
   const setSelectedBranchId = useDirectoryStore((state) => state.setSelectedBranchId);
   const doctorSearch = useDirectoryStore((state) => state.doctorSearch);
@@ -24,7 +26,7 @@ export default function DoctorsPage() {
   const resetDoctorFilters = useDirectoryStore((state) => state.resetDoctorFilters);
   const [search, setSearch] = useState(querySearch || doctorSearch);
   const [experience, setExperience] = useState("all");
-  const [sort, setSort] = useState("featured");
+  const [priceRange, setPriceRange] = useState("all");
   const [page, setPage] = useState(1);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const { data: navigation } = useNavigationQuery();
@@ -50,6 +52,7 @@ export default function DoctorsPage() {
     departmentId: queryDepartmentId || undefined,
     specialtyId: querySpecialtyId,
     q: querySearch || undefined,
+    onlineOnly: isOnlineConsultation || undefined,
   });
 
   useEffect(() => {
@@ -74,16 +77,15 @@ export default function DoctorsPage() {
               : experience === "over10"
               ? doctor.experienceYears > 10
               : true;
-          return matchesText && matchesExperience;
+          const fee = Number((isOnlineConsultation ? doctor.onlineConsultationFee ?? doctor.consultationFee : doctor.consultationFee) ?? 0);
+          const [minimum, maximum] = priceRange.split("-").map(Number);
+          const matchesPrice = priceRange === "all" || (Number.isFinite(fee) && fee >= minimum && (!maximum || fee < maximum));
+          return matchesText && matchesExperience && matchesPrice;
         })
         .sort((a, b) =>
-          sort === "rating"
-            ? b.ratingAverage - a.ratingAverage
-            : sort === "experience"
-            ? b.experienceYears - a.experienceYears
-            : Number(b.isFeatured) - Number(a.isFeatured)
+          Number(b.isFeatured) - Number(a.isFeatured)
         ),
-    [doctors, experience, search, sort]
+    [doctors, experience, search, priceRange, isOnlineConsultation]
   );
 
   const pageSize = 6;
@@ -92,10 +94,7 @@ export default function DoctorsPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [branchId, experience, queryDepartmentId, querySpecialtyId, search, sort]);
-
-  const queryTypeParam = params.get("type") || "";
-  const isOnlineConsultation = queryTypeParam === "online-consultation";
+  }, [branchId, experience, queryDepartmentId, querySpecialtyId, search, priceRange, isOnlineConsultation]);
 
   function handleBranchChange(event: React.ChangeEvent<HTMLSelectElement>) {
     const newBranchId = event.target.value;
@@ -117,6 +116,7 @@ export default function DoctorsPage() {
   function clearFilters() {
     setSearch("");
     setExperience("all");
+    setPriceRange("all");
     setPage(1);
     resetDoctorFilters();
     router.push(isOnlineConsultation ? "/bac-si?type=online-consultation" : "/bac-si");
@@ -170,26 +170,14 @@ export default function DoctorsPage() {
             navigation={navigation}
             experience={experience}
             setExperience={setExperience}
+            priceRange={priceRange}
+            setPriceRange={setPriceRange}
+            isOnlineConsultation={isOnlineConsultation}
             querySpecialtyId={querySpecialtyId}
             activeBranchSlug={activeBranchSlug}
           />
 
           <section>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 bg-white p-4 border border-slate-300 rounded-lg shadow-sm">
-              <p className="text-sm text-slate-600">
-                Hiển thị <strong className="text-slate-900 font-bold">{visibleDoctors.length}</strong> bác sĩ phù hợp
-              </p>
-              <select
-                value={sort}
-                onChange={(event) => setSort(event.target.value)}
-                className="border border-slate-300 bg-white px-3 py-1.5 text-sm rounded text-slate-800 font-medium cursor-pointer"
-              >
-                <option value="featured">Bác sĩ nổi bật</option>
-                <option value="rating">Đánh giá cao nhất</option>
-                <option value="experience">Kinh nghiệm giảm dần</option>
-              </select>
-            </div>
-
             {isLoading ? (
               <div className="grid gap-5 md:grid-cols-2">
                 {[1, 2, 3, 4].map((item) => (

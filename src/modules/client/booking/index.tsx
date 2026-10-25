@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 import { BookingWizardProvider, useBookingWizardContext } from "./context/BookingWizardContext";
 import BookingStepper from "./components/BookingStepper";
 import BookingFooterActions from "./components/BookingFooterActions";
@@ -322,6 +324,28 @@ function BookingWizardContent() {
 }
 
 export default function BookingPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { isAuthenticated, isInitializing } = useAuth();
+  const isFamilyBooking = (searchParams.get("flow") || searchParams.get("type")) === "family";
+
+  React.useEffect(() => {
+    if (!isFamilyBooking || isInitializing || isAuthenticated) return;
+    const returnPath = `/dat-lich?${searchParams.toString()}`;
+    router.replace(`/login?redirect=${encodeURIComponent(returnPath)}`);
+  }, [isFamilyBooking, isInitializing, isAuthenticated, router, searchParams]);
+
+  // Do not mount the wizard or load family profiles before authentication is ready.
+  if (isFamilyBooking && (isInitializing || !isAuthenticated)) {
+    return (
+      <div className="min-h-[50vh] flex items-center justify-center px-4 text-center text-slate-600" role="status">
+        {isInitializing
+          ? "Đang kiểm tra đăng nhập..."
+          : "Vui lòng đăng nhập để đặt lịch khám gia đình. Đang chuyển đến trang đăng nhập..."}
+      </div>
+    );
+  }
+
   return (
     <BookingWizardProvider>
       <BookingWizardContent />

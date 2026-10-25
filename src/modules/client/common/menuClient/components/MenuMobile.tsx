@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import { NAV_LINKS, SERVICE_GROUPS } from "../constants";
-import { useHomepageQuery, useNavigationQuery } from "@/modules/client/directory/hooks/useDirectory";
+import { useNavigationQuery } from "@/modules/client/directory/hooks/useDirectory";
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
 import { useBookingModalStore } from "@/modules/client/booking/stores/bookingModal.store";
 import NotificationDropdown from "./NotificationDropdown";
@@ -39,9 +39,8 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [mounted, setMounted] = useState(false);
   const { data: navigation } = useNavigationQuery();
-  const { data: homepage } = useHomepageQuery("");
   const setDoctorSearch = useDirectoryStore((state) => state.setDoctorSearch);
-  const serviceGroups = homepage?.bookingMethods.length ? [{ number: 1, label: 'Hình thức đặt khám', items: homepage.bookingMethods.map((method) => ({ label: method.displayName, href: method.route || '/dat-lich' })) }, ...SERVICE_GROUPS.slice(1)] : SERVICE_GROUPS;
+  const serviceGroups = SERVICE_GROUPS;
   const { isAuthenticated, logout, user, hasAdminAccess } = useAuth();
   const router = useRouter();
   const openBookingModal = useBookingModalStore((state) => state.openBookingModal);
@@ -283,7 +282,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               <button onClick={() => setExpandedMenu(expandedMenu === 'departments' ? null : 'departments')} className="flex w-full items-center px-5 py-4 text-charcoal-800 hover:bg-emerald-50 border-b border-neutral-50">
                 <Building2 className="mr-4 w-4 h-4 text-brand" /><span className="flex-1 text-left text-base font-semibold">Chuyên khoa</span><ChevronDown className="w-4 h-4" />
               </button>
-              {expandedMenu === 'departments' && <div className="max-h-72 overflow-y-auto bg-emerald-50/60 px-5 py-2">{(navigation?.specialties ?? navigation?.departments ?? []).map((specialty) => <div key={specialty.id} className="border-b border-emerald-100 py-3 pl-9"><Link href={`/bac-si?specialtyId=${specialty.id}`} onClick={toggleMenu} className="font-semibold text-brand">{specialty.name}</Link><p className="mt-1 text-xs text-neutral-500">{specialty.description || 'Chuyên khoa khám bệnh'}</p></div>)}</div>}
+              {expandedMenu === 'departments' && <div className="max-h-72 overflow-y-auto bg-emerald-50/60 px-5 py-2">{(navigation?.specialties ?? navigation?.departments ?? []).map((specialty) => <div key={specialty.id} className="border-b border-emerald-100 py-3 pl-9"><Link href={`/dich-vu?specialtyId=${specialty.id}`} onClick={toggleMenu} className="font-semibold text-brand">{specialty.name}</Link><p className="mt-1 text-xs text-neutral-500">{specialty.description || 'Chuyên khoa khám bệnh'}</p></div>)}</div>}
               {navItems.map((item) => (
                 <Link
                   key={item.href}

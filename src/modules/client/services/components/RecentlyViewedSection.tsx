@@ -17,10 +17,10 @@ export default function RecentlyViewedSection() {
       <div className="container-luxury">
         <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+            <p className="text-xs font-bold uppercase tracking-wider text-brand">
               Gói khám đã xem
             </p>
-            <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">
+            <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-primary-900 tracking-wide">
               Gói khám bạn đang quan tâm
             </h2>
             <p className="mt-1 text-xs text-slate-500">

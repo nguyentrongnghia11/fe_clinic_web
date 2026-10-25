@@ -10,7 +10,8 @@ export const SERVICE_GROUPS = [
     label: 'Hình thức đặt khám',
     items: [
       { label: 'Đặt khám theo chuyên khoa', href: '/dat-lich?type=specialty' },
-      { label: 'Gói khám sức khỏe', href: '/dat-lich?type=health-package' },
+      { label: 'Khám cùng bác sĩ', href: '/dat-lich?type=doctor' },
+      { label: 'Khám gia đình', href: '/dat-lich?type=family' },
       { label: 'Bác sĩ tư vấn trực tuyến', href: '/bac-si?type=online-consultation' },
       { label: 'Đặt khám ngoài giờ', href: '/dat-lich?type=after-hours' },
     ],

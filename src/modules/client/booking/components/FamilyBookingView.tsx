@@ -1130,7 +1130,7 @@ export default function FamilyBookingView() {
                       }}
                       rightIcon={<ArrowRight className="h-4 w-4" />}
                     >
-                      Tiến hành thanh toán
+                      Thanh toán
                     </Button>
                   </div>
                 </div>

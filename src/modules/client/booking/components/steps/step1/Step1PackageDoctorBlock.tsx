@@ -1,7 +1,7 @@
 "use client"
 
-import React, { useState } from "react"
-import { Check, Info, Lock, RotateCcw, X } from "lucide-react"
+import React, { useEffect, useId, useRef, useState } from "react"
+import { Check, ChevronRight, Lock, X } from "lucide-react"
 import type { Doctor, SpecialtyService } from "../../../services/bookingService"
 import { money } from "../../../utils/bookingHelpers"
 import { formatDoctorDisplayName } from "@/modules/client/doctors/components/DoctorCard"
@@ -45,14 +45,48 @@ export default function Step1PackageDoctorBlock({
   chooseDate,
 }: Step1PackageDoctorBlockProps) {
   const isOnlineConsultation = bookingFlow === "online-consultation"
-  const [isChangingDoctor, setIsChangingDoctor] = useState(false)
+  const [isDoctorSelectorOpen, setIsDoctorSelectorOpen] = useState(false)
+  const doctorSelectorRef = useRef<HTMLDivElement>(null)
+  const doctorSelectorId = useId()
+
+  useEffect(() => {
+    if (!isDoctorSelectorOpen) return
+    const closeOutside = (event: PointerEvent) => {
+      if (!doctorSelectorRef.current?.contains(event.target as Node)) setIsDoctorSelectorOpen(false)
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsDoctorSelectorOpen(false)
+        doctorSelectorRef.current?.querySelector<HTMLButtonElement>("button")?.focus()
+      }
+      if (event.key === "Tab") {
+        const buttons = doctorSelectorRef.current?.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')
+        if (!buttons?.length) return
+        const first = buttons[0], last = buttons[buttons.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      }
+    }
+    document.addEventListener("pointerdown", closeOutside)
+    document.addEventListener("keydown", closeOnEscape)
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside)
+      document.removeEventListener("keydown", closeOnEscape)
+      doctorSelectorRef.current?.querySelector<HTMLButtonElement>("button")?.focus()
+    }
+  }, [isDoctorSelectorOpen])
 
   const getDocFee = (d: any) => {
     if (!d) return 200000
     if (isOnlineConsultation) {
-      return Number(d.onlineConsultationFee || d.consultationFee || 200000)
+      return Number(d.onlineConsultationFee ?? d.consultationFee ?? 0)
     }
-    return Number(d.consultationFee || 200000)
+    return Number(d.consultationFee ?? 0)
   }
 
   const getDocFormattedName = (d: any) => {
@@ -171,148 +205,85 @@ export default function Step1PackageDoctorBlock({
           <div className="p-4 text-center text-xs text-slate-400 border border-slate-200 rounded bg-slate-50">
             Đang tải danh sách bác sĩ chuyên khoa...
           </div>
-        ) : doctor && !isChangingDoctor ? (
-          /* ======================================================================= */
-          /* KHI ĐÃ CHỌN: CHỈ HIỂN THỊ DUY NHẤT BÁC SĨ ĐÃ CHỌN                       */
-          /* ======================================================================= */
-          <div className="p-3.5 sm:p-4 rounded border border-slate-200 bg-[#28a745]/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in duration-200">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="h-12 w-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 font-extrabold text-sm shrink-0 overflow-hidden border border-slate-200 shadow-2xs">
-                {doctor.avatarUrl ? (
-                  <img src={doctor.avatarUrl} alt={getDocFormattedName(doctor)} className="h-full w-full object-cover" />
-                ) : (
-                  getDocFormattedName(doctor).trim().split(" ").slice(-2).map((w: string) => w[0]).join("") || "BS"
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h4 className="font-bold text-sm sm:text-base text-slate-900 truncate">
-                    {getDocFormattedName(doctor)}
-                  </h4>
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5 truncate">
-                  {doctor.experienceYears ? `${doctor.experienceYears} năm kinh nghiệm` : "Bác sĩ chuyên khoa"}
-                  {doctor.specialtyName ? ` • ${doctor.specialtyName}` : ""}
-                </p>
-                <div className="mt-1 flex items-baseline gap-1.5">
-                  <span className="text-[11px] text-slate-500">
-                    {isOnlineConsultation ? "Phí tư vấn trực tuyến:" : "Phí khám chuyên gia:"}
-                  </span>
-                  <span className="text-sm sm:text-base font-black">
-                    {money(getDocFee(doctor))}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setIsChangingDoctor(true)}
-              className="self-end sm:self-center shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold transition shadow-2xs cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5 text-black" />
-              <span >Đổi bác sĩ khác</span>
-            </button>
-          </div>
         ) : doctorsForSelection.length === 0 ? (
           <div className="p-4 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded bg-slate-50/50">
             Hiện chưa có bác sĩ trực tại cơ sở hoặc chuyên khoa đã chọn. Vui lòng chọn tiêu chí khác.
           </div>
         ) : (
           <div className="space-y-2.5 animate-in fade-in duration-200">
-            {isChangingDoctor && (
-              <div className="flex items-center justify-between pb-1 px-0.5">
-                <span className="text-xs font-semibold text-slate-600">
-                  Chọn bác sĩ khác từ danh sách bên dưới:
+            <div ref={doctorSelectorRef} className="relative">
+              <button
+                type="button"
+                aria-expanded={isDoctorSelectorOpen}
+                aria-haspopup="dialog"
+                aria-controls={isDoctorSelectorOpen ? doctorSelectorId : undefined}
+                onClick={() => setIsDoctorSelectorOpen(open => !open)}
+                className={`group relative flex w-full items-center justify-between rounded border border-slate-200 p-3 text-left outline-none transition-all focus-visible:ring-2 focus-visible:ring-emerald-600/20 cursor-pointer ${doctor ? "bg-[#28a745]/[0.06]" : "bg-white hover:border-slate-300"}`}
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span className="min-w-0">
+                    <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">{isOnlineConsultation ? "Bác sĩ tư vấn trực tuyến" : "Bác sĩ thăm khám"}</span>
+                    <span className="mt-0.5 block truncate text-xs font-bold text-slate-900">{doctor ? getDocFormattedName(doctor) : "Chọn bác sĩ"}</span>
+                    <span className="block text-[10px] text-slate-400">{doctor ? `${doctor.experienceYears ? `${doctor.experienceYears} năm kinh nghiệm • ` : ""}${money(getDocFee(doctor))} • Nhấn để đổi bác sĩ` : "Nhấn để chọn bác sĩ"}</span>
+                  </span>
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setIsChangingDoctor(false)}
-                  className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800 font-medium cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                  <span>Hủy đổi</span>
-                </button>
-              </div>
-            )}
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              {doctorsForSelection.map((doc) => {
-                const isSelected = doctor?.id === doc.id
-                const docFormattedName = getDocFormattedName(doc)
-                return (
+                <ChevronRight className="ml-1.5 h-3.5 w-3.5 shrink-0 text-slate-400 transition-all group-hover:translate-x-0.5 group-hover:text-emerald-600" />
+              </button>
+              {isDoctorSelectorOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs" onClick={() => setIsDoctorSelectorOpen(false)}>
                   <div
-                    key={doc.id}
-                    onClick={() => {
-                      if (chooseDoctor) {
-                        chooseDoctor(doc)
-                      } else {
-                        setDoctor(doc)
-                      }
-                      if (doctor?.id !== doc.id) {
-                        chooseDate("")
-                      }
-                      setIsChangingDoctor(false)
-                    }}
-                    className={`p-3 rounded transition-all cursor-pointer flex flex-col justify-between ${
-                      isSelected
-                        ? "border border-slate-200 bg-[#28a745]/[0.06]"
-                        : "border border-slate-200 bg-white hover:bg-slate-50"
-                    }`}
+                    id={doctorSelectorId}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby={`${doctorSelectorId}-title`}
+                    className="flex max-h-[85dvh] w-full max-w-2xl flex-col rounded-lg border border-slate-200 bg-white p-5 shadow-2xl"
+                    onClick={event => event.stopPropagation()}
                   >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className={`h-9 w-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 font-extrabold text-[11px] shrink-0 overflow-hidden border border-slate-200`}>
-                            {doc.avatarUrl ? (
-                              <img src={doc.avatarUrl} alt={docFormattedName} className="h-full w-full object-cover" />
-                            ) : (
-                              docFormattedName.trim().split(" ").slice(-2).map((w: string) => w[0]).join("") || "BS"
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className="font-bold text-xs text-slate-900 truncate">
-                              {docFormattedName}
-                            </h4>
-                            <p className="text-[10px] text-slate-400 truncate">
-                              {doc.experienceYears
-                                ? `${doc.experienceYears} năm kinh nghiệm`
-                                : "Bác sĩ chuyên khoa"}
-                            </p>
-                          </div>
-                        </div>
-                        {isSelected ? (
-                          <div className="h-5 w-5 rounded-full bg-[#28a745] text-white flex items-center justify-center shrink-0 shadow-2xs">
-                            <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                          </div>
-                        ) : (
-                          <div className="h-5 w-5 shrink-0" />
-                        )}
-                      </div>
+                    <div className="mb-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                      <h3 id={`${doctorSelectorId}-title`} className="text-sm font-bold text-slate-900">Chọn bác sĩ {isOnlineConsultation ? "tư vấn trực tuyến" : "thăm khám"}</h3>
+                      <button type="button" autoFocus aria-label="Đóng danh sách bác sĩ" onClick={() => setIsDoctorSelectorOpen(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"><X className="h-4 w-4" /></button>
                     </div>
-
-                    <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-baseline justify-between">
-                      <span className="text-[10px] text-slate-400">
-                        {isOnlineConsultation ? "Phí tư vấn trực tuyến:" : "Phí khám chuyên gia:"}
-                      </span>
-                      <span className={`text-xs sm:text-sm font-black ${isSelected ? "text-[#218838]" : "text-slate-900"}`}>
-                        {money(getDocFee(doc))}
-                      </span>
-                    </div>
+                  <div className="grid min-h-0 gap-2.5 overflow-y-auto overscroll-contain p-1 sm:grid-cols-2">
+                    {doctorsForSelection.map(doc => {
+                      const selected = doctor?.id === doc.id
+                      const name = getDocFormattedName(doc)
+                      return (
+                        <button
+                          key={doc.id}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => {
+                            if (chooseDoctor) chooseDoctor(doc)
+                            else setDoctor(doc)
+                            if (doctor?.id !== doc.id) chooseDate("")
+                            setIsDoctorSelectorOpen(false)
+                          }}
+                          className={`rounded border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/20 cursor-pointer ${selected ? "border-emerald-500 bg-white shadow-xs" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50"}`}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 text-xs font-bold text-slate-700">
+                              <span>{name.trim().split(" ").slice(-2).map(word => word[0]).join("") || "BS"}</span>
+                              {doc.avatarUrl && <img src={doc.avatarUrl} alt="" className="absolute inset-0 h-full w-full object-cover" onError={event => { event.currentTarget.style.display = "none" }} />}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-slate-900">{name}</p>
+                              <p className="mt-0.5 text-[11px] text-slate-500">{doc.experienceYears ? `${doc.experienceYears} năm kinh nghiệm` : "Bác sĩ chuyên khoa"}</p>
+                            </div>
+                            {selected && <Check className="h-4 w-4 shrink-0 text-emerald-600" />}
+                          </div>
+                          <div className="mt-3 flex flex-wrap items-baseline justify-between gap-1 border-t border-slate-100 pt-2">
+                            <span className="text-[10px] text-slate-500">{isOnlineConsultation ? "Phí tư vấn trực tuyến:" : "Phí khám chuyên gia:"}</span>
+                            <span className="text-sm font-bold text-slate-900">{money(getDocFee(doc))}</span>
+                          </div>
+                        </button>
+                      )
+                    })}
                   </div>
-                )
-              })}
+                  </div>
+                </div>
+              )}
             </div>
 
-            {!doctor && (
-              <div className="p-2.5 rounded border border-dashed border-emerald-200/80 bg-emerald-50/40 text-center text-xs text-emerald-900 font-medium flex items-center justify-center gap-2">
-                <Info className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                <span>
-                  {isOnlineConsultation
-                    ? "Bấm chọn bác sĩ tư vấn ở trên để mở lịch ngày và giờ tiếp đón trực tuyến."
-                    : "Bấm chọn bác sĩ phụ trách ở trên để mở lịch ngày và giờ tiếp đón."}
-                </span>
-              </div>
-            )}
           </div>
         )
       ) : (

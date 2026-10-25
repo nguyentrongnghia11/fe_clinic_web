@@ -12,14 +12,14 @@ export interface RecommendedPackageItem {
   priority: RecommendationPriority;
   badge: string;
   clinicalReason: string;
-  sourceType?: 'DROP_OFF' | 'SEARCH_INTENT' | 'RECENT_VIEW' | 'PROFILE_AI' | 'POPULAR';
+  sourceType?: 'DROP_OFF' | 'SEARCH_INTENT' | 'RECENT_VIEW' | 'PROFILE_AI' | 'POPULAR' | 'BOTH';
 }
 
 export interface ProfileRecommendationResponse {
   profileId: string;
   profileName?: string;
   updatedAt: string;
-  source: 'AI_GEMINI' | 'RULE_FALLBACK' | 'REDIS_CACHE';
+  source: 'AI_OPENAI' | 'RULE_FALLBACK' | 'REDIS_CACHE';
   event?: string;
   triggerEvent?: string;
   triggerReason?: string;
@@ -27,6 +27,7 @@ export interface ProfileRecommendationResponse {
 }
 
 export interface HomeRecommendationResponse {
+  trackingToken?: string;
   profileId?: string;
   profileName?: string;
   updatedAt: string;

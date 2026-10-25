@@ -59,10 +59,7 @@ export default function Home() {
       </div>
 
       {/* Khối 1: Gợi ý cho bạn & Nhắc lịch khám */}
-      <ClinicalRecommendationsSection
-        homepage={homepage}
-        loadingHomepage={loadingHomepage}
-      />
+      <ClinicalRecommendationsSection />
 
       {/* Khối 2: Gói khám theo chuyên khoa */}
       <SpecialtyPackagesSection
