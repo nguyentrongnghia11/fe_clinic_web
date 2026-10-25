@@ -1,0 +1,36 @@
+import api from '@/common/utils/api';
+import { unwrapNestResponse } from '@/lib/api-client';
+import type {
+  NotificationType,
+  AppNotification,
+  GetNotificationsResponse,
+} from '../models/notification.model';
+
+export * from '../models/notification.model';
+
+export class NotificationService {
+  static async getNotifications(params?: {
+    page?: number;
+    limit?: number;
+    type?: NotificationType;
+    isRead?: boolean;
+  }): Promise<GetNotificationsResponse> {
+    const response = await api.get('/notifications', { params });
+    return unwrapNestResponse<GetNotificationsResponse>(response.data);
+  }
+
+  static async getUnreadCount(): Promise<{ unreadCount: number }> {
+    const response = await api.get('/notifications/unread-count');
+    return unwrapNestResponse<{ unreadCount: number }>(response.data);
+  }
+
+  static async markAsRead(id: string): Promise<AppNotification> {
+    const response = await api.patch(`/notifications/${id}/read`);
+    return unwrapNestResponse<AppNotification>(response.data);
+  }
+
+  static async markAllAsRead(): Promise<{ success: boolean; message: string }> {
+    const response = await api.patch('/notifications/read-all');
+    return unwrapNestResponse<{ success: boolean; message: string }>(response.data);
+  }
+}

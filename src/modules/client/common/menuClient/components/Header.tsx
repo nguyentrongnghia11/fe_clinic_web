@@ -2,14 +2,16 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 
 const MenuPC = dynamic(() => import("./MenuPC"), { ssr: false });
 const MenuMobile = dynamic(() => import("./MenuMobile"), { ssr: false });
+const BookingSelectionModal = dynamic(
+  () => import("@/modules/client/booking/components/modals/BookingTypeModal"),
+  { ssr: false }
+);
 
 const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
-  const pathname = usePathname();
 
   // Chỉ áp dụng chế độ trong suốt (chữ trắng, header phủ nhẹ lên banner)
   // khi đang ở đúng trang chủ "/" và chưa cuộn xuống.
@@ -33,12 +35,13 @@ const Header = () => {
 
   return (
     <header className="header-main w-full left-0 z-50">
-      <div className={containerClass}>
+      <div className={`hidden xl:block ${containerClass}`}>
         <MenuPC isTransparent={isTransparent} />
       </div>
       <div className={`xl:hidden ${containerClass}`}>
         <MenuMobile isTransparent={isTransparent} />
       </div>
+      <BookingSelectionModal />
     </header>
   );
 };

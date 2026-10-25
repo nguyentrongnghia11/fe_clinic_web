@@ -1,22 +1,5 @@
+import { apiClient, unwrapNestResponse } from "@/lib/api-client";
 import { Post, PostStatus } from "../models/post.model";
-
-const BASE_API = process.env.NEXT_PUBLIC_API_URL;
-const POST_API = `${BASE_API}/postapi`;
-
-// 🔧 Xử lý response từ server
-const handleResponse = async (response: Response) => {
-  if (!response.ok) {
-    const err = await response.json().catch(() => null);
-    throw new Error(err?.message || "Lỗi từ máy chủ");
-  }
-  return response.json();
-};
-
-function getAuthHeaders(): Record<string, string> {
-  return {
-    "Content-Type": "application/json",
-  };
-}
 
 // 📚 Kiểu dữ liệu phân trang
 export interface PaginatedPosts {
@@ -32,23 +15,19 @@ export const PostService = {
     page: number,
     limit: number = 10
   ): Promise<PaginatedPosts> => {
-    // Chỉ lấy bài viết đã duyệt và đang hiển thị (includeHidden=false)
-    const url = `${POST_API}?page=${page}&limit=${limit}&includeHidden=false`;
-    const res = await fetch(url, {
-      method: "GET",
-      headers: getAuthHeaders(),
-      credentials: "include",
+    const res = await apiClient.get<any>("/postapi", {
+      params: { page, limit, includeHidden: false },
     });
-    const result = await handleResponse(res);
+    const result = unwrapNestResponse(res.data);
 
-    // Lọc thêm lần nữa để đảm bảo chỉ hiển thị bài đã duyệt
-    const filteredData = result.data.filter(
+    const rawData = Array.isArray(result?.data) ? result.data : Array.isArray(result) ? result : [];
+    const filteredData = rawData.filter(
       (post: Post) => post.status === PostStatus.Approved && post.isVisible === true
     );
 
     return {
       data: filteredData as Post[],
-      total: filteredData.length, // Cập nhật lại tổng số sau khi lọc
+      total: filteredData.length,
     };
   },
 
@@ -56,24 +35,18 @@ export const PostService = {
    * 🔍 Lấy bài viết theo slug (chỉ lấy bài đã duyệt và hiển thị)
    */
   getPostBySlug: async (slug: string): Promise<Post> => {
-    // includeHidden=false để chỉ lấy bài đang hiển thị
-    const url = `${POST_API}/${slug}?includeHidden=false`;
-    const res = await fetch(url, {
-      method: "GET",
-      headers: getAuthHeaders(),
-      credentials: "include",
+    const res = await apiClient.get<any>(`/postapi/${slug}`, {
+      params: { includeHidden: false },
     });
-    const data = await handleResponse(res);
+    const data = unwrapNestResponse<Post>(res.data);
 
-    // Kiểm tra nếu bài viết không được duyệt hoặc không hiển thị
     if (data.status !== PostStatus.Approved || data.isVisible !== true) {
       throw new Error("Bài viết không tồn tại hoặc chưa được phê duyệt");
     }
 
-    return data as Post;
+    return data;
   },
 };
 
-// 👇 Xuất thẳng cho hook dùng
 export const getPosts = PostService.getPosts;
 export const getPostBySlug = PostService.getPostBySlug;

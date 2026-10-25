@@ -4,7 +4,6 @@ import {
   requestPasswordResetAPI,
   verifyOtpAPI,
   resetPasswordWithTokenAPI,
-  resetPasswordWithOtpAPI,
   PasswordResetResponse,
 } from "../services/authService";
 
@@ -76,20 +75,15 @@ export const usePasswordReset = (): UsePasswordResetReturn => {
     }
   };
 
-  const resetPasswordWithOtp = async (email: string, otp: string, newPassword: string) => {
-    setLoading(true);
-    setError(null);
-    setSuccess(false);
-    try {
-      const response = await resetPasswordWithOtpAPI(email, otp, newPassword);
-      setSuccess(true);
-      return response;
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Không thể đặt lại mật khẩu');
-      throw err;
-    } finally {
-      setLoading(false);
-    }
+  // Backend chưa hỗ trợ đặt lại mật khẩu bằng OTP — giữ signature để không break UI
+  const resetPasswordWithOtp = async (
+    _email: string,
+    _otp: string,
+    _newPassword: string,
+  ): Promise<PasswordResetResponse> => {
+    const msg = 'Tính năng này chưa được hỗ trợ. Vui lòng dùng đặt lại qua email.';
+    setError(msg);
+    throw new Error(msg);
   };
 
   return {

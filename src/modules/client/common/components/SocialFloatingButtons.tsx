@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 
 const iconImageClass = "object-contain w-7 h-7 sm:w-8 sm:h-8";
@@ -56,7 +56,7 @@ const SOCIAL_LINKS = [
   },
   {
     id: "tiktok",
-    label: "TikTok MediLink",
+    label: "TikTok VitaCare",
     href: "https://www.tiktok.com/@your-account",
     bgClass: "bg-neutral-900 shadow-black/40 hover:bg-black",
     pingClass: "bg-neutral-700",

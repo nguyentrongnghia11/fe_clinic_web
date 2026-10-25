@@ -1,10 +1,10 @@
 import ClientLayout from "@/modules/client/common/layouts/ClientLayout";
-import AboutClinent from "@/modules/client/abouts/AboutClinent";
+import AboutClient from "@/modules/client/abouts";
 
 export default function AboutApp() {
   return (
     <ClientLayout>
-      <AboutClinent />
+      <AboutClient />
     </ClientLayout>
   );
 }

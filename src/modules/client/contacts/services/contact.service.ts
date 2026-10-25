@@ -1,55 +1,32 @@
 import { apiClient, unwrapNestResponse } from "@/lib/api-client";
+import type {
+  SubmitContactPayload,
+  ContactNotification,
+  ContactNotificationsResponse,
+} from "../models/contact.model";
 
-export type SubmitContactPayload = {
-  fullName: string;
-  email: string;
-  phone: string;
-  subject?: string;
-  message: string;
-};
-
-export type ContactNotification = {
-  id: string;
-  fullName: string;
-  email: string;
-  phone: string;
-  subject?: string;
-  message: string;
-  adminReply: string;
-  replyAt: string;
-  status: string;
-  createdAt: string;
-};
-
-export type ContactNotificationsResponse = {
-  total: number;
-  items: ContactNotification[];
-};
+export type { SubmitContactPayload, ContactNotification, ContactNotificationsResponse };
 
 export const ContactService = {
   /**
-   * Gửi liên hệ tư vấn từ form contact
-   * POST /contacts
+   * Gửi biểu mẫu liên hệ hoặc yêu cầu tư vấn y tế
    */
-  async submit(payload: SubmitContactPayload) {
+  async submit(payload: SubmitContactPayload): Promise<any> {
     const cleanedPayload = {
       ...payload,
-      fullName: payload.fullName?.trim(),
-      email: payload.email?.trim(),
-      phone: payload.phone?.trim(),
-      subject: payload.subject?.trim() || undefined,
-      message: payload.message?.trim(),
+      phone: payload.phone.replace(/\D/g, ""),
     };
     const res = await apiClient.post("/contacts", cleanedPayload);
     return unwrapNestResponse(res.data);
   },
 
   /**
-   * Lấy danh sách thông báo trả lời từ admin cho người dùng đã đăng nhập
-   * GET /contacts/my-notifications
+   * Lấy danh sách phản hồi từ admin cho số điện thoại / người dùng hiện tại
    */
   async getMyNotifications(): Promise<ContactNotificationsResponse> {
     const res = await apiClient.get("/contacts/my-notifications");
     return unwrapNestResponse<ContactNotificationsResponse>(res.data);
   },
 };
+
+export default ContactService;

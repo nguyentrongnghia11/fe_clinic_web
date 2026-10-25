@@ -51,7 +51,7 @@ interface ContainerProps {
   className?: string;
 }
 
-export function Container({ children, size = 'default', className = '' }: ContainerProps) {
+export function Container({ children, size = 'default' }: ContainerProps) {
   const sizeClasses = {
     default: 'container-luxury',
     lg: 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8',

@@ -1,5 +1,5 @@
 // UI Component Exports
-export { Button } from './Button';
+export { Button, type ButtonVariant, type ButtonSize, type ButtonProps } from './Button';
 export { Badge } from './Badge';
 export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from './Card';
 export { Input } from './Input';

@@ -4,25 +4,15 @@ import React from "react";
 import Link from "next/link";
 import { motion, Variants } from "framer-motion";
 import { transformSunEditorHtml } from "@/utils/transformSunEditorHtml";
-import { Post, PostStatus } from "../models/post.model";
 import {
-  FaCalendarAlt,
-  FaArrowLeft,
-  FaShareAlt,
-  FaNewspaper,
-  FaHashtag,
-  FaEnvelope,
-  FaChevronRight,
-  FaListUl,
-  FaBookOpen,
-  FaGraduationCap,
-  FaLightbulb,
-  FaChartLine,
-  FaSun,
-  FaFolder,
-} from "react-icons/fa";
-import "@/styles/globals.css";
-import "@/styles/suneditor.min.css";
+  Calendar,
+  ArrowLeft,
+  Share2,
+  Hash,
+  Mail,
+  ChevronRight,
+  List,
+} from "lucide-react";
 import { getFallbackPost, MOCK_RECENT_POSTS } from "../mocks/post.mock";
 
 interface PostDetailClientProps {
@@ -35,8 +25,6 @@ interface TocItem {
   level: number;
 }
 
-
-
 // ── Motion Variants ──
 const fadeInUp: Variants = {
   hidden: { opacity: 0, y: 20 },
@@ -48,12 +36,9 @@ const slideInRight: Variants = {
   visible: { opacity: 1, x: 0, transition: { duration: 0.5, ease: "easeOut" } },
 };
 
-
-
 export default function PostDetailClient({ slug }: PostDetailClientProps) {
-  // TẮT CALL API: Lấy trực tiếp dữ liệu mock chuẩn để render cực nhanh và ổn định
+  // Lấy trực tiếp dữ liệu mock chuẩn để render cực nhanh và ổn định
   const post = getFallbackPost(slug);
-  const isLoading = false;
   const recentPosts = MOCK_RECENT_POSTS;
 
   const [activeId, setActiveId] = React.useState<string>("");
@@ -155,7 +140,8 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
     const path = Array.isArray(thumbnail) ? thumbnail[0] : thumbnail;
     if (typeof path === "string" && /^(https?:\/\/)/.test(path)) return path;
     if (typeof path === "string" && path.startsWith("/uploads")) {
-      return `${process.env.NEXT_PUBLIC_API_URL}${path}`;
+      const serverUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/v1\/?$/, "");
+      return `${serverUrl}${path}`;
     }
     return path;
   };
@@ -178,7 +164,7 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
                 </Link>
               </li>
               <li>
-                <FaChevronRight size={7} />
+                <ChevronRight className="w-2.5 h-2.5" />
               </li>
               <li>
                 <Link href="/tin-tuc" className="hover:text-[#1A1A2E] transition-colors">
@@ -186,7 +172,7 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
                 </Link>
               </li>
               <li>
-                <FaChevronRight size={7} />
+                <ChevronRight className="w-2.5 h-2.5" />
               </li>
               <li className="text-neutral-800 font-extrabold">
                 {post.name}
@@ -201,9 +187,9 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
           >
             <Link
               href="/tin-tuc"
-              className="inline-flex items-center gap-1.5 text-[#1A1A2E] hover:text-black font-extrabold text-[10px] uppercase tracking-widest transition-all border border-neutral-200 px-3.5 py-1.5 hover:bg-neutral-50"
+              className="inline-flex items-center gap-1.5 text-[#1A1A2E] hover:text-emerald-700 font-extrabold text-[10px] uppercase tracking-widest transition-all border border-neutral-200 px-3.5 py-1.5 hover:bg-neutral-50 rounded-lg"
             >
-              <FaArrowLeft size={7} />
+              <ArrowLeft className="w-3 h-3" />
               <span>Quay lại trang tin tức</span>
             </Link>
           </motion.div>
@@ -218,11 +204,11 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
             animate="visible"
             variants={fadeInUp}
           >
-            {/* Dynamic TOC Block for mobile screens (shown only on mobile, hidden on desktop, placed at the top of content column) */}
+            {/* Dynamic TOC Block for mobile screens */}
             {toc.length > 0 && (
-              <div className="lg:hidden block bg-neutral-50 border border-neutral-200/60 p-4 space-y-3">
+              <div className="lg:hidden block bg-neutral-50 border border-neutral-200/60 p-4 space-y-3 rounded-xl">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#1A1A2E] border-b border-neutral-200/40 pb-2 flex items-center gap-2">
-                  <FaListUl className="text-[#B91C1C]" />
+                  <List className="w-3.5 h-3.5 text-emerald-700" />
                   <span>Mục lục bài viết</span>
                 </h3>
                 <nav className="pl-3 border-l border-neutral-200 space-y-2.5">
@@ -235,7 +221,7 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
                         item.level === 3 ? "pl-4 text-[11px]" : "font-bold"
                       } ${
                         activeId === item.id
-                          ? "text-[#B91C1C] font-black"
+                          ? "text-emerald-700 font-black"
                           : "text-neutral-500 hover:text-[#1A1A2E]"
                       }`}
                     >
@@ -246,7 +232,7 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
               </div>
             )}
 
-            <article className="border border-neutral-200/60 bg-white p-5 sm:p-8 space-y-6">
+            <article className="border border-neutral-200/60 bg-white p-5 sm:p-8 space-y-6 rounded-xl">
               {/* Category tag & Date */}
               <div className="flex items-center gap-3">
                 {post.category?.main?.[0] && (
@@ -255,7 +241,7 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
                   </span>
                 )}
                 <span className="text-xs font-semibold text-neutral-400 flex items-center gap-1.5">
-                  <FaCalendarAlt size={10} className="text-neutral-400" />
+                  <Calendar className="w-3 h-3 text-neutral-400" />
                   {new Date(post.publishedDate).toLocaleDateString("vi-VN")}
                 </span>
               </div>
@@ -268,22 +254,22 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
               {/* Author & Share */}
               <div className="flex items-center justify-between border-y border-neutral-100 py-3 text-xs font-bold text-neutral-400">
                 <div>
-                  Tác giả: <span className="text-neutral-800 font-extrabold">{post.author || "Ban biên tập BĐS Sổ Đỏ"}</span>
+                  Tác giả: <span className="text-neutral-800 font-extrabold">{post.author || "Ban biên tập VitaCare Clinic"}</span>
                 </div>
                 <button
                   onClick={() => {
                     navigator.clipboard.writeText(window.location.href);
                     alert("Đã sao chép liên kết bài viết!");
                   }}
-                  className="flex items-center gap-1.5 text-neutral-800 hover:text-black transition-colors"
+                  className="flex items-center gap-1.5 text-neutral-800 hover:text-emerald-700 transition-colors cursor-pointer"
                 >
-                  <FaShareAlt size={10} />
+                  <Share2 className="w-3.5 h-3.5" />
                   <span>CHIA SẺ BÀI VIẾT</span>
                 </button>
               </div>
 
-              {/* Featured Image - Banner chính */}
-              <div className="relative w-full aspect-[2/1] overflow-hidden bg-neutral-100 border border-neutral-200/40">
+              {/* Featured Image */}
+              <div className="relative w-full aspect-[2/1] overflow-hidden bg-neutral-100 border border-neutral-200/40 rounded-lg">
                 <img
                   src={getThumbnailPath(post.thumbnail)}
                   alt={post.name}
@@ -291,15 +277,15 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
                 />
               </div>
 
-              {/* Excerpt/Tóm tắt bài viết dạng blockquote */}
+              {/* Excerpt */}
               {post.excerpt && (
-                <div className="p-4 bg-neutral-50 border-l-4 border-neutral-800 text-sm font-semibold text-neutral-600 leading-relaxed italic">
+                <div className="p-4 bg-emerald-50/50 border-l-4 border-emerald-600 text-sm font-semibold text-neutral-600 leading-relaxed italic rounded-r-lg">
                   {post.excerpt}
                 </div>
               )}
 
               {/* Chi tiết nội dung bài viết */}
-              <div className="prose max-w-none text-[#1A1A2E]">
+              <div className="prose max-w-none text-[#1A1A2E] overflow-x-auto">
                 <div
                   className="sun-editor sun-editor-editable post-content"
                   dangerouslySetInnerHTML={{
@@ -309,9 +295,9 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
               </div>
             </article>
 
-            {/* Bài viết liên quan (Tin có liên quan hàng dọc tầm 3-4 bài) */}
-            <div className="border border-neutral-200/60 bg-white p-5 sm:p-8 space-y-6">
-              <h3 className="text-sm font-black uppercase tracking-wider text-[#1A1A2E] border-l-4 border-[#B91C1C] pl-3">
+            {/* Bài viết liên quan */}
+            <div className="border border-neutral-200/60 bg-white p-5 sm:p-8 space-y-6 rounded-xl">
+              <h3 className="text-sm font-black uppercase tracking-wider text-[#1A1A2E] border-l-4 border-emerald-600 pl-3">
                 Tin tức liên quan
               </h3>
               <div className="space-y-4 divide-y divide-neutral-100">
@@ -322,7 +308,7 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
                     <div key={recent._id} className="flex gap-4 pt-4 first:pt-0 group">
                       <Link
                         href={`/${recent.slug}`}
-                        className="w-24 h-16 sm:w-32 sm:h-20 relative overflow-hidden shrink-0 bg-neutral-100 border border-neutral-200/40"
+                        className="w-24 h-16 sm:w-32 sm:h-20 relative overflow-hidden shrink-0 bg-neutral-100 border border-neutral-200/40 rounded-lg"
                       >
                         <img
                           src={getThumbnailPath(recent.thumbnail)}
@@ -333,7 +319,7 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
                       </Link>
                       <div className="space-y-1.5 flex-1 min-w-0">
                         <Link href={`/${recent.slug}`}>
-                          <h4 className="text-xs sm:text-sm font-black text-[#1A1A2E] group-hover:text-[#B91C1C] transition-colors line-clamp-2 leading-snug">
+                          <h4 className="text-xs sm:text-sm font-black text-[#1A1A2E] group-hover:text-emerald-700 transition-colors line-clamp-2 leading-snug">
                             {recent.name}
                           </h4>
                         </Link>
@@ -341,7 +327,7 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
                           {recent.excerpt}
                         </p>
                         <p className="text-[9px] text-neutral-400 font-semibold flex items-center gap-1.5 mt-1">
-                          <FaCalendarAlt size={9} className="text-[#B91C1C]" />
+                          <Calendar className="w-3 h-3 text-emerald-700" />
                           {new Date(recent.publishedDate).toLocaleDateString("vi-VN")}
                         </p>
                       </div>
@@ -351,7 +337,7 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
             </div>
           </motion.div>
 
-          {/* CỘT PHẢI: SIDEBAR CHỨA MỤC LỤC BÀI VIẾT STICKY */}
+          {/* CỘT PHẢI: SIDEBAR */}
           <motion.aside
             className="lg:col-span-4 space-y-6"
             initial="hidden"
@@ -359,12 +345,11 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
             variants={slideInRight}
           >
             <div className="space-y-6 lg:sticky lg:top-24">
-
-              {/* 1. MỤC LỤC BÀI VIẾT DYNAMIC */}
+              {/* 1. MỤC LỤC BÀI VIẾT */}
               {toc.length > 0 && (
-                <div className="hidden lg:block bg-white border border-neutral-200/60 p-5 shadow-sm space-y-4">
+                <div className="hidden lg:block bg-white border border-neutral-200/60 p-5 shadow-sm space-y-4 rounded-xl">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-[#1A1A2E] border-b border-neutral-100 pb-3 flex items-center gap-2">
-                    <FaListUl className="text-[#B91C1C]" />
+                    <List className="w-3.5 h-3.5 text-emerald-700" />
                     <span>Mục lục bài viết</span>
                   </h3>
                   <nav className="relative max-h-[350px] overflow-y-auto scrollbar-thin pl-3 border-l border-neutral-100 space-y-3">
@@ -375,7 +360,7 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
                         onClick={(e) => handleTocClick(e, item.id)}
                         className={`block text-xs transition-all leading-normal relative ${item.level === 3 ? "pl-4 text-[11px]" : "font-bold"
                           } ${activeId === item.id
-                            ? "text-[#B91C1C] font-black before:absolute before:left-[-13px] before:top-1/2 before:-translate-y-1/2 before:w-[3px] before:h-[12px] before:bg-[#B91C1C]"
+                            ? "text-emerald-700 font-black before:absolute before:left-[-13px] before:top-1/2 before:-translate-y-1/2 before:w-[3px] before:h-[12px] before:bg-emerald-600"
                             : "text-neutral-500 hover:text-[#1A1A2E]"
                           }`}
                       >
@@ -386,50 +371,50 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
                 </div>
               )}
 
-              {/* 2. DANH MỤC CHUYÊN MỤC BÀI VIẾT (Đã xóa hết icon) */}
-              <div className="bg-white border border-neutral-200/60 p-5 shadow-sm space-y-4">
+              {/* 2. DANH MỤC CHUYÊN MỤC BÀI VIẾT */}
+              <div className="bg-white border border-neutral-200/60 p-5 shadow-sm space-y-4 rounded-xl">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#1A1A2E] border-b border-neutral-100 pb-3 flex items-center gap-2">
                   <span>Danh mục Tin tức</span>
                 </h3>
                 <div className="space-y-1.5">
                   {[
-                    { name: "Tin tức" },
-                    { name: "Kiến thức" },
-                    { name: "Hướng dẫn" },
-                    { name: "Mẹo hay" },
-                    { name: "Tin thị trường" },
-                    { name: "Phong thủy" },
+                    { name: "Tin tức y tế" },
+                    { name: "Kiến thức sức khỏe" },
+                    { name: "Hướng dẫn khám" },
+                    { name: "Cẩm nang dinh dưỡng" },
+                    { name: "Bệnh học thường gặp" },
+                    { name: "Chăm sóc gia đình" },
                   ].map((cat) => (
                     <Link
                       key={cat.name}
                       href={`/tin-tuc/danh-muc?category=${encodeURIComponent(cat.name)}`}
-                      className="flex items-center justify-between py-2 px-2.5 bg-neutral-50 hover:bg-red-50 text-neutral-600 hover:text-[#B91C1C] text-xs font-bold uppercase tracking-wider transition-all border border-transparent hover:border-red-200/40"
+                      className="flex items-center justify-between py-2 px-2.5 bg-neutral-50 hover:bg-emerald-50 text-neutral-600 hover:text-emerald-700 text-xs font-bold uppercase tracking-wider transition-all border border-transparent hover:border-emerald-200 rounded-lg"
                     >
                       <span>{cat.name}</span>
-                      <FaChevronRight size={8} />
+                      <ChevronRight className="w-3.5 h-3.5" />
                     </Link>
                   ))}
                 </div>
               </div>
 
               {/* 3. THẺ CHỦ ĐỀ */}
-              <div className="bg-white border border-neutral-200/60 p-5 shadow-sm space-y-4">
+              <div className="bg-white border border-neutral-200/60 p-5 shadow-sm space-y-4 rounded-xl">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#1A1A2E] border-b border-neutral-100 pb-3 flex items-center gap-2">
-                  <FaHashtag className="text-[#B91C1C]" />
+                  <Hash className="w-3.5 h-3.5 text-emerald-700" />
                   <span>Thẻ chủ đề</span>
                 </h3>
                 <div className="flex flex-wrap gap-1.5">
                   {[
-                    "Tin tức",
-                    "Bất động sản",
-                    "Kiến thức pháp lý",
-                    "Sổ đỏ sổ hồng",
-                    "Thị trường",
-                    "Tư vấn đầu tư",
+                    "Sức khỏe toàn diện",
+                    "Khám định kỳ",
+                    "Tiêm chủng",
+                    "Nhi khoa",
+                    "Tim mạch",
+                    "Dinh dưỡng",
                   ].map((tag) => (
                     <span
                       key={tag}
-                      className="bg-neutral-50 hover:bg-red-50 border border-neutral-200/60 text-neutral-600 hover:text-[#B91C1C] hover:border-red-200 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider cursor-pointer transition-all"
+                      className="bg-neutral-50 hover:bg-emerald-50 border border-neutral-200/60 text-neutral-600 hover:text-emerald-700 hover:border-emerald-200 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider cursor-pointer transition-all rounded-lg"
                     >
                       #{tag}
                     </span>
@@ -438,23 +423,23 @@ export default function PostDetailClient({ slug }: PostDetailClientProps) {
               </div>
 
               {/* 4. ĐĂNG KÝ BẢN TIN */}
-              <div className="bg-gradient-to-br from-neutral-900 to-neutral-800 text-white p-5 shadow-sm text-center relative overflow-hidden">
+              <div className="bg-gradient-to-br from-neutral-900 to-neutral-800 text-white p-5 shadow-sm text-center relative overflow-hidden rounded-xl">
                 <div className="absolute top-0 right-0 w-24 h-24 bg-white/5 rounded-full blur-xl pointer-events-none" />
-                <div className="w-8 h-8 bg-white/10 flex items-center justify-center mx-auto mb-3">
-                  <FaEnvelope className="text-sm text-white" />
+                <div className="w-8 h-8 bg-white/10 flex items-center justify-center mx-auto mb-3 rounded-lg">
+                  <Mail className="w-4 h-4 text-white" />
                 </div>
-                <h4 className="font-bold text-xs uppercase tracking-wider mb-2">Đăng ký Nhận Tin Mới</h4>
-                <p className="text-[9px] text-white/80 leading-relaxed mb-4">
-                  Cập nhật các chính sách pháp luật, biến động thị trường BĐS nhanh nhất.
+                <h4 className="font-bold text-xs uppercase tracking-wider mb-2">Đăng ký Nhận Tin Sức Khỏe</h4>
+                <p className="text-[10px] text-white/80 leading-relaxed mb-4">
+                  Cập nhật kiến thức y khoa, cẩm nang sức khỏe và ưu đãi khám bệnh mới nhất từ VitaCare Clinic.
                 </p>
                 <div className="space-y-2">
                   <input
                      type="email"
                      placeholder="Địa chỉ Email của bạn..."
-                     className="w-full bg-white/10 border border-white/20 text-xs px-3 py-2 text-white placeholder:text-white/40 focus:outline-none focus:ring-1 focus:ring-white/50"
+                     className="w-full bg-white/10 border border-white/20 text-xs px-3 py-2 text-white placeholder:text-white/40 focus:outline-none focus:ring-1 focus:ring-emerald-500 rounded-lg"
                   />
                   <button
-                    className="w-full bg-white hover:bg-neutral-100 text-neutral-900 font-bold text-[10px] uppercase tracking-widest py-2.5 transition-colors shadow-sm"
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] uppercase tracking-widest py-2.5 transition-colors shadow-sm rounded-lg cursor-pointer"
                   >
                     Đăng ký ngay
                   </button>

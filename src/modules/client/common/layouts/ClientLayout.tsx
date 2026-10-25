@@ -9,12 +9,12 @@ interface LayoutProps {
 
 const ClientLayout = ({ children }: LayoutProps) => {
   return (
-    <div>
+    <div className="min-h-screen flex flex-col justify-between overflow-x-hidden w-full">
       {/* 🏠 Header - fixed position, phủ đè lên Hero ở đầu trang */}
       <Navbar />
 
       {/* Bù đúng chiều cao navbar fixed: mobile 64px, desktop 72px. */}
-      <main className="pt-16 pb-4 md:pt-18">{children}</main>
+      <main className="flex-1 w-full pt-16 pb-4 md:pt-18">{children}</main>
 
       {/* 📌 Footer - full màn hình, không bị ảnh hưởng bởi sidebar */}
       <Footer />

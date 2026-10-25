@@ -2,35 +2,34 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { HiBars3, HiChevronDown, HiChevronRight } from "react-icons/hi2";
-import { HiSearch, HiX } from "react-icons/hi";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import { NAV_LINKS, SERVICE_GROUPS } from "../constants";
-import { useHomepageQuery, useNavigationQuery } from "@/modules/client/directory/hooks/useDirectory";
+import { useNavigationQuery } from "@/modules/client/directory/hooks/useDirectory";
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
+import { useBookingModalStore } from "@/modules/client/booking/stores/bookingModal.store";
+import NotificationDropdown from "./NotificationDropdown";
 import {
-  FaHome,
-  FaBuilding,
-  FaNewspaper,
-  FaEnvelope,
-  FaFacebookF,
-  FaYoutube,
-  FaLinkedinIn,
-  FaUserCircle,
-  FaSignOutAlt,
-  FaCog,
-  FaHeart,
-  FaUserEdit,
-} from "react-icons/fa";
-import {
+  Menu,
+  Search,
+  X,
+  ChevronDown,
+  Home,
+  Building2,
+  Newspaper,
+  Mail,
+  User,
+  LogOut,
+  Settings,
   Calendar,
   FileText,
   UserCog,
   Key,
-  Heart as HeartOutline,
-  LogOut,
   Shield,
+  CreditCard,
+  Phone,
+  Globe,
+  Share2,
 } from "lucide-react";
 
 const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
@@ -40,12 +39,11 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [mounted, setMounted] = useState(false);
   const { data: navigation } = useNavigationQuery();
-  const selectedBranchId = useDirectoryStore((state) => state.selectedBranchId);
-  const { data: homepage } = useHomepageQuery(selectedBranchId);
   const setDoctorSearch = useDirectoryStore((state) => state.setDoctorSearch);
-  const serviceGroups = homepage?.bookingMethods.length ? [{ number: 1, label: 'Hình thức đặt khám', items: homepage.bookingMethods.map((method) => ({ label: method.displayName, href: method.route || '/dat-lich' })) }, ...SERVICE_GROUPS.slice(1)] : SERVICE_GROUPS;
+  const serviceGroups = SERVICE_GROUPS;
   const { isAuthenticated, logout, user, hasAdminAccess } = useAuth();
   const router = useRouter();
+  const openBookingModal = useBookingModalStore((state) => state.openBookingModal);
   const displayName = user?.fullName || user?.email?.split("@")[0] || "Khách";
 
   useEffect(() => {
@@ -80,15 +78,15 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const getIconForHref = (href: string) => {
     switch (href) {
       case "/dich-vu":
-        return <FaCog className="text-lg" />;
+        return <Settings className="w-4 h-4" />;
       case "/phong-kham":
-        return <FaHome className="text-lg" />;
+        return <Home className="w-4 h-4" />;
       case "/bac-si":
-        return <FaUserCircle className="text-lg" />;
+        return <User className="w-4 h-4" />;
       case "/tin-tuc":
-        return <FaNewspaper className="text-lg" />;
+        return <Newspaper className="w-4 h-4" />;
       default:
-        return <FaBuilding className="text-lg" />;
+        return <Building2 className="w-4 h-4" />;
     }
   };
 
@@ -103,7 +101,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
       type: "link" as const,
       label: "Liên hệ",
       href: "/contact",
-      icon: <FaEnvelope className="text-lg" />,
+      icon: <Mail className="w-4 h-4" />,
     },
   ];
 
@@ -111,38 +109,48 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
     <>
       {/* Header mobile */}
       <div
-        className={`flex items-center justify-between px-4 py-3 transition-colors xl:hidden ${isTransparent ? 'text-white' : 'bg-white border-b border-neutral-100'
-          }`}
+        className={`flex items-center justify-between px-3 sm:px-4 py-2.5 transition-colors xl:hidden ${
+          isTransparent ? 'text-white' : 'bg-white border-b border-neutral-100'
+        }`}
       >
         <button
           onClick={toggleMenu}
-          className={`p-2 rounded-xl shrink-0 transition-colors ${isTransparent ? 'text-white hover:bg-white/15' : 'hover:bg-cream-50'
-            }`}
+          className={`p-2 rounded-lg shrink-0 transition-colors ${
+            isTransparent ? 'text-white hover:bg-white/15' : 'hover:bg-cream-50'
+          }`}
         >
-          <HiBars3 className={`text-xl ${isTransparent ? 'text-white' : 'text-charcoal-800'}`} />
+          <Menu className={`w-5 h-5 ${isTransparent ? 'text-white' : 'text-charcoal-800'}`} />
         </button>
         <Link
           href="/"
-          onClick={toggleMenu}
-          className="flex-1 flex justify-center items-center gap-2"
+          className="flex justify-center items-center py-0.5"
         >
-          <span className={`text-lg font-extrabold tracking-tight ${isTransparent ? 'text-white' : 'text-brand'}`}>
-            MediLink Global
-          </span>
+          <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-9 sm:h-10 w-auto max-h-[40px] object-contain" />
         </Link>
-        <button
-          onClick={toggleSearch}
-          className={`p-2 rounded-xl shrink-0 transition-colors ${isTransparent ? 'text-white hover:bg-white/15' : 'hover:bg-cream-50'
+        <div className="flex items-center gap-1.5">
+          <NotificationDropdown isTransparent={isTransparent} />
+          <button
+            type="button"
+            onClick={openBookingModal}
+            className="px-3 py-1.5 bg-[#28a745] hover:bg-[#218838] active:bg-[#1e7e34] text-white text-xs font-bold rounded-lg shadow-sm transition-colors shrink-0 cursor-pointer"
+          >
+            <span>Đặt khám</span>
+          </button>
+          <button
+            onClick={toggleSearch}
+            className={`p-1.5 rounded-lg shrink-0 transition-colors ${
+              isTransparent ? 'text-white hover:bg-white/15' : 'hover:bg-cream-50'
             }`}
-        >
-          <HiSearch className={`text-xl ${isTransparent ? 'text-white' : 'text-charcoal-800'}`} />
-        </button>
+          >
+            <Search className={`w-5 h-5 ${isTransparent ? 'text-white' : 'text-charcoal-800'}`} />
+          </button>
+        </div>
       </div>
 
       {mounted && createPortal(<>
         {/* Slide menu is portaled to body so the blurred header cannot constrain it. */}
         <aside
-          className={`fixed inset-y-0 left-0 w-80 max-w-full bg-white shadow-luxury z-[10001] transform transition-transform duration-300 ${open ? "translate-x-0" : "-translate-x-full"
+          className={`fixed inset-y-0 left-0 w-80 max-w-[85vw] bg-white shadow-luxury z-[10001] transform transition-transform duration-300 ${open ? "translate-x-0" : "-translate-x-full"
             }`}
           aria-hidden={!open}
         >
@@ -152,28 +160,12 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               <Link
                 href="/"
                 onClick={toggleMenu}
-                className="flex items-center gap-2"
+                className="flex items-center"
               >
-                <svg
-                  className="w-6 h-6 text-brand"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M19 14l-7 7m0 0l-7-7m7 7V3"
-                  />
-                </svg>
-                <span className="text-charcoal-800 text-sm font-extrabold tracking-tight">
-                  MediLink Global
-                </span>
+                <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-10 w-auto object-contain" />
               </Link>
-              <button onClick={toggleMenu} className="p-2 rounded-xl hover:bg-neutral-100 transition-colors">
-                <HiX className="text-neutral-500 text-xl" />
+              <button onClick={toggleMenu} className="p-2 rounded-lg hover:bg-neutral-100 transition-colors">
+                <X className="text-neutral-500 w-5 h-5" />
               </button>
             </div>
 
@@ -199,11 +191,11 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                     </div>
                   </div>
                   <div className="flex flex-col gap-1.5 pt-1">
-                    <p className="px-1 text-[11px] font-bold text-emerald-800 uppercase tracking-wider">Tiện ích bệnh nhân</p>
+                    <p className="px-1 text-[11px] font-semibold text-emerald-800 uppercase tracking-wider">Tiện ích bệnh nhân</p>
                     <Link
                       href="/profile/appointments"
                       onClick={toggleMenu}
-                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-medium transition-colors"
+                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-normal transition-colors"
                     >
                       <Calendar className="w-4 h-4 text-emerald-700 shrink-0" />
                       Quản lý lịch khám
@@ -211,7 +203,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                     <Link
                       href="/profile/records"
                       onClick={toggleMenu}
-                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-medium transition-colors"
+                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-normal transition-colors"
                     >
                       <FileText className="w-4 h-4 text-emerald-700 shrink-0" />
                       Hồ sơ bệnh án
@@ -219,7 +211,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                     <Link
                       href="/profile/edit"
                       onClick={toggleMenu}
-                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-medium transition-colors"
+                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-normal transition-colors"
                     >
                       <UserCog className="w-4 h-4 text-emerald-700 shrink-0" />
                       Chỉnh sửa thông tin
@@ -227,35 +219,35 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                     <Link
                       href="/profile/change-password"
                       onClick={toggleMenu}
-                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-medium transition-colors"
+                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-normal transition-colors"
                     >
                       <Key className="w-4 h-4 text-emerald-700 shrink-0" />
                       Đổi mật khẩu
                     </Link>
                     <Link
-                      href="/favorite"
+                      href="/profile/transactions"
                       onClick={toggleMenu}
-                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-medium transition-colors"
+                      className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-normal transition-colors"
                     >
-                      <HeartOutline className="w-4 h-4 text-red-500 shrink-0" />
-                      Yêu thích
+                      <CreditCard className="w-4 h-4 text-emerald-700 shrink-0" />
+                      Lịch sử giao dịch
                     </Link>
                   </div>
                   {hasAdminAccess() && (
                     <Link
                       href="/admin"
                       onClick={toggleMenu}
-                      className="flex items-center gap-3 px-4 py-3 bg-emerald-50 text-brand hover:bg-emerald-100 rounded-xl text-sm font-medium transition-colors"
+                      className="flex items-center gap-3 px-4 py-3 bg-emerald-50 text-brand hover:bg-emerald-100 rounded-lg text-sm font-normal transition-colors"
                     >
-                      <FaCog className="text-base" />
+                      <Shield className="w-4 h-4 text-emerald-700" />
                       Quản trị
                     </Link>
                   )}
                   <button
                     onClick={handleLogout}
-                    className="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 rounded-xl text-sm font-medium transition-colors"
+                    className="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 rounded-lg text-sm font-normal transition-colors"
                   >
-                    <FaSignOutAlt className="text-base" />
+                    <LogOut className="w-4 h-4 text-rose-600" />
                     Đăng xuất
                   </button>
                 </>
@@ -264,9 +256,9 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                   <Link
                     href="/login"
                     onClick={toggleMenu}
-                    className="flex items-center justify-center gap-2 px-4 py-3 bg-brand text-white rounded-md text-sm font-semibold hover:bg-emerald-700 transition-colors"
+                    className="flex items-center justify-center gap-2 px-4 py-3 bg-emerald-700 text-white rounded-lg text-sm font-semibold hover:bg-emerald-800 transition-colors"
                   >
-                    <FaUserCircle className="text-base" />
+                    <User className="w-4 h-4" />
                     Tài khoản
                   </Link>
                 </div>
@@ -280,21 +272,17 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                 onClick={toggleMenu}
                 className="flex items-center px-5 py-4 text-brand hover:bg-emerald-50 border-b border-neutral-50 transition-colors"
               >
-                <FaHome className="mr-4 text-lg text-brand" />
+                <Home className="mr-4 w-4 h-4 text-brand" />
                 <span className="text-base font-semibold">Trang chủ</span>
               </Link>
               <button onClick={() => setExpandedMenu(expandedMenu === 'services' ? null : 'services')} className="flex w-full items-center px-5 py-4 text-charcoal-800 hover:bg-emerald-50 border-b border-neutral-50">
-                <FaCog className="mr-4 text-lg text-brand" /><span className="flex-1 text-left text-base font-semibold">Dịch vụ</span><HiChevronDown />
+                <Settings className="mr-4 w-4 h-4 text-brand" /><span className="flex-1 text-left text-base font-semibold">Dịch vụ</span><ChevronDown className="w-4 h-4" />
               </button>
               {expandedMenu === 'services' && <div className="bg-emerald-50/60 px-5 py-2">{serviceGroups.map((group) => <div key={group.label} className="border-b border-emerald-100 py-3 pl-9"><p className="mb-1 text-sm font-bold text-charcoal-800">{group.number}. {group.label}</p>{group.items.map((item) => <Link key={item.label} href={item.href} onClick={toggleMenu} className="block py-1.5 pl-3 text-sm text-neutral-600 hover:text-brand">• {item.label}</Link>)}</div>)}</div>}
               <button onClick={() => setExpandedMenu(expandedMenu === 'departments' ? null : 'departments')} className="flex w-full items-center px-5 py-4 text-charcoal-800 hover:bg-emerald-50 border-b border-neutral-50">
-                <FaBuilding className="mr-4 text-lg text-brand" /><span className="flex-1 text-left text-base font-semibold">Chuyên khoa</span><HiChevronDown />
+                <Building2 className="mr-4 w-4 h-4 text-brand" /><span className="flex-1 text-left text-base font-semibold">Chuyên khoa</span><ChevronDown className="w-4 h-4" />
               </button>
-              {expandedMenu === 'departments' && <div className="max-h-72 overflow-y-auto bg-emerald-50/60 px-5 py-2">{navigation?.departments.map((department) => <div key={department.id} className="border-b border-emerald-100 py-3 pl-9"><Link href={`/bac-si?departmentId=${department.id}`} onClick={toggleMenu} className="font-semibold text-brand">{department.name}</Link><p className="mt-1 text-xs text-neutral-500">{department.specialties.map((item) => item.name).join(', ')}</p></div>)}</div>}
-              <button onClick={() => setExpandedMenu(expandedMenu === 'branches' ? null : 'branches')} className="flex w-full items-center px-5 py-4 text-charcoal-800 hover:bg-emerald-50 border-b border-neutral-50">
-                <FaHome className="mr-4 text-lg text-brand" /><span className="flex-1 text-left text-base font-semibold">Cơ sở y tế</span><HiChevronDown />
-              </button>
-              {expandedMenu === 'branches' && <div className="bg-emerald-50/60 px-5 py-2">{navigation?.branches.map((branch) => <Link key={branch.id} href={`/phong-kham?branchId=${branch.id}`} onClick={toggleMenu} className="block border-b border-emerald-100 py-3 pl-9"><span className="block text-sm font-semibold">{branch.name}</span><span className="line-clamp-1 text-xs text-neutral-500">{branch.address}</span></Link>)}</div>}
+              {expandedMenu === 'departments' && <div className="max-h-72 overflow-y-auto bg-emerald-50/60 px-5 py-2">{(navigation?.specialties ?? navigation?.departments ?? []).map((specialty) => <div key={specialty.id} className="border-b border-emerald-100 py-3 pl-9"><Link href={`/dich-vu?specialtyId=${specialty.id}`} onClick={toggleMenu} className="font-semibold text-brand">{specialty.name}</Link><p className="mt-1 text-xs text-neutral-500">{specialty.description || 'Chuyên khoa khám bệnh'}</p></div>)}</div>}
               {navItems.map((item) => (
                 <Link
                   key={item.href}
@@ -302,31 +290,41 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                   onClick={toggleMenu}
                   className="flex items-center px-5 py-4 text-charcoal-800 hover:bg-emerald-50 border-b border-neutral-50 transition-colors"
                 >
-                  <span className="mr-4 text-lg text-brand">{item.icon}</span>
+                  <span className="mr-4 text-brand">{item.icon}</span>
                   <span className="text-base font-semibold">{item.label}</span>
                 </Link>
               ))}
             </nav>
 
-            {/* Social */}
+            {/* Social & Contact */}
             <div className="p-4 border-t border-neutral-100 flex justify-center gap-3">
               <a
-                href="#"
-                className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 p-2 rounded-xl hover:shadow-lg hover:scale-105 transition-all"
+                href="tel:1900123456"
+                aria-label="Hotline"
+                className="w-10 h-10 bg-emerald-50 text-emerald-700 border border-emerald-200 p-2 rounded-lg hover:bg-emerald-600 hover:text-white transition-all flex items-center justify-center cursor-pointer"
               >
-                <FaFacebookF className="text-white text-base w-full h-full" />
+                <Phone className="w-5 h-5" />
+              </a>
+              <a
+                href="mailto:contact@vitacare.vn"
+                aria-label="Email"
+                className="w-10 h-10 bg-emerald-50 text-emerald-700 border border-emerald-200 p-2 rounded-lg hover:bg-emerald-600 hover:text-white transition-all flex items-center justify-center cursor-pointer"
+              >
+                <Mail className="w-5 h-5" />
               </a>
               <a
                 href="#"
-                className="w-10 h-10 bg-gradient-to-br from-red-500 to-red-600 p-2 rounded-xl hover:shadow-lg hover:scale-105 transition-all"
+                aria-label="Website"
+                className="w-10 h-10 bg-emerald-50 text-emerald-700 border border-emerald-200 p-2 rounded-lg hover:bg-emerald-600 hover:text-white transition-all flex items-center justify-center cursor-pointer"
               >
-                <FaYoutube className="text-white text-base w-full h-full" />
+                <Globe className="w-5 h-5" />
               </a>
               <a
                 href="#"
-                className="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-500 p-2 rounded-xl hover:shadow-lg hover:scale-105 transition-all"
+                aria-label="Chia sẻ"
+                className="w-10 h-10 bg-emerald-50 text-emerald-700 border border-emerald-200 p-2 rounded-lg hover:bg-emerald-600 hover:text-white transition-all flex items-center justify-center cursor-pointer"
               >
-                <FaLinkedinIn className="text-white text-base w-full h-full" />
+                <Share2 className="w-5 h-5" />
               </a>
             </div>
           </div>
@@ -356,7 +354,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                 <div className="p-4 border-b border-neutral-100">
                   <div className="flex items-center gap-3">
                     <div className="flex-1 relative">
-                      <HiSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400 text-xl" />
+                      <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400 w-5 h-5" />
                       <input
                         type="text"
                         placeholder="Tìm chuyên khoa, bác sĩ..."
@@ -364,14 +362,14 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                         onChange={(e) => setSearchQuery(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                         autoFocus
-                        className="w-full pl-11 pr-4 py-3.5 bg-cream-50 border-2 border-neutral-200 rounded-xl text-sm focus:ring-4 focus:ring-brand/10 focus:border-brand outline-none transition-all"
+                        className="w-full pl-11 pr-4 py-3.5 bg-cream-50 border-2 border-neutral-200 rounded-lg text-sm focus:ring-4 focus:ring-brand/10 focus:border-brand outline-none transition-all"
                       />
                     </div>
                     <button
                       onClick={toggleSearch}
-                      className="p-2 rounded-xl hover:bg-neutral-100 text-neutral-400 transition-colors"
+                      className="p-2 rounded-lg hover:bg-neutral-100 text-neutral-400 transition-colors"
                     >
-                      <HiX className="text-xl" />
+                      <X className="w-5 h-5" />
                     </button>
                   </div>
                 </div>
@@ -383,7 +381,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                       <button
                         key={item}
                         onClick={() => setSearchQuery(item)}
-                        className="px-4 py-2 bg-neutral-100 hover:bg-emerald-100 hover:text-brand text-charcoal-700 rounded-xl text-sm font-medium transition-colors"
+                        className="px-4 py-2 bg-neutral-100 hover:bg-emerald-100 hover:text-brand text-charcoal-700 rounded-lg text-sm font-medium transition-colors"
                       >
                         {item}
                       </button>
@@ -406,9 +404,9 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                       <button
                         key={term}
                         onClick={() => setSearchQuery(term)}
-                        className="w-full flex items-center gap-3 px-3 py-3 text-charcoal-700 hover:bg-cream-50 rounded-xl text-sm transition-colors group"
+                        className="w-full flex items-center gap-3 px-3 py-3 text-charcoal-700 hover:bg-cream-50 rounded-lg text-sm transition-colors group"
                       >
-                        <HiSearch className="text-neutral-300 group-hover:text-brand text-sm" />
+                        <Search className="w-4 h-4 text-neutral-300 group-hover:text-brand" />
                         {term}
                       </button>
                     ))}
@@ -419,9 +417,9 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                 <div className="px-4 py-3 bg-cream-50 border-t border-neutral-100 flex items-center justify-between">
                   <button
                     onClick={handleSearch}
-                    className="btn-primary text-sm"
+                    className="btn-primary text-sm flex items-center gap-1.5"
                   >
-                    <HiSearch className="text-base" />
+                    <Search className="w-4 h-4" />
                     Tìm kiếm ngay
                   </button>
                   <Link

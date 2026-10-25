@@ -10,16 +10,17 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
+import {
+  getCurrentUserAction,
+  getCurrentPermissionsAction,
+  logoutAction,
+} from "@/modules/auth/common/actions/auth.actions";
 import axios from "axios";
-import { apiClient, unwrapNestResponse } from "@/lib/api-client";
-import { logoutAction } from "@/modules/auth/common/actions/auth.actions";
 
 type UserRole =
   | "admin"
   | "branch_manager"
   | "doctor"
-  | "pharmacist"
-  | "cashier"
   | "receptionist"
   | "patient";
 
@@ -29,20 +30,24 @@ interface Permission {
   action: string;
 }
 
-interface User {
+export interface User {
   id: string;
   email: string;
   role: UserRole;
   permissions: Permission[];
   fullName?: string;
+  phoneNumber?: string;
+  phone?: string;
   avatar?: string;
 }
+
+
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isInitializing: boolean;
-  login: () => Promise<void>;
+  login: (loggedInUser?: Partial<User>) => Promise<void>;
   logout: () => Promise<void>;
   hasAdminAccess: () => boolean;
   hasPermission: (resource: string, action: string) => boolean;
@@ -63,19 +68,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const fetchUserPermissions = useCallback(async (): Promise<Permission[]> => {
     setIsLoadingPermissions(true);
     try {
-      const response = await apiClient.get("/permissions/me");
-      const rows = unwrapNestResponse<Permission[]>(response.data);
+      const rows = await getCurrentPermissionsAction();
       return Array.isArray(rows)
         ? rows.map((permission) => ({
-            id: permission.id || "",
-            resource: permission.resource || "",
-            action: permission.action || "",
-          }))
+          id: permission.id || "",
+          resource: permission.resource || "",
+          action: permission.action || "",
+        }))
         : [];
-    } catch (error) {
-      if (!axios.isAxiosError(error) || error.response?.status !== 401) {
-        console.error("Không thể tải quyền người dùng:", error);
-      }
+    } catch {
       return [];
     } finally {
       setIsLoadingPermissions(false);
@@ -84,16 +85,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const verifyToken = useCallback(async (): Promise<User | null> => {
     try {
-      const response = await apiClient.get("/auth/status");
-      const account = unwrapNestResponse<Omit<User, "permissions">>(response.data);
+      const result = await getCurrentUserAction();
+      if (!result.success || !result.data) {
+        setUser(null);
+        return null;
+      }
+      const account = result.data as unknown as Omit<User, "permissions">;
       const permissions = await fetchUserPermissions();
-      const authenticatedUser = { ...account, permissions };
+      const authenticatedUser: User = {
+        ...account,
+        role: account.role as UserRole,
+        permissions,
+      };
       setUser(authenticatedUser);
       return authenticatedUser;
-    } catch (error) {
-      if (!axios.isAxiosError(error) || error.response?.status !== 401) {
-        console.error("Không thể xác thực phiên đăng nhập:", error);
-      }
+    } catch {
       setUser(null);
       return null;
     }
@@ -103,17 +109,51 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     void verifyToken().finally(() => setIsInitializing(false));
   }, [verifyToken]);
 
-  const login = useCallback(async (): Promise<void> => {
-    setIsInitializing(true);
-    try {
-      const account = await verifyToken();
-      if (account) {
-        router.replace(["admin", "branch_manager"].includes(account.role) ? "/admin" : "/");
+  const login = useCallback(
+    async (loggedInUser?: Partial<User>): Promise<void> => {
+      setIsInitializing(true);
+      try {
+        let account: User | null = null;
+        if (loggedInUser && loggedInUser.id && loggedInUser.role) {
+          account = {
+            id: loggedInUser.id,
+            email: loggedInUser.email || "",
+            role: loggedInUser.role as UserRole,
+            fullName: loggedInUser.fullName,
+            avatar: loggedInUser.avatar,
+            permissions: [],
+          };
+          setUser(account);
+          // Tải permissions ngầm không chặn UI
+          void fetchUserPermissions().then((permissions) => {
+            setUser((prev) => (prev ? { ...prev, permissions } : prev));
+          });
+        } else {
+          account = await verifyToken();
+        }
+
+        if (account) {
+          const userRole = String(account.role || '').toLowerCase();
+          if (["admin", "branch_manager"].includes(userRole)) {
+            router.replace("/admin");
+          } else {
+            const redirectParam =
+              typeof window !== "undefined"
+                ? new URLSearchParams(window.location.search).get("redirect")
+                : null;
+            if (redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//")) {
+              router.replace(redirectParam);
+            } else {
+              router.replace("/");
+            }
+          }
+        }
+      } finally {
+        setIsInitializing(false);
       }
-    } finally {
-      setIsInitializing(false);
-    }
-  }, [router, verifyToken]);
+    },
+    [router, verifyToken, fetchUserPermissions],
+  );
 
   const logout = useCallback(async (): Promise<void> => {
     try {
@@ -138,11 +178,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     (resource: string, action: string) =>
       Boolean(
         user &&
-          (user.role === "admin" ||
-            user.permissions.some(
-              (permission) =>
-                permission.resource === resource && permission.action === action,
-            )),
+        (user.role === "admin" ||
+          user.permissions.some(
+            (permission) =>
+              permission.resource === resource && permission.action === action,
+          )),
       ),
     [user],
   );

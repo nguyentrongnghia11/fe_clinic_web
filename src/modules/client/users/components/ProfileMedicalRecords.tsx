@@ -2,29 +2,41 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { UserService } from "../services/user.service";
+import { useRouter } from "next/navigation";
+import { isAuthenticationError } from "@/modules/client/booking/utils/bookingHelpers";
+import { getPatientProfilesAction, getMedicalRecordAction } from "@/modules/client/booking/actions/booking.actions";
 import {
   User,
   FileText,
   Stethoscope,
   Calendar,
-  Building,
   Clock,
-  CheckCircle2,
   AlertCircle,
   Activity,
-  Plus,
+  RotateCcw,
 } from "lucide-react";
+import { getDoctorSlug, getBranchSlug, toSlug } from "@/common/utils/slug";
 
 interface PatientProfile {
   id: string;
+  patientCode?: string;
   fullName: string;
   dateOfBirth?: string;
   gender?: string;
+  phoneNumber?: string;
   nationalId?: string;
   healthInsuranceNumber?: string;
   relationshipToAccount?: string;
   isMainProfile?: boolean;
+  address?: string;
+  streetAddress?: string;
+  guardianName?: string;
+  guardianPhone?: string;
+  medicalHistory?: string;
+  allergies?: string;
+  bloodGroup?: string;
+  height?: number | string | null;
+  weight?: number | string | null;
 }
 
 interface Visit {
@@ -42,8 +54,11 @@ interface Visit {
     appointmentDate?: string;
     startTime?: string;
     endTime?: string;
+    status?: string;
+    queueNumber?: number;
     doctor?: { id: string; fullName: string; academicRank?: string };
-    branch?: { id: string; name: string };
+    branch?: { id: string; name: string; address?: string };
+    servicePackage?: { id: string; name: string; code?: string; price?: number };
     scheduleSlot?: { schedule?: { room?: { code: string; name: string } } };
   };
 }
@@ -51,11 +66,15 @@ interface Visit {
 interface MedicalRecord {
   id: string;
   recordCode: string;
-  allergies?: string;
-  medicalHistory?: string;
-  surgicalHistory?: string;
-  familyHistory?: string;
-  notes?: string;
+  allergies?: string | null;
+  medicalHistory?: string | null;
+  bloodGroup?: string | null;
+  height?: number | null;
+  weight?: number | null;
+  surgicalHistory?: string | null;
+  familyHistory?: string | null;
+  notes?: string | null;
+  profile?: PatientProfile;
   visits?: Visit[];
 }
 
@@ -81,6 +100,7 @@ const formatDate = (val?: string) => {
 };
 
 export function ProfileMedicalRecords() {
+  const router = useRouter();
   const [profiles, setProfiles] = useState<PatientProfile[]>([]);
   const [selectedProfileId, setSelectedProfileId] = useState<string>("");
   const [medicalRecord, setMedicalRecord] = useState<MedicalRecord | null>(null);
@@ -99,22 +119,34 @@ export function ProfileMedicalRecords() {
     async function loadProfiles() {
       try {
         setLoadingProfiles(true);
-        const data = await UserService.getPatientProfiles();
-        const list = Array.isArray(data) ? data : [];
-        setProfiles(list);
-        if (list.length > 0) {
-          const main = list.find((p) => p.isMainProfile) || list[0];
-          setSelectedProfileId(main.id);
+        const result = await getPatientProfilesAction();
+        if (result.success) {
+          const list = Array.isArray(result.data) ? result.data : [];
+          setProfiles(list as PatientProfile[]);
+          if (list.length > 0) {
+            const main = list.find((p) => p.isMainProfile) || list[0];
+            setSelectedProfileId(main.id);
+          }
+        } else {
+          if (isAuthenticationError(result.error)) {
+            router.replace(`/login?redirect=${encodeURIComponent("/profile/records")}`);
+            return;
+          }
+          setError(result.error || "Không thể tải danh sách hồ sơ bệnh nhân.");
         }
       } catch (err: any) {
         console.error("Error loading patient profiles:", err);
+        if (err?.response?.status === 401 || isAuthenticationError(err?.message) || isAuthenticationError(err?.response?.data?.message)) {
+          router.replace(`/login?redirect=${encodeURIComponent("/profile/records")}`);
+          return;
+        }
         setError("Không thể tải danh sách hồ sơ bệnh nhân.");
       } finally {
         setLoadingProfiles(false);
       }
     }
     void loadProfiles();
-  }, []);
+  }, [router]);
 
   // Load medical record when selected profile changes
   useEffect(() => {
@@ -125,10 +157,18 @@ export function ProfileMedicalRecords() {
       try {
         setLoadingRecord(true);
         setError("");
-        const res = await UserService.getMedicalRecord(selectedProfileId);
-        if (res && res.medicalRecord) {
-          setMedicalRecord(res.medicalRecord);
+        const res = await getMedicalRecordAction(selectedProfileId);
+        if (res.success && res.data) {
+          if (res.data.medicalRecord) {
+            setMedicalRecord(res.data.medicalRecord);
+          } else {
+            setMedicalRecord(null);
+          }
         } else {
+          if (res && !res.success && isAuthenticationError(res.error)) {
+            router.replace(`/login?redirect=${encodeURIComponent("/profile/records")}`);
+            return;
+          }
           setMedicalRecord(null);
         }
       } catch (err: any) {
@@ -139,7 +179,7 @@ export function ProfileMedicalRecords() {
       }
     }
     void loadRecord();
-  }, [selectedProfileId]);
+  }, [selectedProfileId, router]);
 
   const handleSelectProfile = (id: string) => {
     if (id === selectedProfileId) return;
@@ -148,17 +188,12 @@ export function ProfileMedicalRecords() {
   };
 
   const activeProfile = profiles.find((p) => p.id === selectedProfileId);
+  const currentProfile = medicalRecord?.profile || activeProfile;
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
       {/* Navigation & Header */}
       <div>
-        <Link
-          href="/profile"
-          className="text-sm font-semibold text-brand hover:underline inline-flex items-center gap-1 mb-2"
-        >
-          ← Hồ sơ cá nhân
-        </Link>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-slate-950 flex items-center gap-2.5">
@@ -169,12 +204,6 @@ export function ProfileMedicalRecords() {
               Theo dõi tiền sử sức khỏe, kết quả chẩn đoán và diễn tiến lịch sử khám.
             </p>
           </div>
-          <Link
-            href="/dat-lich"
-            className="bg-brand px-5 py-2.5 text-center text-sm font-semibold text-white hover:bg-emerald-800 shrink-0"
-          >
-            + Đặt lịch khám mới
-          </Link>
         </div>
       </div>
 
@@ -188,11 +217,10 @@ export function ProfileMedicalRecords() {
             <button
               key={p.id}
               onClick={() => handleSelectProfile(p.id)}
-              className={`px-4 py-2 text-sm font-semibold border ${
-                selectedProfileId === p.id
-                  ? "border-brand bg-emerald-50 text-brand font-bold"
-                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-              }`}
+              className={`px-4 py-2 text-sm font-semibold border ${selectedProfileId === p.id
+                ? "border-brand bg-emerald-50 text-brand font-bold"
+                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                }`}
             >
               {p.fullName} {p.isMainProfile && "(Hồ sơ chính)"}
             </button>
@@ -200,17 +228,23 @@ export function ProfileMedicalRecords() {
         </div>
       )}
 
+      {error && (
+        <div className="border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 flex items-center gap-2">
+          <AlertCircle className="w-5 h-5 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
       {loadingProfiles ? (
-        <div className="space-y-4 animate-pulse">
-          <div className="h-28 bg-slate-100" />
-          <div className="h-64 bg-slate-100" />
+        <div className="border border-slate-200 bg-white p-12 text-center text-slate-500">
+          Đang tải danh sách hồ sơ...
         </div>
       ) : profiles.length === 0 ? (
-        <div className="border border-slate-200 bg-white p-12 text-center">
-          <User className="mx-auto w-10 h-10 text-slate-300 mb-3" />
-          <h3 className="text-lg font-bold text-slate-800">Chưa có hồ sơ bệnh nhân</h3>
+        <div className="border border-slate-200 bg-white p-12 text-center text-slate-600">
+          <User className="mx-auto w-12 h-12 text-slate-300 mb-3" />
+          <h3 className="font-bold text-slate-900 text-lg">Chưa có hồ sơ bệnh nhân</h3>
           <p className="mt-1 text-sm text-slate-500">
-            Bạn chưa có thông tin hồ sơ bệnh nhân. Đặt lịch khám đầu tiên để hệ thống khởi tạo hồ sơ.
+            Vui lòng tạo hồ sơ bệnh nhân hoặc hoàn tất buổi khám đầu tiên để hệ thống khởi tạo hồ sơ bệnh án.
           </p>
           <Link
             href="/dat-lich"
@@ -227,20 +261,38 @@ export function ProfileMedicalRecords() {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="px-2.5 py-0.5 border border-white/30 bg-emerald-900/40 text-[11px] font-mono text-white">
-                    Mã bệnh án: {medicalRecord?.recordCode || "MR-PENDING"}
+                    Mã bệnh án: {medicalRecord?.recordCode || currentProfile?.patientCode || "MR-PENDING"}
                   </span>
-                  {activeProfile?.isMainProfile && (
+                  {currentProfile?.isMainProfile && (
                     <span className="px-2 py-0.5 bg-amber-400 text-[11px] font-bold text-slate-950">
                       Chính
                     </span>
                   )}
                 </div>
-                <h2 className="mt-2 text-2xl font-bold">{activeProfile?.fullName}</h2>
+                <h2 className="mt-2 text-2xl font-bold">{currentProfile?.fullName}</h2>
+                {(currentProfile?.phoneNumber || currentProfile?.streetAddress || currentProfile?.address) && (
+                  <p className="mt-1 text-xs text-emerald-100">
+                    {currentProfile?.phoneNumber && <span>SĐT: {currentProfile.phoneNumber}</span>}
+                    {currentProfile?.phoneNumber && (currentProfile?.streetAddress || currentProfile?.address) && <span> · </span>}
+                    <span>{currentProfile?.streetAddress || currentProfile?.address}</span>
+                  </p>
+                )}
               </div>
               <div className="text-left sm:text-right text-emerald-100 text-xs space-y-1">
-                <p>Mối quan hệ: <strong className="text-white">{activeProfile?.relationshipToAccount === "SELF" ? "Bản thân" : activeProfile?.relationshipToAccount || "Người thân"}</strong></p>
-                <p>Ngày sinh: <strong className="text-white">{formatDate(activeProfile?.dateOfBirth)}</strong></p>
-                <p>Giới tính: <strong className="text-white">{genderLabel(activeProfile?.gender)}</strong></p>
+                <p>
+                  Mối quan hệ:{" "}
+                  <strong className="text-white">
+                    {currentProfile?.relationshipToAccount === "SELF"
+                      ? "Bản thân"
+                      : currentProfile?.relationshipToAccount || "Người thân"}
+                  </strong>
+                </p>
+                <p>
+                  Ngày sinh: <strong className="text-white">{formatDate(currentProfile?.dateOfBirth)}</strong>
+                </p>
+                <p>
+                  Giới tính: <strong className="text-white">{genderLabel(currentProfile?.gender)}</strong>
+                </p>
               </div>
             </div>
 
@@ -248,25 +300,31 @@ export function ProfileMedicalRecords() {
               <div className="p-3">
                 <p className="text-slate-400 uppercase tracking-wide font-medium">Số CCCD / Định danh</p>
                 <p className="mt-1 font-bold text-slate-800 text-sm">
-                  {activeProfile?.nationalId || "Chưa cập nhật"}
+                  {currentProfile?.nationalId || "Chưa cập nhật"}
                 </p>
               </div>
               <div className="p-3">
                 <p className="text-slate-400 uppercase tracking-wide font-medium">Mã thẻ BHYT</p>
                 <p className="mt-1 font-bold text-slate-800 text-sm">
-                  {activeProfile?.healthInsuranceNumber || "Chưa cập nhật"}
+                  {currentProfile?.healthInsuranceNumber || "Chưa cập nhật"}
+                </p>
+              </div>
+              <div className="p-3">
+                <p className="text-slate-400 uppercase tracking-wide font-medium">Nhóm máu & Thể trạng</p>
+                <p className="mt-1 font-bold text-slate-800 text-sm">
+                  {currentProfile?.bloodGroup || medicalRecord?.bloodGroup
+                    ? `Nhóm ${currentProfile?.bloodGroup || medicalRecord?.bloodGroup}`
+                    : "Chưa rõ"}
+                  {(currentProfile?.height || medicalRecord?.height) &&
+                    ` · ${currentProfile?.height || medicalRecord?.height}cm`}
+                  {(currentProfile?.weight || medicalRecord?.weight) &&
+                    ` · ${currentProfile?.weight || medicalRecord?.weight}kg`}
                 </p>
               </div>
               <div className="p-3">
                 <p className="text-slate-400 uppercase tracking-wide font-medium">Tổng lượt khám</p>
                 <p className="mt-1 font-bold text-brand text-sm">
                   {medicalRecord?.visits?.length || 0} lượt
-                </p>
-              </div>
-              <div className="p-3">
-                <p className="text-slate-400 uppercase tracking-wide font-medium">Trạng thái</p>
-                <p className="mt-1 font-bold text-brand text-sm flex items-center gap-1">
-                  <CheckCircle2 className="w-4 h-4" /> Đã khởi tạo
                 </p>
               </div>
             </div>
@@ -289,7 +347,7 @@ export function ProfileMedicalRecords() {
                   Dị ứng thuốc & Thực phẩm
                 </h4>
                 <p className="mt-2 text-sm text-slate-700 leading-relaxed">
-                  {medicalRecord?.allergies || "Chưa ghi nhận dị ứng nào."}
+                  {medicalRecord?.allergies || currentProfile?.allergies || "Chưa ghi nhận dị ứng nào."}
                 </p>
               </div>
 
@@ -299,7 +357,7 @@ export function ProfileMedicalRecords() {
                   Tiền sử bệnh bản thân
                 </h4>
                 <p className="mt-2 text-sm text-slate-700 leading-relaxed">
-                  {medicalRecord?.medicalHistory || "Chưa ghi nhận tiền sử bệnh mạn tính."}
+                  {medicalRecord?.medicalHistory || currentProfile?.medicalHistory || "Chưa ghi nhận tiền sử bệnh mạn tính."}
                 </p>
               </div>
 
@@ -349,11 +407,16 @@ export function ProfileMedicalRecords() {
             ) : (
               <div className="divide-y divide-slate-200">
                 {medicalRecord.visits.map((visit, index) => {
-                  const doctorName = visit.appointment?.doctor?.fullName || "Bác sĩ chuyên khoa";
-                  const doctorRank = visit.appointment?.doctor?.academicRank || "";
-                  const branchName = visit.appointment?.branch?.name || "VitaCare Clinic";
-                  const roomName = visit.appointment?.scheduleSlot?.schedule?.room?.name;
-                  const visitDate = formatDate(visit.createdAt || visit.appointment?.appointmentDate);
+                  const appt = visit.appointment;
+                  const doctorName = appt?.doctor?.fullName || "Bác sĩ chuyên khoa";
+                  const doctorRank = appt?.doctor?.academicRank || "";
+                  const branchName = appt?.branch?.name || "VitaCare Clinic";
+                  const roomName = appt?.scheduleSlot?.schedule?.room?.name;
+                  const serviceName = appt?.servicePackage?.name || "Khám theo chuyên khoa";
+                  const timeSlot =
+                    appt?.startTime && appt?.endTime ? `${appt.startTime} - ${appt.endTime}` : "";
+                  const rawDate = visit.createdAt || appt?.appointmentDate;
+                  const visitDate = formatDate(rawDate);
 
                   return (
                     <article key={visit.id || index} className="p-6">
@@ -369,38 +432,55 @@ export function ProfileMedicalRecords() {
                           </div>
                           <span className="text-xs font-medium text-slate-600 flex items-center gap-1">
                             <Clock className="w-3.5 h-3.5 text-brand" />
-                            {visitDate}
+                            {visitDate} {timeSlot ? `(${timeSlot})` : ""}
                           </span>
                         </div>
 
                         <div className="grid gap-4 sm:grid-cols-2 mt-3 text-sm">
                           <div>
-                            <dt className="text-xs text-slate-400 uppercase tracking-wide font-medium">Bác sĩ phụ trách</dt>
+                            <dt className="text-xs text-slate-400 uppercase tracking-wide font-medium">
+                              Bác sĩ phụ trách
+                            </dt>
                             <dd className="font-semibold text-slate-900 mt-0.5">
-                              {doctorRank ? `${doctorRank} ` : ""}{doctorName}
+                              {doctorRank ? `${doctorRank} ` : ""}
+                              {doctorName}
                             </dd>
                           </div>
 
                           <div>
-                            <dt className="text-xs text-slate-400 uppercase tracking-wide font-medium">Cơ sở / Phòng</dt>
+                            <dt className="text-xs text-slate-400 uppercase tracking-wide font-medium">
+                              Cơ sở / Phòng
+                            </dt>
                             <dd className="font-medium text-slate-800 mt-0.5">
                               {branchName} {roomName ? `(${roomName})` : ""}
                             </dd>
                           </div>
                         </div>
 
-                        {visit.reasonForVisit && (
-                          <div className="mt-3">
-                            <dt className="text-xs text-slate-400 uppercase tracking-wide font-medium">Lý do khám</dt>
-                            <dd className="text-sm font-medium text-slate-800 mt-0.5">
-                              {visit.reasonForVisit}
-                            </dd>
+                        <div className="grid gap-4 sm:grid-cols-2 mt-2 text-sm">
+                          <div>
+                            <dt className="text-xs text-slate-400 uppercase tracking-wide font-medium">
+                              Dịch vụ khám
+                            </dt>
+                            <dd className="font-medium text-slate-800 mt-0.5">{serviceName}</dd>
                           </div>
-                        )}
+                          {visit.reasonForVisit && (
+                            <div>
+                              <dt className="text-xs text-slate-400 uppercase tracking-wide font-medium">
+                                Lý do khám
+                              </dt>
+                              <dd className="text-sm font-medium text-slate-800 mt-0.5">
+                                {visit.reasonForVisit}
+                              </dd>
+                            </div>
+                          )}
+                        </div>
 
                         {(visit.preliminaryDiagnosis || visit.finalDiagnosis) && (
                           <div className="mt-2 border-l-2 border-brand bg-emerald-50/60 p-3">
-                            <p className="text-xs font-bold text-brand uppercase tracking-wide">Chẩn đoán y khoa</p>
+                            <p className="text-xs font-bold text-brand uppercase tracking-wide">
+                              Chẩn đoán y khoa
+                            </p>
                             {visit.preliminaryDiagnosis && (
                               <p className="text-sm text-slate-700 mt-1">
                                 <strong>Sơ bộ:</strong> {visit.preliminaryDiagnosis}
@@ -425,6 +505,42 @@ export function ProfileMedicalRecords() {
                           <p className="text-xs text-slate-500 italic mt-1">
                             Ghi chú của bác sĩ: {visit.notes}
                           </p>
+                        )}
+
+                        {appt?.doctor?.id && (
+                          <div className="mt-3 flex justify-end pt-2 border-t border-slate-100">
+                            {(() => {
+                              const docSlug = getDoctorSlug(appt.doctor);
+                              const brSlug = appt.branch ? getBranchSlug(appt.branch) : "";
+                              const cleanSpec = appt?.servicePackage?.name?.replace(/\([^)]*\)/g, "").replace(/trong giờ|ngoài giờ/gi, "").replace(/^Khám\s+/i, "").trim() || "";
+                              const specSlug = cleanSpec ? toSlug(cleanSpec) : "";
+                              const diag = visit.finalDiagnosis || visit.preliminaryDiagnosis || (cleanSpec ? `Theo dõi ${cleanSpec}` : "Tái khám theo phác đồ");
+                              const dObj = rawDate ? new Date(rawDate) : null;
+                              const visitDateParam = dObj && !Number.isNaN(dObj.getTime())
+                                ? `${String(dObj.getDate()).padStart(2, "0")}-${String(dObj.getMonth() + 1).padStart(2, "0")}-${dObj.getFullYear()}`
+                                : "";
+
+                              const params = new URLSearchParams();
+                              params.set("flow", "followup");
+                              if (docSlug) params.set("doctor", docSlug);
+                              if (brSlug) params.set("branch", brSlug);
+                              if (specSlug) params.set("specialty", specSlug);
+                              if (selectedProfileId) params.set("profileId", selectedProfileId);
+                              if (appt.id) params.set("appointmentId", appt.id);
+                              if (visitDateParam) params.set("lastVisit", visitDateParam);
+                              if (diag) params.set("diagnosis", diag);
+
+                              return (
+                                <Link
+                                  href={`/dat-lich?${params.toString()}`}
+                                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 px-3 py-1.5 rounded transition"
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5" />
+                                  Đặt tái khám ca này
+                                </Link>
+                              );
+                            })()}
+                          </div>
                         )}
                       </div>
                     </article>
