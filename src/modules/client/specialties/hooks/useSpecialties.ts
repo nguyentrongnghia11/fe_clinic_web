@@ -25,5 +25,3 @@ export const useSpecialtyDetail = (id: number | string) =>
     enabled: Boolean(id),
     ...queryOptions,
   });
-
-export { useSpecialties as useSpecialtiesQuery };

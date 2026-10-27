@@ -4,7 +4,6 @@ import { useEffect, useState, useCallback } from 'react';
 import { recommendationService } from '@/modules/client/home/services/recommendation.service';
 
 import { getOrGenerateGuestSessionId } from '../utils/analyticsSession';
-export { getOrGenerateGuestSessionId } from '../utils/analyticsSession';
 
 export interface RecentlyViewedPackage {
   id: string;

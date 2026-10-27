@@ -1,7 +1,7 @@
 "use client";
 
 import { UserCheck, Stethoscope, Building2, Star } from "lucide-react";
-import type { HomepageData } from "@/modules/client/directory/types/directory.types";
+import type { HomepageData } from "@/modules/client/directory/models/directory.model";
 
 interface StatsSectionProps {
   homepage: HomepageData | undefined;

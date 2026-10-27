@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useBehaviorTracker } from "@/common/hooks/useBehaviorTracker";
 import { getBranchSlug, getServicePackageSlug, toSlug } from "@/common/utils/slug";
-import type { HomepageData } from "@/modules/client/directory/types/directory.types";
+import type { HomepageData } from "@/modules/client/directory/models/directory.model";
 import ServicePackageCard from "./ServicePackageCard";
 import { ShieldCheck, Clock, Trash2 } from "lucide-react";
 

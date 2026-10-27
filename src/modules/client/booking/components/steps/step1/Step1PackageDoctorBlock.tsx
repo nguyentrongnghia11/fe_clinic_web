@@ -2,7 +2,7 @@
 
 import React, { useEffect, useId, useRef, useState } from "react"
 import { Check, ChevronRight, Lock, X } from "lucide-react"
-import type { Doctor, SpecialtyService } from "../../../services/bookingService"
+import type { Doctor, SpecialtyService } from "../../../models/booking.model"
 import { money } from "../../../utils/bookingHelpers"
 import { formatDoctorDisplayName } from "@/modules/client/doctors/components/DoctorCard"
 

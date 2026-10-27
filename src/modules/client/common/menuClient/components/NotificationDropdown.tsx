@@ -12,11 +12,8 @@ import {
   CheckCheck,
   MessageSquare,
 } from "lucide-react";
-import {
-  NotificationService,
-  AppNotification,
-  NotificationType,
-} from "@/modules/client/notifications/services/notification.service";
+import { NotificationService } from "@/modules/client/notifications/services/notification.service";
+import type { AppNotification, NotificationType } from "@/modules/client/notifications/models/notification.model";
 import { useAuth } from "@/context/AuthContext";
 import { useNotificationSocket } from "@/common/hooks/useNotificationSocket";
 

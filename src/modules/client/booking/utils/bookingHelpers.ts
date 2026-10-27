@@ -9,7 +9,7 @@ import {
   Brain,
   Stethoscope,
 } from "lucide-react"
-import type { PatientProfile, Doctor } from "../services/bookingService"
+import type { PatientProfile, Doctor } from "../models/booking.model"
 
 export type BookingFlow = "specialty" | "facility" | "health-package" | "online-consultation" | "doctor" | "after-hours" | "family" | "followup"
 

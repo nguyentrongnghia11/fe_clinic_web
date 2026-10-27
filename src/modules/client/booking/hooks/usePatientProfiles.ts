@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useTransition } from "react"
 import toast from "react-hot-toast"
-import type { PatientProfile } from "../services/bookingService"
+import type { PatientProfile } from "../models/booking.model"
 import { getPatientProfilesAction, createPatientProfileAction } from "../actions/booking.actions"
 import { isSelfProfile, isMinor as checkIsMinor } from "../utils/bookingHelpers"
 import { getProvinces, getWards, parseAndMatchVietnamAddress } from "../utils/vietnamAddressParser"

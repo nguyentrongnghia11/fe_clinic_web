@@ -2,7 +2,7 @@
 
 import { useMemo } from "react"
 import { useSearchParams } from "next/navigation"
-import type { Doctor } from "../services/bookingService"
+import type { Doctor } from "../models/booking.model"
 import { BOOKING_FLOWS, parseBookingFlow, type BookingFlow } from "../utils/bookingHelpers"
 import { findBranchBySlugOrId, findSpecialtyBySlugOrId, findDoctorBySlugOrId } from "@/common/utils/slug"
 

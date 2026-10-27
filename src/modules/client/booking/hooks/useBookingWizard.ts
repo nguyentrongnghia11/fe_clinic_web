@@ -3,11 +3,9 @@
 import { useState, useMemo } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useAuth } from "@/context/AuthContext"
-import {
-  useBookingInitQuery,
-  useBookingSelection,
-  useBookingSchedule,
-} from "./useBookingQueries"
+import { useBookingInitQuery } from "./useBookingQueries"
+import { useBookingSelection } from "./useBookingSelection"
+import { useBookingSchedule } from "./useBookingSchedule"
 import { usePatientProfiles } from "./usePatientProfiles"
 import { useBookingPayment } from "./useBookingPayment"
 import { isAuthenticationError, parseBookingFlow } from "../utils/bookingHelpers"
@@ -71,7 +69,7 @@ export function useBookingWizard() {
     requestedProfileId,
   } = selection
 
-  // 3. Schedule hook (from useBookingQueries)
+  // 3. Schedule hook
   const schedule = useBookingSchedule({
     bookingMethodCode: bookingInit?.bookingMethodCode,
     isHealthPackage,

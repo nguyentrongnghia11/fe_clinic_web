@@ -127,5 +127,3 @@ export async function decodeQrFromImageFile(file: File): Promise<string> {
   console.groupEnd()
   throw new Error('QR_NOT_FOUND')
 }
-
-export const decodeCccdQrFrontend = decodeQrFromImageFile

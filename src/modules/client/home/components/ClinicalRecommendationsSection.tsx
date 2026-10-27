@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { getPatientProfilesAction } from "@/modules/client/booking/actions/booking.actions";
-import type { PatientProfile } from "@/modules/client/booking/services/bookingService";
+import type { PatientProfile } from "@/modules/client/booking/models/booking.model";
 import {
   recommendationService,
   type RecommendedPackageItem,

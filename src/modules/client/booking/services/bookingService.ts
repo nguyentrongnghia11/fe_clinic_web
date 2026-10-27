@@ -19,8 +19,6 @@ import type {
   BookingSlotsResponse,
 } from '../models/booking.model'
 
-export * from '../models/booking.model'
-
 const bearer = (token?: string) => token ? { headers: { Authorization: `Bearer ${token}` } } : undefined
 
 export async function getPatientProfiles(token: string): Promise<PatientProfile[]> {

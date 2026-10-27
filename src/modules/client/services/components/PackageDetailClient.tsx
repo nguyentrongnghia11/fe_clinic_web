@@ -21,7 +21,7 @@ import {
   PhoneCall,
   Info,
 } from "lucide-react";
-import { useServicePackageDetailQuery } from "../hooks/useServicePackages";
+import { useServicePackageDetail } from "../hooks/useServicePackages";
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
 import { useBehaviorTracker } from "@/common/hooks/useBehaviorTracker";
 import { getBranchSlug, getSpecialtySlug, getServicePackageSlug, getDoctorSlug } from "@/common/utils/slug";
@@ -89,7 +89,7 @@ const getReceptionLabel = (days: { branchId: string; dayOfWeek: number; sessions
 };
 
 export default function PackageDetailClient({ slug }: PackageDetailClientProps) {
-  const { data: pkg, isLoading, isError } = useServicePackageDetailQuery(slug);
+  const { data: pkg, isLoading, isError } = useServicePackageDetail(slug);
   const selectedBranchId = useDirectoryStore((state) => state.selectedBranchId);
   const { trackViewPackage } = useBehaviorTracker();
 

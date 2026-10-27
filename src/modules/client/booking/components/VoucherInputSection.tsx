@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react"
 import { Tag, Check, X, ChevronDown, ChevronUp, Loader2 } from "lucide-react"
 import { getAvailableVouchersAction, validateVoucherAction } from "../actions/booking.actions"
-import type { VoucherItem } from "../services/bookingService"
+import type { VoucherItem } from "../models/booking.model"
 import { money } from "../utils/bookingHelpers"
 
 export interface AppliedVoucherState {

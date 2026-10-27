@@ -31,7 +31,7 @@ import {
   getBookingSlotsAction,
   getMyAppointmentsAction,
 } from "../actions/booking.actions";
-import type { BatchBookingResult, BatchBookingItem, PatientProfile, SpecialtyService, CalculatedSlot, PaymentMethodType, MyAppointment } from "../services/bookingService";
+import type { BatchBookingResult, BatchBookingItem, PatientProfile, SpecialtyService, CalculatedSlot, PaymentMethodType, MyAppointment } from "../models/booking.model";
 
 import DocumentCodeScanner from "./modals/DocumentCodeScanner";
 import { BookingTimeline } from "./BookingStepper";

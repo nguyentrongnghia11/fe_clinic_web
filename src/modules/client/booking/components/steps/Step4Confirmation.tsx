@@ -1,8 +1,8 @@
 "use client"
 
 import { Info, Stethoscope } from "lucide-react"
-import type { PatientProfile, Doctor, SpecialtyService, TimeSlot as Slot } from "../../services/bookingService"
-import type { HealthPackage, HealthPackageSchedule } from "@/modules/client/directory/types/directory.types"
+import type { PatientProfile, Doctor, SpecialtyService, TimeSlot as Slot } from "../../models/booking.model"
+import type { HealthPackage, HealthPackageSchedule } from "@/modules/client/directory/models/directory.model"
 import { formatDate, formatTime, money, ageFromDob, bookingSubtotal } from "../../utils/bookingHelpers"
 import { formatDoctorDisplayName } from "@/modules/client/doctors/components/DoctorCard"
 import VoucherInputSection, { AppliedVoucherState } from "../VoucherInputSection"
@@ -15,7 +15,7 @@ const formatBirthDate = (value?: string | null) => {
   })
 }
 
-export interface Step4BookingConfirmationProps {
+export interface Step4ConfirmationProps {
   isHealthPackage: boolean
   bookingMethodCode?: string
   healthPackage: HealthPackage | null
@@ -34,8 +34,6 @@ export interface Step4BookingConfirmationProps {
   onApplyVoucher?: (voucher: AppliedVoucherState | null) => void
 }
 
-export type Step4ConfirmationProps = Step4BookingConfirmationProps
-
 export default function Step4Confirmation({
   isHealthPackage,
   bookingMethodCode,
@@ -53,7 +51,7 @@ export default function Step4Confirmation({
   onEditProfile,
   appliedVoucher,
   onApplyVoucher,
-}: Step4BookingConfirmationProps) {
+}: Step4ConfirmationProps) {
   if (!selectedProfile) return null
   const isOnline = bookingMethodCode === "ONLINE_CONSULTATION"
   const doctorName = doctor ? formatDoctorDisplayName(doctor.displayName, doctor.academicRank) : ""
@@ -420,5 +418,3 @@ export default function Step4Confirmation({
 
   return null
 }
-
-export { Step4Confirmation as Step4BookingConfirmation }

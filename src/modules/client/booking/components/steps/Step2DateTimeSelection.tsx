@@ -11,7 +11,7 @@ import {
   Stethoscope,
   UserCheck,
 } from "lucide-react"
-import type { Doctor, SpecialtyService, TimeSlot as Slot } from "../../services/bookingService"
+import type { Doctor, SpecialtyService, TimeSlot as Slot } from "../../models/booking.model"
 import { formatDate, money, getDoctorName } from "../../utils/bookingHelpers"
 import CalendarPickerModal from "../modals/CalendarPickerModal"
 

@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from "react"
 import { X, Pencil, Activity, AlertCircle, MapPin } from "lucide-react"
 import { Button } from "../../../common/components/ui/Button"
-import type { PatientProfile } from "../../services/bookingService"
+import type { PatientProfile } from "../../models/booking.model"
 import { updatePatientProfileAction } from "../../actions/booking.actions"
 import { isSelfProfile } from "../../utils/bookingHelpers"
 import { getWards } from "../../utils/vietnamAddressParser"

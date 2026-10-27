@@ -14,7 +14,7 @@ import {
   Filter,
 } from "lucide-react";
 import { useHomepageQuery } from "@/modules/client/directory/hooks/useDirectory";
-import { usePackagesPaginatedQuery } from "./hooks/useServicePackages";
+import { usePackagesPaginated } from "./hooks/useServicePackages";
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
 import { getBranchSlug, getSpecialtySlug, getServicePackageSlug } from "@/common/utils/slug";
 import ClinicalRecommendationsSection from "@/modules/client/home/components/ClinicalRecommendationsSection";
@@ -77,7 +77,7 @@ const ServicesClient = () => {
   const maxPrice = priceRange === "under-1m" ? 1000000 : priceRange === "1m-3m" ? 3000000 : undefined;
 
   // Lấy danh sách gói khám phân trang từ API có cache Page 1
-  const { data: paginatedData, isLoading: loadingPackages } = usePackagesPaginatedQuery({
+  const { data: paginatedData, isLoading: loadingPackages } = usePackagesPaginated({
     page: currentPage,
     limit: 6,
     branchId: selectedBranchId || undefined,

@@ -24,5 +24,3 @@ export const useDoctorDetail = (id: string | number) =>
     enabled: Boolean(id),
     ...queryOptions,
   });
-
-export { useDoctors as useDoctorsQuery };

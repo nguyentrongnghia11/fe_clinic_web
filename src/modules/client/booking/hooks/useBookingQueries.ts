@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query"
 import { getBookingInitAction } from "../actions/booking.actions"
-import type { BookingInitResponse } from "../services/bookingService"
+import type { BookingInitResponse } from "../models/booking.model"
 
 // ─────────────────────────────────────────────────────────────
 // REACT QUERY KEYS
@@ -36,9 +36,3 @@ export function useBookingInitQuery(
     staleTime: 5 * 60 * 1000,
   })
 }
-
-// ─────────────────────────────────────────────────────────────
-// RE-EXPORT DOMAIN HOOKS
-// ─────────────────────────────────────────────────────────────
-export { useBookingSelection } from "./useBookingSelection"
-export { useBookingSchedule } from "./useBookingSchedule"

@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { BarcodeFormat, QRCodeWriter } from "@zxing/library";
 import { CalendarPlus, Download, AlertTriangle, X, RotateCcw, CreditCard, CheckCircle2, Loader2, Search, Video } from "lucide-react";
 import { getCheckInPassAction, getMyAppointmentsAction, getGoogleCalendarUrlAction, downloadIcsAction, cancelMyAppointmentAction, getBanksAction, lookupBankAccountAction } from "@/modules/client/booking/actions/booking.actions";
-import type { CheckInPass, ClinicalOrderPass, MyAppointment } from "@/modules/client/booking/services/bookingService";
+import type { CheckInPass, ClinicalOrderPass, MyAppointment } from "@/modules/client/booking/models/booking.model";
 import { getDoctorSlug, getBranchSlug } from "@/common/utils/slug";
 import { isAuthenticationError } from "@/modules/client/booking/utils/bookingHelpers";
 import { RescheduleModal } from "./RescheduleModal";
@@ -383,7 +383,7 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
             {pass.branch?.name || "Hệ Thống Phòng Khám Đa Khoa VitaCare"}
           </p>
-          <h2 className="mt-0.5 text-xl font-black text-slate-900">Phiếu khám bệnh điện tử</h2>
+          <h2 className="mt-0.5 text-xl font-black text-slate-900">{isTelehealthAppointment(pass) ? 'Phiếu tư vấn trực tuyến' : 'Phiếu khám bệnh điện tử'}</h2>
           {pass.branch?.address && (
             <p className="mt-0.5 text-[11px] text-slate-500">{pass.branch.address}</p>
           )}
@@ -434,7 +434,7 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
           <div>
             <span className="text-[10.5px] uppercase font-semibold text-slate-400 block">Dịch vụ / Gói khám</span>
             <span className="font-semibold text-slate-900 text-[12.5px] mt-0.5 block truncate">
-              {pass.healthPackage?.name || (pass as any).packageName || (pass as any).serviceName || "Khám chuyên khoa tiêu chuẩn"}
+              {isTelehealthAppointment(pass) ? 'Tư vấn trực tuyến' : pass.healthPackage?.name || (pass as any).packageName || (pass as any).serviceName || "Khám chuyên khoa tiêu chuẩn"}
             </span>
           </div>
 
@@ -448,7 +448,7 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
           <div>
             <span className="text-[10.5px] uppercase font-semibold text-slate-400 block">Phòng khám</span>
             <span className="font-medium text-slate-800 text-[12.5px] mt-0.5 block truncate">
-              {pass.room ? `${pass.room.code} · ${pass.room.name}` : "Phòng tiếp nhận"}
+              {isTelehealthAppointment(pass) ? 'Phòng tư vấn trực tuyến' : pass.room ? `${pass.room.code} · ${pass.room.name}` : "Phòng tiếp nhận"}
             </span>
           </div>
 
@@ -469,7 +469,7 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
 
         {/* Footer Note */}
         <p className="mt-3.5 rounded-lg bg-amber-50/80 p-2.5 text-left text-[11px] leading-relaxed text-amber-900">
-          <strong className="font-semibold">Lưu ý:</strong> Quý khách vui lòng đến trước 10–15 phút và xuất trình mã QR này tại quầy tiếp đón.
+          <strong className="font-semibold">Lưu ý:</strong> {isTelehealthAppointment(pass) ? 'Quý khách vui lòng lưu mã QR xác nhận lịch hẹn và vào phòng tư vấn trực tuyến đúng giờ. Chuẩn bị camera, micro và kết nối Internet ổn định.' : 'Quý khách vui lòng đến trước 10–15 phút và xuất trình mã QR này tại quầy tiếp đón.'}
         </p>
 
         {/* Telehealth Consultation Button */}

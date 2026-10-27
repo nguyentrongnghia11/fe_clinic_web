@@ -13,7 +13,7 @@ import {
   createPayosPaymentAction,
   syncPaymentAction,
 } from "@/modules/client/booking/actions/booking.actions";
-import type { CheckInPass, PaymentStatusResult } from "@/modules/client/booking/services/bookingService";
+import type { CheckInPass, PaymentStatusResult } from "@/modules/client/booking/models/booking.model";
 
 type ViewState = "checking" | "success" | "failed" | "pending" | "refund-required" | "refunded";
 

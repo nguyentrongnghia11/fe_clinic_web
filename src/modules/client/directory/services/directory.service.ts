@@ -8,7 +8,7 @@ import type {
   PackageFilterParams,
   PaginatedPackagesResponse,
   Specialty,
-} from '../types/directory.types'
+} from '../models/directory.model'
 
 export const directoryService = {
   async navigation(): Promise<NavigationData> {

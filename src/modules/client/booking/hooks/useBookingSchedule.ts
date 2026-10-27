@@ -1,9 +1,9 @@
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
-import type { Doctor, SpecialtyService, TimeSlot as Slot, CalculatedSlot } from "../services/bookingService"
+import type { Doctor, SpecialtyService, TimeSlot as Slot, CalculatedSlot } from "../models/booking.model"
 import { getBookingSlotsAction } from "../actions/booking.actions"
-import type { HealthPackage } from "@/modules/client/directory/types/directory.types"
+import type { HealthPackage } from "@/modules/client/directory/models/directory.model"
 
 export interface UseBookingScheduleOptions {
   bookingMethodCode?: string

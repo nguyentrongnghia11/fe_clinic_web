@@ -3,8 +3,8 @@
 import { useRef, useState, useTransition } from "react"
 import { bookingSubtotal } from "../utils/bookingHelpers"
 import { searchAnalytics } from '@/common/utils/searchAnalytics'
-import type { BookingResult, PaymentMethodType, Doctor, SpecialtyService, TimeSlot as Slot } from "../services/bookingService"
-import type { HealthPackage } from "@/modules/client/directory/types/directory.types"
+import type { BookingResult, PaymentMethodType, Doctor, SpecialtyService, TimeSlot as Slot } from "../models/booking.model"
+import type { HealthPackage } from "@/modules/client/directory/models/directory.model"
 import {
   createBookingAction,
   createPayosPaymentAction,

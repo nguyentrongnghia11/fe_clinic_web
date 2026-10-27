@@ -15,7 +15,7 @@ import {
   Clock,
   Users,
 } from "lucide-react";
-import type { HomepageData } from "@/modules/client/directory/types/directory.types";
+import type { HomepageData } from "@/modules/client/directory/models/directory.model";
 import AiSearchBar from "@/modules/client/services/components/AiSearchBar";
 import { getBranchSlug } from "@/common/utils/slug";
 

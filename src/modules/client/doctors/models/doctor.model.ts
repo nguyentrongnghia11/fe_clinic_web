@@ -1,4 +1,4 @@
-import type { Branch, Specialty } from "@/modules/client/directory/types/directory.types";
+import type { Branch, Specialty } from "@/modules/client/directory/models/directory.model";
 
 export interface DoctorSpecialtyAssignment {
   isPrimary: boolean;

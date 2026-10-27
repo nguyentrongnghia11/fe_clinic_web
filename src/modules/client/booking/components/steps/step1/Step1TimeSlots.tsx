@@ -2,7 +2,7 @@
 
 import React from "react"
 import { Calendar, Check } from "lucide-react"
-import type { TimeSlot as Slot, Doctor } from "../../../services/bookingService"
+import type { TimeSlot as Slot, Doctor } from "../../../models/booking.model"
 
 export interface Step1TimeSlotsProps {
   isStage3Complete: boolean

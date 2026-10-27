@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { HomepageData } from "@/modules/client/directory/types/directory.types";
+import type { HomepageData } from "@/modules/client/directory/models/directory.model";
 import ServicePackageCard from "./ServicePackageCard";
 import { getBranchSlug, getSpecialtySlug, getServicePackageSlug } from "@/common/utils/slug";
 

@@ -1,7 +1,7 @@
 "use client"
 
-import type { PatientProfile, Doctor, SpecialtyService, PaymentMethodType, TimeSlot } from "../../services/bookingService"
-import type { HealthPackage, HealthPackageSchedule } from "@/modules/client/directory/types/directory.types"
+import type { PatientProfile, Doctor, SpecialtyService, PaymentMethodType, TimeSlot } from "../../models/booking.model"
+import type { HealthPackage, HealthPackageSchedule } from "@/modules/client/directory/models/directory.model"
 import { formatDate, formatTime, money, bookingSubtotal } from "../../utils/bookingHelpers"
 import { formatDoctorDisplayName } from "@/modules/client/doctors/components/DoctorCard"
 

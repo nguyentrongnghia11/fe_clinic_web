@@ -1,9 +1,9 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import type { Doctor, SpecialtyService } from "../services/bookingService"
+import type { Doctor, SpecialtyService } from "../models/booking.model"
 import { receptionPlaceholder } from "../utils/bookingHelpers"
-import type { HealthPackage } from "@/modules/client/directory/types/directory.types"
+import type { HealthPackage } from "@/modules/client/directory/models/directory.model"
 import { useBookingFlowConfig } from "./useBookingFlowConfig"
 import { useBookingFilteredCatalog } from "./useBookingFilteredCatalog"
 

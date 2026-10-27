@@ -1,12 +1,9 @@
-import api from '@/common/utils/api';
-import { unwrapNestResponse } from '@/lib/api-client';
+import { apiClient as api, unwrapNestResponse } from '@/lib/api-client';
 import type {
   NotificationType,
   AppNotification,
   GetNotificationsResponse,
 } from '../models/notification.model';
-
-export * from '../models/notification.model';
 
 export class NotificationService {
   static async getNotifications(params?: {

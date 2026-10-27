@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Star, MapPin, Phone, Clock } from "lucide-react";
-import type { HomepageData } from "@/modules/client/directory/types/directory.types";
+import type { HomepageData } from "@/modules/client/directory/models/directory.model";
 
 interface FacilitiesSectionProps {
   homepage: HomepageData | undefined;
