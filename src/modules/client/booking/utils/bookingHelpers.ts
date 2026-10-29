@@ -9,9 +9,30 @@ import {
   Brain,
   Stethoscope,
 } from "lucide-react"
-import type { PatientProfile, Doctor } from "../models/booking.model"
+import type { PatientProfile, Doctor, TimeSlot } from "../models/booking.model"
 
 export type BookingFlow = "specialty" | "facility" | "health-package" | "online-consultation" | "doctor" | "after-hours" | "family" | "followup"
+
+export function bookingSelectionHref(selection: {
+  bookingMethodCode: string; branchId: string; specialtyId?: string; doctorId: string;
+  servicePackageId?: string; date: string; startTime: string; slotId: string;
+}): string {
+  const flows: Record<string, BookingFlow> = { CONSULTATION: "doctor", ONLINE_CONSULTATION: "online-consultation", SPECIALTY_EXAM: "specialty", AFTER_HOURS: "after-hours" }
+  const type = flows[selection.bookingMethodCode]
+  if (!type) return "/dat-lich"
+  const params = new URLSearchParams({ type, branch: selection.branchId, doctor: selection.doctorId,
+    date: selection.date.slice(0, 10), time: selection.startTime, slotId: selection.slotId })
+  if (selection.specialtyId) params.set("specialty", selection.specialtyId)
+  if (selection.servicePackageId) params.set("service", selection.servicePackageId)
+  return "/dat-lich?" + params
+}
+
+export function findAvailableBookingSlot(slots: TimeSlot[], time: string, doctorId?: string, slotId?: string) {
+  const slot = slots.find(item => item.startTime === time && item.isAvailable)
+  const doctor = slot?.availableDoctors?.find(item => (item.remainingSlots ?? 0) > 0
+    && (!doctorId || item.id === doctorId) && (!slotId || item.slotId === slotId))
+  return slot && doctor ? { slot, doctor } : null
+}
 
 export function timeRangesOverlap(start: string | null | undefined, end: string | null | undefined, otherStart: string | null | undefined, otherEnd: string | null | undefined): boolean {
   if (!start || !end || !otherStart || !otherEnd) return false
@@ -39,7 +60,8 @@ export const BOOKING_FLOWS: Array<{ id: BookingFlow; title: string; description:
   { id: "after-hours", title: "Khám ngoài giờ", description: "Chọn chuyên khoa và khung giờ khám thứ Bảy, Chủ nhật." },
 ]
 
-export const parseBookingFlow = (value: string | null): BookingFlow => {
+export const parseBookingFlow = (value: string | null, doctor?: string | null): BookingFlow => {
+  if (!value && doctor) return "doctor"
   if (value === "consultation") return "online-consultation"
   if (value === "followup" || value === "re-exam" || value === "tai-kham") return "followup"
   return BOOKING_FLOWS.some((item) => item.id === value) ? (value as BookingFlow) : "specialty"

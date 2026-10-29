@@ -146,16 +146,20 @@ export function ProfileAppointments() {
       const bookingMethodCode = item.bookingMethod?.code;
       const title = bookingMethodCode === "ONLINE_CONSULTATION"
         ? `Tư vấn online${item.doctor ? ` với ${item.doctor.fullName}` : ""}`
-        : item.healthPackage?.name
-          || item.service?.name
-          || (item.specialty ? `Khám chuyên khoa ${item.specialty}` : (item.doctor ? `Khám với ${item.doctor.fullName}` : "Lịch khám"));
+        : bookingMethodCode === "CONSULTATION" || bookingMethodCode === "DOCTOR"
+          ? (item.doctor ? `Khám với ${item.doctor.fullName}` : "Khám với bác sĩ")
+          : bookingMethodCode === "HEALTH_PACKAGE"
+            ? item.healthPackage?.name || item.service?.name || "Gói khám sức khỏe"
+            : item.service?.name
+              || item.healthPackage?.name
+              || (item.specialty ? `Khám chuyên khoa ${item.specialty}` : (item.doctor ? `Khám với ${item.doctor.fullName}` : "Lịch khám"));
       return (
         <article key={item.id} className="rounded-xl border border-slate-200 bg-[#28a745]/[0.06] shadow-2xs transition hover:border-slate-300 overflow-hidden">
           <div className="grid gap-4 p-4 sm:p-5 md:grid-cols-[1fr_220px] md:items-center">
             <div>
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                  {item.bookingMethod?.name || (item.healthPackage ? "Gói khám sức khỏe" : "Khám chuyên khoa")}
+                  {item.bookingMethod?.name || (item.healthPackage ? "Gói khám sức khỏe" : item.doctor && !item.service ? "Khám với bác sĩ" : "Khám chuyên khoa")}
                 </span>
                 {item.groupType === "FAMILY" && (
                   <span className="rounded bg-teal-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-teal-700 border border-teal-200">

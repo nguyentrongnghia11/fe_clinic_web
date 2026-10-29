@@ -1,6 +1,8 @@
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
+import { useSearchParams } from "next/navigation"
+import { findAvailableBookingSlot } from "../utils/bookingHelpers"
 import type { Doctor, SpecialtyService, TimeSlot as Slot, CalculatedSlot } from "../models/booking.model"
 import { getBookingSlotsAction } from "../actions/booking.actions"
 import type { HealthPackage } from "@/modules/client/directory/models/directory.model"
@@ -82,6 +84,13 @@ export function useBookingSchedule({
   setError,
   handleActionError,
 }: UseBookingScheduleOptions) {
+  const searchParams = useSearchParams()
+  const requestedDate = searchParams.get("date") || ""
+  const requestedTime = searchParams.get("time") || ""
+  const requestedDoctorId = searchParams.get("doctor") || searchParams.get("doctorId") || undefined
+  const requestedSlotId = searchParams.get("slotId") || undefined
+  const prefillApplied = useRef(false)
+  useEffect(() => { prefillApplied.current = false }, [requestedDate, requestedTime, requestedSlotId])
   const [dates, setDates] = useState<string[]>([])
   const [date, setDate] = useState("")
   const [slots, setSlots] = useState<Slot[]>([])
@@ -119,7 +128,8 @@ export function useBookingSchedule({
     setSelectedDoctorSlotId("")
     setAvailableDoctors([])
 
-    if (!bookingMethodCode || (!activeBranchId && bookingMethodCode !== "ONLINE_CONSULTATION")) {
+    if (!bookingMethodCode || (!activeBranchId && bookingMethodCode !== "ONLINE_CONSULTATION")
+      || (isDoctorShiftBooking ? !activeDoctorId : !activePackageId)) {
       setLoadingSlots(false)
       return
     }
@@ -130,6 +140,7 @@ export function useBookingSchedule({
       specialtyId: activeSpecialtyId,
       doctorId: activeDoctorId,
       servicePackageId: activePackageId,
+      date: !prefillApplied.current && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) ? requestedDate : undefined,
     }).then((res) => {
       if (isCancelled) return
       setLoadingSlots(false)
@@ -146,7 +157,13 @@ export function useBookingSchedule({
       if (res.data.availableDates?.length) {
         const available = res.data.availableDates
         setDates(available)
-        const firstDate = available[0]
+        const prefillDate = !prefillApplied.current && requestedDate
+        if (prefillDate && !available.includes(prefillDate)) {
+          prefillApplied.current = true
+          setError("Ngày khám đề xuất không còn khả dụng. Vui lòng chọn lại ngày và giờ khám.")
+          return
+        }
+        const firstDate = res.data.date || available[0]
         setDate(firstDate)
 
         if (res.data.slots?.length) {
@@ -171,7 +188,7 @@ export function useBookingSchedule({
     return () => {
       isCancelled = true
     }
-  }, [bookingMethodCode, activeBranchId, activeSpecialtyId, activeDoctorId, activePackageId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [bookingMethodCode, activeBranchId, activeSpecialtyId, activeDoctorId, activePackageId, requestedDate, requestedTime, requestedSlotId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─────────────────────────────────────────────────────────────
   // Effect 2: User chủ động chọn ngày khác → tải slots mới
@@ -252,6 +269,7 @@ export function useBookingSchedule({
   }, [activeMonth])
 
   const chooseDate = (newDate: string) => {
+    prefillApplied.current = true
     setDate(newDate)
     setTime("")
     setSelectedDoctorSlotId("")
@@ -260,11 +278,12 @@ export function useBookingSchedule({
     setSlotError("")
   }
 
-  const selectTimeSlot = (timeStr: string) => {
+  const selectTimeSlot = (timeStr: string, preferredDoctorId?: string) => {
+    prefillApplied.current = true
     setError("")
     const matchedSlot = slots.find((slot) => slot.startTime === timeStr)
     const docs = matchedSlot?.availableDoctors?.filter((item) => (item.remainingSlots ?? 0) > 0) || []
-    const currentDoctor = docs.find((item) => item.id === doctor?.id)
+    const currentDoctor = docs.find((item) => item.id === (preferredDoctorId || doctor?.id))
     const assignedDoctor = (choosesDoctor || isDoctorShiftBooking) ? currentDoctor : currentDoctor || docs[0]
 
     if (!matchedSlot?.isAvailable || !assignedDoctor) {
@@ -295,6 +314,17 @@ export function useBookingSchedule({
       if (selected) setDoctor(selected.doctor)
     }
   }
+
+  useEffect(() => {
+    if (prefillApplied.current || loadingSlots || !date || date !== requestedDate || !requestedTime) return
+    const selection = findAvailableBookingSlot(slots, requestedTime, requestedDoctorId, requestedSlotId)
+    prefillApplied.current = true
+    if (!selection) {
+      setError("Khung giờ hoặc bác sĩ được đề xuất không còn khả dụng. Vui lòng chọn lại giờ khám.")
+      return
+    }
+    selectTimeSlot(selection.slot.startTime, selection.doctor.id)
+  }, [slots, date, loadingSlots]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const retryLoadSlots = () => {
     autoLoadedDateRef.current = ""

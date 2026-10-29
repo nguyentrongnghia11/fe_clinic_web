@@ -148,7 +148,8 @@ const ServicesClient = () => {
               <AiSearchBar
                 showDropdown={true}
                 selectedBranchId={selectedBranchId}
-                initialQuery={searchQuery}
+                initialQuery={initialQuery}
+                initialSearchRequestId={searchParams.get('searchRequestId') || undefined}
                 placeholder="Mô tả triệu chứng, tìm gói khám, bác sĩ hoặc cơ sở..."
                 onSearch={(q) => setSearchQuery(q)}
                 onClear={() => setSearchQuery("")}

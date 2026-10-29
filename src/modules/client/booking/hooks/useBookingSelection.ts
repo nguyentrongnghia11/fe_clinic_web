@@ -106,7 +106,7 @@ export function useBookingSelection({
 
   useEffect(() => {
     if (rawPackageParam && healthPackages.length && !healthPackage) {
-      const found = healthPackages.find((p) => p.code === rawPackageParam || p.slug === rawPackageParam)
+      const found = healthPackages.find((p) => p.id === rawPackageParam || p.code === rawPackageParam || p.slug === rawPackageParam)
       if (found) {
         setHealthPackage(found)
         setSpecialtyService(found as any)

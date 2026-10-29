@@ -27,12 +27,13 @@ export function useBookingWizard() {
   }
 
   // 1. Data queries từ BFF / Facade Booking API (Single Source of Truth)
-  const urlFlow = searchParams.get("flow") || searchParams.get("type") || "all"
+  const urlFlow = searchParams.get("flow") || searchParams.get("type")
+  const rawDoctorParam = searchParams.get("doctor") || searchParams.get("doctorId")
   const rawBranchParam = searchParams.get("branch") || searchParams.get("branchId") || undefined
   const rawSpecialtyParam = searchParams.get("specialty") || searchParams.get("specialtyId") || undefined
 
   const { data: bookingInit, isLoading: loadingBookingInit } = useBookingInitQuery({
-    flow: urlFlow === "all" ? urlFlow : parseBookingFlow(urlFlow),
+    flow: (!urlFlow && !rawDoctorParam) || urlFlow === "all" ? "all" : parseBookingFlow(urlFlow, rawDoctorParam),
     branchId: rawBranchParam,
     specialtyId: rawSpecialtyParam,
   })

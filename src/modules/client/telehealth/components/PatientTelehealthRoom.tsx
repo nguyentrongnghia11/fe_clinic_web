@@ -44,6 +44,8 @@ export default function PatientTelehealthRoom({
   const [loading, setLoading] = useState(true);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [inputChat, setInputChat] = useState("");
+  const [sendingChat, setSendingChat] = useState(false);
+  const sendingChatRef = useRef(false);
 
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
@@ -130,11 +132,21 @@ export default function PatientTelehealthRoom({
     chatBottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const handleSendChatMessage = (e: React.FormEvent) => {
+  const handleSendChatMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputChat.trim()) return;
-    sendMessage(inputChat);
-    setInputChat("");
+    if (!inputChat.trim() || sendingChatRef.current) return;
+    sendingChatRef.current = true;
+    setSendingChat(true);
+    const submitted = inputChat;
+    try {
+      await sendMessage(submitted);
+      setInputChat(current => current === submitted ? '' : current);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Không gửi được tin nhắn. Vui lòng thử lại.');
+    } finally {
+      sendingChatRef.current = false;
+      setSendingChat(false);
+    }
   };
 
   const handleLeaveCall = () => {
@@ -603,7 +615,7 @@ export default function PatientTelehealthRoom({
               />
               <button
                 type="submit"
-                disabled={!inputChat.trim()}
+                disabled={sendingChat || !inputChat.trim()}
                 className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded cursor-pointer disabled:opacity-50 transition-colors shadow-2xs"
               >
                 <Send className="w-3.5 h-3.5" />

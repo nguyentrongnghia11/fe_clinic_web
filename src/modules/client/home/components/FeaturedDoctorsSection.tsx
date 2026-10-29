@@ -76,8 +76,6 @@ export default function FeaturedDoctorsSection({
   selectedBranchId,
 }: FeaturedDoctorsSectionProps) {
   const doctors = (homepage?.featuredDoctors ?? []).slice(0, 4);
-  const currentBranch = (homepage?.branches ?? []).find((b) => b.id === selectedBranchId);
-  const branchSlug = currentBranch ? getBranchSlug(currentBranch) : selectedBranchId || "";
 
   if (!doctors.length) return null;
 
@@ -102,6 +100,10 @@ export default function FeaturedDoctorsSection({
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {doctors.map((doctor, idx) => {
+            const branch = doctor.branchAssignments.find((item) => item.branch.id === selectedBranchId)?.branch
+              ?? doctor.branchAssignments.find((item) => item.isPrimary)?.branch
+              ?? doctor.branchAssignments[0]?.branch;
+            const branchSlug = branch ? getBranchSlug(branch) : "";
             const specialty =
               doctor.specialties.find((item) => item.isPrimary)?.specialty ??
               doctor.specialties[0]?.specialty;
@@ -161,7 +163,7 @@ export default function FeaturedDoctorsSection({
                     </span>
                   </div>
                   <Button
-                    href={`/dat-lich?doctor=${getDoctorSlug(doctor)}${branchSlug ? `&branch=${branchSlug}` : ""}`}
+                    href={`/dat-lich?type=doctor&doctor=${getDoctorSlug(doctor)}${branchSlug ? `&branch=${branchSlug}` : ""}`}
                     variant="primary"
                     className="shrink-0 px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-bold rounded-lg shadow-sm hover:shadow active:scale-95 transition-all whitespace-nowrap cursor-pointer"
                   >

@@ -73,10 +73,11 @@ export const recommendationService = {
   async semanticSearch(
     query: string,
     branchId?: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    searchRequestId?: string
   ): Promise<SemanticSearchResponse> {
     const { data } = await apiClient.get('/recommendations/semantic-search', {
-      params: { q: query, sessionId: getOrGenerateGuestSessionId() || undefined, ...(branchId ? { branchId } : {}) },
+      params: { q: query, sessionId: getOrGenerateGuestSessionId() || undefined, searchRequestId, ...(branchId ? { branchId } : {}) },
       signal,
     });
     return unwrapNestResponse<SemanticSearchResponse>(data);
