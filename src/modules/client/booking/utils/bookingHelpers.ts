@@ -11,7 +11,7 @@ import {
 } from "lucide-react"
 import type { PatientProfile, Doctor, TimeSlot } from "../models/booking.model"
 
-export type BookingFlow = "specialty" | "facility" | "health-package" | "online-consultation" | "doctor" | "after-hours" | "family" | "followup"
+export type BookingFlow = "specialty" | "health-package" | "online-consultation" | "doctor" | "after-hours" | "family" | "followup"
 
 export function bookingSelectionHref(selection: {
   bookingMethodCode: string; branchId: string; specialtyId?: string; doctorId: string;
@@ -55,7 +55,6 @@ export const BOOKING_FLOWS: Array<{ id: BookingFlow; title: string; description:
   { id: "family", title: "Đặt khám gia đình", description: "Đặt lịch cho nhiều người thân và thanh toán gộp 1 lần." },
   { id: "health-package", title: "Gói khám sức khỏe", description: "Chọn gói khám sức khỏe và lịch tiếp nhận của cơ sở." },
   { id: "doctor", title: "Khám với bác sĩ", description: "Chủ động chọn bác sĩ và thời gian khám." },
-  { id: "facility", title: "Đặt khám tại cơ sở", description: "Chọn cơ sở y tế, sau đó chọn chuyên khoa và gói khám." },
   { id: "online-consultation", title: "Tư vấn online", description: "Chọn bác sĩ để tư vấn trực tuyến theo khung giờ phù hợp." },
   { id: "after-hours", title: "Khám ngoài giờ", description: "Chọn chuyên khoa và khung giờ khám thứ Bảy, Chủ nhật." },
 ]

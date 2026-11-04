@@ -86,190 +86,15 @@
 
 /* ---------- COMPONENT UTILITIES ---------- */
 @layer components {
-
-  /* ── LUXURY CARD ── */
-  .luxury-card {
-    @apply bg-white rounded-2xl shadow-luxury border border-neutral-100/50 p-6 transition-all duration-400 ease-smooth hover:shadow-soft-lg hover:-translate-y-1;
-  }
-
-  /* ── GLASS CARD ── */
-  .glass-card {
-    @apply bg-white/80 backdrop-blur-xl border border-white/20 rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.08)];
-  }
-
-  /* ── STAT CARD ── */
-  .stat-card {
-    @apply luxury-card flex items-center gap-5;
-  }
-
-  /* ── BADGE VARIANTS ── */
-  .badge {
-    @apply inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold;
-  }
-
-  .badge-gold {
-    @apply badge bg-gold-100 text-gold-700;
-  }
-
-  .badge-green {
-    @apply badge bg-emerald-100 text-emerald-700;
-  }
-
-  .badge-red {
-    @apply badge bg-red-100 text-red-700;
-  }
-
-  .badge-amber {
-    @apply badge bg-amber-100 text-amber-700;
-  }
-
-  .badge-blue {
-    @apply badge bg-blue-100 text-blue-700;
-  }
-
-  .badge-gray {
-    @apply badge bg-neutral-100 text-neutral-600;
-  }
-
-  .badge-purple {
-    @apply badge bg-purple-100 text-purple-700;
-  }
-
-  .badge-charcoal {
-    @apply badge bg-charcoal-800 text-white;
-  }
-
-  /* ── BUTTON - PRIMARY (Gold) ── */
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-gold-600 to-gold-500 text-white text-sm font-semibold rounded-lg shadow-lg hover:shadow-gold-glow hover:from-gold-500 hover:to-gold-400 active:from-gold-700 active:to-gold-600 transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-gold-500 focus:ring-offset-2;
   }
-
-  /* ── BUTTON - SECONDARY (Outline) ── */
-  .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-charcoal-800 text-sm font-semibold rounded-lg border-2 border-neutral-200 hover:border-gold-500 hover:text-gold-600 transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-gold-500 focus:ring-offset-2;
-  }
-
-  /* ── BUTTON - GHOST ── */
-  .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2 text-neutral-600 text-sm font-medium rounded-lg hover:bg-neutral-100 hover:text-charcoal-800 transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-neutral-300 focus:ring-offset-2;
-  }
-
-  /* ── BUTTON - BRAND (Green) ── */
-  .btn-brand {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#28a745] text-white text-sm font-semibold rounded-lg shadow-lg hover:bg-[#218838] hover:shadow-lift transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[#28a745] focus:ring-offset-2;
-  }
-
-  /* ── BUTTON - DANGER ── */
-  .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-danger text-white text-sm font-semibold rounded-lg hover:bg-red-600 transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2;
-  }
-
-  /* ── BUTTON - ICON ── */
-  .btn-icon {
-    @apply inline-flex items-center justify-center w-10 h-10 rounded-lg bg-neutral-100 text-neutral-600 hover:bg-gold-100 hover:text-gold-600 transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-gold-500;
-  }
-
-  /* ── INPUT - LUXURY ── */
-  .luxury-input {
-    @apply w-full px-4 py-3.5 bg-white border-2 border-neutral-200 rounded-lg text-sm text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:border-gold-500 focus:ring-4 focus:ring-gold-500/10 transition-all duration-200 disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed;
-  }
-
-  .luxury-label {
-    @apply block text-sm font-semibold text-neutral-700 mb-2;
-  }
-
-  /* ── INPUT - ADMIN ── */
   .admin-input {
     @apply w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-lg text-sm text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand transition-colors duration-150 disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed;
   }
-
-  .admin-label {
-    @apply block text-sm font-medium text-neutral-700 mb-1.5;
-  }
-
-  /* ── SELECT ── */
-  .luxury-select {
-    @apply luxury-input appearance-none cursor-pointer pr-12 bg-no-repeat bg-[right_12px_center] bg-[length:20px];
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2371717a'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
-  }
-
-  .admin-select {
-    @apply admin-input appearance-none cursor-pointer pr-10 bg-no-repeat bg-[right_10px_center] bg-[length:18px];
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2371717a'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
-  }
-
-  /* ── TEXTAREA ── */
-  .luxury-textarea {
-    @apply luxury-input min-h-[120px] resize-y;
-  }
-
-  /* ── CHECKBOX & RADIO ── */
-  .luxury-checkbox {
-    @apply w-5 h-5 rounded border-2 border-neutral-300 checked:bg-gold-500 checked:border-gold-500 focus:ring-2 focus:ring-gold-500/20 cursor-pointer;
-  }
-
-  .luxury-radio {
-    @apply w-5 h-5 rounded-full border-2 border-neutral-300 checked:bg-gold-500 checked:border-gold-500 focus:ring-2 focus:ring-gold-500/20 cursor-pointer;
-  }
-
-  /* ── TABLE ── */
-  .admin-table {
-    @apply w-full text-sm;
-  }
-
-  .admin-table thead th {
-    @apply px-4 py-3.5 text-left text-xs font-bold text-neutral-500 uppercase tracking-wider bg-cream-100 border-b-2 border-neutral-200;
-  }
-
-  .admin-table tbody td {
-    @apply px-4 py-4 border-b border-neutral-100 text-neutral-700;
-  }
-
-  .admin-table tbody tr {
-    @apply transition-colors duration-150 hover:bg-cream-50;
-  }
-
-  .admin-table tbody tr:last-child td {
-    @apply border-b-0;
-  }
-
-  /* ── DROPDOWN MENU ── */
-  .dropdown-menu {
-    @apply absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-luxury border border-neutral-100/50 py-2 z-50 animate-scale-in;
-  }
-
-  .dropdown-item {
-    @apply flex items-center gap-3 px-4 py-3 text-sm text-neutral-700 cursor-pointer hover:bg-cream-100 hover:text-charcoal-800 transition-colors duration-150;
-  }
-
-  /* ── SECTION HEADING ── */
-  .section-heading {
-    @apply text-3xl md:text-4xl font-bold text-charcoal-900;
-  }
-
-  .section-subheading {
-    @apply text-lg text-neutral-500 mt-2;
-  }
-
-  .section-accent {
-    @apply inline-block w-16 h-1 bg-gradient-to-r from-gold-600 to-gold-400 rounded-full mb-4;
-  }
-
-  /* ── DIVIDER ── */
-  .luxury-divider {
-    @apply flex items-center gap-4 my-8 before:content-[''] before:flex-1 before:h-px before:bg-gradient-to-r before:from-transparent before:via-neutral-200 before:to-transparent after:content-[''] after:flex-1 after:h-px after:bg-gradient-to-r after:from-transparent after:via-neutral-200 after:to-transparent;
-  }
-
-  /* ── LOADING SKELETON ── */
   .skeleton {
     @apply bg-gradient-to-r from-neutral-200 via-neutral-100 to-neutral-200 rounded animate-pulse bg-[length:200%_100%];
   }
-
-  .skeleton-shimmer {
-    @apply bg-gradient-to-r from-neutral-200 via-white to-neutral-200 rounded animate-shimmer bg-[length:200%_100%];
-  }
-
-  /* ── NAVIGATION ── */
   .nav-link {
     @apply relative flex items-center h-full text-sm font-semibold text-charcoal-800 hover:text-[#28a745] transition-colors duration-200 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2.5px] after:bg-[#28a745] after:rounded-full after:transition-all after:duration-300 hover:after:w-full;
   }
@@ -288,49 +113,6 @@
   .header-transparent .nav-icon-btn {
     @apply text-white/90 hover:text-white hover:bg-white/15;
   }
-
-  /* ── PROPERTY CARD ── */
-  .property-card {
-    @apply bg-white rounded-2xl overflow-hidden shadow-card border border-neutral-100/50 transition-all duration-400 hover:shadow-luxury hover:-translate-y-1;
-  }
-
-  .property-card-image {
-    @apply relative overflow-hidden aspect-[4/3];
-  }
-
-  .property-card-image img {
-    @apply w-full h-full object-cover transition-transform duration-600;
-  }
-
-  .property-card:hover .property-card-image img {
-    @apply scale-110;
-  }
-
-  .property-card-badge {
-    @apply absolute top-3 left-3 px-3 py-1.5 rounded-lg text-xs font-bold bg-charcoal-900/90 text-white backdrop-blur-sm;
-  }
-
-  .property-card-price {
-    @apply absolute bottom-3 right-3 px-3 py-1.5 rounded-lg text-sm font-bold bg-white/95 text-charcoal-800 backdrop-blur-sm shadow-soft;
-  }
-
-  .property-card-content {
-    @apply p-4;
-  }
-
-  .property-card-title {
-    @apply text-lg font-semibold text-charcoal-800 line-clamp-2 mb-2;
-  }
-
-  .property-card-meta {
-    @apply flex items-center gap-4 text-sm text-neutral-500;
-  }
-
-  .property-card-actions {
-    @apply flex items-center gap-2 mt-4 pt-4 border-t border-neutral-100;
-  }
-
-  /* ── SUNEDITOR CONTENT STYLES ── */
   .se-wrapper {
     @apply text-sm text-black leading-relaxed font-sans;
   }
@@ -441,53 +223,14 @@
 /* ---------- UTILITIES ---------- */
 @layer utilities {
 
-  /* Glassmorphism */
-  .glass {
-    @apply bg-white/80 backdrop-blur-md;
-  }
-
-  .glass-dark {
-    @apply bg-charcoal-900/80 backdrop-blur-md;
-  }
-
-  /* Gradient text */
-  .text-gradient-gold {
-    @apply bg-gradient-to-r from-gold-600 to-gold-400 bg-clip-text text-transparent;
-  }
-
-  .text-gradient-green {
-    @apply bg-gradient-to-r from-brand to-primary-500 bg-clip-text text-transparent;
-  }
-
   /* Container */
   .container-luxury {
     @apply w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
   }
-
-  /* Stagger animation delays */
-  .stagger-1 { @apply [animation-delay:0.05s]; }
-  .stagger-2 { @apply [animation-delay:0.10s]; }
-  .stagger-3 { @apply [animation-delay:0.15s]; }
-  .stagger-4 { @apply [animation-delay:0.20s]; }
-  .stagger-5 { @apply [animation-delay:0.25s]; }
-  .stagger-6 { @apply [animation-delay:0.30s]; }
-  .stagger-7 { @apply [animation-delay:0.35s]; }
-  .stagger-8 { @apply [animation-delay:0.40s]; }
-
-  /* Animation delays */
-  .animation-delay-1000 { @apply [animation-delay:1s]; }
-  .animation-delay-2000 { @apply [animation-delay:2s]; }
-  .animation-delay-3000 { @apply [animation-delay:3s]; }
 
   /* Hide scrollbar */
   .scrollbar-hide {
     @apply [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden;
   }
 
-  /* Hero animation reduced motion fallback */
-  @media (prefers-reduced-motion: reduce) {
-    .animate-hero-pan {
-      @apply animate-none;
-    }
-  }
 }

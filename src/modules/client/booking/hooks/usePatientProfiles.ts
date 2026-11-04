@@ -76,7 +76,7 @@ export function usePatientProfiles({
   setError,
   handleActionError,
 }: UsePatientProfilesOptions) {
-  const [, startTransition] = useTransition()
+  const [creatingProfile, startTransition] = useTransition()
 
   // 1. Quản lý danh sách hồ sơ
   const [profiles, setProfiles] = useState<PatientProfile[]>([])
@@ -260,6 +260,7 @@ export function usePatientProfiles({
   }
 
   return {
+    creatingProfile,
     // Danh sách & Lựa chọn
     profiles,
     setProfiles,

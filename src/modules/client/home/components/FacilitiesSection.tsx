@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Star, MapPin, Phone, Clock } from "lucide-react";
+import { MapPin, Phone, Clock } from "lucide-react";
 import type { HomepageData } from "@/modules/client/directory/models/directory.model";
 
 interface FacilitiesSectionProps {
@@ -9,55 +9,12 @@ interface FacilitiesSectionProps {
 }
 
 export default function FacilitiesSection({ homepage }: FacilitiesSectionProps) {
-  const facilities = homepage?.branches.length
-    ? homepage.branches.map((branch) => {
-        const hours =
-          branch.operatingHours ||
-          (branch.openTime && branch.closeTime
-            ? `${branch.openTime} - ${branch.closeTime} (Hàng ngày)`
-            : "07:30 - 20:00 (Tất cả các ngày)");
-
-        return {
-          id: branch.id,
-          title: branch.name,
-          phone: branch.phoneNumber || "0946 135 382",
-          addr: branch.address || "Đang cập nhật địa chỉ phòng khám",
-          hours,
-          img:
-            branch.imageUrl ||
-            "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=600&auto=format&fit=crop&q=80",
-          rating: "4.9",
-        };
-      })
-    : [
-        {
-          id: "1",
-          title: "Trung tâm Y khoa MedLink Q.1",
-          phone: "028 3925 1234",
-          addr: "85 Cách Mạng Tháng 8, Quận 1, TP.HCM",
-          hours: "07:00 - 20:00 (Thứ 2 - CN)",
-          img: "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=600&auto=format&fit=crop&q=80",
-          rating: "4.9",
-        },
-        {
-          id: "2",
-          title: "Phòng khám Đa khoa Quốc tế Cầu Giấy",
-          phone: "024 3833 5678",
-          addr: "120 Xuân Thủy, Cầu Giấy, Hà Nội",
-          hours: "07:30 - 19:30 (Thứ 2 - CN)",
-          img: "https://images.unsplash.com/photo-1586773860418-d37222d8fce3?w=600&auto=format&fit=crop&q=80",
-          rating: "4.8",
-        },
-        {
-          id: "3",
-          title: "Trung tâm Xét nghiệm Di truyền Đà Nẵng",
-          phone: "0236 388 9999",
-          addr: "15 Lê Lợi, Quận Hải Châu, Đà Nẵng",
-          hours: "07:00 - 18:00 (Thứ 2 - Thứ 7)",
-          img: "https://images.unsplash.com/photo-1579154204601-01588f351e67?w=600&auto=format&fit=crop&q=80",
-          rating: "5.0",
-        },
-      ];
+  const facilities = (homepage?.branches ?? []).filter(branch => branch.isActive !== false).map(branch => ({
+    id: branch.id, title: branch.name, phone: branch.phoneNumber || "Đang cập nhật",
+    addr: branch.address || "Đang cập nhật địa chỉ phòng khám",
+    hours: branch.operatingHours || (branch.openTime && branch.closeTime ? branch.openTime + " - " + branch.closeTime : "Liên hệ cơ sở để biết giờ tiếp nhận"),
+    img: branch.imageUrl || "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=600&auto=format&fit=crop&q=80",
+  }));
 
   return (
     <section className="py-16 bg-slate-50 border-t border-slate-200">
@@ -72,7 +29,7 @@ export default function FacilitiesSection({ homepage }: FacilitiesSectionProps) 
               Cơ sở y tế nổi bật
             </h2>
             <p className="mt-1 text-xs text-slate-500 max-w-xl">
-              Hệ thống cơ sở phòng khám đạt chuẩn y khoa với trang thiết bị hiện đại và đội ngũ chuyên gia tận tâm.
+              Thông tin địa chỉ, thời gian tiếp nhận và liên hệ của các cơ sở VitaCare.
             </p>
           </div>
           <Link
@@ -106,10 +63,6 @@ export default function FacilitiesSection({ homepage }: FacilitiesSectionProps) 
                     <span className="text-slate-400 text-[11px] font-semibold uppercase tracking-wider">
                       Phòng khám đa khoa
                     </span>
-                    <div className="flex items-center gap-1 text-amber-500">
-                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-                      <span className="text-xs font-bold text-slate-800">{facility.rating}</span>
-                    </div>
                   </div>
 
                   <h3 className="font-bold text-sm sm:text-base text-slate-900 leading-snug group-hover:text-emerald-700 transition-colors line-clamp-1">

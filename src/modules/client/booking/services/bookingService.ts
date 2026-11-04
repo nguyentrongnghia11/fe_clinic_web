@@ -189,7 +189,7 @@ export async function getMyClinicalOrderPass(appointmentId: string, token: strin
 
 /**
  * API 1: Khởi tạo dữ liệu theo luồng (Bootstrap API)
- * GET /api/v1/booking/init?flow=doctor | specialty | health-package | facility
+ * GET /api/v1/booking/init?flow=doctor | specialty | online-consultation | after-hours | family | all
  */
 export async function getBookingInit(params: {
   flow?: string

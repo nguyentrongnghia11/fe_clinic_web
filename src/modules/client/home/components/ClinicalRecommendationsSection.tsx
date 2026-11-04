@@ -10,6 +10,7 @@ import {
   type RecommendedPackageItem,
 } from "../services/recommendation.service";
 import { searchAnalytics } from "@/common/utils/searchAnalytics";
+import { getRecommendationProfile, setRecommendationProfile } from '@/common/utils/recommendationProfile';
 import {
   ChevronDown,
   ChevronLeft,
@@ -121,7 +122,10 @@ export default function ClinicalRecommendationsSection() {
         const main =
           res.data.find((p) => p.isMainProfile || p.relationshipToAccount === "SELF") ||
           res.data[0];
-        setActiveProfileId(main.id);
+        const saved = getRecommendationProfile(user?.id);
+        const selected = res.data.find(p => p.id === saved) || main;
+        if (user?.id) setRecommendationProfile(user.id, selected.id);
+        setActiveProfileId(selected.id);
       }
     });
 
@@ -188,7 +192,7 @@ export default function ClinicalRecommendationsSection() {
     return profiles.find((p) => p.id === activeProfileId) || profiles[0];
   }, [profiles, activeProfileId]);
 
-  // Backend already supplies eligible fallback packages; never bypass its profile filters here.
+  // Keep the personal ranking's actual size; never pad from the public catalog.
   const displayPackages = recommendedPackages;
 
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -254,8 +258,12 @@ export default function ClinicalRecommendationsSection() {
 
   const handleScroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
-      const cardWidth = 320;
-      const scrollAmount = direction === "left" ? -cardWidth * 1.5 : cardWidth * 1.5;
+      const container = scrollContainerRef.current;
+      const card = container.querySelector<HTMLElement>("[data-package-id]");
+      if (!card) return;
+      const gap = parseFloat(window.getComputedStyle(container).columnGap) || 0;
+      const cardWidth = card.getBoundingClientRect().width + gap;
+      const scrollAmount = direction === "left" ? -cardWidth : cardWidth;
       scrollContainerRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
     }
   };
@@ -273,10 +281,12 @@ export default function ClinicalRecommendationsSection() {
               {isAuthenticated ? "Gợi ý cho bạn" : "Gói khám nổi bật"}
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              {!isAuthenticated || isFallback
+              {isAuthenticated && isFallback && displayPackages.length === 0
+                ? "Chưa có gợi ý phù hợp với hồ sơ hoặc quan tâm gần đây của bạn."
+                : !isAuthenticated || isFallback
                 ? "Khám phá các gói khám nổi bật và được khám nhiều tại VitaCare Clinic."
                 : isAuthenticated && activeProfile
-                ? `Gợi ý tham khảo theo hồ sơ sức khỏe của ${activeProfile.fullName} và quan tâm gần đây.`
+                ? `Gợi ý theo hồ sơ sức khỏe của ${activeProfile.fullName} và quan tâm gần đây của tài khoản. Nhãn trên mỗi gói cho biết nguồn gợi ý.`
                 : "Khám phá các gói khám phù hợp với nhu cầu của bạn."}
             </p>
           </div>
@@ -311,6 +321,7 @@ export default function ClinicalRecommendationsSection() {
                             type="button"
                             onClick={() => {
                               setActiveProfileId(p.id);
+                              if (user?.id) setRecommendationProfile(user.id, p.id);
                               setShowProfileDropdown(false);
                             }}
                             className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-left transition ${activeProfileId === p.id
@@ -379,11 +390,11 @@ export default function ClinicalRecommendationsSection() {
 
         {/* Danh sách Thẻ Gợi ý dạng lướt ngang - Chuẩn phong cách VitaCare */}
         {loadingRecs ? (
-          <div className="flex gap-5 overflow-hidden">
+          <div className="grid auto-cols-[100%] sm:auto-cols-[calc((100%-20px)/2)] lg:auto-cols-[calc((100%-60px)/4)] grid-flow-col gap-5 overflow-hidden">
             {[1, 2, 3, 4].map((i) => (
               <div
                 key={i}
-                className="h-80 w-[280px] sm:w-[300px] shrink-0 animate-pulse rounded-lg bg-slate-100 border border-slate-200"
+                className="h-80 min-w-0 animate-pulse rounded-lg bg-slate-100 border border-slate-200"
               />
             ))}
           </div>
@@ -401,7 +412,7 @@ export default function ClinicalRecommendationsSection() {
         ) : (
           <div
             ref={scrollContainerRef}
-            className="flex gap-5 overflow-x-auto pb-3 pt-1 snap-x snap-proximity [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+            className="grid auto-cols-[100%] sm:auto-cols-[calc((100%-20px)/2)] lg:auto-cols-[calc((100%-60px)/4)] grid-flow-col gap-5 overflow-x-auto pb-3 pt-1 snap-x snap-proximity [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
           >
             {displayPackages.map((item, index) => {
               const serviceSlug = item.slug || toSlug(item.name) || item.packageId;
@@ -413,14 +424,14 @@ export default function ClinicalRecommendationsSection() {
                 if (item.sourceType === "PROFILE_AI" || item.sourceType === "BOTH") {
                   return (
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[10.5px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/90 shadow-2xs">
-                      {item.badge || "Khuyến nghị cá nhân"}
+                      {item.sourceType === "BOTH" ? "Theo hồ sơ + quan tâm tài khoản" : "Theo hồ sơ sức khỏe"}
                     </span>
                   );
                 }
                 if (item.badge) {
                   return (
                     <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-medium bg-white/95 text-slate-700 shadow-2xs border border-slate-200/80">
-                      {item.badge}
+                      {item.sourceType === "POPULAR" ? item.badge : "Từ quan tâm của tài khoản"}
                     </span>
                   );
                 }
@@ -432,11 +443,12 @@ export default function ClinicalRecommendationsSection() {
               };
 
               const renderSourceHint = () => {
-                if (item.sourceType === "BOTH") return "Phù hợp với hồ sơ và quan tâm gần đây";
+                if (item.sourceType === "BOTH") return "Theo hồ sơ sức khỏe và quan tâm gần đây của tài khoản";
                 if (item.sourceType === "PROFILE_AI") return "Dựa trên hồ sơ sức khỏe";
-                if (item.sourceType === "SEARCH_INTENT") return "Phù hợp với triệu chứng tìm kiếm gần đây";
-                if (item.sourceType === "DROP_OFF") return "Gói khám bạn từng quan tâm đặt lịch";
-                if (item.sourceType === "RECENT_VIEW") return "Dựa trên chuyên khoa bạn vừa xem nhiều";
+                if (item.sourceType === "SEARCH_INTENT") return "Liên quan đến tìm kiếm gần đây của tài khoản";
+                if (item.sourceType === "DROP_OFF") return "Tài khoản từng bắt đầu đặt gói khám này";
+                if (item.sourceType === "RECENT_VIEW") return "Tài khoản đã xem gói khám này gần đây";
+                if (item.sourceType === "SPECIALTY_INTEREST") return "Gói khác thuộc chuyên khoa tài khoản quan tâm";
                 if (item.sourceType === "POPULAR" && item.badge === "Gói khám nổi bật") return "Gói khám nổi bật được VitaCare Clinic lựa chọn";
                 if (item.sourceType === "POPULAR" && item.badge === "Được khám nhiều") return "Được khám nhiều trong 90 ngày gần nhất";
                 return "Gói khám đang được cung cấp";
@@ -453,7 +465,7 @@ export default function ClinicalRecommendationsSection() {
                     if (!trackingToken || !(event.target as HTMLElement).closest('a')) return;
                     void searchAnalytics.recommendation('RECOMMEND_CLICK', trackingToken, item.packageId, index + 1).catch(() => {});
                   }}
-                  className="w-[280px] sm:w-[305px] md:w-[315px] shrink-0 snap-start flex flex-col rounded-lg border border-slate-200/90 bg-white overflow-hidden shadow-2xs transition-shadow transition-colors duration-200 hover:border-slate-300 hover:shadow-md group"
+                  className="min-w-0 snap-start flex flex-col rounded-lg border border-slate-200/90 bg-white overflow-hidden shadow-2xs transition-shadow transition-colors duration-200 hover:border-slate-300 hover:shadow-md group"
                 >
                   {/* Top Image: Chiếm tỉ lệ 4/10 card & dẫn tới trang chi tiết */}
                   <Link

@@ -12,7 +12,7 @@ export interface RecommendedPackageItem {
   priority: RecommendationPriority;
   badge: string;
   clinicalReason: string;
-  sourceType?: 'DROP_OFF' | 'SEARCH_INTENT' | 'RECENT_VIEW' | 'PROFILE_AI' | 'POPULAR' | 'BOTH';
+  sourceType?: 'DROP_OFF' | 'SEARCH_INTENT' | 'RECENT_VIEW' | 'SPECIALTY_INTEREST' | 'PROFILE_AI' | 'POPULAR' | 'BOTH';
 }
 
 export interface ProfileRecommendationResponse {
@@ -27,6 +27,8 @@ export interface ProfileRecommendationResponse {
 }
 
 export interface HomeRecommendationResponse {
+  profilePackages: RecommendedPackageItem[];
+  behaviorPackages: RecommendedPackageItem[];
   trackingToken?: string;
   profileId?: string;
   profileName?: string;
@@ -46,39 +48,4 @@ export interface TrackBehaviorPayload {
   actionType: 'VIEW_PACKAGE';
   targetSpecialtyId?: number;
   targetPackageId?: string;
-}
-
-export interface SemanticSearchResultItem {
-  id: string;
-  code: string;
-  name: string;
-  price: number;
-  durationMin?: number;
-  specialtyName: string;
-  similarityScore: number;
-  description: string;
-}
-
-export interface SearchDoctorItem {
-  id: string;
-  fullName: string;
-  academicRank: string;
-  specialties: string[];
-  experienceYears: number;
-  avatarUrl?: string | null;
-  ratingAverage: number;
-}
-
-export interface SearchBranchItem {
-  id: string;
-  code: string;
-  name: string;
-  address: string;
-  phoneNumber?: string;
-}
-
-export interface HybridSearchResponse {
-  packages: SemanticSearchResultItem[];
-  doctors: SearchDoctorItem[];
-  branches: SearchBranchItem[];
 }

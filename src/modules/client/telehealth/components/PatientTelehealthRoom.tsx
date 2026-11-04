@@ -41,7 +41,6 @@ export default function PatientTelehealthRoom({
   const [appointmentInfo, setAppointmentInfo] = useState<any>(null);
   const [sessionHistory, setSessionHistory] = useState<any>(null);
   const [showHistoryChat, setShowHistoryChat] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [inputChat, setInputChat] = useState("");
   const [sendingChat, setSendingChat] = useState(false);
@@ -83,7 +82,6 @@ export default function PatientTelehealthRoom({
   useEffect(() => {
     async function fetchRoom() {
       try {
-        setLoading(true);
         const res = await fetch(`${serverUrl}/telehealth/room/${appointmentId}`, { credentials: "include" });
         const json = await res.json();
         if (json.success) {
@@ -91,8 +89,6 @@ export default function PatientTelehealthRoom({
         }
       } catch (err) {
         console.error("Lỗi khi tải thông tin phòng tư vấn:", err);
-      } finally {
-        setLoading(false);
       }
     }
     fetchRoom();

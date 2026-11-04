@@ -9,6 +9,8 @@ import { useNavigationQuery } from "@/modules/client/directory/hooks/useDirector
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
 import { useBookingModalStore } from "@/modules/client/booking/stores/bookingModal.store";
 import NotificationDropdown from "./NotificationDropdown";
+import { useClinicContact } from "../../hooks/useClinicContact";
+import ShareButton from "../../components/ShareButton";
 import {
   Menu,
   Search,
@@ -33,6 +35,7 @@ import {
 } from "lucide-react";
 
 const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
+  const { branch, phoneHref, emailHref } = useClinicContact();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState(false);
   const [expandedMenu, setExpandedMenu] = useState<string | null>(null);
@@ -115,6 +118,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
       >
         <button
           onClick={toggleMenu}
+          aria-label="Mở menu điều hướng" aria-expanded={open} aria-controls="client-mobile-menu"
           className={`p-2 rounded-lg shrink-0 transition-colors ${
             isTransparent ? 'text-white hover:bg-white/15' : 'hover:bg-cream-50'
           }`}
@@ -138,6 +142,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
           </button>
           <button
             onClick={toggleSearch}
+            aria-label="Mở tìm kiếm" aria-expanded={search}
             className={`p-1.5 rounded-lg shrink-0 transition-colors ${
               isTransparent ? 'text-white hover:bg-white/15' : 'hover:bg-cream-50'
             }`}
@@ -149,7 +154,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
 
       {mounted && createPortal(<>
         {/* Slide menu is portaled to body so the blurred header cannot constrain it. */}
-        <aside
+        <aside id="client-mobile-menu"
           className={`fixed inset-y-0 left-0 w-80 max-w-[85vw] bg-white shadow-luxury z-[10001] transform transition-transform duration-300 ${open ? "translate-x-0" : "-translate-x-full"
             }`}
           aria-hidden={!open}
@@ -164,7 +169,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               >
                 <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-10 w-auto object-contain" />
               </Link>
-              <button onClick={toggleMenu} className="p-2 rounded-lg hover:bg-neutral-100 transition-colors">
+              <button onClick={toggleMenu} aria-label="Đóng menu điều hướng" className="p-2 rounded-lg hover:bg-neutral-100 transition-colors">
                 <X className="text-neutral-500 w-5 h-5" />
               </button>
             </div>
@@ -298,34 +303,32 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
 
             {/* Social & Contact */}
             <div className="p-4 border-t border-neutral-100 flex justify-center gap-3">
-              <a
-                href="tel:1900123456"
-                aria-label="Hotline"
+              {phoneHref && (<a
+                href={phoneHref}
+                aria-label={`Gọi ${branch?.name || "cơ sở"}`}
                 className="w-10 h-10 bg-emerald-50 text-emerald-700 border border-emerald-200 p-2 rounded-lg hover:bg-emerald-600 hover:text-white transition-all flex items-center justify-center cursor-pointer"
               >
                 <Phone className="w-5 h-5" />
-              </a>
-              <a
-                href="mailto:contact@vitacare.vn"
+              </a>)}
+              {emailHref && (<a
+                href={emailHref}
                 aria-label="Email"
                 className="w-10 h-10 bg-emerald-50 text-emerald-700 border border-emerald-200 p-2 rounded-lg hover:bg-emerald-600 hover:text-white transition-all flex items-center justify-center cursor-pointer"
               >
                 <Mail className="w-5 h-5" />
-              </a>
+              </a>)}
               <a
-                href="#"
-                aria-label="Website"
+                href="/"
+                aria-label="Website VitaCare"
                 className="w-10 h-10 bg-emerald-50 text-emerald-700 border border-emerald-200 p-2 rounded-lg hover:bg-emerald-600 hover:text-white transition-all flex items-center justify-center cursor-pointer"
               >
                 <Globe className="w-5 h-5" />
               </a>
-              <a
-                href="#"
-                aria-label="Chia sẻ"
+              <ShareButton aria-label="Chia sẻ trang VitaCare"
                 className="w-10 h-10 bg-emerald-50 text-emerald-700 border border-emerald-200 p-2 rounded-lg hover:bg-emerald-600 hover:text-white transition-all flex items-center justify-center cursor-pointer"
               >
                 <Share2 className="w-5 h-5" />
-              </a>
+              </ShareButton>
             </div>
           </div>
         </aside>
@@ -367,6 +370,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                     </div>
                     <button
                       onClick={toggleSearch}
+                      aria-label="Đóng tìm kiếm"
                       className="p-2 rounded-lg hover:bg-neutral-100 text-neutral-400 transition-colors"
                     >
                       <X className="w-5 h-5" />

@@ -10,6 +10,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { ContactService } from "../services/contact.service";
+import { useClinicContact } from "@/modules/client/common/hooks/useClinicContact";
 
 const ContactLine = ({ icon, label, value, href }: { icon: React.ReactNode; label: string; value: string; href?: string }) => (
   <div className="flex items-start gap-3">
@@ -59,6 +60,7 @@ const ContactInput = ({
 );
 
 export const ContactFormSection = () => {
+  const { branch, phone, email, phoneHref, emailHref } = useClinicContact();
   const [form, setForm] = useState({ name: "", phone: "", message: "" });
   const [sending, setSending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -91,7 +93,7 @@ export const ContactFormSection = () => {
           Liên hệ <span className="text-emerald-700">Phòng khám VitaCare</span>
         </h1>
         <p className="mx-auto mt-3 max-w-2xl text-xs sm:text-base leading-relaxed text-slate-500">
-          Đội ngũ tư vấn viên y tế và bác sĩ VitaCare luôn sẵn sàng lắng nghe, tư vấn dịch vụ và giải đáp mọi thắc mắc của bạn 24/7.
+          Gửi câu hỏi về dịch vụ, lịch khám hoặc liên hệ trực tiếp với cơ sở VitaCare.
         </p>
       </div>
 
@@ -103,22 +105,22 @@ export const ContactFormSection = () => {
               Kết nối với <span className="text-emerald-700">VitaCare Clinic</span>
             </h2>
             <p className="mt-3 max-w-lg text-xs sm:text-sm leading-relaxed text-slate-600">
-              Gửi yêu cầu qua biểu mẫu hoặc liên hệ trực tiếp với các kênh hotline để được tiếp đón ưu tiên tại cơ sở gần nhất.
+              Gửi yêu cầu qua biểu mẫu hoặc liên hệ với cơ sở để được hướng dẫn đặt khám.
             </p>
 
             <div className="mt-8 border-t border-slate-100 pt-6">
               <p className="mb-4 text-xs font-bold uppercase tracking-wider text-slate-400">Kênh liên hệ trực tiếp</p>
               <div className="space-y-4">
-                <ContactLine icon={<Phone className="w-5 h-5 text-emerald-700" />} label="Hotline cấp cứu & Đặt lịch" value="1900 6868 · 028 7300 6868" href="tel:19006868" />
-                <ContactLine icon={<Mail className="w-5 h-5 text-emerald-700" />} label="Email hỗ trợ người bệnh" value="cskh@vitacare.vn" href="mailto:cskh@vitacare.vn" />
-                <ContactLine icon={<Clock className="w-5 h-5 text-emerald-700" />} label="Giờ tiếp nhận khám bệnh" value="Thứ 2 - Chủ Nhật: 07:30 - 20:30 (Khám cả ngoài giờ)" />
+                <ContactLine icon={<Phone className="w-5 h-5 text-emerald-700" />} label={branch?.name || "Liên hệ cơ sở"} value={phone || "Đang cập nhật số điện thoại"} href={phoneHref} />
+                <ContactLine icon={<Mail className="w-5 h-5 text-emerald-700" />} label="Email hỗ trợ người bệnh" value={email || "Đang cập nhật email hỗ trợ"} href={emailHref} />
+                <ContactLine icon={<Clock className="w-5 h-5 text-emerald-700" />} label="Giờ tiếp nhận khám bệnh" value={branch?.operatingHours || (branch?.openTime && branch.closeTime ? branch.openTime + " - " + branch.closeTime : "Liên hệ cơ sở để biết giờ tiếp nhận")} />
               </div>
             </div>
           </div>
 
           <div className="mt-8 p-4 rounded-xl bg-emerald-50/70 border border-emerald-100">
             <p className="text-xs text-emerald-900 leading-relaxed">
-              <strong>Đặt hẹn nhanh:</strong> Để chọn chính xác Bác sĩ và Khung giờ, quý khách có thể sử dụng chức năng <a href="/dat-lich" className="font-bold underline text-emerald-800">Đặt lịch trực tuyến</a> trong 30 giây.
+              <strong>Đặt hẹn nhanh:</strong> Để chọn chính xác Bác sĩ và Khung giờ, quý khách có thể sử dụng chức năng <a href="/dat-lich" className="font-bold underline text-emerald-800">Đặt lịch trực tuyến</a> để xem thời gian còn trống.
             </p>
           </div>
         </div>

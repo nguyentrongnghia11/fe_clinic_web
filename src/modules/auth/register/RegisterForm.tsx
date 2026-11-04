@@ -5,27 +5,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import validator from "validator";
-import { User, Mail, Phone, Lock, Eye, EyeOff, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
-import { registerAction, loginAction } from "../common/actions/auth.actions";
+import { User, Mail, Lock, Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
+import { registerAction } from "../common/actions/auth.actions";
 import { initiateGoogleLogin } from "../common/services/authService";
-import { useAuth } from "@/context/AuthContext";
 
 const RegisterForm = () => {
   const router = useRouter();
-  const { login: authLogin } = useAuth();
 
   const [fullName, setFullName] = useState("");
-  const [account, setAccount] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
-
-  // Nhận biết nhanh người dùng đang nhập Số điện thoại hay Email
-  const isInputEmail = account.includes("@");
-  const isPhoneLikely = !isInputEmail && /^[0-9+]+$/.test(account.replace(/[\s.-]/g, ""));
 
   const validateForm = (): boolean => {
     setError("");
@@ -35,24 +28,15 @@ const RegisterForm = () => {
       return false;
     }
 
-    const cleanAccount = account.trim();
-    if (!cleanAccount) {
-      setError("Vui lòng nhập số điện thoại hoặc email.");
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      setError("Vui lòng nhập email.");
       return false;
     }
 
-    if (cleanAccount.includes("@")) {
-      if (!validator.isEmail(cleanAccount)) {
-        setError("Định dạng email không hợp lệ (Ví dụ: name@example.com).");
-        return false;
-      }
-    } else {
-      const cleanPhone = cleanAccount.replace(/[\s.-]/g, "");
-      const phoneRegex = /^(0|\+84)[3|5|7|8|9][0-9]{8}$/;
-      if (!phoneRegex.test(cleanPhone)) {
-        setError("Số điện thoại không hợp lệ (Ví dụ: 0912345678 hoặc +84912345678).");
-        return false;
-      }
+    if (!validator.isEmail(cleanEmail)) {
+      setError("Định dạng email không hợp lệ (Ví dụ: name@example.com).");
+      return false;
     }
 
     if (password.length < 8) {
@@ -70,14 +54,11 @@ const RegisterForm = () => {
     try {
       setLoading(true);
       setError("");
-      setSuccessMsg("");
-
-      const cleanAccount = account.trim();
-      const isEmail = cleanAccount.includes("@");
+      const cleanEmail = email.trim().toLowerCase();
 
       // Gọi API đăng ký
       const result = await registerAction({
-        email: cleanAccount,
+        email: cleanEmail,
         password,
         fullName: fullName.trim(),
       });
@@ -86,26 +67,9 @@ const RegisterForm = () => {
         throw new Error(result.error);
       }
 
-      // Xử lý luồng sau khi đăng ký thành công
-      if (isEmail) {
-        localStorage.setItem("verificationEmail", cleanAccount.toLowerCase());
-        localStorage.setItem("verificationTimeLeft", "60");
-        router.push("/verify-email");
-      } else {
-        // Đăng ký bằng Số điện thoại: Tự động đăng nhập luôn
-        setSuccessMsg("Đăng ký thành công! Đang tự động đăng nhập...");
-        try {
-          const loginRes = await loginAction({ email: cleanAccount, password });
-          if (loginRes.success && loginRes.data?.user) {
-            await authLogin(loginRes.data.user as any);
-            router.push("/");
-            return;
-          }
-        } catch {
-          // fallback sang trang login
-        }
-        router.push("/login");
-      }
+      localStorage.setItem("verificationEmail", cleanEmail);
+      localStorage.setItem("verificationTimeLeft", "60");
+      router.push("/verify-email");
     } catch (err) {
       console.error("Registration error:", err);
       setError(err instanceof Error ? err.message : "Đăng ký thất bại. Vui lòng thử lại.");
@@ -157,22 +121,15 @@ const RegisterForm = () => {
                 Đăng ký tài khoản
               </h1>
               <p className="text-xs text-neutral-500">
-                Tạo tài khoản nhanh chóng chỉ với 1 bước đơn giản.
+                Đăng ký bằng email và xác thực mã OTP để kích hoạt tài khoản.
               </p>
             </div>
 
-            {/* Thông báo lỗi / thành công */}
+            {/* Thông báo lỗi */}
             {error && (
               <div className="mb-4 flex items-center gap-2 p-2.5 bg-red-50 border border-red-200/80 rounded-lg text-xs text-red-600">
                 <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
                 <span>{error}</span>
-              </div>
-            )}
-
-            {successMsg && (
-              <div className="mb-4 flex items-center gap-2 p-2.5 bg-emerald-50 border border-emerald-200/80 rounded-lg text-xs text-emerald-700">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
-                <span>{successMsg}</span>
               </div>
             )}
 
@@ -198,25 +155,21 @@ const RegisterForm = () => {
                 </div>
               </div>
 
-              {/* Trường 2: Số điện thoại hoặc Email (1 ô duy nhất) */}
+              {/* Trường 2: Email */}
               <div>
-                <label htmlFor="account" className="block text-[11px] font-semibold text-neutral-600 uppercase tracking-wider mb-1.5">
-                  Số điện thoại hoặc Email
+                <label htmlFor="email" className="block text-[11px] font-semibold text-neutral-600 uppercase tracking-wider mb-1.5">
+                  Email
                 </label>
                 <div className="relative">
-                  {isPhoneLikely ? (
-                    <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-600 transition-colors" />
-                  ) : (
-                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400 transition-colors" />
-                  )}
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                   <input
-                    id="account"
-                    name="account"
-                    type="text"
-                    autoComplete="username"
-                    placeholder="09xx xxx xxx hoặc email@..."
-                    value={account}
-                    onChange={(e) => setAccount(e.target.value)}
+                    id="email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="Nhập địa chỉ email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     className="w-full pl-10 pr-4 py-2.5 bg-neutral-50/50 border border-neutral-200 rounded-lg text-sm text-neutral-800 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/10 transition-all duration-200"
                     required
                   />

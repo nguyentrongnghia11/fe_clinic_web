@@ -31,10 +31,11 @@ export type ButtonAsLink = BaseButtonProps &
 
 export type ButtonProps = ButtonAsButton | ButtonAsLink
 
+const brandClasses = 'bg-[#28a745] text-white hover:bg-[#218838] active:bg-[#1e7e34] shadow-sm'
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-[#28a745] text-white hover:bg-[#218838] active:bg-[#1e7e34] shadow-sm',
-  brand: 'bg-[#28a745] text-white hover:bg-[#218838] active:bg-[#1e7e34] shadow-sm',
-  'soft-emerald': 'bg-[#28a745] text-white hover:bg-[#218838] active:bg-[#1e7e34] shadow-sm font-bold transition-all duration-200',
+  primary: brandClasses,
+  brand: brandClasses,
+  'soft-emerald': `${brandClasses} font-bold transition-all duration-200`,
   secondary: 'bg-slate-100 text-slate-800 hover:bg-slate-200 active:bg-slate-300',
   outline: 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 active:bg-slate-100',
   ghost: 'bg-transparent text-slate-600 hover:bg-slate-100 active:bg-slate-200',

@@ -4,27 +4,24 @@ import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { analyticsEventId, searchAnalytics } from '@/common/utils/searchAnalytics';
 import { Search, X, Loader2, Stethoscope, ArrowRight, UserRound, MapPin, Building2 } from "lucide-react";
-import {
-  recommendationService,
-  type SemanticSearchResultItem,
-  type SearchDoctorItem,
-  type SearchBranchItem,
-} from "@/modules/client/home/services/recommendation.service";
+import { searchService } from '../services/search.service';
+import { useAuth } from '@/context/AuthContext';
+import type { SearchPackageItem, SearchDoctorItem, SearchBranchItem } from '../models/search.model';
 
 const formatVND = (price: number) => Number(price).toLocaleString("vi-VN") + " đ";
 
-export interface AiSearchBarProps {
+export interface SearchBarProps {
   initialQuery?: string;
   initialSearchRequestId?: string;
   selectedBranchId?: string;
-  onSearch?: (query: string, results: SemanticSearchResultItem[]) => void;
+  onSearch?: (query: string, results: SearchPackageItem[]) => void;
   onClear?: () => void;
   showDropdown?: boolean;
   placeholder?: string;
   className?: string;
 }
 
-export default function AiSearchBar({
+export default function SearchBar({
   initialQuery = "",
   initialSearchRequestId,
   selectedBranchId,
@@ -33,11 +30,12 @@ export default function AiSearchBar({
   showDropdown = false,
   placeholder = "Mô tả triệu chứng, tìm gói khám, bác sĩ hoặc cơ sở...",
   className = "",
-}: AiSearchBarProps) {
+}: SearchBarProps) {
   const router = useRouter();
+  const { isInitializing } = useAuth();
   const [query, setQuery] = useState(initialQuery);
   const [loading, setLoading] = useState(false);
-  const [results, setResults] = useState<SemanticSearchResultItem[]>([]);
+  const [results, setResults] = useState<SearchPackageItem[]>([]);
   const [doctorResults, setDoctorResults] = useState<SearchDoctorItem[]>([]);
   const [branchResults, setBranchResults] = useState<SearchBranchItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -49,6 +47,9 @@ export default function AiSearchBar({
   const executionRef = useRef<{ key: string; id: string } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const branchRef = useRef(selectedBranchId);
+  useEffect(() => {
+    if (!isInitializing && query.trim().length >= 2) void executeSearch(query);
+  }, [isInitializing]);
   const resetSearch = () => {
     abortRef.current?.abort();
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -98,6 +99,7 @@ export default function AiSearchBar({
       onClear?.();
       return;
     }
+    if (isInitializing) return;
 
     // Không kích hoạt tìm kiếm lại nếu từ khóa (sau khi trim) không hề thay đổi
     const key = `${selectedBranchId || 'all'}:${trimmed.toLowerCase()}`;
@@ -117,7 +119,7 @@ export default function AiSearchBar({
     setError(null);
 
     try {
-      const res = await recommendationService.semanticSearch(trimmed, selectedBranchId, controller.signal, executionRef.current.id);
+      const res = await searchService.search(trimmed, selectedBranchId, controller.signal, executionRef.current.id);
       if (controller.signal.aborted) return;
       searchIdRef.current = res.searchId;
       if (res.partial) {
@@ -139,7 +141,7 @@ export default function AiSearchBar({
     } catch (err: any) {
       if (controller.signal.aborted) return;
       executionRef.current = null;
-      console.error("AI Semantic Search failed:", err);
+      console.error("Search failed:", err);
       setError("Không thể kết nối đến máy chủ.");
     } finally {
       if (!controller.signal.aborted) setLoading(false);
@@ -173,7 +175,7 @@ export default function AiSearchBar({
     }
   };
 
-  const handleSelectPackage = async (pkg: SemanticSearchResultItem) => {
+  const handleSelectPackage = async (pkg: SearchPackageItem) => {
     await searchAnalytics.click(searchIdRef.current, 'PACKAGE', pkg.id, results.findIndex(item => item.id === pkg.id) + 1).catch(() => {});
     setIsOpen(false);
     const slug = pkg.code ? pkg.code.toLowerCase() : pkg.id;

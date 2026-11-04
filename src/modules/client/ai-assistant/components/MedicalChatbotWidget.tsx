@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import AiBookingAgentWidget from "./AiBookingAgentWidget"
 
-export default function MedicalChatbotWidget() {
+export default function MedicalChatbotWidget({ hideLauncher = false }: { hideLauncher?: boolean }) {
   const [isOpen, setIsOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const dialog = useRef<HTMLDivElement>(null)
@@ -28,7 +28,7 @@ export default function MedicalChatbotWidget() {
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setIsOpen(false)
       if (event.key !== "Tab") return
-      const items = dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], textarea:not(:disabled), select:not(:disabled), [tabindex="0"]')
+      const items = dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), a[href], textarea:not(:disabled), select:not(:disabled), [tabindex="0"]')
       if (!items?.length) {
         event.preventDefault()
         dialog.current?.focus()
@@ -56,9 +56,9 @@ export default function MedicalChatbotWidget() {
 
   return (
     <div className="relative pointer-events-auto">
-      <button type="button" onClick={() => setIsOpen(true)} aria-label="Mở trợ lý VitaCare" aria-haspopup="dialog" aria-expanded={isOpen} className="grid h-12 w-12 place-items-center overflow-hidden rounded-full border border-brand/20 bg-white shadow-lg shadow-slate-900/15 transition hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:h-14 sm:w-14">
+      {!hideLauncher && <button type="button" onClick={() => setIsOpen(true)} aria-label="Mở trợ lý VitaCare" aria-haspopup="dialog" aria-expanded={isOpen} className="grid h-12 w-12 place-items-center overflow-hidden rounded-full border border-brand/20 bg-white shadow-lg shadow-slate-900/15 transition hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:h-14 sm:w-14">
         <img src="/imgs/layout/BOT_Final_SoDo_v1.png" alt="" className="h-full w-full scale-150 object-contain" />
-      </button>
+      </button>}
 
       {mounted && createPortal(
         <AnimatePresence>

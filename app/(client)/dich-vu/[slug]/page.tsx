@@ -6,8 +6,7 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps) {
-  const { slug } = await params;
+export function generateMetadata() {
   return {
     title: "Chi Tiết Gói Khám & Dịch Vụ - VitaCare Clinic",
     description: "Xem chi tiết bảng giá, quy trình khám, danh sách bác sĩ phụ trách và đặt lịch khám gói dịch vụ y tế tại VitaCare Clinic.",

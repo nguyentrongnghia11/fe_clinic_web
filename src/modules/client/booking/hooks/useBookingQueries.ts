@@ -19,7 +19,7 @@ export const bookingQueryKeys = {
 // ─────────────────────────────────────────────────────────────
 
 /**
- * Khởi tạo toàn bộ dữ liệu theo luồng (doctor | specialty | health-package | facility)
+ * Khởi tạo dữ liệu theo hình thức đặt lịch hoặc danh mục tổng quan (all).
  */
 export function useBookingInitQuery(
   params: { flow?: string; branchId?: string; specialtyId?: string } = {},

@@ -1,6 +1,7 @@
 "use client";
 
 import { UserCheck, Stethoscope, Building2, Star } from "lucide-react";
+import { useDoctorsQuery } from "@/modules/client/directory/hooks/useDirectory";
 import type { HomepageData } from "@/modules/client/directory/models/directory.model";
 
 interface StatsSectionProps {
@@ -8,25 +9,27 @@ interface StatsSectionProps {
 }
 
 export default function StatsSection({ homepage }: StatsSectionProps) {
+  const { data: doctors } = useDoctorsQuery({});
+  const hasReviews = Boolean(homepage && homepage.stats.reviewCount > 0 && homepage.stats.averageRating > 0);
   const stats = [
     {
-      value: homepage?.stats.doctorCount ?? 0,
-      label: "Bác sĩ chuyên khoa",
+      value: doctors?.length ?? "—",
+      label: "Bác sĩ trong danh mục",
       icon: UserCheck,
     },
     {
-      value: homepage?.stats.specialtyCount ?? 0,
+      value: homepage?.specialties.length ?? "—",
       label: "Chuyên khoa thăm khám",
       icon: Stethoscope,
     },
     {
-      value: homepage?.stats.branchCount ?? 0,
+      value: homepage?.branches.filter(branch => branch.isActive !== false).length ?? "—",
       label: "Cơ sở hoạt động",
       icon: Building2,
     },
     {
-      value: homepage?.stats.averageRating ? homepage.stats.averageRating.toFixed(1) : "5.0",
-      label: "Đánh giá hài lòng",
+      value: hasReviews ? homepage!.stats.averageRating.toFixed(1) : "—",
+      label: hasReviews ? "Đánh giá hài lòng" : "Chưa có đánh giá",
       icon: Star,
     },
   ];

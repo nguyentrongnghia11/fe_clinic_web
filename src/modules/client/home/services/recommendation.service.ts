@@ -6,10 +6,6 @@ import type {
   ProfileRecommendationResponse,
   HomeRecommendationResponse,
   TrackBehaviorPayload,
-  SemanticSearchResultItem,
-  SearchDoctorItem,
-  SearchBranchItem,
-  HybridSearchResponse,
 } from '../models/recommendation.model';
 
 export type {
@@ -18,21 +14,7 @@ export type {
   ProfileRecommendationResponse,
   HomeRecommendationResponse,
   TrackBehaviorPayload,
-  SemanticSearchResultItem,
-  SearchDoctorItem,
-  SearchBranchItem,
-  HybridSearchResponse,
 };
-
-export interface SemanticSearchResponse {
-  searchId?: string;
-  partial?: boolean;
-  query: string;
-  total: number;
-  packages: SemanticSearchResultItem[];
-  doctors?: SearchDoctorItem[];
-  branches?: SearchBranchItem[];
-}
 
 export const recommendationService = {
   async getHomeRecommendations(params?: {
@@ -70,18 +52,6 @@ export const recommendationService = {
     return unwrapNestResponse<ProfileRecommendationResponse>(data);
   },
 
-  async semanticSearch(
-    query: string,
-    branchId?: string,
-    signal?: AbortSignal,
-    searchRequestId?: string
-  ): Promise<SemanticSearchResponse> {
-    const { data } = await apiClient.get('/recommendations/semantic-search', {
-      params: { q: query, sessionId: getOrGenerateGuestSessionId() || undefined, searchRequestId, ...(branchId ? { branchId } : {}) },
-      signal,
-    });
-    return unwrapNestResponse<SemanticSearchResponse>(data);
-  },
 };
 
 export default recommendationService;

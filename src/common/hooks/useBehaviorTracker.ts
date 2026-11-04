@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { recommendationService } from '@/modules/client/home/services/recommendation.service';
+import { useAuth } from '@/context/AuthContext';
 
 import { getOrGenerateGuestSessionId } from '../utils/analyticsSession';
 
@@ -19,6 +20,7 @@ export interface RecentlyViewedPackage {
 }
 
 const RECENTLY_VIEWED_KEY = 'vitacare_recently_viewed_packages';
+const recentlyTracked = new Map<string, number>();
 
 export function getRecentlyViewedPackagesFromStorage(): RecentlyViewedPackage[] {
   if (typeof window === 'undefined') return [];
@@ -72,6 +74,7 @@ export function clearRecentlyViewedFromStorage(): void {
 }
 
 export function useBehaviorTracker() {
+  const { user, isInitializing } = useAuth();
   const [sessionId, setSessionId] = useState<string>('');
   const [recentlyViewed, setRecentlyViewed] = useState<RecentlyViewedPackage[]>([]);
 
@@ -107,7 +110,7 @@ export function useBehaviorTracker() {
         image?: string;
       }
     ) => {
-      if (!packageId) return;
+      if (!packageId || isInitializing) return;
       const sid = sessionId || getOrGenerateGuestSessionId();
       console.log(
         '👁️ VIEW_PACKAGE (+2 pts)',
@@ -130,6 +133,11 @@ export function useBehaviorTracker() {
         });
       }
 
+      const dedupKey = `${user?.id || sid}:${packageId}`;
+      const now = Date.now();
+      if (now - (recentlyTracked.get(dedupKey) || 0) < 3000) return;
+      if (recentlyTracked.size >= 200) recentlyTracked.delete(recentlyTracked.keys().next().value!);
+      recentlyTracked.set(dedupKey, now);
       void recommendationService.trackBehavior({
         sessionId: sid,
         actionType: 'VIEW_PACKAGE',
@@ -137,7 +145,7 @@ export function useBehaviorTracker() {
         targetSpecialtyId: specialtyId,
       });
     },
-    [sessionId]
+    [sessionId, isInitializing, user?.id]
   );
 
   const clearRecentlyViewed = useCallback(() => {

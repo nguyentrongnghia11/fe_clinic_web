@@ -19,7 +19,6 @@ import NotificationDropdown from "./NotificationDropdown";
 import { NAV_LINKS, SERVICE_GROUPS } from "../constants";
 import {
   useHomepageQuery,
-  useNavigationQuery,
 } from "@/modules/client/directory/hooks/useDirectory";
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
 import { useBookingModalStore } from "@/modules/client/booking/stores/bookingModal.store";
@@ -28,7 +27,6 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const pathname = usePathname();
-  const { data: navigation } = useNavigationQuery();
   const { data: homepage } = useHomepageQuery("");
   const setDoctorSearch = useDirectoryStore((state) => state.setDoctorSearch);
 

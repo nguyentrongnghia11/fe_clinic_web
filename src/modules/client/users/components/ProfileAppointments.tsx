@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { BarcodeFormat, QRCodeWriter } from "@zxing/library";
 import { CalendarPlus, Download, AlertTriangle, X, RotateCcw, CreditCard, CheckCircle2, Loader2, Search, Video } from "lucide-react";
 import { getCheckInPassAction, getMyAppointmentsAction, getGoogleCalendarUrlAction, downloadIcsAction, cancelMyAppointmentAction, getBanksAction, lookupBankAccountAction } from "@/modules/client/booking/actions/booking.actions";
-import type { CheckInPass, ClinicalOrderPass, MyAppointment } from "@/modules/client/booking/models/booking.model";
+import type { CheckInPass, MyAppointment } from "@/modules/client/booking/models/booking.model";
 import { getDoctorSlug, getBranchSlug } from "@/common/utils/slug";
 import { isAuthenticationError } from "@/modules/client/booking/utils/bookingHelpers";
 import { RescheduleModal } from "./RescheduleModal";
@@ -39,11 +39,8 @@ export function ProfileAppointments() {
   const [filter, setFilter] = useState<"all" | "upcoming" | "history">("all");
   const [pass, setPass] = useState<CheckInPass | null>(null);
   const [passLoading, setPassLoading] = useState("");
-  const [clinicalPass, setClinicalPass] = useState<ClinicalOrderPass | null>(null);
-  const [clinicalLoading, setClinicalLoading] = useState("");
   const [cancelModalItem, setCancelModalItem] = useState<MyAppointment | null>(null);
   const [rescheduleModalItem, setRescheduleModalItem] = useState<MyAppointment | null>(null);
-  const [successToast, setSuccessToast] = useState("");
   const [isRedirecting, setIsRedirecting] = useState(false);
   const router = useRouter();
 
@@ -286,14 +283,12 @@ export function ProfileAppointments() {
       );
     })}</div>}
     {pass && <QrModal pass={pass} onClose={() => setPass(null)} />}
-    {clinicalPass && <ClinicalPassModal pass={clinicalPass} onClose={() => setClinicalPass(null)} />}
     {cancelModalItem && (
       <CancelAppointmentModal
         item={cancelModalItem}
         onClose={() => setCancelModalItem(null)}
-        onSuccess={(msg) => {
+        onSuccess={() => {
           setCancelModalItem(null);
-          setSuccessToast(msg);
           refreshList();
         }}
       />
@@ -302,9 +297,8 @@ export function ProfileAppointments() {
       <RescheduleModal
         item={rescheduleModalItem}
         onClose={() => setRescheduleModalItem(null)}
-        onSuccess={(msg) => {
+        onSuccess={() => {
           setRescheduleModalItem(null);
-          setSuccessToast(msg);
           refreshList();
         }}
       />
@@ -313,40 +307,6 @@ export function ProfileAppointments() {
 }
 
 
-function ClinicalPassModal({ pass, onClose }: { pass: ClinicalOrderPass; onClose: () => void }) {
-  return (
-    <div className="fixed inset-0 z-[10000] grid place-items-center overflow-y-auto bg-slate-950/60 p-3 sm:p-4" onClick={onClose}>
-      <section className="relative my-auto w-full max-w-2xl rounded-2xl bg-white p-5 sm:p-7 shadow-2xl max-h-[92vh] overflow-y-auto border border-slate-100" onClick={e => e.stopPropagation()}>
-        <button onClick={onClose} className="absolute right-3.5 top-3.5 p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 rounded-lg text-xl leading-none">×</button>
-        <div className="grid gap-6 sm:grid-cols-[210px_1fr]">
-          <div>
-            <img src={pass.qrImageDataUrl} alt="QR phiếu cận lâm sàng" className="w-full rounded-lg border border-slate-200" />
-            <p className="mt-2 text-center text-xs text-slate-500">Đưa QR cho nhân viên tại phòng thực hiện</p>
-          </div>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Phiếu cận lâm sàng</p>
-            <h2 className="mt-1 text-lg sm:text-xl font-black text-slate-900">Các dịch vụ được chỉ định</h2>
-            <div className="mt-4 space-y-3">
-              {pass.orders.map(order => (
-                <article key={order.id} className="rounded-lg border border-slate-200 p-3.5 sm:p-4">
-                  <div className="flex justify-between items-start gap-2">
-                    <b className="text-xs sm:text-sm text-slate-900">{order.serviceName}</b>
-                    <span className="text-[11px] font-bold text-emerald-700 shrink-0">
-                      {order.status === 'COMPLETED' ? 'Đã có kết quả' : order.status === 'IN_PROGRESS' ? 'Đã tiếp nhận' : 'Chờ tiếp nhận'}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-xs text-slate-500">Phòng: {order.room ? `${order.room.code} · ${order.room.name}` : 'Chưa phân phòng'}</p>
-                  {order.queueNumber != null && <p className="mt-1.5 text-xs font-bold text-emerald-800">Số thứ tự: {order.queueNumber} · {order.queueDate}</p>}
-                  {order.result?.conclusion && <p className="mt-2.5 rounded-lg border-l-2 border-emerald-500 bg-emerald-50 p-2.5 text-xs text-slate-700">Kết luận: {String(order.result.conclusion)}</p>}
-                </article>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
-}
 
 
 function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) {
@@ -355,8 +315,6 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
   const cells: React.ReactNode[] = [];
   for (let y = 0; y < matrix.getHeight(); y += 1) for (let x = 0; x < matrix.getWidth(); x += 1) if (matrix.get(x, y)) cells.push(<rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" />);
 
-  const birthYear = pass.patient?.dateOfBirth ? pass.patient.dateOfBirth.slice(0, 4) : "";
-  const genderLabel = pass.patient?.gender === "MALE" ? "Nam" : pass.patient?.gender === "FEMALE" ? "Nữ" : "";
 
   const doctorTitle = pass.doctor
     ? `${pass.doctor.academicRank ? pass.doctor.academicRank + " " : ""}${pass.doctor.fullName}`
@@ -527,24 +485,27 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
   );
 }
 
-function CancelAppointmentModal({
+export function CancelAppointmentModal({
   item,
   onClose,
   onSuccess,
+  embedded = false,
 }: {
   item: MyAppointment;
   onClose: () => void;
   onSuccess: (msg: string) => void;
+  embedded?: boolean;
 }) {
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState("");
+  const confirmBusy = useRef(false);
+  const lookupVersion = useRef(0);
 
   const isPaid =
     (item.paymentStatus || "").toUpperCase() === "SUCCESS" ||
     (item.paymentStatus || "").toUpperCase() === "PAID" ||
-    (item.invoiceStatus || "").toUpperCase() === "PAID" ||
-    item.status === "CONFIRMED";
+    (item.invoiceStatus || "").toUpperCase() === "PAID";
 
   const [banks, setBanks] = useState<any[]>([]);
   const [selectedBank, setSelectedBank] = useState<any | null>(null);
@@ -570,6 +531,7 @@ function CancelAppointmentModal({
   }, [isPaid]);
 
   const handleVerifyAccount = async () => {
+    const version = ++lookupVersion.current;
     if (!selectedBank?.bin) {
       setLookupError("Vui lòng chọn ngân hàng thụ hưởng.");
       return;
@@ -586,6 +548,7 @@ function CancelAppointmentModal({
 
     try {
       const res = await lookupBankAccountAction(selectedBank.bin, cleanAcc);
+      if (version !== lookupVersion.current) return;
       if (res.success) {
         if (res.data?.accountName) {
           setAccountName(res.data.accountName);
@@ -597,13 +560,14 @@ function CancelAppointmentModal({
         setLookupError(res.error || "Không tìm thấy số tài khoản này tại ngân hàng đã chọn.");
       }
     } catch {
-      setLookupError("Không thể kết nối đến hệ thống kiểm tra ngân hàng.");
+      if (version === lookupVersion.current) setLookupError("Không thể kết nối đến hệ thống kiểm tra ngân hàng.");
     } finally {
       setVerifyingAccount(false);
     }
   };
 
   const handleConfirmCancel = async () => {
+    if (confirmBusy.current) return;
     if (isPaid) {
       if (!accountNumber.trim()) {
         setModalError("Vui lòng nhập Số tài khoản ngân hàng để phòng khám hoàn tiền.");
@@ -615,6 +579,7 @@ function CancelAppointmentModal({
       }
     }
 
+    confirmBusy.current = true;
     setSubmitting(true);
     setModalError("");
     try {
@@ -636,20 +601,23 @@ function CancelAppointmentModal({
         }
         setModalError(res.error || "Không thể hủy lịch khám. Vui lòng thử lại.");
       }
+    } catch {
+      setModalError("Chưa xác nhận được kết quả hủy lịch. Vui lòng tải lại danh sách trước khi thử lại.");
     } finally {
+      confirmBusy.current = false;
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-[10000] grid place-items-center overflow-y-auto bg-slate-950/60 p-3 sm:p-4" onClick={onClose}>
-      <section className="relative my-auto w-full max-w-md rounded-2xl bg-white p-5 sm:p-6 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <button onClick={onClose} aria-label="Đóng" className="absolute right-3.5 top-3.5 p-1 text-slate-400 hover:text-slate-700 rounded-lg">
+    <div className={embedded ? '' : "fixed inset-0 z-[10000] grid place-items-center overflow-y-auto bg-slate-950/60 p-3 sm:p-4"} onClick={embedded || submitting ? undefined : onClose}>
+      <section className={embedded ? "relative" : "relative my-auto w-full max-w-md rounded-2xl bg-white p-5 sm:p-6 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto"} onClick={(e) => e.stopPropagation()}>
+        <button type="button" disabled={submitting} onClick={onClose} aria-label="Đóng" className="absolute right-3.5 top-3.5 p-1 text-slate-400 hover:text-slate-700 rounded-lg">
           <X className="w-5 h-5" />
         </button>
 
-        <div className="flex items-center gap-3 text-red-600 mb-3 pr-6">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-red-50 border border-red-200 shrink-0">
+        <div className="flex items-center gap-3 text-rose-600 mb-4 pr-6">
+          <div className="shrink-0">
             <AlertTriangle className="w-5 h-5" />
           </div>
           <div>
@@ -658,27 +626,27 @@ function CancelAppointmentModal({
           </div>
         </div>
 
-        <div className="my-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 border border-slate-200 space-y-1">
+        <div className="my-4 space-y-2 border-b border-slate-200 pb-4 text-xs leading-5 text-slate-600">
           <p><strong>Dịch vụ:</strong> {item.healthPackage?.name || item.service?.name || "Khám chuyên khoa"}</p>
           {item.doctor && <p><strong>Bác sĩ:</strong> {item.doctor.fullName}</p>}
           <p><strong>Thời gian:</strong> {item.startTime ? `${item.startTime}–${item.endTime}, ` : ""}{dateLabel(item.appointmentDate)}</p>
           <p><strong>Cơ sở:</strong> {item.branch?.name || "VitaCare"}</p>
         </div>
 
-        <div className="my-3 text-xs text-slate-500 bg-amber-50 p-2.5 rounded-lg border-l-2 border-amber-500">
-          <p className="font-semibold text-amber-900 mb-1">Chính sách hủy lịch & Hoàn tiền:</p>
-          <ul className="list-disc list-inside space-y-0.5 text-[11px] text-amber-800">
-            <li>Hủy trước 24 giờ: Tự động hoàn 100% phí khám.</li>
+        <div className="my-4 space-y-2 text-xs leading-5 text-slate-600">
+          <p className="font-semibold text-slate-900">Chính sách hủy lịch & Hoàn tiền:</p>
+          <ul className="list-disc pl-4 space-y-1">
+            <li>Lịch đã thanh toán: yêu cầu hoàn tiền được chuyển bộ phận kế toán kiểm tra và xử lý.</li>
             <li>Hủy sát giờ (dưới 24h): Lệnh hoàn tiền sẽ được chuyển Quản lý phòng khám xét duyệt.</li>
           </ul>
         </div>
 
         {/* PHẦN NHẬP THÔNG TIN TÀI KHOẢN NHẬN TIỀN HOÀN KHI ĐÃ THANH TOÁN */}
         {isPaid && (
-          <div className="my-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 space-y-2.5">
-            <div className="flex items-center gap-1.5 text-emerald-900 font-bold text-xs">
-              <CreditCard className="w-4 h-4 text-emerald-700" />
-              <span>Tài khoản nhận tiền hoàn (Napas 247)</span>
+          <div className="my-4 space-y-3 border-t border-slate-200 pt-4">
+            <div className="flex items-center gap-1.5 text-[var(--color-brand-dark)] font-bold text-xs">
+              <CreditCard className="w-4 h-4 text-[var(--color-brand-dark)]" />
+              <span>Thông tin nhận hoàn tiền</span>
             </div>
 
             <div>
@@ -686,15 +654,17 @@ function CancelAppointmentModal({
                 Ngân hàng thụ hưởng:
               </label>
               <select
+                disabled={submitting}
                 value={selectedBank?.bin || ""}
                 onChange={(e) => {
+                  lookupVersion.current++;
                   const b = banks.find((item) => String(item.bin) === e.target.value);
                   setSelectedBank(b || null);
                   setVerified(false);
                   setAccountName("");
                   setLookupError("");
                 }}
-                className="w-full rounded-lg border border-slate-300 p-2 text-xs bg-white focus:border-emerald-600 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 p-2 text-xs bg-white focus:border-brand focus:outline-none"
               >
                 {banks.map((b) => (
                   <option key={b.bin} value={b.bin}>
@@ -710,10 +680,12 @@ function CancelAppointmentModal({
               </label>
               <div className="flex gap-2">
                 <input
+                  disabled={submitting}
                   type="text"
                   value={accountNumber}
                   onChange={(e) => {
-                    setAccountNumber(e.target.value);
+                    lookupVersion.current++;
+                    setAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 34));
                     setVerified(false);
                     setAccountName("");
                     setLookupError("");
@@ -724,12 +696,12 @@ function CancelAppointmentModal({
                     }
                   }}
                   placeholder="Nhập số tài khoản..."
-                  className="flex-1 rounded-lg border border-slate-300 p-2 text-xs font-mono font-medium focus:border-emerald-600 focus:outline-none bg-white"
+                  className="flex-1 rounded-lg border border-slate-300 p-2 text-xs font-mono font-medium focus:border-brand focus:outline-none bg-white"
                 />
                 <button
                   type="button"
                   onClick={handleVerifyAccount}
-                  disabled={verifyingAccount || !accountNumber.trim()}
+                  disabled={submitting || verifyingAccount || !accountNumber.trim()}
                   className="px-3 py-2 bg-[#28a745] text-white rounded-lg text-xs font-semibold hover:bg-[#218838] disabled:opacity-50 flex items-center gap-1 shrink-0 cursor-pointer shadow-xs"
                 >
                   {verifyingAccount ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
@@ -740,11 +712,11 @@ function CancelAppointmentModal({
 
             {/* KẾT QUẢ TRA CỨU TÊN CHỦ TÀI KHOẢN */}
             {verified && accountName && (
-              <div className="rounded-lg bg-white border border-emerald-300 p-2.5 flex items-start gap-2 shadow-2xs animate-in fade-in duration-200">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 border-l-2 border-brand pl-3 py-1">
+                <CheckCircle2 className="w-4 h-4 text-brand shrink-0 mt-0.5" />
                 <div className="text-xs">
-                  <span className="text-[10px] uppercase font-bold text-emerald-700 tracking-wider block">
-                    Chủ tài khoản (Đã xác thực Napas):
+                  <span className="text-[10px] uppercase font-bold text-[var(--color-brand-dark)] tracking-wider block">
+                    Tên chủ tài khoản:
                   </span>
                   <span className="font-extrabold text-slate-900 text-sm">{accountName}</span>
                   {item.patient?.fullName && (
@@ -773,11 +745,13 @@ function CancelAppointmentModal({
         <div className="mt-3">
           <label className="block text-xs font-semibold text-slate-700 mb-1">Lý do hủy (không bắt buộc):</label>
           <textarea
+            maxLength={500}
+            disabled={submitting}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={2}
             placeholder="Ví dụ: Có việc đột xuất, đổi kế hoạch..."
-            className="w-full rounded-lg border border-slate-300 p-2.5 text-xs focus:border-emerald-600 focus:outline-none"
+            className="w-full rounded-lg border border-slate-300 p-2.5 text-xs focus:border-brand focus:outline-none"
           />
         </div>
 
@@ -794,7 +768,7 @@ function CancelAppointmentModal({
             type="button"
             onClick={handleConfirmCancel}
             disabled={submitting || (isPaid && (!verified || !accountName))}
-            className="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50 cursor-pointer"
+            className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
           >
             {submitting ? "Đang xử lý..." : "Xác nhận hủy lịch"}
           </button>

@@ -7,7 +7,6 @@ import { BookingWizardProvider, useBookingWizardContext } from "./context/Bookin
 import BookingStepper from "./components/BookingStepper";
 import BookingFooterActions from "./components/BookingFooterActions";
 import Step1ServiceSelection from "./components/steps/Step1ServiceSelection";
-import Step2DateTimeSelection from "./components/steps/Step2DateTimeSelection";
 import Step3ProfileSelection from "./components/steps/Step3ProfileSelection";
 import Step4Confirmation from "./components/steps/Step4Confirmation";
 import Step5PaymentMethod from "./components/steps/Step5PaymentMethod";
@@ -85,10 +84,6 @@ function BookingWizardContent() {
     pending,
     viewingProfile,
     setViewingProfile,
-
-    // Slot error
-    slotError,
-    retryLoadSlots,
 
     // Step 4 & 5 props
     appliedVoucher,
@@ -189,36 +184,6 @@ function BookingWizardContent() {
                     setHealthPackageBranchId(pkg.branchId);
                   }
                 }}
-              />
-            )}
-
-            {step === 2 && (
-              <Step2DateTimeSelection
-                specialty={specialty}
-                selectedSpecialtyId={selectedSpecialtyId}
-                selectedBranchId={selectedBranchId}
-                branchName={branchName}
-                directory={directory}
-                specialtyService={specialtyService}
-                dates={dates}
-                date={date}
-                chooseDate={chooseDate}
-                todayStr={new Date().toISOString().split("T")[0]}
-                slots={slots}
-                time={time}
-                selectTimeSlot={selectTimeSlot}
-                doctor={doctor}
-                setDoctor={setDoctor}
-                availableDoctors={availableDoctors}
-                selectedDoctorSlotId={selectedDoctorSlotId}
-                setSelectedDoctorSlotId={setSelectedDoctorSlotId}
-                bookingFlow={bookingFlow}
-                choosesDoctor={choosesDoctor}
-                isHealthPackage={isHealthPackage}
-                healthPackage={healthPackage}
-                onBackToService={() => setStep(1)}
-                slotError={slotError}
-                onRetrySlots={retryLoadSlots}
               />
             )}
 

@@ -46,4 +46,17 @@ export interface AiAgentChatResponse {
   proposedPackages?: PackageCardRecommendation[];
   doctors?: DoctorCardRecommendation[];
   quickSuggestions?: string[];
+  showAppointments?: boolean;
+  paymentStatus?: {
+    appointmentId: string;
+    bookingCode: string | null;
+    appointmentStatus: string;
+    status: string;
+    label: string;
+    invoiceTotal: number | null;
+    paymentAmount: number | null;
+    scope: 'APPOINTMENT' | 'BOOKING_ORDER';
+    checkedAt: string;
+    freshness: 'DATABASE' | 'GATEWAY_SYNCED' | 'GATEWAY_UNAVAILABLE';
+  };
 }

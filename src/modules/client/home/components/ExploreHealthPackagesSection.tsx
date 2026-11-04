@@ -11,7 +11,6 @@ import { ShieldCheck, Clock, Trash2 } from "lucide-react";
 interface ExploreHealthPackagesSectionProps {
   homepage?: HomepageData | null;
   loadingHomepage?: boolean;
-  selectedBranchId?: string;
 }
 
 export default function ExploreHealthPackagesSection({

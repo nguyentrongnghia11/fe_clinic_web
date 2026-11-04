@@ -135,10 +135,7 @@ export default function FeaturedDoctorsSection({
                         {displayName}
                       </h3>
                       <p className="mt-1 text-xs text-slate-500 font-medium">
-                        <span className="text-amber-500 font-bold">
-                          ★ {doctor.ratingAverage.toFixed(1)}
-                        </span>
-                        <span className="mx-1.5">•</span>
+                        {doctor.ratingCount > 0 && <><span className="text-amber-500 font-bold">★ {doctor.ratingAverage.toFixed(1)}</span><span className="mx-1.5">•</span></>}
                         <span>
                           {doctor.experienceYears > 0
                             ? `${doctor.experienceYears} năm kinh nghiệm`
