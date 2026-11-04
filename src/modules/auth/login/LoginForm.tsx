@@ -39,9 +39,43 @@ const LoginForm = () => {
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoggingIn(true);
-    setFormMessage(null);
+  e.preventDefault();
+  setFormMessage(null);
+
+  const account = email.trim();
+
+  if (!account) {
+    setFormMessage({ type: "error", text: "Vui lòng nhập email" });
+    return;
+  }
+
+  if (!account.includes("@")) {
+    setFormMessage({ type: "error", text: "Email không đúng định dạng" });
+    return;
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account)) {
+    setFormMessage({ type: "error", text: "Email không đúng định dạng" });
+    return;
+  }
+
+  if (!password) {
+    setFormMessage({ type: "error", text: "Vui lòng nhập mật khẩu" });
+    return;
+  }
+
+  if (password.length < 8) {
+    setFormMessage({ type: "error", text: "Mật khẩu phải có ít nhất 8 ký tự" });
+    return;
+  }
+
+  if (password.length > 24) {
+    setFormMessage({ type: "error", text: "Mật khẩu phải có từ 8 đến 24 ký tự" });
+    return;
+  }
+
+  setIsLoggingIn(true);
+
 
     try {
       const result = await loginAction({ email, password });
@@ -138,7 +172,7 @@ const LoginForm = () => {
               {/* Email */}
               <div>
                 <label htmlFor="email" className="block text-[11px] font-semibold text-neutral-600 uppercase tracking-wider mb-1.5">
-                  Email hoặc Số điện thoại
+                  Email
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
@@ -147,7 +181,7 @@ const LoginForm = () => {
                     name="username"
                     type="text"
                     autoComplete="username"
-                    placeholder="Nhập email hoặc số điện thoại"
+                    placeholder="Nhập email đăng nhập"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
