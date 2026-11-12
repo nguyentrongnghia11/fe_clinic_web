@@ -93,13 +93,6 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({ doctor, idx, bookingType
               <p className="text-xs font-bold uppercase tracking-wider text-[#28a745] truncate">
                 {specialty?.name ?? "Đa khoa"}
               </p>
-              <div className="flex items-center gap-1 text-xs font-bold text-amber-500 shrink-0 bg-amber-50/90 border border-amber-200/80 px-2 py-0.5 rounded-md">
-                <span>★</span>
-                <span className="text-slate-800">{doctor.ratingAverage?.toFixed(1) ?? "5.0"}</span>
-                {doctor.ratingCount > 0 && (
-                  <span className="text-[10px] text-slate-400 font-medium">({doctor.ratingCount})</span>
-                )}
-              </div>
             </div>
             <h2 className="mt-1 text-base font-bold leading-snug text-slate-900">
               {displayName}

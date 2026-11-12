@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { HomepageData } from "@/modules/client/directory/models/directory.model";
 import ServicePackageCard from "./ServicePackageCard";
+import HorizontalCardList from "./HorizontalCardList";
 import { getBranchSlug, getSpecialtySlug, getServicePackageSlug } from "@/common/utils/slug";
 
 interface SpecialtyPackagesSectionProps {
@@ -14,7 +15,7 @@ export default function SpecialtyPackagesSection({
   homepage,
   loadingHomepage,
 }: SpecialtyPackagesSectionProps) {
-  const packages = (homepage?.specialtyPackages ?? []).slice(0, 4);
+  const packages = (homepage?.specialtyPackages ?? []).slice(0, 12);
 
   return (
     <section className="bg-white py-14">
@@ -39,16 +40,16 @@ export default function SpecialtyPackagesSection({
           </Link>
         </div>
         {loadingHomepage ? (
-          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+          <HorizontalCardList label="Gói khám theo chuyên khoa">
             {[1, 2, 3, 4].map((item) => (
               <div
                 key={item}
                 className="h-80 animate-pulse rounded-lg bg-slate-100 border border-slate-300"
               />
             ))}
-          </div>
+          </HorizontalCardList>
         ) : packages.length ? (
-          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+          <HorizontalCardList label="Gói khám theo chuyên khoa">
             {packages.map((pkg) => {
               const branch = (homepage?.branches ?? []).find((b) => b.id === pkg.branchId);
               const branchSlug = pkg.branchSlug || (branch ? getBranchSlug(branch) : pkg.branchId);
@@ -66,7 +67,7 @@ export default function SpecialtyPackagesSection({
                 />
               );
             })}
-          </div>
+          </HorizontalCardList>
         ) : (
           <p className="rounded-lg border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
             Cơ sở chưa cấu hình gói khám theo chuyên khoa.

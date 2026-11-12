@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import HorizontalCardList from "./HorizontalCardList";
 import type { HomepageData } from "@/modules/client/directory/models/directory.model";
 import { Button } from "@/modules/client/common/components/ui";
 import { getBranchSlug, getDoctorSlug } from "@/common/utils/slug";
@@ -75,7 +76,7 @@ export default function FeaturedDoctorsSection({
   homepage,
   selectedBranchId,
 }: FeaturedDoctorsSectionProps) {
-  const doctors = (homepage?.featuredDoctors ?? []).slice(0, 4);
+  const doctors = (homepage?.featuredDoctors ?? []).slice(0, 8);
 
   if (!doctors.length) return null;
 
@@ -98,11 +99,12 @@ export default function FeaturedDoctorsSection({
             Xem tất cả bác sĩ →
           </Link>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <HorizontalCardList label="Đội ngũ bác sĩ nổi bật">
           {doctors.map((doctor, idx) => {
-            const branch = doctor.branchAssignments.find((item) => item.branch.id === selectedBranchId)?.branch
-              ?? doctor.branchAssignments.find((item) => item.isPrimary)?.branch
-              ?? doctor.branchAssignments[0]?.branch;
+            const branchAssignments = doctor.branchAssignments ?? [];
+            const branch = branchAssignments.find((item) => item.branch.id === selectedBranchId)?.branch
+              ?? branchAssignments.find((item) => item.isPrimary)?.branch
+              ?? branchAssignments[0]?.branch;
             const branchSlug = branch ? getBranchSlug(branch) : "";
             const specialty =
               doctor.specialties.find((item) => item.isPrimary)?.specialty ??
@@ -135,7 +137,6 @@ export default function FeaturedDoctorsSection({
                         {displayName}
                       </h3>
                       <p className="mt-1 text-xs text-slate-500 font-medium">
-                        {doctor.ratingCount > 0 && <><span className="text-amber-500 font-bold">★ {doctor.ratingAverage.toFixed(1)}</span><span className="mx-1.5">•</span></>}
                         <span>
                           {doctor.experienceYears > 0
                             ? `${doctor.experienceYears} năm kinh nghiệm`
@@ -170,7 +171,7 @@ export default function FeaturedDoctorsSection({
               </article>
             );
           })}
-        </div>
+        </HorizontalCardList>
       </div>
     </section>
   );

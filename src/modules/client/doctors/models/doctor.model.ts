@@ -20,8 +20,6 @@ export interface Doctor {
   onlineConsultationFee?: number | string;
   isOnlineConsultationEnabled?: boolean;
   avatarUrl?: string | null;
-  ratingAverage: number;
-  ratingCount: number;
   isFeatured: boolean;
   department?: { id: number; name: string } | null;
   specialties: DoctorSpecialtyAssignment[];

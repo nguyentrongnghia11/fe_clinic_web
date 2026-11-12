@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react"
 import { bookingSubtotal } from "../utils/bookingHelpers"
 import { searchAnalytics } from '@/common/utils/searchAnalytics'
+import { attachAppointmentToAiPendingBooking } from "@/modules/client/ai-assistant/utils/aiBookingHandoff"
 import type { BookingResult, PaymentMethodType, Doctor, SpecialtyService, TimeSlot as Slot } from "../models/booking.model"
 import type { HealthPackage } from "@/modules/client/directory/models/directory.model"
 import {
@@ -87,6 +88,7 @@ export function useBookingPayment({
         heldBooking.current = { key, data: result.data }
         setTicket(result.data.appointmentId)
         setPaymentId(result.data.paymentId)
+        attachAppointmentToAiPendingBooking(result.data.appointmentId)
       }
       return result
     }

@@ -7,6 +7,7 @@ import AiBookingAgentWidget from "./AiBookingAgentWidget"
 
 export default function MedicalChatbotWidget({ hideLauncher = false }: { hideLauncher?: boolean }) {
   const [isOpen, setIsOpen] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const [mounted, setMounted] = useState(false)
   const dialog = useRef<HTMLDivElement>(null)
   const reducedMotion = useReducedMotion()
@@ -64,8 +65,8 @@ export default function MedicalChatbotWidget({ hideLauncher = false }: { hideLau
         <AnimatePresence>
           {isOpen && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : 0.18 }} onClick={() => setIsOpen(false)} className="fixed inset-0 z-[100000] flex items-end justify-end bg-slate-900/25 backdrop-blur-[2px] sm:p-6">
-              <motion.div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="vitacare-chat-title" tabIndex={-1} initial={{ y: reducedMotion ? 0 : 24 }} animate={{ y: 0 }} exit={{ y: reducedMotion ? 0 : 24 }} transition={{ duration: reducedMotion ? 0 : 0.2 }} onClick={event => event.stopPropagation()} className="h-[92dvh] max-h-[780px] w-full overflow-hidden rounded-t-2xl bg-white shadow-2xl outline-none sm:h-[min(740px,calc(100dvh-48px))] sm:w-[480px] sm:rounded-2xl">
-                <AiBookingAgentWidget onClose={() => setIsOpen(false)} />
+              <motion.div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="vitacare-chat-title" tabIndex={-1} initial={{ y: reducedMotion ? 0 : 24 }} animate={{ y: 0 }} exit={{ y: reducedMotion ? 0 : 24 }} transition={{ duration: reducedMotion ? 0 : 0.2 }} onClick={event => event.stopPropagation()} className={"h-dvh w-full overflow-hidden bg-white shadow-2xl outline-none sm:rounded-2xl " + (expanded ? "sm:h-[calc(100dvh-48px)] sm:w-[min(1120px,calc(100vw-48px))]" : "sm:h-[min(860px,90dvh)] sm:w-[min(680px,calc(100vw-48px))]")}>
+                <AiBookingAgentWidget onClose={() => setIsOpen(false)} expanded={expanded} onToggleExpand={() => setExpanded(value => !value)} />
               </motion.div>
             </motion.div>
           )}

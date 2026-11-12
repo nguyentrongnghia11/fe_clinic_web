@@ -7,6 +7,8 @@ import type { PatientProfile } from "../../models/booking.model"
 import { updatePatientProfileAction } from "../../actions/booking.actions"
 import { isSelfProfile } from "../../utils/bookingHelpers"
 import { getWards } from "../../utils/vietnamAddressParser"
+import ProfileHealthFields from "../ProfileHealthFields"
+import { profileHealthPayload, type ProfileHealthInfo } from "../../models/profile-health.model"
 
 interface PatientProfileDetailModalProps {
   profile: PatientProfile | null
@@ -16,7 +18,7 @@ interface PatientProfileDetailModalProps {
   provincesList: Array<{ code: string; name: string }>
 }
 
-interface EditProfileForm {
+interface EditProfileForm extends ProfileHealthInfo {
   fullName?: string
   dateOfBirth?: string
   gender?: "MALE" | "FEMALE" | "OTHER"
@@ -25,8 +27,6 @@ interface EditProfileForm {
   healthInsuranceNumber?: string | null
   provinceCode?: string | null
   provinceName?: string | null
-  districtCode?: string | null
-  districtName?: string | null
   wardCode?: string | null
   wardName?: string | null
   streetAddress?: string | null
@@ -133,8 +133,6 @@ export default function PatientProfileDetailModal({
       healthInsuranceNumber: profile.healthInsuranceNumber || "",
       provinceCode: profile.provinceCode || "",
       provinceName: profile.provinceName || "",
-      districtCode: profile.districtCode || "",
-      districtName: profile.districtName || "",
       wardCode: profile.wardCode || "",
       wardName: profile.wardName || "",
       streetAddress: profile.streetAddress || "",
@@ -144,6 +142,7 @@ export default function PatientProfileDetailModal({
       guardianName: profile.guardianName || "",
       guardianPhone: profile.guardianPhone || "",
       guardianRelationship: profile.guardianRelationship || "",
+      ...profileHealthPayload(profile),
       medicalHistory: profile.medicalHistory || "",
       allergies: profile.allergies || "",
       bloodGroup: profile.bloodGroup || "",
@@ -159,8 +158,6 @@ export default function PatientProfileDetailModal({
       ...prev,
       provinceCode: code,
       provinceName: prov?.name || "",
-      districtCode: "",
-      districtName: "",
       wardCode: "",
       wardName: "",
     }))
@@ -191,8 +188,6 @@ export default function PatientProfileDetailModal({
         healthInsuranceNumber: editForm.healthInsuranceNumber?.trim() || undefined,
         provinceCode: editForm.provinceCode || undefined,
         provinceName: editForm.provinceName || undefined,
-        districtCode: editForm.districtCode || undefined,
-        districtName: editForm.districtName || undefined,
         wardCode: editForm.wardCode || undefined,
         wardName: editForm.wardName || undefined,
         streetAddress: editForm.streetAddress?.trim() || undefined,
@@ -202,6 +197,7 @@ export default function PatientProfileDetailModal({
         guardianName: isMinor ? editForm.guardianName?.trim() || undefined : undefined,
         guardianPhone: isMinor ? editForm.guardianPhone?.trim() || undefined : undefined,
         guardianRelationship: isMinor ? editForm.guardianRelationship || undefined : undefined,
+        ...profileHealthPayload(editForm),
         medicalHistory: editForm.medicalHistory?.trim() || undefined,
         allergies: editForm.allergies?.trim() || undefined,
         bloodGroup: editForm.bloodGroup || undefined,
@@ -432,6 +428,8 @@ export default function PatientProfileDetailModal({
               </div>
             </div>
 
+            <ProfileHealthFields value={profile} gender={profile.gender} />
+
             {/* 3. NGƯỜI GIÁM HỘ (NẾU CÓ) */}
             {(profile.guardianName || profile.guardianPhone) && (
               <div className="border-t border-slate-100 pt-3.5">
@@ -633,6 +631,8 @@ export default function PatientProfileDetailModal({
                     ))}
                   </div>
                 </div>
+                <ProfileHealthFields value={editForm} gender={editForm.gender}
+                  onChange={patch => setEditForm(prev => ({ ...prev, ...patch }))} />
               </div>
             </div>
           </div>

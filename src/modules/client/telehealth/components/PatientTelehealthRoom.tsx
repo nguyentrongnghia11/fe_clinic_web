@@ -315,7 +315,7 @@ export default function PatientTelehealthRoom({
           <div>
             <h2 className="text-xl font-bold text-slate-900">Buổi Tư Vấn Đã Hoàn Tất</h2>
             <p className="text-xs text-slate-500 mt-1">
-              Kết quả buổi khám đã được bác sĩ lưu vào Hồ sơ bệnh án điện tử của bạn.
+              Buổi tư vấn đã kết thúc. Bạn có thể xem lại thời lượng và các tin nhắn đã trao đổi bên dưới.
             </p>
           </div>
 
@@ -333,26 +333,6 @@ export default function PatientTelehealthRoom({
                 </strong>
               </div>
             </div>
-
-            {/* Chẩn đoán */}
-            {sessionHistory?.diagnosis && (
-              <div className="pt-1">
-                <span className="text-slate-700 font-semibold block mb-0.5">Chẩn đoán của Bác sĩ:</span>
-                <p className="text-slate-800 bg-white p-2.5 rounded border border-slate-200 text-xs whitespace-pre-wrap leading-relaxed">
-                  {sessionHistory.diagnosis}
-                </p>
-              </div>
-            )}
-
-            {/* Đơn thuốc */}
-            {sessionHistory?.prescriptionNotes && (
-              <div className="pt-1">
-                <span className="text-slate-700 font-semibold block mb-0.5">Đơn thuốc & Dặn dò điều trị:</span>
-                <p className="text-emerald-800 bg-emerald-50/50 p-2.5 rounded border border-emerald-200 font-mono text-xs whitespace-pre-wrap leading-relaxed">
-                  {sessionHistory.prescriptionNotes}
-                </p>
-              </div>
-            )}
 
             {/* Xem lại lịch sử chat */}
             {sessionHistory?.chatMessages && sessionHistory.chatMessages.length > 0 && (

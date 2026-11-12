@@ -1,34 +1,32 @@
 import { apiClient, unwrapNestResponse } from '@/lib/api-client';
 import { getOrGenerateGuestSessionId } from '@/common/utils/analyticsSession';
 import type {
-  RecommendationPriority,
-  RecommendedPackageItem,
   ProfileRecommendationResponse,
-  HomeRecommendationResponse,
   TrackBehaviorPayload,
+  RecommendationSectionResponse,
+  ProfileRecommendationSectionResponse,
 } from '../models/recommendation.model';
 
 export type {
   RecommendationPriority,
   RecommendedPackageItem,
   ProfileRecommendationResponse,
-  HomeRecommendationResponse,
   TrackBehaviorPayload,
 };
 
 export const recommendationService = {
-  async getHomeRecommendations(params?: {
-    profileId?: string;
-    sessionId?: string;
-  }): Promise<HomeRecommendationResponse> {
-    const activeSessionId = params?.sessionId || (typeof window !== 'undefined' ? getOrGenerateGuestSessionId() : undefined);
-    const { data } = await apiClient.get('/recommendations/home', {
-      params: {
-        ...(params?.profileId ? { profileId: params.profileId } : {}),
-        ...(activeSessionId ? { sessionId: activeSessionId } : {}),
-      },
+  async getProfileRecommendations(profileId: string): Promise<ProfileRecommendationSectionResponse> {
+    const { data } = await apiClient.get(`/recommendations/patient-profile/${encodeURIComponent(profileId)}`, {
+      params: { sessionId: getOrGenerateGuestSessionId() },
     });
-    return unwrapNestResponse<HomeRecommendationResponse>(data);
+    return unwrapNestResponse<ProfileRecommendationSectionResponse>(data);
+  },
+
+  async getBehaviorRecommendations(): Promise<RecommendationSectionResponse> {
+    const { data } = await apiClient.get('/recommendations/behavior', {
+      params: { sessionId: getOrGenerateGuestSessionId() },
+    });
+    return unwrapNestResponse<RecommendationSectionResponse>(data);
   },
 
   async trackBehavior(payload: TrackBehaviorPayload): Promise<{ success: boolean }> {
@@ -47,7 +45,7 @@ export const recommendationService = {
     const { data } = await apiClient.post(
       `/recommendations/patient-profile/${profileId}/refresh`,
       {},
-      {}
+      { timeout: 65_000 }
     );
     return unwrapNestResponse<ProfileRecommendationResponse>(data);
   },

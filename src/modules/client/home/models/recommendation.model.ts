@@ -12,7 +12,20 @@ export interface RecommendedPackageItem {
   priority: RecommendationPriority;
   badge: string;
   clinicalReason: string;
-  sourceType?: 'DROP_OFF' | 'SEARCH_INTENT' | 'RECENT_VIEW' | 'SPECIALTY_INTEREST' | 'PROFILE_AI' | 'POPULAR' | 'BOTH';
+  sourceType?: 'DROP_OFF' | 'SEARCH_INTENT' | 'RECENT_VIEW' | 'PROFILE_AI' | 'POPULAR';
+}
+
+export interface RecommendationSectionResponse {
+  status: 'READY' | 'EMPTY' | 'PENDING';
+  updatedAt: string;
+  fromCache: boolean;
+  packages: RecommendedPackageItem[];
+  trackingToken?: string;
+}
+
+export interface ProfileRecommendationSectionResponse extends RecommendationSectionResponse {
+  profileId: string;
+  profileName?: string;
 }
 
 export interface ProfileRecommendationResponse {
@@ -26,26 +39,8 @@ export interface ProfileRecommendationResponse {
   packages: RecommendedPackageItem[];
 }
 
-export interface HomeRecommendationResponse {
-  profilePackages: RecommendedPackageItem[];
-  behaviorPackages: RecommendedPackageItem[];
-  trackingToken?: string;
-  profileId?: string;
-  profileName?: string;
-  updatedAt: string;
-  source: 'HYBRID' | 'AI_PROFILE' | 'BEHAVIOR' | 'FALLBACK';
-  event?: string;
-  triggerEvent?: string;
-  triggerReason?: string;
-  dataOrigin?: 'CACHE' | 'NEW';
-  isCached?: boolean;
-  fromCache?: boolean;
-  packages: RecommendedPackageItem[];
-}
-
 export interface TrackBehaviorPayload {
   sessionId: string;
   actionType: 'VIEW_PACKAGE';
-  targetSpecialtyId?: number;
   targetPackageId?: string;
 }

@@ -1,8 +1,9 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useAuth } from "@/context/AuthContext"
+import { syncAiPendingBookingOnWizard } from "@/modules/client/ai-assistant/utils/aiBookingHandoff"
 import { useBookingInitQuery } from "./useBookingQueries"
 import { useBookingSelection } from "./useBookingSelection"
 import { useBookingSchedule } from "./useBookingSchedule"
@@ -31,6 +32,13 @@ export function useBookingWizard() {
   const rawDoctorParam = searchParams.get("doctor") || searchParams.get("doctorId")
   const rawBranchParam = searchParams.get("branch") || searchParams.get("branchId") || undefined
   const rawSpecialtyParam = searchParams.get("specialty") || searchParams.get("specialtyId") || undefined
+  const rawServiceParam = searchParams.get("service") || searchParams.get("serviceId") || undefined
+  const rawPackageParam = searchParams.get("package") || searchParams.get("packageId") || undefined
+
+  useEffect(() => {
+    const urlIds = [rawServiceParam, rawPackageParam, rawDoctorParam].filter((value): value is string => Boolean(value))
+    syncAiPendingBookingOnWizard(urlIds)
+  }, [rawServiceParam, rawPackageParam, rawDoctorParam])
 
   const { data: bookingInit, isLoading: loadingBookingInit } = useBookingInitQuery({
     flow: (!urlFlow && !rawDoctorParam) || urlFlow === "all" ? "all" : parseBookingFlow(urlFlow, rawDoctorParam),

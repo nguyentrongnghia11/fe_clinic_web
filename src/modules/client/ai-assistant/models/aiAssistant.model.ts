@@ -17,6 +17,7 @@ export interface PackageCardRecommendation {
   branchId?: string;
   specialtyId?: number;
   bookingMethodCode?: string;
+  branches?: Array<{ id: string; name: string; receptionHours: Array<{ days: number[]; startTime: string; endTime: string }> }>;
 }
 
 export interface AiAgentBookingProposal {
@@ -37,6 +38,13 @@ export interface AiAgentBookingProposal {
   endTime: string;
   fee: number;
 }
+
+export const bookingMethodLabels: Record<string, string> = {
+  CONSULTATION: 'Khám theo bác sĩ',
+  ONLINE_CONSULTATION: 'Khám trực tuyến',
+  SPECIALTY_EXAM: 'Khám chuyên khoa',
+  AFTER_HOURS: 'Khám ngoài giờ',
+};
 
 export interface AiAgentChatResponse {
   sessionId: string;

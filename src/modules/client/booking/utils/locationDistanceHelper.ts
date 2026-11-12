@@ -1,6 +1,6 @@
 /**
  * Bảng tọa độ chuẩn và công thức tính khoảng cách địa lý (Haversine Formula)
- * Cho phép xác định khoảng cách thực tế (km) giữa địa chỉ bệnh nhân và các cơ sở y tế
+ * Ước lượng khoảng cách (km) từ GPS hoặc địa danh nhận diện trong địa chỉ bệnh nhân
  */
 
 export interface GeoCoordinate {
@@ -91,7 +91,6 @@ export function calculateHaversineDistance(
 }
 
 /**
-/**
  * Lấy tọa độ địa lý của một cơ sở y tế.
  * ƯU TIÊN SỐ 1: Đọc trực tiếp từ Database (branch.latitude, branch.longitude)
  * FALLBACK DỰ PHÒNG: Nếu DB chưa có giá trị, dùng tọa độ dự phòng
@@ -133,52 +132,30 @@ export function getBranchCoordinate(branch: {
 }
 
 /**
- * Nhận diện tọa độ quận/huyện của bệnh nhân dựa vào hồ sơ hoặc chuỗi địa chỉ
+ * Nhận diện địa danh từ địa chỉ còn lại; không phụ thuộc cột quận/huyện của hồ sơ.
  */
-export function findPatientCoordinate(profile: any): { coord: GeoCoordinate | null; districtName: string } {
-  if (!profile) return { coord: null, districtName: "" }
+export function findPatientCoordinate(profile: {
+  wardName?: string | null
+  streetAddress?: string | null
+  address?: string | null
+} | null | undefined): { coord: GeoCoordinate | null; locationName: string } {
+  if (!profile) return { coord: null, locationName: "" }
 
-  const districtField = (profile.districtName || "").toLowerCase().trim()
-  const fullAddress = [
-    profile.districtName,
-    profile.wardName,
-    profile.streetAddress,
-    profile.address,
-    profile.provinceName,
-  ]
+  const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[đĐ]/g, "d").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()
+  const fullAddress = normalize([profile.wardName, profile.streetAddress, profile.address]
     .filter(Boolean)
-    .join(" ")
-    .toLowerCase()
+    .join(" "))
+  if (!fullAddress) return { coord: null, locationName: "" }
 
-  // 1. So khớp chính xác với districtName nếu có
-  if (districtField) {
-    for (const d of DISTRICT_CENTROIDS) {
-      if (
-        districtField === d.name.toLowerCase() ||
-        (d.aliases && d.aliases.some((alias) => districtField.includes(alias)))
-      ) {
-        return { coord: d, districtName: d.name }
-      }
-    }
-  }
-
-  // 2. Tìm trong chuỗi địa chỉ đầy đủ
+  // Match whole words so “Quận 1” cannot incorrectly match “Quận 10”.
   for (const d of DISTRICT_CENTROIDS) {
-    if (fullAddress.includes(d.name.toLowerCase())) {
-      return { coord: d, districtName: d.name }
-    }
-    if (d.aliases) {
-      for (const alias of d.aliases) {
-        // Tránh match nhầm các từ ngắn như "q1" khi nó là một phần của từ khác
-        const regex = new RegExp(`\\b${alias}\\b`, "i")
-        if (regex.test(fullAddress) || fullAddress.includes(alias)) {
-          return { coord: d, districtName: d.name }
-        }
-      }
+    if ([d.name, ...(d.aliases || [])].some((name) => ` ${fullAddress} `.includes(` ${normalize(name)} `))) {
+      return { coord: d, locationName: d.name }
     }
   }
 
-  return { coord: null, districtName: profile.districtName || "" }
+  return { coord: null, locationName: "" }
 }
 
 export interface BranchDistanceResult {
@@ -199,14 +176,15 @@ export function calculateBranchDistances(
 ): {
   nearestBranchId: string
   distancesMap: Record<string, BranchDistanceResult>
-  patientDistrict: string
+  patientLocation: string
 } {
   const result: Record<string, BranchDistanceResult> = {}
   let nearestId = ""
   let minDistance = Number.POSITIVE_INFINITY
 
-  const userCoord = customUserCoord || findPatientCoordinate(profile).coord
-  const patientDistrict = customUserCoord ? "Vị trí hiện tại" : findPatientCoordinate(profile).districtName
+  const patientLocationResult = findPatientCoordinate(profile)
+  const userCoord = customUserCoord || patientLocationResult.coord
+  const patientLocation = customUserCoord ? "Vị trí hiện tại" : patientLocationResult.locationName
 
   for (const branch of branches) {
     const branchCoord = getBranchCoordinate(branch)
@@ -242,6 +220,6 @@ export function calculateBranchDistances(
   return {
     nearestBranchId: nearestId,
     distancesMap: result,
-    patientDistrict,
+    patientLocation,
   }
 }

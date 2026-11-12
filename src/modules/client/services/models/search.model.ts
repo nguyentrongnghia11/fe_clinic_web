@@ -17,7 +17,6 @@ export interface SearchDoctorItem {
   specialties: string[];
   experienceYears: number;
   avatarUrl?: string | null;
-  ratingAverage: number;
 }
 
 export interface SearchBranchItem {
@@ -30,6 +29,7 @@ export interface SearchBranchItem {
 
 export interface SearchResponse {
   searchId?: string;
+  behaviorRecorded?: boolean;
   partial?: boolean;
   query: string;
   total: number;

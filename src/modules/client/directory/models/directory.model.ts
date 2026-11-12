@@ -43,8 +43,6 @@ export type Doctor = {
   consultationFee: number | string
   onlineConsultationFee?: number | string
   avatarUrl?: string | null
-  ratingAverage: number
-  ratingCount: number
   isFeatured: boolean
   department?: { id: number; name: string } | null
   specialties: Array<{ isPrimary: boolean; specialty: Specialty }>
@@ -64,6 +62,7 @@ export type BookingMethod = {
 }
 
 export type HealthPackage = {
+  isFeatured?: boolean
   id: string
   branchId: string
   branchSlug?: string | null
@@ -96,6 +95,7 @@ export type HealthPackageSchedule = HealthPackage["schedules"][number]
 export type HealthPackageSlot = HealthPackageSchedule["slots"][number]
 
 export type SpecialtyPackage = {
+  isFeatured?: boolean
   id: string
   branchId: string
   branchSlug?: string | null
@@ -116,11 +116,19 @@ export type NavigationData = {
   branches: Branch[]
 }
 
+export type FeaturedPackage = Pick<HealthPackage,
+  'id' | 'code' | 'slug' | 'name' | 'description' | 'price' | 'branchId' | 'branchSlug'
+> & {
+  viewCount: number
+  specialty?: Specialty | null
+}
+
 export type HomepageData = NavigationData & {
   selectedBranch: Branch | null
   featuredDoctors: Doctor[]
   specialtyPackages: SpecialtyPackage[]
   healthPackages: HealthPackage[]
+  featuredPackages: FeaturedPackage[]
   bookingMethods: BookingMethod[]
   stats: {
     doctorCount: number

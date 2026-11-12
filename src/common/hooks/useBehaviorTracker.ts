@@ -113,7 +113,7 @@ export function useBehaviorTracker() {
       if (!packageId || isInitializing) return;
       const sid = sessionId || getOrGenerateGuestSessionId();
       console.log(
-        '👁️ VIEW_PACKAGE (+2 pts)',
+        'VIEW_PACKAGE',
         'color: #059669; font-weight: bold;',
         { packageId, specialtyId, sessionId: sid }
       );
@@ -142,7 +142,6 @@ export function useBehaviorTracker() {
         sessionId: sid,
         actionType: 'VIEW_PACKAGE',
         targetPackageId: packageId,
-        targetSpecialtyId: specialtyId,
       });
     },
     [sessionId, isInitializing, user?.id]

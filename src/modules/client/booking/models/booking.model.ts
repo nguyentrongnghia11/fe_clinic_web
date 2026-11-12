@@ -46,7 +46,6 @@ export type Doctor = {
   consultationFee: number;
   onlineConsultationFee?: number;
   avatarUrl: string;
-  rating?: number;
 };
 
 export type BookingDoctor = Doctor;
@@ -301,7 +300,7 @@ export type MyAppointment = {
   bookingMethod?: { code: string; name: string } | null;
 };
 
-export type PatientProfile = {
+export type PatientProfile = import('./profile-health.model').ProfileHealthInfo & {
   id: string;
   patientCode?: string;
   fullName: string;
@@ -312,8 +311,6 @@ export type PatientProfile = {
   healthInsuranceNumber?: string;
   provinceCode?: string;
   provinceName?: string;
-  districtCode?: string;
-  districtName?: string;
   wardCode?: string;
   wardName?: string;
   streetAddress?: string;
@@ -333,7 +330,7 @@ export type PatientProfile = {
   isMainProfile: boolean;
 };
 
-export type CreatePatientProfilePayload = {
+export type CreatePatientProfilePayload = import('./profile-health.model').ProfileHealthInfo & {
   fullName: string;
   dateOfBirth: string;
   gender?: 'MALE' | 'FEMALE' | 'OTHER';
@@ -342,8 +339,6 @@ export type CreatePatientProfilePayload = {
   healthInsuranceNumber?: string;
   provinceCode?: string;
   provinceName?: string;
-  districtCode?: string;
-  districtName?: string;
   wardCode?: string;
   wardName?: string;
   streetAddress?: string;

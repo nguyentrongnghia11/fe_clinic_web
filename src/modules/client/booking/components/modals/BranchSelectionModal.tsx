@@ -31,7 +31,7 @@ export default function BranchSelectionModal({
 
   const nearestBranchId = branchDistanceAnalysis.nearestBranchId
   const distancesMap = branchDistanceAnalysis.distancesMap
-  const patientDistrict = branchDistanceAnalysis.patientDistrict
+  const patientLocation = branchDistanceAnalysis.patientLocation
 
   if (!isOpen) return null
 
@@ -60,9 +60,9 @@ export default function BranchSelectionModal({
 
         <div className="mb-3 px-1 flex items-center justify-between gap-2 flex-wrap">
           <p className="text-[11px] text-slate-500">
-            {patientDistrict ? (
+            {patientLocation ? (
               <>
-                Khoảng cách tính từ địa chỉ: <strong className="text-slate-800">{patientDistrict}</strong>
+                Khoảng cách tính từ địa chỉ: <strong className="text-slate-800">{patientLocation}</strong>
               </>
             ) : (
               "Khoảng cách địa lý thực tế đến từng cơ sở"
