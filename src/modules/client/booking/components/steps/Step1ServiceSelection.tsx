@@ -5,7 +5,6 @@ import { searchAnalytics } from '@/common/utils/searchAnalytics'
 import { Lock } from "lucide-react"
 import type { Doctor, SpecialtyService, TimeSlot as Slot } from "../../models/booking.model"
 import { getDoctorName } from "../../utils/bookingHelpers"
-import { calculateBranchDistances } from "../../utils/locationDistanceHelper"
 
 import CalendarPickerModal from "../modals/CalendarPickerModal"
 import SpecialtySelectionModal from "../modals/SpecialtySelectionModal"
@@ -201,11 +200,6 @@ export default function Step1ServiceSelection({
   }, [slots])
 
 
-  // 3. Tính khoảng cách địa lý
-  const branchDistanceAnalysis = useMemo(() => {
-    return calculateBranchDistances(activeProfile, appointmentBranches, null)
-  }, [activeProfile, appointmentBranches])
-
   // 4. Các giai đoạn hoàn thành (Progressive disclosure)
   const isDoctorFlow = bookingFlow === "doctor" || Boolean(choosesDoctor)
   const isHealthPackage = bookingFlow === "health-package" || Boolean(isHealthPackageProp)
@@ -261,8 +255,6 @@ export default function Step1ServiceSelection({
         branchName={branchName}
         appointmentBranches={appointmentBranches}
         directory={directory}
-        distancesMap={branchDistanceAnalysis.distancesMap}
-        nearestBranchId={branchDistanceAnalysis.nearestBranchId}
         onOpenBranchModal={() => setOpenBranchModal(true)}
       />
 
@@ -382,7 +374,6 @@ export default function Step1ServiceSelection({
         appointmentBranches={appointmentBranches}
         selectedBranchId={selectedBranchId}
         chooseBranch={chooseBranch}
-        activeProfile={activeProfile}
       />
 
       {/* 7. MODAL LỊCH THÁNG */}

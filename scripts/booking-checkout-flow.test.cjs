@@ -37,6 +37,124 @@ function elements(tree, predicate) {
   return [...(predicate(tree) ? [tree] : []), ...elements(tree.props?.children, predicate)];
 }
 
+for (const sent of [true, false]) test(`chat composer isolates typing and ${sent ? 'clears a sent draft' : 'restores a failed draft'}`, async () => {
+  const h = hooks();
+  h.react.useLayoutEffect = h.react.useEffect;
+  const Component = load('../ai-assistant/components/AiChatComposer.tsx', { react: h.react }, {
+    window: {}, requestAnimationFrame: callback => callback(),
+  }).default;
+  let finish;
+  const calls = [], errors = [];
+  const props = { disabled: false, expanded: false, onError: text => errors.push(text),
+    onSend: text => { calls.push(text); return new Promise(resolve => { finish = resolve; }); } };
+  let tree = h.render(Component, props);
+  for (const value of ['kh', 'khám sáng mai']) {
+    elements(tree, node => node.type === 'textarea')[0].props.onChange({ target: { value } });
+    tree = h.render(Component, props);
+  }
+  assert.equal(calls.length, 0);
+  assert.equal(errors.length, 0);
+  tree.props.onSubmit({ preventDefault() {} });
+  tree.props.onSubmit({ preventDefault() {} });
+  assert.deepEqual(calls, ['khám sáng mai']);
+  assert.equal(elements(h.render(Component, { ...props, disabled: true }), node => node.type === 'textarea')[0].props.disabled, true);
+  finish(sent);
+  await new Promise(setImmediate);
+  assert.equal(elements(h.render(Component, props), node => node.type === 'textarea')[0].props.value, sent ? '' : 'khám sáng mai');
+  tree = h.render(Component, props);
+  tree.props.onReset();
+  assert.equal(elements(h.render(Component, props), node => node.type === 'textarea')[0].props.value, '');
+  assert.equal(calls.length, 1);
+});
+
+for (const validAccount of [true, false]) test(`cancel confirmation checks the bank once and ${validAccount ? 'then cancels' : 'stops on lookup failure'}`, async () => {
+  const h = hooks(), calls = [], completed = [];
+  const Component = load('../users/components/ProfileAppointments.tsx', {
+    react: h.react,
+    '@/modules/client/booking/actions/booking.actions': {
+      getBanksAction: async () => ({ success: true, data: [{ bin: '970422', code: 'MB', shortName: 'MBBank', name: 'MB' }] }),
+      lookupBankAccountAction: async (bin, number) => {
+        calls.push(['lookup', bin, number]);
+        return validAccount ? { success: true, data: { accountName: ' NGUYEN VAN A ' } } : { success: false, error: 'Không tìm thấy tài khoản' };
+      },
+      cancelMyAppointmentAction: async (id, reason, bank) => { calls.push(['cancel', id, bank.accountName, bank.accountNumber]); return { success: true, data: { message: 'Đã hủy' } }; },
+    },
+  }).CancelAppointmentModal;
+  const props = { item: { id: 'appointment', bookingCode: 'BK1', invoiceStatus: 'PAID', appointmentDate: '2026-11-13', patient: { fullName: 'Nguyễn Văn A' } }, onClose() {}, onSuccess: text => completed.push(text), embedded: true };
+  h.render(Component, props);
+  await new Promise(setImmediate);
+  let tree = h.render(Component, props);
+  elements(tree, node => node.type === 'input' && node.props.placeholder === 'Nhập số tài khoản...')[0].props.onChange({ target: { value: '12345678' } });
+  tree = h.render(Component, props);
+  assert.equal(calls.length, 0, 'typing must not call the lookup service');
+  const confirm = elements(tree, node => node.type === 'button' && node.props.children === 'Xác nhận hủy lịch')[0];
+  assert.equal(confirm.props.disabled, false);
+  await Promise.all([confirm.props.onClick(), confirm.props.onClick()]);
+  assert.equal(calls.filter(call => call[0] === 'lookup').length, 1);
+  assert.equal(calls.filter(call => call[0] === 'cancel').length, validAccount ? 1 : 0);
+  assert.equal(completed.length, validAccount ? 1 : 0);
+  if (validAccount) assert.deepEqual(calls[1], ['cancel', 'appointment', 'NGUYEN VAN A', '12345678']);
+});
+
+test('AI handoff preserves online consultation when opening the booking form', () => {
+  const helpers = load('utils/bookingHelpers.ts', {}, { URLSearchParams });
+  const online = new URL(helpers.doctorBookingHref('doctor', 'branch', 'ONLINE_CONSULTATION'), 'https://clinic.example');
+  assert.equal(online.searchParams.get('type'), 'online-consultation');
+  assert.equal(online.searchParams.get('doctor'), 'doctor');
+  assert.equal(online.searchParams.get('branch'), 'branch');
+  assert.equal(new URL(helpers.doctorBookingHref('doctor'), 'https://clinic.example').searchParams.get('type'), 'doctor');
+});
+
+test('AI handoff carries date and period without inventing a specific time', () => {
+  const helpers = load('utils/bookingHelpers.ts', {}, { URLSearchParams });
+  const preferences = { date: '2026-11-13', period: 'MORNING', startTime: null };
+  const url = new URL(helpers.packageBookingHref('SPECIALTY_EXAM', 'package', 'branch', '1', preferences), 'https://clinic.example');
+  assert.equal(url.searchParams.get('date'), '2026-11-13');
+  assert.equal(url.searchParams.get('period'), 'MORNING');
+  assert.equal(url.searchParams.has('time'), false);
+  const exact = new URL(helpers.packageBookingHref('SPECIALTY_EXAM', 'package', 'branch', '1', { ...preferences, startTime: '09:00' }), 'https://clinic.example');
+  assert.equal(exact.searchParams.get('time'), '09:00');
+});
+
+test('AI handoff only consumes a success for its explicitly bound appointment', () => {
+  const storage = new Map();
+  const sessionStorage = { getItem: key => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) };
+  const handoff = load('../ai-assistant/utils/aiBookingHandoff.ts', {}, { sessionStorage });
+  handoff.markAiPendingBooking({ serviceId: 'service' });
+  assert.equal(handoff.consumeAiPendingBookingForResult('unrelated-appointment'), null);
+  handoff.attachAppointmentToAiPendingBooking('new-appointment');
+  assert.equal(handoff.consumeAiPendingBookingForResult('unrelated-appointment'), null);
+  assert.equal(handoff.consumeAiPendingBookingForResult('new-appointment').appointmentId, 'new-appointment');
+  assert.equal(handoff.consumeAiPendingBookingForResult('new-appointment'), null);
+  handoff.markAiPendingBooking({ serviceId: 'service' });
+  handoff.attachAppointmentToAiPendingBooking('old-appointment');
+  handoff.syncAiPendingBookingOnWizard(['different-service']);
+  assert.equal(handoff.consumeAiPendingBookingForResult('old-appointment'), null);
+});
+
+test('AI handoff filters the requested period and lets the user explicitly change it', () => {
+  const h = hooks();
+  const Component = load('components/steps/step1/Step1TimeSlots.tsx', {
+    react: h.react, 'next/navigation': { useSearchParams: () => new URLSearchParams('period=MORNING') },
+  }).default;
+  const props = { isStage3Complete: true, isStage4Complete: false, isHealthPackage: false,
+    isDoctorFlow: false, slots: [
+      { id: 'morning', startTime: '09:00', endTime: '09:30', period: 'MORNING', capacity: 5, remainingCapacity: 2 },
+      { id: 'afternoon', startTime: '14:00', endTime: '14:30', period: 'AFTERNOON', capacity: 5, remainingCapacity: 2 },
+    ], time: '', currentSlotDoctors: [], doctor: null, selectTimeSlot() {} };
+  let tree = h.render(Component, props);
+  const slotButtons = value => elements(value, node => node.type === 'button' && node.props['aria-pressed'] !== undefined);
+  assert.equal(slotButtons(tree).length, 1);
+  assert.equal(slotButtons(tree)[0].key, 'morning');
+  elements(tree, node => node.type === 'select')[0].props.onChange({ target: { value: '' } });
+  tree = h.render(Component, props);
+  assert.equal(slotButtons(tree).length, 2);
+  const empty = h.render(Component, { ...props, slots: [props.slots[1]] });
+  elements(empty, node => node.type === 'select')[0].props.onChange({ target: { value: 'MORNING' } });
+  assert.equal(elements(h.render(Component, { ...props, slots: [props.slots[1]] }), node => node.props?.role === 'status').length, 1);
+});
+
 test('family booking waits for auth, redirects guests with the return URL, and mounts only for signed-in users', () => {
   for (const query of ['type=family&branch=east', 'flow=family']) {
     for (const state of [

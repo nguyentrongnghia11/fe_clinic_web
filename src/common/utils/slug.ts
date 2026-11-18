@@ -15,7 +15,7 @@ export function toSlug(str: string): string {
 }
 
 export type SlugBranch = {
-  id: string;
+  id: string | number;
   code?: string | null;
   name?: string | null;
   slug?: string | null;
@@ -29,7 +29,7 @@ export function getBranchSlug(branch: SlugBranch): string {
   if (branch.slug && branch.slug.trim()) return branch.slug.trim().toLowerCase();
   if (branch.code && branch.code.trim()) return toSlug(branch.code);
   if (branch.name && branch.name.trim()) return toSlug(branch.name);
-  return branch.id;
+  return String(branch.id);
 }
 
 /**
@@ -40,7 +40,7 @@ export function findBranchBySlugOrId<T extends SlugBranch>(branches: T[] | undef
   const cleanParam = param.trim().toLowerCase();
 
   return (
-    branches.find((b) => b.id.toLowerCase() === cleanParam) ||
+    branches.find((b) => String(b.id).toLowerCase() === cleanParam) ||
     branches.find((b) => getBranchSlug(b) === cleanParam) ||
     branches.find((b) => b.code && b.code.trim().toLowerCase() === cleanParam) ||
     branches.find((b) => b.name && toSlug(b.name) === cleanParam) ||
@@ -74,7 +74,7 @@ export function findSpecialtyBySlugOrId<T extends SlugSpecialty>(specialties: T[
 }
 
 export type SlugServicePackage = {
-  id: string;
+  id: string | number;
   slug?: string | null;
   code?: string | null;
   name?: string | null;
@@ -84,7 +84,7 @@ export function getServicePackageSlug(pkg: SlugServicePackage): string {
   if (pkg.slug && pkg.slug.trim()) return pkg.slug.trim().toLowerCase();
   if (pkg.code && pkg.code.trim()) return toSlug(pkg.code);
   if (pkg.name && pkg.name.trim()) return toSlug(pkg.name);
-  return pkg.id;
+  return String(pkg.id);
 }
 
 export function findServicePackageBySlugOrId<T extends SlugServicePackage>(packages: T[] | undefined | null, param: string | null | undefined): T | null {
@@ -92,7 +92,7 @@ export function findServicePackageBySlugOrId<T extends SlugServicePackage>(packa
   const cleanParam = param.trim().toLowerCase();
 
   return (
-    packages.find((p) => p.id.toLowerCase() === cleanParam) ||
+    packages.find((p) => String(p.id).toLowerCase() === cleanParam) ||
     packages.find((p) => getServicePackageSlug(p) === cleanParam) ||
     packages.find((p) => p.slug && p.slug.trim().toLowerCase() === cleanParam) ||
     packages.find((p) => p.code && p.code.trim().toLowerCase() === cleanParam) ||
@@ -102,7 +102,7 @@ export function findServicePackageBySlugOrId<T extends SlugServicePackage>(packa
 }
 
 export type SlugDoctor = {
-  id: string;
+  id: string | number;
   slug?: string | null;
   displayName?: string | null;
   fullName?: string | null;
@@ -120,10 +120,10 @@ export function getDoctorSlug(doctor: SlugDoctor): string {
   const rawName = (doctor.displayName || doctor.fullName || `${doctor.lastName || ''} ${doctor.firstName || ''}`).trim();
   if (rawName) {
     const slug = toSlug(rawName);
-    if (!slug) return doctor.id;
+    if (!slug) return String(doctor.id);
     return slug.startsWith('bs-') || slug.startsWith('bac-si-') ? slug : `bs-${slug}`;
   }
-  return doctor.id;
+  return String(doctor.id);
 }
 
 /**
@@ -135,7 +135,7 @@ export function findDoctorBySlugOrId<T extends SlugDoctor>(doctors: T[] | undefi
   const paramWithoutBs = cleanParam.replace(/^(bs-|bac-si-)/, '');
 
   return (
-    doctors.find((d) => d.id.toLowerCase() === cleanParam) ||
+    doctors.find((d) => String(d.id).toLowerCase() === cleanParam) ||
     doctors.find((d) => getDoctorSlug(d) === cleanParam) ||
     doctors.find((d) => d.slug && d.slug.trim().toLowerCase() === cleanParam) ||
     doctors.find((d) => {

@@ -7,6 +7,7 @@ import { formatDoctorDisplayName } from "@/modules/client/doctors/components/Doc
 
 export interface Step5PaymentMethodProps {
   isHealthPackage: boolean
+  selectedBranchId?: string
   bookingMethodCode?: string
   healthPackage: HealthPackage | null
   healthPackageSchedule: HealthPackageSchedule | null
@@ -34,6 +35,7 @@ const PAYMENT_OPTIONS = [
 
 export default function Step5PaymentMethod({
   isHealthPackage,
+  selectedBranchId,
   bookingMethodCode,
   healthPackage,
   healthPackageSchedule,
@@ -66,9 +68,9 @@ export default function Step5PaymentMethod({
     ? "Gói khám sức khỏe"
     : (doctor as any)?.specialties?.[0]?.specialty?.name || (doctor as any)?.specialtyName || (doctor as any)?.specialty?.name || specialtyService?.name || "Khoa khám bệnh"
 
-  const displayBranch = branchName((isHealthPackage ? healthPackage?.branchId : doctor?.branchId) || "")
+  const displayBranch = branchName(selectedBranchId || (isHealthPackage ? healthPackage?.branchId : doctor?.branchId) || "")
   const roomName = isOnline ? "Tư vấn trực tuyến qua video"
-    : isHealthPackage ? healthPackageSchedule?.room?.name || "Phòng khám được cơ sở bố trí"
+    : isHealthPackage ? "Giờ tiếp nhận, nhân viên điều phối khi bạn đến"
     : selectedSlot?.room?.name || "Phòng khám được cơ sở bố trí"
 
   const avatarSrc = doctor?.avatarUrl || "https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80"

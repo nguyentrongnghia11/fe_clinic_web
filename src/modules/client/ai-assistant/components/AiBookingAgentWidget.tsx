@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import ReactMarkdown from "react-markdown"
 import axios from "axios"
-import { ArrowUp, Loader2, Maximize2, Mic, MicOff, Minimize2, RotateCcw, X } from "lucide-react"
+import { Loader2, Maximize2, Minimize2, RotateCcw, X } from "lucide-react"
 import { useAuth } from "@/context/AuthContext"
-import { bookingSelectionHref, packageBookingHref } from "../../booking/utils/bookingHelpers"
-import { sendAiMessage } from "../services/aiChatService"
+import { bookingSelectionHref, doctorBookingHref, packageBookingHref } from "../../booking/utils/bookingHelpers"
+import { sendAiMessageStream } from "../services/aiChatService"
 import { bookingMethodLabels, type AiAgentChatResponse, type PackageCardRecommendation } from "../models/aiAssistant.model"
 import {
   AI_CHAT_BOOKING_SUCCESS_EVENT,
@@ -16,23 +16,14 @@ import {
   formatAiBookingSuccessMessage,
   markAiPendingBooking,
 } from "../utils/aiBookingHandoff"
-import AiMyAppointments from './AiMyAppointments'
 import AiPaymentStatusCard from './AiPaymentStatusCard'
+import AiAppointmentList from './AiAppointmentList'
+import AiChatComposer, { CHAT_COMPOSER_FORM_ID } from './AiChatComposer'
 import AppointmentSummaryCard from '../../booking/components/AppointmentSummaryCard'
+import { formatDoctorDisplayName } from '../../doctors/components/DoctorCard'
 
-type Message = { id: string; sender: "user" | "agent"; text: string; response?: AiAgentChatResponse }
-type SpeechInput = {
-  lang: string
-  interimResults: boolean
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
-  onerror: ((event: { error: string }) => void) | null
-  onend: (() => void) | null
-  start(): void
-  stop(): void
-  abort(): void
-}
-
-const suggestions = ["Tìm bác sĩ phù hợp", "Xem lịch khám trống", "Tư vấn khám trực tuyến"]
+type Message = { id: string; sender: "user" | "agent"; text: string; response?: AiAgentChatResponse; kind?: 'appointment-action' }
+const suggestions = ["Tìm gói khám", "Tìm bác sĩ trực tuyến", "Xem lịch đã đặt"]
 const money = (value: number) => value.toLocaleString("vi-VN", { style: "currency", currency: "VND" })
 const receptionDayLabel = (days: number[]) => days.length === 7 ? "Hằng ngày"
   : days.length ? days.map(day => day === 0 ? "Chủ nhật" : `Thứ ${day + 1}`).join(", ") : "Chưa mở lịch tiếp nhận"
@@ -52,8 +43,41 @@ const receptionHoursLabel = (hours: BranchReception["receptionHours"]) => {
   const sameDays = hours.every(item => JSON.stringify(item.days) === JSON.stringify(hours[0]?.days))
   return hours.map(item => `${sameDays ? "" : receptionDayLabel(item.days) + ": "}${item.startTime}–${item.endTime}`).join(" · ")
 }
-const iconClass = "grid h-9 w-9 shrink-0 place-items-center rounded-xl transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40"
-const packageBookingClass = "inline-flex min-h-9 items-center justify-center rounded-lg bg-[var(--color-brand-dark)] px-3 py-2 text-xs font-semibold text-white transition hover:brightness-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-40 aria-disabled:opacity-40"
+const iconClass = "h-9 w-9 shrink-0 place-items-center rounded-xl transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40 disabled:cursor-not-allowed"
+const packageBookingClass = "inline-flex min-h-9 items-center justify-center rounded-lg bg-[var(--color-brand-dark)] px-3 py-2 text-xs font-semibold text-white transition hover:brightness-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-40 aria-disabled:opacity-40"
+const MAX_CHAT_MESSAGES = 30
+
+function BookingActionLink({ href, serviceId, packageName, sessionId, onClose }: {
+  href: string
+  serviceId: string
+  packageName?: string
+  sessionId?: string
+  onClose: () => void
+}) {
+  return (
+    <Link
+      href={href}
+      onClick={() => {
+        markAiPendingBooking({ serviceId, packageName, sessionId })
+        onClose()
+      }}
+      className={packageBookingClass}
+    >
+      Đặt lịch
+    </Link>
+  )
+}
+
+function DoctorAvatar({ name, avatarUrl }: { name: string; avatarUrl?: string | null }) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const source = avatarUrl?.trim() || null
+  const initials = name.trim().split(/\s+/).slice(-2).map(part => part[0]).join('').toUpperCase()
+  return <div className="flex h-20 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100 sm:h-24 sm:w-20">
+    {source && source !== failedUrl
+      ? <img src={source} alt={`Ảnh bác sĩ ${name}`} loading="lazy" onError={() => setFailedUrl(source)} className="h-full w-full object-cover object-top" />
+      : <span role="img" aria-label={`Chưa có ảnh bác sĩ ${name}`} className="text-lg font-semibold text-slate-500">{initials || 'BS'}</span>}
+  </div>
+}
 
 const chatErrorMessage = (error: unknown): string => {
   if (axios.isAxiosError(error)) {
@@ -74,33 +98,24 @@ export default function AiBookingAgentWidget({ onClose, expanded = false, onTogg
 }) {
   const { user, isInitializing } = useAuth()
   const [messages, setMessages] = useState<Message[]>([])
-  const [input, setInput] = useState("")
   const [pending, setPending] = useState<"chat" | null>(null)
   const [error, setError] = useState("")
-  const [listening, setListening] = useState(false)
-  const [speechSupported, setSpeechSupported] = useState(false)
-  const [managementOpen, setManagementOpen] = useState(false)
   const [hydrated, setHydrated] = useState(false)
   const previousOwner = useRef<string | null | undefined>(undefined)
   const skipSave = useRef(false)
   const session = useRef<string | undefined>(undefined)
   const generation = useRef(0)
   const busy = useRef(false)
-  const speech = useRef<SpeechInput | null>(null)
   const scroll = useRef<HTMLDivElement>(null)
-  const textarea = useRef<HTMLTextAreaElement>(null)
+  const storageTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   function reset() {
     generation.current++
     session.current = undefined
     busy.current = false
-    speech.current?.abort()
-    setListening(false)
     setMessages([])
-    setInput("")
     setPending(null)
     setError("")
-    setManagementOpen(false)
     clearAiPendingBooking()
     try { sessionStorage.removeItem('vitacare-ai-chat') } catch {}
   }
@@ -114,7 +129,7 @@ export default function AiBookingAgentWidget({ onClose, expanded = false, onTogg
         const saved = JSON.parse(sessionStorage.getItem('vitacare-ai-chat') || 'null')
         if (saved && (saved.owner === owner || saved.owner === null) && Array.isArray(saved.messages)) {
           session.current = saved.sessionId
-          setMessages(saved.messages)
+          setMessages(saved.messages.slice(-MAX_CHAT_MESSAGES))
         }
       } catch {}
     } else if (previousOwner.current !== null && previousOwner.current !== owner) {
@@ -129,10 +144,9 @@ export default function AiBookingAgentWidget({ onClose, expanded = false, onTogg
     const applySuccessNotification = () => {
       const notification = consumeAiBookingSuccess()
       if (!notification) return
-      setManagementOpen(false)
       setMessages(previous => previous.some(item => item.id === notification.id)
         ? previous
-        : [...previous, { id: notification.id, sender: "agent", text: formatAiBookingSuccessMessage(notification) }])
+        : [...previous, { id: notification.id, sender: "agent" as const, text: formatAiBookingSuccessMessage(notification) }].slice(-MAX_CHAT_MESSAGES))
     }
     applySuccessNotification()
     window.addEventListener(AI_CHAT_BOOKING_SUCCESS_EVENT, applySuccessNotification)
@@ -142,7 +156,17 @@ export default function AiBookingAgentWidget({ onClose, expanded = false, onTogg
   useEffect(() => {
     if (skipSave.current) { skipSave.current = false; return }
     if (!hydrated || isInitializing) return
-    try { sessionStorage.setItem('vitacare-ai-chat', JSON.stringify({ owner: user?.id || null, sessionId: session.current, messages })) } catch {}
+    if (storageTimer.current) clearTimeout(storageTimer.current)
+    storageTimer.current = setTimeout(() => {
+      try {
+        sessionStorage.setItem('vitacare-ai-chat', JSON.stringify({
+          owner: user?.id || null, sessionId: session.current, messages: messages.slice(-MAX_CHAT_MESSAGES),
+        }))
+      } catch {}
+    }, 300)
+    return () => {
+      if (storageTimer.current) clearTimeout(storageTimer.current)
+    }
   }, [messages, hydrated, user?.id, isInitializing])
 
   useEffect(() => () => { generation.current++ }, [])
@@ -151,127 +175,83 @@ export default function AiBookingAgentWidget({ onClose, expanded = false, onTogg
     scroll.current?.scrollTo({ top: scroll.current.scrollHeight, behavior: "smooth" })
   }, [messages, pending])
 
-  useEffect(() => {
-    if (!textarea.current) return
-    textarea.current.style.height = "auto"
-    textarea.current.style.height = Math.min(textarea.current.scrollHeight, 112) + "px"
-  }, [input, managementOpen])
-
-  useEffect(() => {
-    const browser = window as typeof window & {
-      SpeechRecognition?: new () => SpeechInput
-      webkitSpeechRecognition?: new () => SpeechInput
-    }
-    const Recognition = browser.SpeechRecognition || browser.webkitSpeechRecognition
-    if (!Recognition) return
-    const recognition = new Recognition()
-    recognition.lang = "vi-VN"
-    recognition.interimResults = true
-    recognition.onresult = event => {
-      setInput(Array.from(event.results, result => result[0].transcript).join("").slice(0, 1000))
-    }
-    recognition.onerror = event => {
-      setListening(false)
-      if (event.error === "aborted") return
-      setError("Không nhận được giọng nói. Bạn có thể kiểm tra quyền micro hoặc nhập tin nhắn.")
-    }
-    recognition.onend = () => setListening(false)
-    speech.current = recognition
-    setSpeechSupported(true)
-    return () => {
-      recognition.onresult = null
-      recognition.onerror = null
-      recognition.onend = null
-      recognition.abort()
-    }
-  }, [])
-
-  function toggleSpeech() {
-    if (listening) {
-      speech.current?.stop()
-      setListening(false)
-      return
-    }
-    try {
-      setError("")
-      speech.current?.start()
-      setListening(true)
-    } catch {
-      setError("Chưa thể bật micro. Vui lòng thử lại hoặc nhập tin nhắn.")
-    }
-  }
-
-  function appendResponse(response: AiAgentChatResponse) {
-    if (response.showAppointments) setManagementOpen(true)
+  function appendResponse(response: AiAgentChatResponse, messageId?: string) {
     session.current = response.sessionId
-    setMessages(previous => [...previous, { id: crypto.randomUUID(), sender: "agent", text: response.message, response }])
+    setMessages(previous => {
+      const next = messageId
+        ? previous.map(item => item.id === messageId ? { ...item, text: response.message, response } : item)
+        : [...previous, { id: crypto.randomUUID(), sender: "agent" as const, text: response.message, response }]
+      return next.slice(-MAX_CHAT_MESSAGES)
+    })
   }
 
-  async function send(text = input, paymentAppointmentId?: string) {
+  async function send(text: string, paymentAppointmentId?: string): Promise<boolean> {
     text = text.trim()
-    if (!text || busy.current) return
-    if (paymentAppointmentId) {
-      setManagementOpen(false)
-    }
+    if (!text || busy.current) return false
     busy.current = true
     const current = generation.current
-    speech.current?.abort()
-    setListening(false)
-    setInput("")
     setError("")
     setPending("chat")
-    setMessages(previous => [...previous, { id: crypto.randomUUID(), sender: "user", text }])
+    const streamedMessageId = crypto.randomUUID()
+    setMessages(previous => [
+      ...previous,
+      { id: crypto.randomUUID(), sender: "user" as const, text },
+      { id: streamedMessageId, sender: "agent" as const, text: "" },
+    ].slice(-MAX_CHAT_MESSAGES))
     try {
-      const response = await sendAiMessage(text, session.current, paymentAppointmentId)
-      if (current === generation.current) appendResponse(response)
+      const response = await sendAiMessageStream(
+        text,
+        session.current,
+        paymentAppointmentId,
+        delta => setMessages(previous => previous.map(item => item.id === streamedMessageId
+          ? { ...item, text: item.text + delta } : item)),
+      )
+      if (current !== generation.current) return false
+      appendResponse(response, streamedMessageId)
+      return true
     } catch (cause) {
       if (current === generation.current) {
         setError(chatErrorMessage(cause))
-        setInput(text)
       }
+      return false
     } finally {
       if (current === generation.current) {
         busy.current = false
         setPending(null)
-        textarea.current?.focus()
       }
     }
   }
 
-  const latestAgent = messages.findLast(message => message.sender === "agent")?.id
+  const latestAgent = messages.findLast(message => message.sender === "agent" && message.kind !== 'appointment-action')?.id
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-white text-slate-800">
       <header className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
         <img src="/imgs/logo/logo_favicon.png" alt="" className="h-11 w-11 shrink-0 object-contain" />
         <div className="min-w-0 flex-1">
-          <h2 id="vitacare-chat-title" className="text-base font-semibold tracking-tight text-slate-900">Trợ lý VitaCare</h2>
+          <h2 id="vitacare-chat-title" className="text-base font-semibold tracking-tight text-slate-900">Trợ lý đặt lịch VitaCare</h2>
           <p className="mt-0.5 text-xs text-slate-500">Hỗ trợ bạn tìm và đặt lịch khám</p>
         </div>
-        <button type="button" onClick={reset} disabled={!!pending || !messages.length} title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới" className={iconClass + " text-slate-500 hover:bg-slate-100"}>
+        <button type="reset" form={CHAT_COMPOSER_FORM_ID} onClick={reset} disabled={!!pending || !messages.length} title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới" className={iconClass + " grid text-slate-500 hover:bg-slate-100"}>
           <RotateCcw className="h-4 w-4" />
         </button>
         {onToggleExpand && <button type="button" onClick={onToggleExpand} aria-label={expanded ? "Thu gọn khung chat" : "Mở rộng khung chat"} title={expanded ? "Thu gọn" : "Mở rộng"} className={iconClass + " hidden text-slate-500 hover:bg-slate-100 sm:grid"}>
           {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
         </button>}
-        <button type="button" onClick={onClose} aria-label="Đóng trò chuyện" className={iconClass + " text-slate-500 hover:bg-slate-100"}>
+        <button type="button" onClick={onClose} aria-label="Đóng trò chuyện" className={iconClass + " grid text-slate-500 hover:bg-slate-100"}>
           <X className="h-5 w-5" />
         </button>
       </header>
-      <nav aria-label="Chức năng trợ lý" className="flex shrink-0 gap-2 border-b border-slate-100 px-4 py-2 text-xs">
-        <button type="button" disabled={!!pending} aria-pressed={!managementOpen} onClick={() => setManagementOpen(false)} className={'rounded-xl px-3 py-2 font-semibold disabled:opacity-40 ' + (!managementOpen ? 'bg-brand/5 text-[var(--color-brand-dark)]' : 'text-slate-500')}>Trò chuyện</button>
-        <button type="button" disabled={!!pending} aria-pressed={managementOpen} onClick={() => setManagementOpen(true)} className={'rounded-xl px-3 py-2 font-semibold disabled:opacity-40 ' + (managementOpen ? 'bg-brand/5 text-[var(--color-brand-dark)]' : 'text-slate-500')}>Lịch hẹn của tôi</button>
-      </nav>
 
-      <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-slate-50/60 px-4 py-6 sm:px-6">
-        {managementOpen ? <AiMyAppointments key={user?.id || 'guest'} /> : !messages.length ? (
+      <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] bg-slate-50/60 px-4 py-6 sm:px-6">
+        {!messages.length ? (
           <div className="flex min-h-full flex-col justify-center pb-8">
             <span className="mb-5 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--color-brand-dark)]">Chào bạn, mình là VitaCare</span>
-            <h3 className="max-w-xs text-[28px] font-semibold leading-tight tracking-tight text-slate-900">Bạn muốn khám gì<br />hôm nay?</h3>
-            <p className="mt-4 max-w-sm text-sm leading-6 text-slate-500">Cho mình biết nhu cầu khám, thời gian hoặc bác sĩ bạn muốn gặp. Mình sẽ giúp bạn tìm lịch phù hợp.</p>
+            <h3 className="max-w-xs text-[28px] font-semibold leading-tight tracking-tight text-slate-900">Bạn cần hỗ trợ<br />đặt lịch?</h3>
+            <p className="mt-4 max-w-sm text-sm leading-6 text-slate-500">Tìm gói khám, bác sĩ, lịch trống hoặc tra cứu lịch đã đặt và thanh toán tại VitaCare.</p>
             <div className="mt-7 flex flex-wrap gap-2">
               {suggestions.map(text => (
-                <button key={text} type="button" onClick={() => void send(text)} className="rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-600 transition hover:border-brand/20 hover:bg-brand/5 hover:text-[var(--color-brand-dark)]">{text}</button>
+                <button key={text} type="button" onClick={() => void send(text)} className="cursor-pointer rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-600 transition hover:border-brand/20 hover:bg-brand/5 hover:text-[var(--color-brand-dark)]">{text}</button>
               ))}
             </div>
           </div>
@@ -280,27 +260,44 @@ export default function AiBookingAgentWidget({ onClose, expanded = false, onTogg
             {messages.map(message => {
               const response = message.response
               const proposal = response?.proposal
-              const active = message.id === latestAgent && !pending
               return (
-                <div key={message.id} className={message.sender === "user" ? "ml-auto max-w-[88%]" : "max-w-full"}>
+                <div key={message.id} className={message.sender === "user" ? "ml-auto w-fit max-w-[88%]" : "max-w-full"}>
                   {message.sender === "agent" && <p className="mb-2 text-[11px] font-semibold text-[var(--color-brand-dark)]">VitaCare</p>}
-                  <div className={message.sender === "user" ? "whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-brand px-4 py-3 text-[15px] leading-7 text-white" : "break-words text-[15px] leading-7 text-slate-700 [&_p+p]:mt-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-semibold [&_strong]:text-slate-900"}>
+                  <div className={message.sender === "user" ? "whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-brand px-3.5 py-2.5 text-[15px] leading-7 text-white" : "break-words text-[15px] leading-7 text-slate-700 [&_p+p]:mt-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-semibold [&_strong]:text-slate-900"}>
                     {message.sender === "user" ? message.text : <ReactMarkdown skipHtml components={{ a: ({ children, href }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-[var(--color-brand-dark)] underline">{children}</a> }}>{message.text}</ReactMarkdown>}
                   </div>
 
                   {response?.paymentStatus && <AiPaymentStatusCard payment={response.paymentStatus} disabled={!!pending} onRefresh={() => void send(`Kiểm tra lại thanh toán lịch hẹn ${response.paymentStatus!.bookingCode || response.paymentStatus!.appointmentId}`, response.paymentStatus!.appointmentId)} />}
+                  {response?.showAppointments && (message.id === latestAgent
+                    ? <AiAppointmentList key={user?.id || 'guest'} disabled={!!pending} onCancelSuccess={text => {
+                      setMessages(previous => previous.some(item => item.id === message.id)
+                        ? [...previous, { id: crypto.randomUUID(), sender: 'agent', text, kind: 'appointment-action' }]
+                        : previous)
+                    }} />
+                    : <p className="mt-3 text-xs text-slate-500">Xem danh sách lịch khám ở phản hồi mới nhất.</p>)}
 
                   {!!response?.doctors?.length && (
-                    <div className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                    <div className="mt-3 space-y-3" aria-label="Danh sách bác sĩ">
                       {response.doctors.map(doctor => (
-                        <div key={doctor.id + doctor.branchId} className="p-4">
-                          <p className="text-sm font-semibold text-slate-900">{doctor.fullName}</p>
-                          <p className="mt-1 text-xs leading-5 text-slate-500">{doctor.specialtyName} · {doctor.branchName}</p>
+                        <article key={doctor.id + doctor.branchId} className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+                          <div className="flex items-start gap-3.5 sm:gap-4">
+                          <DoctorAvatar name={doctor.fullName} avatarUrl={doctor.avatarUrl} />
+                          <div className="min-w-0 flex-1">
+                          <h4 className="break-words text-sm font-semibold leading-6 text-slate-900">{formatDoctorDisplayName(doctor.fullName, doctor.title)}</h4>
+                          <p className="mt-1 text-xs leading-5 text-slate-600">{doctor.specialtyName}</p>
+                          <p className="text-xs leading-5 text-slate-500">{doctor.branchName}</p>
                           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-sm font-medium text-[var(--color-brand-dark)]">{money(doctor.consultationFee)}</span>
-                            <button type="button" disabled={!active} onClick={() => void send("Tìm lịch với bác sĩ " + doctor.fullName + " tại " + doctor.branchName)} className="rounded-lg bg-brand/5 px-3 py-2 text-xs font-semibold text-[var(--color-brand-dark)] hover:bg-brand/5 disabled:opacity-40">Tìm lịch trống</button>
+                            <div><p className="text-xs text-slate-500">Phí khám</p><p className="mt-0.5 text-sm font-semibold tabular-nums text-slate-900">{money(doctor.consultationFee)}</p></div>
+                            <BookingActionLink
+                              href={doctorBookingHref(doctor.id, doctor.branchId, doctor.bookingMethodCode, response.bookingPreferences)}
+                              serviceId={doctor.id}
+                              sessionId={session.current || response?.sessionId}
+                              onClose={onClose}
+                            />
                           </div>
-                        </div>
+                          </div>
+                          </div>
+                        </article>
                       ))}
                     </div>
                   )}
@@ -308,7 +305,7 @@ export default function AiBookingAgentWidget({ onClose, expanded = false, onTogg
                   {!!response?.proposedPackages?.length && (
                     <div className="mt-3 space-y-2.5">
                       {response.proposedPackages.map(pkg => (
-                        <div key={pkg.id} className="rounded-xl border border-slate-200/80 bg-[#28a745]/[0.06] p-3.5">
+                        <div key={pkg.id} className="rounded-xl border border-slate-200/80 bg-brand/[0.06] p-3.5">
                           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                             <p className="min-w-0 flex-1 text-sm font-semibold leading-5 text-slate-900">{pkg.name}</p>
                             <div className="shrink-0 text-right">
@@ -330,30 +327,20 @@ export default function AiBookingAgentWidget({ onClose, expanded = false, onTogg
                             </div>
                           )}
                           <div className="mt-3 flex flex-wrap items-center gap-2">
-                            <Link
+                            <BookingActionLink
                               href={packageBookingHref(
                                 pkg.bookingMethodCode || (pkg.specialtyId ? "SPECIALTY_EXAM" : "HEALTH_PACKAGE"),
                                 pkg.id,
-                                pkg.branchId || (pkg.branches?.length === 1 ? pkg.branches[0].id : undefined),
+                                response.bookingPreferences?.branchId || pkg.branchId || (pkg.branches?.length === 1 ? pkg.branches[0].id : undefined),
                                 pkg.specialtyId?.toString(),
+                                response.bookingPreferences,
                               )}
-                              aria-disabled={!active}
-                              tabIndex={active ? undefined : -1}
-                              onClick={event => {
-                                if (!active) {
-                                  event.preventDefault()
-                                  return
-                                }
-                                markAiPendingBooking({
-                                  serviceId: pkg.id,
-                                  packageName: pkg.name,
-                                  sessionId: session.current || response?.sessionId,
-                                })
-                                onClose()
-                              }}
-                              className={packageBookingClass}
-                            >Đặt lịch</Link>
-                            <Link href={"/dich-vu/" + encodeURIComponent(pkg.id)} onClick={onClose} className="ml-auto rounded-lg px-2 py-2 text-xs text-slate-500 underline-offset-2 hover:text-slate-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">Chi tiết</Link>
+                              serviceId={pkg.id}
+                              packageName={pkg.name}
+                              sessionId={session.current || response?.sessionId}
+                              onClose={onClose}
+                            />
+                            <Link href={"/dich-vu/" + encodeURIComponent(pkg.id)} onClick={onClose} className="ml-auto rounded-lg px-2 py-2 text-xs text-slate-500 underline-offset-2 hover:text-slate-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">Chi tiết</Link>
                           </div>
                         </div>
                       ))}
@@ -368,7 +355,7 @@ export default function AiBookingAgentWidget({ onClose, expanded = false, onTogg
                         amount={proposal.fee} paymentLabel="Phí khám dự kiến"
                         date={proposal.date} startTime={proposal.startTime} endTime={proposal.endTime}
                         branchName={proposal.branchName}
-                        actions={active && (
+                        actions={(
                           <Link
                             href={bookingSelectionHref(proposal)}
                             onClick={() => {
@@ -388,16 +375,11 @@ export default function AiBookingAgentWidget({ onClose, expanded = false, onTogg
                           <div><dt className="sr-only">Trạng thái đề xuất</dt><dd>Lịch chưa được giữ chỗ. Bạn chọn hồ sơ và xác nhận để tiếp tục.</dd></div>
                         </dl>}
                       >
-                        {message.id !== latestAgent && <p className="text-xs text-slate-500">Đề xuất trước đó · xem phản hồi mới nhất bên dưới.</p>}
+                        {message.id !== latestAgent && <p className="text-xs text-slate-500">Đề xuất trước đó · Giá và khung giờ sẽ được kiểm tra lại khi đặt.</p>}
                       </AppointmentSummaryCard>
                     </div>
                   )}
 
-                  {active && !!response?.quickSuggestions?.length && (
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {response.quickSuggestions.map(text => <button key={text} type="button" onClick={() => void send(text)} className="rounded-full border border-brand/20 bg-white px-3 py-2 text-left text-xs text-[var(--color-brand-dark)] transition hover:bg-brand/5">{text}</button>)}
-                    </div>
-                  )}
                 </div>
               )
             })}
@@ -406,20 +388,11 @@ export default function AiBookingAgentWidget({ onClose, expanded = false, onTogg
         )}
       </div>
 
-      {!managementOpen && <footer className="shrink-0 border-t border-slate-100 bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+      <footer className="shrink-0 border-t border-slate-100 bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
         {error && <div role="alert" className="mb-3 rounded-xl bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-700">{error} <Link href="/dat-lich" onClick={onClose} className="font-semibold underline">Đặt lịch trực tiếp</Link></div>}
-        <form onSubmit={event => { event.preventDefault(); void send() }} className="flex items-end gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2 ">
-          <textarea ref={textarea} value={input} onChange={event => setInput(event.target.value)} maxLength={1000} rows={1} disabled={!!pending} aria-label="Tin nhắn cho trợ lý VitaCare" placeholder={listening ? "Đang nghe… Nhấn micro để dừng" : "Bạn cần hỗ trợ khám gì?"} onKeyDown={event => {
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault()
-              void send()
-            }
-          }} className="min-h-9 min-w-0 flex-1 resize-none border-0 bg-transparent px-2 py-2 text-base leading-6 text-slate-800 outline-none placeholder:text-slate-400 focus:ring-0 disabled:opacity-60" />
-          {speechSupported && <button type="button" disabled={!!pending} onClick={toggleSpeech} aria-label={listening ? "Dừng nhập bằng giọng nói" : "Nhập bằng giọng nói"} aria-pressed={listening} className={iconClass + (listening ? " bg-rose-50 text-rose-600" : " text-slate-400 hover:bg-slate-100 hover:text-[var(--color-brand-dark)]")}>{listening ? <MicOff className="h-[18px] w-[18px]" /> : <Mic className="h-[18px] w-[18px]" />}</button>}
-          <button type="submit" disabled={!input.trim() || !!pending} aria-label="Gửi tin nhắn" className={iconClass + " bg-brand text-white hover:bg-[var(--color-brand-dark)]"}>{pending ? <Loader2 className="h-[18px] w-[18px] animate-spin" /> : <ArrowUp className="h-5 w-5" />}</button>
-        </form>
-        <p className="mt-2.5 text-center text-[10px] leading-4 text-slate-400">AI hỗ trợ đặt lịch, không thay thế tư vấn của bác sĩ.</p>
-      </footer>}
+        <AiChatComposer key={user?.id || 'guest'} disabled={!!pending} onSend={send} onError={setError} />
+        <p className="mt-2.5 text-center text-[10px] leading-4 text-slate-400">Hỗ trợ tìm kiếm và đặt lịch. Không tư vấn triệu chứng hoặc chẩn đoán bệnh.</p>
+      </footer>
     </div>
   )
 }

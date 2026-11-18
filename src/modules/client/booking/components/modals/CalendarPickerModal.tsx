@@ -98,11 +98,11 @@ export default function CalendarPickerModal({
       {/* Backdrop bấm ngoài để đóng */}
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="relative bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm sm:max-w-md p-4 sm:p-6 z-10 space-y-4 mx-auto">
+      <div className="relative bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-sm sm:max-w-md p-4 sm:p-6 z-10 space-y-4 mx-auto">
         {/* Header Modal */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-100/80">
+            <div className="w-8 h-8 rounded-lg bg-[#28a745]/5 text-[#218838] flex items-center justify-center border border-[#28a745]/15">
               <Calendar className="w-4 h-4" />
             </div>
             <div>
@@ -117,6 +117,7 @@ export default function CalendarPickerModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Đóng lịch"
             className="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -191,23 +192,25 @@ export default function CalendarPickerModal({
                       onClose();
                     }
                   }}
-                  className={`h-9 rounded-lg flex flex-col items-center justify-center relative transition text-xs font-semibold ${
+                  aria-label={`Ngày ${item.dayNum}/${calendarDays.month + 1}/${calendarDays.year}`}
+                  aria-pressed={item.isSelected}
+                  className={`h-9 rounded border flex flex-col items-center justify-center relative transition text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28a745] ${
                     item.isSelected
-                      ? "bg-emerald-700 text-white shadow-xs"
+                      ? "bg-[#28a745] border-[#28a745] text-white"
                       : item.isAvailable
-                      ? "bg-emerald-50 text-emerald-950 font-bold border border-emerald-300 hover:bg-emerald-100 hover:border-emerald-600 cursor-pointer"
+                      ? "bg-[#28a745]/5 text-[#218838] font-bold border-[#28a745]/25 hover:bg-[#28a745]/10 hover:border-[#28a745] cursor-pointer"
                       : item.isPast
-                      ? "text-slate-300 cursor-not-allowed opacity-40"
-                      : "text-slate-600 hover:bg-slate-100 cursor-pointer"
+                      ? "border-transparent text-slate-500 cursor-not-allowed"
+                      : "border-transparent text-slate-800 hover:bg-slate-100 cursor-pointer"
                   }`}
                 >
                   <span>{item.dayNum}</span>
                   {/* Chấm tròn chỉ báo bác sĩ có lịch trực */}
                   {item.isAvailable && !item.isSelected && (
-                    <span className="w-1 h-1 rounded-full bg-emerald-600 -mt-0.5" />
+                    <span className="w-1 h-1 rounded-full bg-[#28a745] -mt-0.5" />
                   )}
                   {item.isSelected && (
-                    <span className="w-1 h-1 rounded-full bg-emerald-200 -mt-0.5" />
+                    <span className="w-1 h-1 rounded-full bg-white/80 -mt-0.5" />
                   )}
                 </button>
               );
@@ -218,12 +221,12 @@ export default function CalendarPickerModal({
         {/* Chú thích trạng thái lịch */}
         <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-600" />
+            <span className="w-2 h-2 rounded-full bg-[#28a745]" />
             <span>Có lịch trực</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-700 border border-emerald-700" />
-            <span className="font-semibold text-emerald-800">Đang chọn</span>
+            <span className="w-2 h-2 rounded-full bg-[#28a745]" />
+            <span className="font-semibold text-[#218838]">Đang chọn</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-slate-200" />

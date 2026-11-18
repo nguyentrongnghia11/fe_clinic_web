@@ -50,7 +50,7 @@ export default function ClinicalRecommendationsSection() {
           else byPackage.set(item.packageId, { ...item, profileMatches: [match] });
         });
       });
-      return [...byPackage.values()].slice(0, 4);
+      return [...byPackage.values()];
     },
   });
 

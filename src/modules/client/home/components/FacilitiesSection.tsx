@@ -25,7 +25,7 @@ export default function FacilitiesSection({ homepage }: FacilitiesSectionProps) 
             <span className="text-emerald-700 font-bold tracking-wider text-xs uppercase">
               Mạng lưới tin cậy
             </span>
-            <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">
+            <h2 className="mt-1 text-xl sm:text-2xl font-bold text-teal-900 tracking-wide">
               Cơ sở y tế nổi bật
             </h2>
             <p className="mt-1 text-xs text-slate-500 max-w-xl">

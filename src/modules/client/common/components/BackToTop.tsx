@@ -2,7 +2,6 @@
 
 import { usePathname } from "next/navigation";
 import ScrollToTop from "./ScrollToTop";
-import SocialFloatingButtons from "./SocialFloatingButtons";
 import MedicalChatbotWidget from "@/modules/client/ai-assistant/components/MedicalChatbotWidget";
 import { isBookingTask } from "./BookingAssistance";
 
@@ -20,12 +19,7 @@ const BackToTop = () => {
         <MedicalChatbotWidget />
       </div>
 
-      {/* 2. Sticky Tư Vấn */}
-      <div className="pointer-events-auto flex items-center justify-center">
-        <SocialFloatingButtons />
-      </div>
-
-      {/* 3. Nút Cuộn lên đầu trang */}
+      {/* 2. Nút Cuộn lên đầu trang */}
       <div className="pointer-events-auto flex items-center justify-center">
         <ScrollToTop />
       </div>

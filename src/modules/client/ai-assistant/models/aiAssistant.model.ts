@@ -1,11 +1,15 @@
+import type { BookingPreferences } from '../../booking/models/booking.model';
+
 export interface DoctorCardRecommendation {
   id: string;
   fullName: string;
+  avatarUrl?: string | null;
   title?: string;
   specialtyName: string;
   branchId: string;
   branchName: string;
   consultationFee: number;
+  bookingMethodCode?: 'CONSULTATION' | 'ONLINE_CONSULTATION';
 }
 
 export interface PackageCardRecommendation {
@@ -53,8 +57,9 @@ export interface AiAgentChatResponse {
   proposal?: AiAgentBookingProposal | null;
   proposedPackages?: PackageCardRecommendation[];
   doctors?: DoctorCardRecommendation[];
-  quickSuggestions?: string[];
+  bookingPreferences?: BookingPreferences;
   showAppointments?: boolean;
+  quickSuggestions?: string[];
   paymentStatus?: {
     appointmentId: string;
     bookingCode: string | null;

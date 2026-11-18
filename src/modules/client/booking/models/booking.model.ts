@@ -1,3 +1,10 @@
+export type BookingPreferences = {
+  date?: string | null;
+  period?: 'MORNING' | 'AFTERNOON' | 'EVENING' | null;
+  startTime?: string | null;
+  branchId?: string | null;
+};
+
 export type Branch = {
   id: string;
   code: string;
@@ -54,6 +61,7 @@ export type TimeSlot = {
   period?: CalculatedSlot['period'];
   id: string;
   doctorSlotId?: string;
+  receptionSlotId?: string;
   startTime: string;
   endTime: string;
   capacity: number;
@@ -99,11 +107,12 @@ export type SpecialtyService = {
 
 export type BookingPayload = {
   analyticsSessionId?: string;
-  searchId?: string;
-  sourceViewId?: string;
+  searchId?: number;
+  sourceViewId?: number;
   bookingMethodCode: string;
   patientProfileId: string;
-  scheduleSlotId: string;
+  scheduleSlotId?: string;
+  receptionSlotId?: string;
   servicePackageId?: string;
   note?: string;
   voucherCode?: string;
@@ -111,11 +120,12 @@ export type BookingPayload = {
 
 export type BatchBookingItem = {
   analyticsSessionId?: string;
-  searchId?: string;
-  sourceViewId?: string;
+  searchId?: number;
+  sourceViewId?: number;
   patientProfileId: string;
   bookingMethodCode: string;
-  scheduleSlotId: string;
+  scheduleSlotId?: string;
+  receptionSlotId?: string;
   servicePackageId?: string;
   symptomsDescription?: string;
   bookedViaAi?: boolean;
@@ -145,6 +155,9 @@ export type BatchBookingResult = {
 
 export type BookingResult = {
   appointmentId: string;
+  bookingOrderId: string;
+  orderCode: string;
+  groupType: 'SINGLE';
   invoiceId: string;
   paymentId: string;
   status: 'HOLD';
@@ -222,6 +235,7 @@ export type PaymentStatusResult = {
 };
 
 export type CheckInPass = {
+  bookingMethod?: { code: string; name?: string } | null;
   appointmentId: string;
   bookingCode: string;
   qrPayload: string;
@@ -421,6 +435,7 @@ export type CalculatedSlot = {
   remainingSlots: number;
   isFull: boolean;
   representativeSlotId: string;
+  receptionSlotId?: string;
   doctors: CalculatedSlotDoctor[];
 };
 

@@ -124,7 +124,7 @@ export default function HeroSection({
                 <SearchBar
                   showDropdown={true}
                   selectedBranchId={selectedBranchId}
-                  placeholder="Mô tả triệu chứng (ví dụ: tức ngực, mất ngủ... AI gợi ý ngay)"
+                  placeholder="Tìm tên gói khám, dịch vụ, bác sĩ hoặc cơ sở…"
                 />
               </div>
             )}

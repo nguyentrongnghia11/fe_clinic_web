@@ -1,6 +1,6 @@
 export const NAV_LINKS = [
   { label: "Đội ngũ Bác sĩ", href: "/bac-si" },
-  { label: "Quy trình & Hướng dẫn", href: "/huong-dan" },
+  { label: "Hướng dẫn", href: "/huong-dan" },
   { label: "Tin tức", href: "/tin-tuc" },
 ];
 

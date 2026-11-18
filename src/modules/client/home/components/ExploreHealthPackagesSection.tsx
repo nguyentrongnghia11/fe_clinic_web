@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { getBranchSlug, getServicePackageSlug } from "@/common/utils/slug";
+import { getBranchSlug, getServicePackageSlug, getSpecialtySlug } from "@/common/utils/slug";
 import type { HomepageData } from "@/modules/client/directory/models/directory.model";
 import ServicePackageCard from "./ServicePackageCard";
 import HorizontalCardList from "./HorizontalCardList";
@@ -29,7 +29,7 @@ export default function ExploreHealthPackagesSection({
       <div className="container-luxury">
         <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
-            <h2 id={`${variant}-packages-title`} className="text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">
+            <h2 id={`${variant}-packages-title`} className="text-xl sm:text-2xl font-bold text-teal-900 tracking-wide">
               {title}
             </h2>
             <p className="mt-1 text-xs text-slate-500">
@@ -55,9 +55,9 @@ export default function ExploreHealthPackagesSection({
               const branch = (homepage?.branches ?? []).find(item => item.id === pkg.branchId);
               const branchSlug = pkg.branchSlug || (branch ? getBranchSlug(branch) : pkg.branchId);
               const packageSlug = getServicePackageSlug(pkg);
-              const bookingHref = pkg.bookingType === "health-package"
+              const bookingHref = pkg.bookingType === "health-package" || !pkg.specialty?.id
                 ? `/dat-lich?type=health-package&branch=${branchSlug}&package=${packageSlug}`
-                : `/dich-vu/${packageSlug}`;
+                : `/dat-lich?type=specialty&branch=${branchSlug}&specialty=${getSpecialtySlug(pkg.specialty)}&service=${packageSlug}`;
               return (
                 <ServicePackageCard
                   key={pkg.id}
@@ -71,7 +71,7 @@ export default function ExploreHealthPackagesSection({
                   }
                   price={pkg.price}
                   href={bookingHref}
-                  actionLabel={pkg.bookingType === "featured" ? "Xem gói khám" : "Đặt khám ngay"}
+                  actionLabel="Đặt khám ngay"
                   detailHref={`/dich-vu/${packageSlug}`}
                 />
               );

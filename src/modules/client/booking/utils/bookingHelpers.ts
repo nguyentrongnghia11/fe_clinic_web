@@ -9,7 +9,7 @@ import {
   Brain,
   Stethoscope,
 } from "lucide-react"
-import type { PatientProfile, Doctor, TimeSlot } from "../models/booking.model"
+import type { PatientProfile, Doctor, TimeSlot, BookingPreferences } from "../models/booking.model"
 
 export type BookingFlow = "specialty" | "health-package" | "online-consultation" | "doctor" | "after-hours" | "family" | "followup"
 
@@ -40,12 +40,26 @@ export function timeRangesOverlap(start: string | null | undefined, end: string 
   return clock(start) < clock(otherEnd) && clock(end) > clock(otherStart)
 }
 
-export function packageBookingHref(methodCode: string | undefined, service: string, branch?: string, specialty?: string): string {
+function appendBookingPreferences(params: URLSearchParams, preferences?: BookingPreferences) {
+  if (preferences?.date) params.set("date", preferences.date)
+  if (preferences?.period) params.set("period", preferences.period)
+  if (preferences?.startTime) params.set("time", preferences.startTime)
+}
+
+export function packageBookingHref(methodCode: string | undefined, service: string, branch?: string, specialty?: string, preferences?: BookingPreferences): string {
   const type = methodCode === "SPECIALTY_EXAM" ? "specialty" : methodCode === "AFTER_HOURS" ? "after-hours" : methodCode === "HEALTH_PACKAGE" ? "health-package" : undefined
   if (!type) return `/dich-vu/${encodeURIComponent(service)}`
   const params = new URLSearchParams({ type, [type === "health-package" ? "package" : "service"]: service })
   if (branch) params.set("branch", branch)
   if (specialty && type !== "health-package") params.set("specialty", specialty)
+  appendBookingPreferences(params, preferences)
+  return `/dat-lich?${params}`
+}
+
+export function doctorBookingHref(doctorId: string, branchId?: string, methodCode: 'CONSULTATION' | 'ONLINE_CONSULTATION' = 'CONSULTATION', preferences?: BookingPreferences): string {
+  const params = new URLSearchParams({ type: methodCode === 'ONLINE_CONSULTATION' ? 'online-consultation' : 'doctor', doctor: doctorId })
+  if (branchId) params.set("branch", branchId)
+  appendBookingPreferences(params, preferences)
   return `/dat-lich?${params}`
 }
 

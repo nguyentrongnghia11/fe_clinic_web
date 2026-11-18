@@ -25,7 +25,7 @@ export default function SpecialtyPackagesSection({
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
               Đặt khám theo chuyên khoa
             </p>
-            <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">
+            <h2 className="mt-1 text-xl sm:text-2xl font-bold text-teal-900 tracking-wide">
               Gói khám theo chuyên khoa
             </h2>
             <p className="mt-1 text-xs text-slate-500">

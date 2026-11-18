@@ -70,7 +70,7 @@ export function useBookingFlowConfig({ directory, doctors }: UseBookingFlowConfi
     return rawSpecialtyParam || ""
   }, [matchedSpecialty, requestedDoctor, rawSpecialtyParam])
 
-  const requestedBranchId = matchedBranch?.id || requestedDoctor?.branchId || ""
+  const requestedBranchId = String(matchedBranch?.id ?? requestedDoctor?.branchId ?? "")
 
   return {
     searchParams,

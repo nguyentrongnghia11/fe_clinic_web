@@ -157,15 +157,22 @@ export async function downloadIcsAction(appointmentId: string): Promise<BookingA
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 
+export async function getCancellationQuoteAction(appointmentId: string): Promise<BookingActionResult<bookingService.CancellationQuote>> {
+  try {
+    return { success: true, data: await withServerAuth(accessToken => bookingService.getCancellationQuote(appointmentId, accessToken)) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
 export async function cancelMyAppointmentAction(
   appointmentId: string,
   reason?: string,
   refundBank?: bookingService.RefundBankInfo,
+  expectedRefundQuote?: string,
 ): Promise<BookingActionResult<{ success: boolean; isUrgent?: boolean; message: string }>> {
   try {
     return {
       success: true,
-      data: await withServerAuth((accessToken) => bookingService.cancelMyAppointment(appointmentId, reason, accessToken, refundBank)),
+      data: await withServerAuth((accessToken) => bookingService.cancelMyAppointment(appointmentId, reason, accessToken, refundBank, expectedRefundQuote)),
     }
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
@@ -195,12 +202,13 @@ export async function rescheduleMyAppointmentAction(
   appointmentId: string,
   newScheduleSlotId: string,
   reason?: string,
+  isReception = false,
 ): Promise<BookingActionResult<BookingModel.RescheduleResult>> {
   try {
     return {
       success: true,
       data: await withServerAuth((accessToken) =>
-        bookingService.rescheduleMyAppointment(appointmentId, newScheduleSlotId, reason, accessToken),
+        bookingService.rescheduleMyAppointment(appointmentId, newScheduleSlotId, reason, accessToken, isReception),
       ),
     }
   } catch (error) {

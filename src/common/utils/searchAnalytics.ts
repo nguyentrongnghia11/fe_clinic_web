@@ -1,8 +1,8 @@
 import { apiClient } from '@/lib/api-client';
 import { getOrGenerateGuestSessionId } from './analyticsSession';
 type Target = 'PACKAGE' | 'DOCTOR' | 'BRANCH';
-interface Source { searchId?: string; sourceViewId?: string; analyticsSessionId: string; at: number; branchId?: string }
-interface Event { id: string; sessionId: string; searchId?: string; eventType: 'RESULT_CLICK' | 'PACKAGE_VIEW' | 'RECOMMEND_IMPRESSION' | 'RECOMMEND_CLICK'; targetType: Target; targetId: string; position?: number; branchId?: string; at: number; recommendationToken?: string }
+interface Source { searchId?: string | number; sourceViewId?: string | number; pendingViewId?: string; analyticsSessionId: string; at: number; branchId?: string }
+interface Event { id: string; sessionId: string; searchId?: string | number; eventType: 'RESULT_CLICK' | 'PACKAGE_VIEW' | 'RECOMMEND_IMPRESSION' | 'RECOMMEND_CLICK'; targetType: Target; targetId: string; position?: number; branchId?: string; at: number; recommendationToken?: string }
 interface RecommendationSource extends Source { pendingClickId?: string }
 interface Stored { events: Event[]; clicks: Record<string, Source>; views: Record<string, Source>; recommendations: Record<string, RecommendationSource> }
 const KEY = 'vitacare_search_analytics_v1';
@@ -12,6 +12,11 @@ let flushing: Promise<void> | undefined;
 let retry: ReturnType<typeof setTimeout> | undefined;
 let started = false;
 const ensuring = new Map<string, Promise<void>>();
+function databaseId(value: unknown): number | undefined {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !/^\d+$/.test(value))) return undefined;
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : undefined;
+}
 export const analyticsEventId = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, char => {
   const value = Math.floor(Math.random() * 16);
   return (char === 'x' ? value : (value & 3) | 8).toString(16);
@@ -35,8 +40,13 @@ async function flush() {
     const { events } = await read();
     await Promise.all(events.slice(-10).map(async event => {
       try {
-        const { at: _at, ...payload } = event;
-        const response = await apiClient.post('/analytics/interactions', { ...payload, occurredAt: new Date(event.at).toISOString() }, { timeout: 3000 });
+        // Local UUIDs identify queued events, not database rows.
+        const { at: _at, id: _id, targetId, ...payload } = event;
+        const response = await apiClient.post('/analytics/interactions', {
+          ...payload, searchId: databaseId(event.searchId),
+          ...(event.targetType === 'DOCTOR' ? { targetDoctorId: targetId } : { targetId: databaseId(targetId) }),
+          occurredAt: new Date(event.at).toISOString(),
+        }, { timeout: 3000 });
         await mutate(value => {
           value.events = value.events.filter(item => item.id !== event.id);
           const source = value.recommendations[event.targetId];
@@ -44,6 +54,11 @@ async function flush() {
           if (event.eventType === 'RECOMMEND_CLICK' && source?.pendingClickId === event.id && result?.sourceViewId) {
             source.sourceViewId = result.sourceViewId;
             delete source.pendingClickId;
+          }
+          const view = value.views[event.targetId];
+          if (event.eventType === 'PACKAGE_VIEW' && view?.pendingViewId === event.id) {
+            view.sourceViewId = databaseId(result?.sourceViewId);
+            delete view.pendingViewId;
           }
         });
       } catch (error) {
@@ -91,7 +106,7 @@ export const searchAnalytics = {
     const sessionId = getOrGenerateGuestSessionId();
     await mutate(value => {
       const click = active(value.clicks[`PACKAGE:${packageId}`]);
-      const source = { analyticsSessionId: sessionId, searchId: click?.searchId, sourceViewId: id, at: Date.now(), branchId };
+      const source = { analyticsSessionId: sessionId, searchId: click?.searchId, pendingViewId: id, at: Date.now(), branchId };
       value.views[packageId] = source;
       if (!value.events.some(event => event.id === id)) value.events.push({ id, sessionId, searchId: click?.searchId, eventType: 'PACKAGE_VIEW', targetType: 'PACKAGE', targetId: packageId, branchId, at: source.at });
     });
@@ -104,7 +119,7 @@ export const searchAnalytics = {
     const work = (async () => {
       await writes;
       const existing = active((await read()).views[packageId]);
-      if (!existing || (branchId && existing.branchId !== branchId)) await this.view(packageId, branchId);
+      if (!existing || (!databaseId(existing.sourceViewId) && !existing.pendingViewId) || (branchId && existing.branchId !== branchId)) await this.view(packageId, branchId);
     })();
     ensuring.set(key, work);
     try { await work; } finally { ensuring.delete(key); }
@@ -119,7 +134,7 @@ export const searchAnalytics = {
     const view = target.packageId ? active(value.views[target.packageId]) : undefined;
     const recommendation = target.packageId ? active(value.recommendations[target.packageId]) : undefined;
     const source = recommendation?.sourceViewId && (!candidates[0] || recommendation.at >= candidates[0].at) ? recommendation : candidates[0];
-    return { analyticsSessionId: source?.analyticsSessionId || view?.analyticsSessionId, searchId: source?.searchId, sourceViewId: source?.sourceViewId || view?.sourceViewId };
+    return { analyticsSessionId: source?.analyticsSessionId || view?.analyticsSessionId, searchId: databaseId(source?.searchId), sourceViewId: databaseId(source?.sourceViewId) ?? databaseId(view?.sourceViewId) };
   },
   flush, resume: schedule,
 };

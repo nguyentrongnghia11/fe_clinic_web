@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, X } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/modules/client/common/components/ui";
 import { toSlug } from "@/common/utils/slug";
+import { packageBookingHref } from "@/modules/client/booking/utils/bookingHelpers";
 import { searchAnalytics } from "@/common/utils/searchAnalytics";
 import type { RecommendedPackageItem } from "../models/recommendation.model";
 
@@ -107,13 +108,15 @@ export default function RecommendationPackagesSection({
   const carouselRef = useRef<HTMLDivElement>(null);
   const closeReasonRef = useRef<HTMLButtonElement>(null);
   const [openReasonId, setOpenReasonId] = useState<string | null>(null);
+  const drag = useRef({ active: false, moved: false, x: 0, scrollLeft: 0 });
+  const packageSignature = packages.map(item => item.packageId).join(',');
 
   useEffect(() => {
     setOpenReasonId(null);
     const carousel = carouselRef.current;
     if (!carousel) return;
     carousel.scrollLeft = 0;
-  }, [packages, loading, error]);
+  }, [packageSignature, loading, error]);
 
   useEffect(() => {
     const carousel = carouselRef.current;
@@ -167,6 +170,10 @@ export default function RecommendationPackagesSection({
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {showHeaderControls && actions}
+            {!loading && packages.length > 1 && <div className="flex gap-2" aria-label="Điều hướng gói gợi ý">
+              <button type="button" aria-label="Xem gói trước" onClick={() => scroll(-1)} className={`grid h-10 w-10 place-items-center rounded-full border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 ${focusStyle}`}><ChevronLeft className="h-4 w-4" /></button>
+              <button type="button" aria-label="Xem gói tiếp theo" onClick={() => scroll(1)} className={`grid h-10 w-10 place-items-center rounded-full border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 ${focusStyle}`}><ChevronRight className="h-4 w-4" /></button>
+            </div>}
             <Link href="/dich-vu" className={`inline-flex min-h-10 items-center gap-2 rounded-lg text-xs font-bold text-slate-900 hover:underline ${focusStyle}`}>
               Xem tất cả gói <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -186,6 +193,25 @@ export default function RecommendationPackagesSection({
           <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm leading-6 text-slate-600">{emptyState}</div>
         ) : (
           <div ref={carouselRef} id={`${id}-packages`} tabIndex={0} aria-label={`Danh sách ${title.toLowerCase()}`}
+            onPointerDown={event => {
+              if (event.pointerType !== 'mouse' || event.button !== 0 || (event.target as HTMLElement).closest('button, input, select, textarea')) return;
+              drag.current = { active: true, moved: false, x: event.clientX, scrollLeft: event.currentTarget.scrollLeft };
+            }}
+            onPointerMove={event => {
+              if (!drag.current.active) return;
+              const delta = event.clientX - drag.current.x;
+              if (Math.abs(delta) > 6) {
+                drag.current.moved = true;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                event.currentTarget.scrollLeft = drag.current.scrollLeft - delta;
+              }
+            }}
+            onPointerUp={() => { drag.current.active = false; }}
+            onPointerCancel={() => { drag.current.active = false; drag.current.moved = false; }}
+            onClickCapture={event => {
+              if (drag.current.moved) { event.preventDefault(); event.stopPropagation(); drag.current.moved = false; }
+            }}
+            onDragStart={event => event.preventDefault()}
             onKeyDown={event => {
               if (event.target !== event.currentTarget) return;
               if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
@@ -193,9 +219,21 @@ export default function RecommendationPackagesSection({
                 scroll(event.key === "ArrowLeft" ? -1 : 1);
               }
             }}
-            className={`grid auto-cols-[85%] grid-flow-col gap-5 overflow-x-auto overscroll-x-contain pb-4 sm:auto-cols-[calc((100%-20px)/2)] lg:auto-cols-[calc((100%-60px)/4)] snap-x snap-proximity [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${focusStyle}`}>
+            className={`grid w-full min-w-0 max-w-full auto-cols-[85%] grid-flow-col gap-5 overflow-x-auto overscroll-x-contain pb-4 sm:auto-cols-[calc((100%_-_20px)/2)] lg:auto-cols-[calc((100%_-_60px)/4)] snap-x snap-proximity cursor-grab active:cursor-grabbing [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${focusStyle}`}>
             {packages.map((item, index) => {
+              const packageIdentifier = item.slug || item.packageId;
               const detailUrl = `/dich-vu/${item.slug || toSlug(item.name) || item.packageId}`;
+              const methodCode = !item.specialtyId
+                ? "HEALTH_PACKAGE"
+                : /ngoài giờ/i.test(item.name)
+                  ? "AFTER_HOURS"
+                  : "SPECIALTY_EXAM";
+              const bookingUrl = packageBookingHref(
+                methodCode,
+                packageIdentifier,
+                undefined,
+                item.specialtyId != null ? String(item.specialtyId) : undefined,
+              );
               const reasonOpen = openReasonId === item.packageId;
               const reasonId = `${id}-${item.packageId}`;
               const clinicalReason = item.profileMatches?.length
@@ -239,7 +277,7 @@ export default function RecommendationPackagesSection({
                           <button type="button" id={`${reasonId}-trigger`} aria-expanded={reasonOpen} aria-controls={`${reasonId}-reason`}
                             onClick={() => { setOpenReasonId(item.packageId); requestAnimationFrame(() => closeReasonRef.current?.focus()); }}
                             className={`min-h-10 flex-1 cursor-pointer rounded-lg bg-slate-100 px-2 text-xs font-semibold text-slate-700 hover:bg-slate-200 ${focusStyle}`}>Lý do gợi ý</button>
-                          <Button href={detailUrl} size="sm" variant="primary" className="min-h-10 flex-1 rounded-lg text-xs font-bold">Xem gói khám</Button>
+                          <Button href={bookingUrl} size="sm" variant="primary" className="min-h-10 flex-1 rounded-lg text-xs font-bold">Đặt khám ngay</Button>
                         </div>
                       </div>
                     </div>
@@ -252,7 +290,7 @@ export default function RecommendationPackagesSection({
                           className={`inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-emerald-800 hover:bg-emerald-100 ${focusStyle}`}><X className="h-4 w-4" /></button>
                       </div>
                       <p className="mt-3 min-h-0 flex-1 overflow-y-auto whitespace-pre-line break-words text-sm leading-6 text-emerald-950 [scrollbar-width:thin]">{clinicalReason}</p>
-                      <Button href={detailUrl} size="sm" variant="primary" className="mt-4 min-h-10 w-full rounded-lg text-xs font-bold">Xem gói khám</Button>
+                      <Button href={bookingUrl} size="sm" variant="primary" className="mt-4 min-h-10 w-full rounded-lg text-xs font-bold">Đặt khám ngay</Button>
                     </div>
                   )}
                 </article>

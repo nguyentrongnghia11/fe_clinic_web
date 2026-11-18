@@ -88,7 +88,7 @@ export default function FeaturedDoctorsSection({
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
               Chuyên gia VitaCare
             </p>
-            <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">
+            <h2 className="mt-1 text-xl sm:text-2xl font-bold text-teal-900 tracking-wide">
               Đội ngũ bác sĩ nổi bật
             </h2>
           </div>

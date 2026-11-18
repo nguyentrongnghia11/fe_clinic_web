@@ -12,8 +12,6 @@ export interface Step1SpecialtyBranchBlockProps {
   branchName: (id: string) => string
   appointmentBranches: any[]
   directory: any
-  distancesMap?: Record<string, { distanceKm: number | null; formattedDistance: string }>
-  nearestBranchId?: string | null
   onOpenBranchModal: () => void
 }
 
@@ -27,8 +25,6 @@ export default function Step1SpecialtyBranchBlock({
   branchName,
   appointmentBranches,
   directory,
-  distancesMap = {},
-  nearestBranchId,
   onOpenBranchModal,
 }: Step1SpecialtyBranchBlockProps) {
   const isOnlineConsultation = bookingFlow === "online-consultation"
@@ -41,8 +37,6 @@ export default function Step1SpecialtyBranchBlock({
       ""
     : ""
 
-  const branchDist = selectedBranchId ? distancesMap[selectedBranchId] : null
-  const isNearestBranch = selectedBranchId && selectedBranchId === nearestBranchId
 
   return (
     <div className="space-y-2">
@@ -164,17 +158,6 @@ export default function Step1SpecialtyBranchBlock({
                 <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
                   Cơ sở tiếp nhận
                 </span>
-                {branchDist && branchDist.distanceKm !== null && (
-                  <span
-                    className={`rounded px-1.5 py-0.2 text-[8.5px] font-bold ${
-                      isNearestBranch
-                        ? "bg-emerald-100 text-emerald-800"
-                        : "bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    {branchDist.formattedDistance}
-                  </span>
-                )}
               </div>
               <span className="block text-xs font-bold text-slate-900 truncate mt-0.5">
                 {currentBranchName || "Chọn chi nhánh"}

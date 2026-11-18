@@ -92,22 +92,19 @@ export function useBookingPayment({
       }
       return result
     }
-    const resolvedSlotId =
-      healthPackageSlot?.id ||
-      selectedDoctorSlotId ||
-      slots.find((s) => s.startTime === time)?.id
     const attribution = await searchAnalytics.checkoutSource({
       packageId: isHealthPackage ? healthPackage?.id : specialtyService?.id, doctorId: doctor?.id, branchId,
     }).catch(() => ({}))
 
     if (isHealthPackage) {
-      if (!healthPackage || !resolvedSlotId) return null
+      const receptionSlotId = healthPackageSlot?.receptionSlotId
+      if (!healthPackage || !receptionSlotId) return null
       return createCheckout({
         ...attribution,
         bookingMethodCode,
         patientProfileId: selectedProfileId,
         servicePackageId: healthPackage.id,
-        scheduleSlotId: resolvedSlotId,
+        receptionSlotId,
         voucherCode: appliedVoucher?.code,
       })
     }

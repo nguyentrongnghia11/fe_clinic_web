@@ -93,12 +93,6 @@ const ServicesClient = () => {
   const totalPages = pagination?.totalPages ?? 1;
   const totalCount = pagination?.total ?? 0;
 
-  useEffect(() => {
-    if (!selectedBranchId && homepage?.selectedBranch?.id) {
-      setSelectedBranchId(homepage.selectedBranch.id);
-    }
-  }, [homepage?.selectedBranch?.id, selectedBranchId, setSelectedBranchId]);
-
   const { trackViewPackage } = useBehaviorTracker();
 
   const specialties = homepage?.specialties ?? [];

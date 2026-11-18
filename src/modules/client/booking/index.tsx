@@ -225,6 +225,7 @@ function BookingWizardContent() {
 
             {step === 4 && (
               <Step4Confirmation
+                selectedBranchId={selectedBranchId}
                 isHealthPackage={isHealthPackage}
                 bookingMethodCode={bookingMethodCode}
                 healthPackage={healthPackage}
@@ -246,6 +247,7 @@ function BookingWizardContent() {
 
             {step === 5 && (
               <Step5PaymentMethod
+                selectedBranchId={selectedBranchId}
                 isHealthPackage={isHealthPackage}
                 bookingMethodCode={bookingMethodCode}
                 healthPackage={healthPackage}

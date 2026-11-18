@@ -57,7 +57,6 @@ export function clearAiPendingBooking() {
 export function syncAiPendingBookingOnWizard(urlIds: string[]) {
   const pending = readPendingBooking()
   if (!pending) return
-  if (pending.appointmentId) return
   if (!urlIds.length || (pending.serviceId && !urlIds.includes(pending.serviceId))) {
     clearAiPendingBooking()
   }
@@ -73,8 +72,7 @@ export function attachAppointmentToAiPendingBooking(appointmentId: string) {
 
 export function consumeAiPendingBookingForResult(appointmentId: string): AiPendingBooking | null {
   const pending = readPendingBooking()
-  if (!pending) return null
-  if (pending.appointmentId && pending.appointmentId !== appointmentId) return null
+  if (!appointmentId || !pending?.appointmentId || pending.appointmentId !== appointmentId) return null
   clearAiPendingBooking()
   return pending
 }

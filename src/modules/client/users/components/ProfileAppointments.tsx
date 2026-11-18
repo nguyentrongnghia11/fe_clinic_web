@@ -1,16 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { getAppointmentEligibility, getTelehealthEntry, useAppointmentClock } from "../../booking/hooks/useAppointmentEligibility";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { BarcodeFormat, QRCodeWriter } from "@zxing/library";
-import { CalendarPlus, Download, AlertTriangle, X, RotateCcw, CreditCard, CheckCircle2, Loader2, Search, Video } from "lucide-react";
+import { CalendarPlus, Download, AlertTriangle, X, RotateCcw, CreditCard, CheckCircle2, Loader2, Video } from "lucide-react";
 import { getCheckInPassAction, getMyAppointmentsAction, getGoogleCalendarUrlAction, downloadIcsAction, cancelMyAppointmentAction, getBanksAction, lookupBankAccountAction } from "@/modules/client/booking/actions/booking.actions";
 import type { CheckInPass, MyAppointment } from "@/modules/client/booking/models/booking.model";
 import { getDoctorSlug, getBranchSlug } from "@/common/utils/slug";
 import { isAuthenticationError } from "@/modules/client/booking/utils/bookingHelpers";
 import { RescheduleModal } from "./RescheduleModal";
+import { AppointmentActionsMenu, type AppointmentCardAction } from "./AppointmentActionsMenu";
+import { getCancellationQuoteAction } from "@/modules/client/booking/actions/booking.actions";
+import type { CancellationQuote } from "@/modules/client/booking/services/bookingService";
 
 const statusInfo: Record<string, { label: string; style: string }> = {
   HOLD: { label: "Chờ thanh toán", style: "bg-amber-50 text-amber-700" },
@@ -18,6 +22,7 @@ const statusInfo: Record<string, { label: string; style: string }> = {
   CHECKED_IN: { label: "Đã check-in", style: "bg-blue-50 text-blue-700" },
   COMPLETED: { label: "Hoàn thành", style: "bg-slate-100 text-slate-700" },
   CANCELLED: { label: "Đã hủy", style: "bg-red-50 text-red-700" },
+  EXPIRED: { label: "Hết hạn giữ chỗ", style: "bg-slate-100 text-slate-600" },
   NO_SHOW: { label: "Không đến", style: "bg-slate-100 text-slate-500" },
 };
 
@@ -33,6 +38,7 @@ const isTelehealthAppointment = (item: MyAppointment | CheckInPass | null | unde
 };
 
 export function ProfileAppointments() {
+  const now = useAppointmentClock();
   const [items, setItems] = useState<MyAppointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -83,10 +89,10 @@ export function ProfileAppointments() {
 
 
   const visible = useMemo(() => (Array.isArray(items) ? items : []).filter((item) => {
-    if (filter === "upcoming") return ["HOLD", "CONFIRMED", "CHECKED_IN"].includes(item.status);
-    if (filter === "history") return ["COMPLETED", "CANCELLED", "NO_SHOW"].includes(item.status);
+    if (filter === "upcoming") return getAppointmentEligibility(item, now).isUpcoming;
+    if (filter === "history") return !getAppointmentEligibility(item, now).isUpcoming;
     return true;
-  }), [filter, items]);
+  }), [filter, items, now]);
 
   const showQr = async (id: string) => {
     setPassLoading(id); setError("");
@@ -120,9 +126,7 @@ export function ProfileAppointments() {
         <h1 className="mt-2 text-2xl sm:text-3xl font-bold text-slate-950">Quản lý lịch khám</h1>
         <p className="mt-1 text-xs sm:text-sm text-slate-500">Theo dõi lịch hẹn, phiếu khám điện tử và mã QR check-in.</p>
       </div>
-      <Link href="/dat-lich" className="w-full sm:w-auto rounded-lg bg-[#28a745] px-5 py-2.5 text-center text-xs sm:text-sm font-semibold text-white hover:bg-[#218838] transition shadow-xs">
-        Đặt lịch mới
-      </Link>
+
     </div>
     <div className="mb-6 flex w-full sm:w-fit rounded-lg border border-slate-200 bg-white overflow-hidden shadow-2xs">
       {([['all', 'Tất cả'], ['upcoming', 'Sắp tới'], ['history', 'Lịch sử']] as const).map(([key, label]) => (
@@ -141,6 +145,16 @@ export function ProfileAppointments() {
     {loading ? <div className="space-y-4">{[1, 2, 3].map(i => <div key={i} className="h-44 rounded-xl animate-pulse bg-slate-100" />)}</div> : visible.length === 0 ? <div className="rounded-xl border border-dashed border-slate-300 bg-white py-16 text-center"><p className="font-semibold text-slate-700">Chưa có lịch khám phù hợp</p></div> : <div className="space-y-4">{visible.map(item => {
       const status = statusInfo[item.status] ?? { label: item.status, style: "bg-slate-100 text-slate-600" };
       const bookingMethodCode = item.bookingMethod?.code;
+      const eligibility = getAppointmentEligibility(item, now);
+      const canViewPass = ["CONFIRMED", "CHECKED_IN", "COMPLETED", "NO_SHOW"].includes(item.status);
+      const telehealth = isTelehealthAppointment(item);
+      const entry = telehealth ? getTelehealthEntry(item, now) : null;
+      const followupHref = `/dat-lich?flow=followup&doctor=${item.doctor ? getDoctorSlug(item.doctor) : item.doctorId || ""}&branch=${item.branch ? getBranchSlug(item.branch) : item.branchId || ""}&profileId=${item.patient?.id || ""}&appointmentId=${item.id}&lastVisit=${item.appointmentDate ? item.appointmentDate.slice(0, 10).split("-").reverse().join("-") : ""}`;
+      const actions: AppointmentCardAction[] = [];
+      if (canViewPass && entry?.canJoin) actions.push({ label: 'Xem phiếu khám điện tử', onSelect: () => void showQr(item.id) });
+      if (['CHECKED_IN', 'COMPLETED'].includes(item.status)) actions.push({ label: 'Đặt lịch tái khám', href: followupHref });
+      if (eligibility.canReschedule) actions.push({ label: 'Đổi lịch khám', onSelect: () => setRescheduleModalItem(item) });
+      if (eligibility.canCancel) actions.push({ label: 'Hủy lịch hẹn', destructive: true, onSelect: () => setCancelModalItem(item) });
       const title = bookingMethodCode === "ONLINE_CONSULTATION"
         ? `Tư vấn online${item.doctor ? ` với ${item.doctor.fullName}` : ""}`
         : bookingMethodCode === "CONSULTATION" || bookingMethodCode === "DOCTOR"
@@ -152,8 +166,8 @@ export function ProfileAppointments() {
               || (item.specialty ? `Khám chuyên khoa ${item.specialty}` : (item.doctor ? `Khám với ${item.doctor.fullName}` : "Lịch khám"));
       return (
         <article key={item.id} className="rounded-xl border border-slate-200 bg-[#28a745]/[0.06] shadow-2xs transition hover:border-slate-300 overflow-hidden">
-          <div className="grid gap-4 p-4 sm:p-5 md:grid-cols-[1fr_220px] md:items-center">
-            <div>
+          <div className="grid items-start gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_292px]">
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                   {item.bookingMethod?.name || (item.healthPackage ? "Gói khám sức khỏe" : item.doctor && !item.service ? "Khám với bác sĩ" : "Khám chuyên khoa")}
@@ -204,78 +218,36 @@ export function ProfileAppointments() {
               {item.branch?.address && (
                 <p className="mt-1.5 text-[11px] text-slate-400">Địa chỉ: {item.branch.address}</p>
               )}
+              {canViewPass && entry && !entry.canJoin && (
+                <p className="mt-2 flex items-start gap-1.5 text-xs leading-5 text-slate-600">
+                  <Video aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{entry.label}{entry.label === 'Chưa đến giờ tư vấn' ? ' · Phòng mở trước giờ hẹn 15 phút.' : ''}</span>
+                </p>
+              )}
             </div>
 
-            {/* Cột phải: Tiền & Thao tác */}
-            <aside className="flex flex-col gap-3 border-t border-slate-100 pt-3 md:border-l md:border-t-0 md:pl-5 md:pt-0 md:justify-center">
-              <div className="flex items-center justify-between md:flex-col md:items-end md:text-right">
-                <p className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Tổng thanh toán</p>
-                <p className="text-base font-bold text-emerald-700">{money(item.totalAmount)}</p>
+            <aside className="flex flex-col gap-3 border-t border-slate-200 pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
+              <div className="flex items-center justify-between lg:flex-col lg:items-end lg:text-right">
+                <p className="text-xs font-medium text-slate-500">Tổng thanh toán</p>
+                <p className="text-lg font-semibold tabular-nums text-slate-900">{money(item.totalAmount)}</p>
               </div>
-              <div className="flex flex-col gap-1.5 w-full">
-                {["CONFIRMED", "CHECKED_IN"].includes(item.status) && isTelehealthAppointment(item) && (
-                  <Link
-                    href={`/tu-van-truc-tuyen/${item.id}`}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 text-xs font-bold transition shadow-xs cursor-pointer"
-                  >
-                    <Video className="w-3.5 h-3.5 shrink-0" />
-                    <span>Vào phòng tư vấn</span>
+              <div className="flex items-center gap-2">
+                {canViewPass && entry?.canJoin ? (
+                  <Link href={`/tu-van-truc-tuyen/${item.id}`} className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#28a745] px-3 py-2 text-sm font-medium text-white transition hover:brightness-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28a745]">
+                    <Video aria-hidden="true" className="h-4 w-4 shrink-0" />Vào phòng tư vấn
                   </Link>
-                )}
-                {["CONFIRMED", "CHECKED_IN"].includes(item.status) && (
-                  <button
-                    disabled={passLoading === item.id}
-                    onClick={() => void showQr(item.id)}
-                    className="w-full rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 cursor-pointer shadow-2xs"
-                  >
+                ) : canViewPass ? (
+                  <button type="button" disabled={passLoading === item.id} onClick={() => void showQr(item.id)} className="inline-flex h-11 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-lg bg-[#28a745] px-3 py-2 text-sm font-medium text-white transition hover:brightness-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28a745] disabled:opacity-50">
                     {passLoading === item.id ? "Đang tải..." : "Xem phiếu khám điện tử"}
                   </button>
-                )}
-                {["CHECKED_IN", "COMPLETED"].includes(item.status) && (
-                  <Link
-                    href={`/dat-lich?flow=followup&doctor=${item.doctor ? getDoctorSlug(item.doctor) : item.doctorId || ""}&branch=${item.branch ? getBranchSlug(item.branch) : item.branchId || ""}&profileId=${item.patient?.id || ""}&appointmentId=${item.id}&lastVisit=${item.appointmentDate ? item.appointmentDate.slice(0, 10).split("-").reverse().join("-") : ""}`}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-700 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50 cursor-pointer"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5 text-emerald-700" />
-                    Tái khám
-                  </Link>
-                )}
-                {item.status === "HOLD" && (
-                  <Link
-                    href={`/thanh-toan/ket-qua?appointmentId=${item.id}`}
-                    className="block w-full rounded-lg border border-amber-400 bg-amber-50/50 px-3.5 py-2 text-center text-xs font-semibold text-amber-700 hover:bg-amber-100 transition"
-                  >
-                    Kiểm tra thanh toán
-                  </Link>
-                )}
-                {item.status === "CONFIRMED" && (item.rescheduleCount ?? 0) < 2 && (
-                  <button
-                    type="button"
-                    onClick={() => setRescheduleModalItem(item)}
-                    className="w-full rounded-lg border border-emerald-600 bg-emerald-50/50 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 hover:border-emerald-700 cursor-pointer"
-                  >
-                    Đổi lịch khám {(item.rescheduleCount ?? 0) > 0 ? `(${item.rescheduleCount}/2)` : ""}
+                ) : item.status === 'HOLD' ? (
+                  <Link href={`/thanh-toan/ket-qua?appointmentId=${item.id}`} className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-lg bg-[#28a745] px-3 py-2 text-sm font-medium text-white transition hover:brightness-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28a745]">Kiểm tra thanh toán</Link>
+                ) : ['CANCELLED', 'EXPIRED'].includes(item.status) ? (
+                  <button type="button" onClick={() => router.push(buildRebookUrl(item))} className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-100 px-3 py-2 text-sm font-medium text-blue-800 transition-colors hover:bg-blue-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+                    <RotateCcw aria-hidden="true" className="h-4 w-4 shrink-0" />Đặt lại lịch
                   </button>
-                )}
-                {["CONFIRMED", "HOLD"].includes(item.status) && (
-                  <button
-                    type="button"
-                    onClick={() => setCancelModalItem(item)}
-                    className="w-full rounded-lg border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 hover:border-red-200 cursor-pointer"
-                  >
-                    Hủy lịch hẹn
-                  </button>
-                )}
-                {["CANCELLED", "EXPIRED"].includes(item.status) && (
-                  <button
-                    type="button"
-                    onClick={() => router.push(buildRebookUrl(item))}
-                    className="w-full rounded-lg flex items-center justify-center gap-1.5 border border-emerald-600 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 hover:border-emerald-700 cursor-pointer"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    Đặt lại lịch
-                  </button>
-                )}
+                ) : null}
+                <AppointmentActionsMenu actions={actions} appointmentLabel={item.bookingCode || item.id} />
               </div>
             </aside>
           </div>
@@ -309,7 +281,29 @@ export function ProfileAppointments() {
 
 
 
+function TelehealthEntryButton({ appointment, appointmentId, now }: {
+  appointment: Pick<MyAppointment, 'appointmentDate' | 'startTime' | 'endTime' | 'status'>;
+  appointmentId: string;
+  now: number;
+}) {
+  const entry = getTelehealthEntry(appointment, now);
+  const content = <><Video aria-hidden="true" className="h-4 w-4 shrink-0" /><span>{entry.label}</span></>;
+  const buttonClass = "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors";
+  return entry.canJoin ? (
+    <Link href={`/tu-van-truc-tuyen/${appointmentId}`} className={`${buttonClass} border-emerald-200 bg-emerald-50 text-emerald-800 hover:border-emerald-300 hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600`}>
+      {content}
+    </Link>
+  ) : (
+    <div>
+      <button type="button" disabled className={`${buttonClass} cursor-not-allowed border-slate-200 bg-slate-50 text-slate-500`}>{content}</button>
+      {entry.label === 'Chưa đến giờ tư vấn' && <p className="mt-1.5 text-center text-xs text-slate-500">Phòng mở trước giờ hẹn 15 phút.</p>}
+    </div>
+  );
+}
+
 function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) {
+  const now = useAppointmentClock();
+  const historical = ['COMPLETED', 'NO_SHOW'].includes(pass.status);
   const matrix = new QRCodeWriter().encode(pass.qrPayload, BarcodeFormat.QR_CODE, 33, 33, new Map());
   const quietZone = 4;
   const cells: React.ReactNode[] = [];
@@ -346,6 +340,7 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
             {pass.branch?.name || "Hệ Thống Phòng Khám Đa Khoa VitaCare"}
           </p>
           <h2 className="mt-0.5 text-xl font-black text-slate-900">{isTelehealthAppointment(pass) ? 'Phiếu tư vấn trực tuyến' : 'Phiếu khám bệnh điện tử'}</h2>
+          {historical && <p className="mt-1 text-xs font-medium text-slate-600">{statusInfo[pass.status]?.label} · Phiếu lưu trữ</p>}
           {pass.branch?.address && (
             <p className="mt-0.5 text-[11px] text-slate-500">{pass.branch.address}</p>
           )}
@@ -374,14 +369,14 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
               </p>
             </div>
           </div>
-          <div className="shrink-0 text-right pl-3">
+          {pass.bookingMethod?.code !== 'HEALTH_PACKAGE' && <div className="shrink-0 text-right pl-3">
             <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block">
               STT khám
             </span>
             <span className="text-3xl sm:text-4xl font-black text-slate-900 block leading-tight">
               {queueDisplay}
             </span>
-          </div>
+          </div>}
         </div>
 
         {/* Phía dưới: Thông tin chi tiết - Dạng key-value thoáng đãng, không đóng khung */}
@@ -400,19 +395,19 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
             </span>
           </div>
 
-          <div>
+          {pass.bookingMethod?.code !== 'HEALTH_PACKAGE' && <div>
             <span className="text-[10.5px] uppercase font-semibold text-slate-400 block">Bác sĩ phụ trách</span>
             <span className="font-semibold text-slate-900 text-[12.5px] mt-0.5 block truncate">
               {doctorTitle}
             </span>
-          </div>
+          </div>}
 
-          <div>
+          {pass.bookingMethod?.code !== 'HEALTH_PACKAGE' && <div>
             <span className="text-[10.5px] uppercase font-semibold text-slate-400 block">Phòng khám</span>
             <span className="font-medium text-slate-800 text-[12.5px] mt-0.5 block truncate">
               {isTelehealthAppointment(pass) ? 'Phòng tư vấn trực tuyến' : pass.room ? `${pass.room.code} · ${pass.room.name}` : "Phòng tiếp nhận"}
             </span>
-          </div>
+          </div>}
 
           <div>
             <span className="text-[10.5px] uppercase font-semibold text-slate-400 block">Thời gian khám</span>
@@ -431,19 +426,13 @@ function QrModal({ pass, onClose }: { pass: CheckInPass; onClose: () => void }) 
 
         {/* Footer Note */}
         <p className="mt-3.5 rounded-lg bg-amber-50/80 p-2.5 text-left text-[11px] leading-relaxed text-amber-900">
-          <strong className="font-semibold">Lưu ý:</strong> {isTelehealthAppointment(pass) ? 'Quý khách vui lòng lưu mã QR xác nhận lịch hẹn và vào phòng tư vấn trực tuyến đúng giờ. Chuẩn bị camera, micro và kết nối Internet ổn định.' : 'Quý khách vui lòng đến trước 10–15 phút và xuất trình mã QR này tại quầy tiếp đón.'}
+          <strong className="font-semibold">Lưu ý:</strong> {historical ? 'Phiếu dùng để xem lại thông tin lịch hẹn. Mã QR đã hết hiệu lực, không dùng để check-in hoặc vào phòng tư vấn.' : isTelehealthAppointment(pass) ? 'Quý khách vui lòng lưu mã QR xác nhận lịch hẹn và vào phòng tư vấn trực tuyến đúng giờ. Chuẩn bị camera, micro và kết nối Internet ổn định.' : 'Quý khách vui lòng đến trước 10–15 phút và xuất trình mã QR này tại quầy tiếp đón.'}
         </p>
 
         {/* Telehealth Consultation Button */}
-        {isTelehealthAppointment(pass) && (
+        {isTelehealthAppointment(pass) && !historical && (
           <div className="mt-3.5">
-            <Link
-              href={`/tu-van-truc-tuyen/${pass.appointmentId}`}
-              className="w-full rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold py-2.5 px-3 flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs"
-            >
-              <Video className="w-4 h-4" />
-              <span>Vào phòng tư vấn trực tuyến ngay</span>
-            </Link>
+            <TelehealthEntryButton appointment={pass} appointmentId={pass.appointmentId} now={now} />
           </div>
         )}
 
@@ -500,23 +489,43 @@ export function CancelAppointmentModal({
   const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState("");
   const confirmBusy = useRef(false);
-  const lookupVersion = useRef(0);
+  const [quote, setQuote] = useState<CancellationQuote | null>(null);
+  const [quoteLoading, setQuoteLoading] = useState(true);
+  const [quoteError, setQuoteError] = useState("");
+  const [quoteRefresh, setQuoteRefresh] = useState(0);
 
-  const isPaid =
+  useEffect(() => {
+    let mounted = true;
+    setQuote(null);
+    setQuoteLoading(true);
+    setQuoteError("");
+    getCancellationQuoteAction(item.id).then(res => {
+      if (!mounted) return;
+      if (res.success) setQuote(res.data);
+      else setQuoteError(res.error || "Không tải được khoản hoàn. Vui lòng thử lại.");
+    }).catch(() => {
+      if (mounted) setQuoteError("Không tải được khoản hoàn. Vui lòng thử lại.");
+    }).finally(() => {
+      if (mounted) setQuoteLoading(false);
+    });
+    return () => { mounted = false; };
+  }, [item.id, quoteRefresh]);
+
+  const isPaid = quote?.isPaid ?? (
     (item.paymentStatus || "").toUpperCase() === "SUCCESS" ||
     (item.paymentStatus || "").toUpperCase() === "PAID" ||
-    (item.invoiceStatus || "").toUpperCase() === "PAID";
+    (item.invoiceStatus || "").toUpperCase() === "PAID");
+  const needsRefundBank = isPaid && !!quote && quote.refundAmount !== 0;
 
   const [banks, setBanks] = useState<any[]>([]);
   const [selectedBank, setSelectedBank] = useState<any | null>(null);
   const [accountNumber, setAccountNumber] = useState("");
   const [accountName, setAccountName] = useState("");
   const [verifyingAccount, setVerifyingAccount] = useState(false);
-  const [verified, setVerified] = useState(false);
   const [lookupError, setLookupError] = useState("");
 
   useEffect(() => {
-    if (!isPaid) return;
+    if (!needsRefundBank) return;
     let mounted = true;
     getBanksAction().then((res) => {
       if (mounted && res.success && Array.isArray(res.data) && res.data.length > 0) {
@@ -528,53 +537,22 @@ export function CancelAppointmentModal({
     return () => {
       mounted = false;
     };
-  }, [isPaid]);
-
-  const handleVerifyAccount = async () => {
-    const version = ++lookupVersion.current;
-    if (!selectedBank?.bin) {
-      setLookupError("Vui lòng chọn ngân hàng thụ hưởng.");
-      return;
-    }
-    const cleanAcc = accountNumber.trim().replace(/[^0-9]/g, "");
-    if (!cleanAcc || cleanAcc.length < 6) {
-      setLookupError("Số tài khoản phải từ 6 chữ số trở lên.");
-      return;
-    }
-    setVerifyingAccount(true);
-    setLookupError("");
-    setVerified(false);
-    setAccountName("");
-
-    try {
-      const res = await lookupBankAccountAction(selectedBank.bin, cleanAcc);
-      if (version !== lookupVersion.current) return;
-      if (res.success) {
-        if (res.data?.accountName) {
-          setAccountName(res.data.accountName);
-          setVerified(true);
-        } else {
-          setLookupError(res.data?.message || "Không tìm thấy số tài khoản này tại ngân hàng đã chọn.");
-        }
-      } else {
-        setLookupError(res.error || "Không tìm thấy số tài khoản này tại ngân hàng đã chọn.");
-      }
-    } catch {
-      if (version === lookupVersion.current) setLookupError("Không thể kết nối đến hệ thống kiểm tra ngân hàng.");
-    } finally {
-      setVerifyingAccount(false);
-    }
-  };
+  }, [needsRefundBank]);
 
   const handleConfirmCancel = async () => {
-    if (confirmBusy.current) return;
-    if (isPaid) {
-      if (!accountNumber.trim()) {
-        setModalError("Vui lòng nhập Số tài khoản ngân hàng để phòng khám hoàn tiền.");
+    if (confirmBusy.current || !quote || quoteLoading) return;
+    if (!quote.cancellationReasons?.includes(reason)) {
+      setModalError("Vui lòng chọn lý do hủy lịch.");
+      return;
+    }
+    const cleanAcc = accountNumber.replace(/\D/g, "");
+    if (needsRefundBank) {
+      if (!selectedBank?.bin) {
+        setModalError("Vui lòng chọn ngân hàng nhận hoàn tiền.");
         return;
       }
-      if (!verified || !accountName) {
-        setModalError("Vui lòng nhấn nút 'Kiểm tra' để xác thực Tên chủ tài khoản trước khi tiếp tục.");
+      if (cleanAcc.length < 6) {
+        setModalError("Vui lòng nhập số tài khoản từ 6 chữ số trở lên để nhận hoàn tiền.");
         return;
       }
     }
@@ -582,16 +560,32 @@ export function CancelAppointmentModal({
     confirmBusy.current = true;
     setSubmitting(true);
     setModalError("");
+    setLookupError("");
+    let cancellationStarted = false;
     try {
-      const refundBank = isPaid && verified ? {
+      let verifiedName = "";
+      if (needsRefundBank) {
+        setAccountName("");
+        setVerifyingAccount(true);
+        const lookup = await lookupBankAccountAction(selectedBank.bin, cleanAcc);
+        setVerifyingAccount(false);
+        verifiedName = lookup.success ? lookup.data?.accountName?.trim().toUpperCase() || "" : "";
+        if (!verifiedName) {
+          setLookupError(lookup.success ? lookup.data?.message || "Không tìm thấy tài khoản tại ngân hàng đã chọn." : lookup.error || "Chưa xác thực được tài khoản ngân hàng. Vui lòng thử lại.");
+          return;
+        }
+        setAccountName(verifiedName);
+      }
+      const refundBank = needsRefundBank ? {
         bankCode: selectedBank?.code,
         bankName: selectedBank?.shortName || selectedBank?.name,
         bankBin: selectedBank?.bin,
-        accountNumber: accountNumber.trim(),
-        accountName: accountName.trim().toUpperCase(),
+        accountNumber: cleanAcc,
+        accountName: verifiedName,
       } : undefined;
 
-      const res = await cancelMyAppointmentAction(item.id, reason, refundBank);
+      cancellationStarted = true;
+      const res = await cancelMyAppointmentAction(item.id, reason, refundBank, quote.quoteKey);
       if (res.success) {
         onSuccess(res.data?.message || "Hủy lịch khám thành công.");
       } else {
@@ -602,8 +596,11 @@ export function CancelAppointmentModal({
         setModalError(res.error || "Không thể hủy lịch khám. Vui lòng thử lại.");
       }
     } catch {
-      setModalError("Chưa xác nhận được kết quả hủy lịch. Vui lòng tải lại danh sách trước khi thử lại.");
+      setModalError(cancellationStarted
+        ? "Chưa xác nhận được kết quả hủy lịch. Vui lòng tải lại danh sách trước khi thử lại."
+        : "Không thể kết nối hệ thống kiểm tra ngân hàng. Lịch chưa được hủy; vui lòng thử lại.");
     } finally {
+      setVerifyingAccount(false);
       confirmBusy.current = false;
       setSubmitting(false);
     }
@@ -636,13 +633,32 @@ export function CancelAppointmentModal({
         <div className="my-4 space-y-2 text-xs leading-5 text-slate-600">
           <p className="font-semibold text-slate-900">Chính sách hủy lịch & Hoàn tiền:</p>
           <ul className="list-disc pl-4 space-y-1">
-            <li>Lịch đã thanh toán: yêu cầu hoàn tiền được chuyển bộ phận kế toán kiểm tra và xử lý.</li>
-            <li>Hủy sát giờ (dưới 24h): Lệnh hoàn tiền sẽ được chuyển Quản lý phòng khám xét duyệt.</li>
+            <li>Trước giờ khám từ 24 giờ: tự duyệt hoàn 95% khoản thực trả.</li>
+            <li>Từ 2 đến dưới 24 giờ: tự duyệt hoàn 80% khoản thực trả.</li>
+            <li>Dưới 2 giờ hoặc thiếu dữ liệu tính tiền: không hoàn tiền, không xét duyệt thủ công.</li>
           </ul>
+          <p>Khoản hoàn tính sau giảm giá, chỉ áp dụng cho lịch đang hủy. Các khoản đủ điều kiện được tự động duyệt và chờ nhân viên chuyển tiền.</p>
+        </div>
+
+        <div className="my-4 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-700" aria-live="polite" aria-busy={quoteLoading}>
+          {quoteLoading ? <p>Đang tính khoản hoàn…</p> : quoteError ? (
+            <><p role="alert">{quoteError}</p><button type="button" onClick={() => setQuoteRefresh(value => value + 1)} className="mt-2 rounded-lg px-2 py-1 font-semibold text-emerald-800 underline focus-visible:outline focus-visible:outline-2">Tải lại khoản hoàn</button></>
+          ) : quote && (!quote.isPaid ? <p>Lịch chưa thanh toán, không phát sinh khoản hoàn.</p> : (
+            <dl className="space-y-1 tabular-nums">
+              <div className="flex justify-between gap-3"><dt>Thực trả cho lịch này</dt><dd>{quote.paidAmount === null ? "Không xác định" : `${quote.paidAmount.toLocaleString("vi-VN")} đ`}</dd></div>
+              {quote.refundAmount === 0 ? <>
+                <div className="flex justify-between gap-3"><dt>Số tiền hoàn</dt><dd>0 đ</dd></div>
+                <div><dt className="font-semibold text-slate-900">Không hoàn tiền</dt><dd>Lịch bị hủy dưới 2 giờ trước giờ khám hoặc thiếu dữ liệu tính tiền. Yêu cầu không chuyển quản lý xét duyệt.</dd></div>
+              </> : <>
+                <div className="flex justify-between gap-3"><dt>Khoản giữ lại ({100 - quote.refundRate!}%)</dt><dd>{quote.retainedAmount == null ? "Chưa xác định" : `${quote.retainedAmount.toLocaleString("vi-VN")} đ`}</dd></div>
+                <div className="flex justify-between gap-3 font-semibold text-emerald-800"><dt>Sẽ được hoàn ({quote.refundRate}%)</dt><dd>{quote.refundAmount!.toLocaleString("vi-VN")} đ</dd></div>
+              </>}
+            </dl>
+          ))}
         </div>
 
         {/* PHẦN NHẬP THÔNG TIN TÀI KHOẢN NHẬN TIỀN HOÀN KHI ĐÃ THANH TOÁN */}
-        {isPaid && (
+        {needsRefundBank && (
           <div className="my-4 space-y-3 border-t border-slate-200 pt-4">
             <div className="flex items-center gap-1.5 text-[var(--color-brand-dark)] font-bold text-xs">
               <CreditCard className="w-4 h-4 text-[var(--color-brand-dark)]" />
@@ -657,10 +673,8 @@ export function CancelAppointmentModal({
                 disabled={submitting}
                 value={selectedBank?.bin || ""}
                 onChange={(e) => {
-                  lookupVersion.current++;
                   const b = banks.find((item) => String(item.bin) === e.target.value);
                   setSelectedBank(b || null);
-                  setVerified(false);
                   setAccountName("");
                   setLookupError("");
                 }}
@@ -678,40 +692,26 @@ export function CancelAppointmentModal({
               <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                 Số tài khoản ngân hàng:
               </label>
-              <div className="flex gap-2">
                 <input
                   disabled={submitting}
                   type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  aria-busy={verifyingAccount}
                   value={accountNumber}
                   onChange={(e) => {
-                    lookupVersion.current++;
                     setAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 34));
-                    setVerified(false);
                     setAccountName("");
                     setLookupError("");
                   }}
-                  onBlur={() => {
-                    if (accountNumber.trim().length >= 6 && !verified && !verifyingAccount) {
-                      void handleVerifyAccount();
-                    }
-                  }}
                   placeholder="Nhập số tài khoản..."
-                  className="flex-1 rounded-lg border border-slate-300 p-2 text-xs font-mono font-medium focus:border-brand focus:outline-none bg-white"
+                  className="w-full rounded-lg border border-slate-300 p-2 text-xs font-medium focus:border-brand focus:outline-none bg-white"
                 />
-                <button
-                  type="button"
-                  onClick={handleVerifyAccount}
-                  disabled={submitting || verifyingAccount || !accountNumber.trim()}
-                  className="px-3 py-2 bg-[#28a745] text-white rounded-lg text-xs font-semibold hover:bg-[#218838] disabled:opacity-50 flex items-center gap-1 shrink-0 cursor-pointer shadow-xs"
-                >
-                  {verifyingAccount ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
-                  <span>Kiểm tra</span>
-                </button>
-              </div>
+                {verifyingAccount && <p role="status" className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500"><Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />Đang xác thực tài khoản…</p>}
             </div>
 
             {/* KẾT QUẢ TRA CỨU TÊN CHỦ TÀI KHOẢN */}
-            {verified && accountName && (
+            {accountName && (
               <div className="flex items-start gap-2 border-l-2 border-brand pl-3 py-1">
                 <CheckCircle2 className="w-4 h-4 text-brand shrink-0 mt-0.5" />
                 <div className="text-xs">
@@ -743,16 +743,18 @@ export function CancelAppointmentModal({
         )}
 
         <div className="mt-3">
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Lý do hủy (không bắt buộc):</label>
-          <textarea
-            maxLength={500}
-            disabled={submitting}
+          <label htmlFor="appointment-cancellation-reason" className="block text-xs font-semibold text-slate-700 mb-1">Lý do hủy lịch:</label>
+          <select
+            id="appointment-cancellation-reason"
+            required
+            disabled={submitting || quoteLoading}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            rows={2}
-            placeholder="Ví dụ: Có việc đột xuất, đổi kế hoạch..."
-            className="w-full rounded-lg border border-slate-300 p-2.5 text-xs focus:border-brand focus:outline-none"
-          />
+            className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs focus:border-brand focus:outline-none"
+          >
+            <option value="">Chọn lý do hủy lịch</option>
+            {quote?.cancellationReasons?.map(option => <option key={option} value={option}>{option}</option>)}
+          </select>
         </div>
 
         <div className="mt-5 flex gap-2 justify-end">
@@ -767,10 +769,10 @@ export function CancelAppointmentModal({
           <button
             type="button"
             onClick={handleConfirmCancel}
-            disabled={submitting || (isPaid && (!verified || !accountName))}
+            disabled={submitting || quoteLoading || !quote || !reason || (needsRefundBank && (!selectedBank?.bin || accountNumber.length < 6))}
             className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
           >
-            {submitting ? "Đang xử lý..." : "Xác nhận hủy lịch"}
+            {submitting ? verifyingAccount ? "Đang kiểm tra tài khoản…" : "Đang hủy lịch…" : "Xác nhận hủy lịch"}
           </button>
         </div>
       </section>

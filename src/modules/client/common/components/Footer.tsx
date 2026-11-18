@@ -52,7 +52,7 @@ const FooterClient = () => {
               </li>
               <li>
                 <Link href="/huong-dan" className="text-sm text-slate-600 hover:text-emerald-700 font-medium transition-colors">
-                  Quy trình & Hướng dẫn khám
+                  Hướng dẫn khám
                 </Link>
               </li>
               <li>

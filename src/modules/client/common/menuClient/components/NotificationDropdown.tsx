@@ -132,9 +132,9 @@ const NotificationDropdown = ({
       notif.type === "BOOKING_CONFIRMED" ||
       notif.data?.appointmentId
     ) {
-      router.push("/profile");
+      router.push("/profile/appointments");
     } else if (notif.type === "MEDICAL_RESULT" || notif.data?.recordId) {
-      router.push("/profile");
+      router.push("/profile/medical-records");
     }
   };
 
@@ -302,7 +302,7 @@ const NotificationDropdown = ({
           {/* Footer */}
           {isAuthenticated && (
             <Link
-              href="/profile"
+              href="/profile/appointments"
               onClick={() => setOpen(false)}
               className="block py-2.5 px-4 text-center text-xs font-bold text-black hover:bg-slate-50 border-t border-slate-100 transition-colors"
             >

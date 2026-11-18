@@ -24,31 +24,37 @@ export default function AppointmentSummaryCard({ title, ariaLabel, subtitle, ser
   date, startTime, endTime, branchName, actions, details, children, hideSummary = false }: Props) {
   const [expanded, setExpanded] = useState(false)
   const detailsId = useId()
+  const detailsButton = details ? <button type="button" onClick={() => setExpanded(value => !value)} aria-label={expanded ? 'Ẩn chi tiết lịch hẹn' : 'Chi tiết lịch hẹn'} aria-expanded={expanded} aria-controls={detailsId} title={expanded ? 'Ẩn chi tiết lịch hẹn' : 'Chi tiết lịch hẹn'} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[var(--color-brand-dark)] transition hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"><Info aria-hidden="true" className="h-4 w-4" /></button> : null
 
   return <article aria-label={ariaLabel || title} className="overflow-hidden rounded-2xl border border-slate-200 bg-[#28a745]/[0.06] text-slate-800">
-    {!hideSummary && <div className="space-y-3 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1">
-          <h4 className="break-words text-base font-semibold text-slate-900">{title}</h4>
-          {subtitle && <p className="mt-1 text-xs font-medium text-slate-600">{subtitle}</p>}
+    {!hideSummary && <div className="space-y-2 p-3 sm:p-4">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <h4 className="break-words text-sm font-semibold leading-5 text-slate-900">{title}</h4>
+            {subtitle && <p className="text-xs font-medium text-slate-600">{subtitle}</p>}
+          </div>
+          <h5 className="break-words text-sm font-semibold leading-5 text-slate-900">{serviceName}</h5>
         </div>
-        <div className="text-right">
-          <p className="text-sm font-semibold tabular-nums text-slate-950">{amount.toLocaleString('vi-VN', { style: 'currency', currency: 'VND' })}</p>
-          <p className="mt-1 text-xs text-slate-700">{paymentLabel}</p>
+        <div className="max-w-[9rem] text-right">
+          <p className="whitespace-nowrap text-sm font-semibold leading-5 tabular-nums text-slate-950">{amount.toLocaleString('vi-VN', { style: 'currency', currency: 'VND' })}</p>
+          <p className="mt-1 text-xs leading-4 text-slate-600">{paymentLabel}</p>
         </div>
       </div>
-      <h5 className="break-words text-sm font-semibold leading-6 text-slate-900">{serviceName}</h5>
-      <dl className="space-y-1 text-sm leading-6">
-        <div className="flex flex-wrap gap-x-2 font-medium text-slate-900">
-          <dt className="sr-only">Ngày khám</dt>
-          <dd>{date ? date.slice(0, 10).split('-').reverse().join('/') : 'Chưa xác định'}</dd>
-          {startTime && <><dt className="sr-only">Giờ khám</dt><dd className="tabular-nums">· {startTime}{endTime ? `–${endTime}` : ''}</dd></>}
-        </div>
-        {branchName && <div><dt className="sr-only">Cơ sở</dt><dd className="break-words text-slate-600">{branchName}</dd></div>}
-      </dl>
-      {(actions || details) && <div className="flex flex-wrap items-center gap-2">
-        {actions}
-        {details && <button type="button" onClick={() => setExpanded(value => !value)} aria-label={expanded ? 'Ẩn chi tiết lịch hẹn' : 'Chi tiết lịch hẹn'} aria-expanded={expanded} aria-controls={detailsId} title={expanded ? 'Ẩn chi tiết lịch hẹn' : 'Chi tiết lịch hẹn'} className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[var(--color-brand-dark)] transition hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"><Info aria-hidden="true" className="h-4 w-4" /></button>}
+      <div className="flex items-center gap-2">
+        <dl className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1 text-xs leading-5">
+          <div className="flex flex-wrap gap-x-1.5 font-medium text-slate-800">
+            <dt className="sr-only">Ngày khám</dt>
+            <dd className="whitespace-nowrap">{date ? date.slice(0, 10).split('-').reverse().join('/') : 'Chưa xác định'}</dd>
+            {startTime && <><dt className="sr-only">Giờ khám</dt><dd className="whitespace-nowrap tabular-nums">· {startTime}{endTime ? `–${endTime}` : ''}</dd></>}
+          </div>
+          {branchName && <div className="min-w-0"><dt className="sr-only">Cơ sở</dt><dd className="break-words text-slate-600">{branchName}</dd></div>}
+        </dl>
+        {!actions && detailsButton}
+      </div>
+      {actions && <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div>
+        {detailsButton}
       </div>}
       {details && <div id={detailsId} hidden={!expanded} className="text-xs leading-5 text-slate-600">{details}</div>}
     </div>}
