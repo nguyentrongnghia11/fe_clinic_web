@@ -185,6 +185,8 @@ const LoginForm = () => {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                    aria-pressed={showPassword}
                     className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-neutral-400 hover:text-neutral-600 transition-colors"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -211,11 +213,11 @@ const LoginForm = () => {
               <button
                 type="submit"
                 disabled={isLoggingIn}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-sm rounded-lg border border-emerald-200/90 hover:border-emerald-300 shadow-2xs active:bg-emerald-200/70 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-brand text-white font-semibold text-sm rounded-lg border border-brand shadow-2xs active:bg-brand-dark transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isLoggingIn ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin text-emerald-700" />
+                    <Loader2 className="w-4 h-4 animate-spin text-white" />
                     <span>Đang đăng nhập...</span>
                   </>
                 ) : (

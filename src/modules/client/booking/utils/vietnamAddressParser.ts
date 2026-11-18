@@ -167,7 +167,6 @@ export function parseAndMatchVietnamAddress(rawAddress: string): Partial<Matched
 
   // 1. Nhận diện Tỉnh / Thành phố mới (hoặc từ tên Tỉnh cũ qua bảng ánh xạ)
   let targetProvCode: string | null = null
-  let provIndex = -1
 
   for (let i = segments.length - 1; i >= 0; i--) {
     const sClean = cleanVietnameseText(segments[i])
@@ -175,7 +174,6 @@ export function parseAndMatchVietnamAddress(rawAddress: string): Partial<Matched
 
     if (OLD_PROVINCE_TO_NEW[sStripped] || OLD_PROVINCE_TO_NEW[sClean]) {
       targetProvCode = OLD_PROVINCE_TO_NEW[sStripped] || OLD_PROVINCE_TO_NEW[sClean]
-      provIndex = i
       matchedIndices.add(i)
       break
     }
@@ -188,7 +186,6 @@ export function parseAndMatchVietnamAddress(rawAddress: string): Partial<Matched
     )
     if (pMatch) {
       targetProvCode = pMatch.code
-      provIndex = i
       matchedIndices.add(i)
       break
     }

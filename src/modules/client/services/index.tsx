@@ -14,13 +14,13 @@ import {
   Filter,
 } from "lucide-react";
 import { useHomepageQuery } from "@/modules/client/directory/hooks/useDirectory";
-import { usePackagesPaginatedQuery } from "./hooks/useServicePackages";
+import { usePackagesPaginated } from "./hooks/useServicePackages";
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
 import { getBranchSlug, getSpecialtySlug, getServicePackageSlug } from "@/common/utils/slug";
 import ClinicalRecommendationsSection from "@/modules/client/home/components/ClinicalRecommendationsSection";
 import RecentlyViewedSection from "./components/RecentlyViewedSection";
 import { useBehaviorTracker } from "@/common/hooks/useBehaviorTracker";
-import AiSearchBar from "./components/AiSearchBar";
+import SearchBar from "./components/SearchBar";
 import ServicePackageCard from "@/modules/client/home/components/ServicePackageCard";
 
 type PriceRangeFilter = "all" | "under-1m" | "1m-3m" | "above-3m";
@@ -77,7 +77,7 @@ const ServicesClient = () => {
   const maxPrice = priceRange === "under-1m" ? 1000000 : priceRange === "1m-3m" ? 3000000 : undefined;
 
   // Lấy danh sách gói khám phân trang từ API có cache Page 1
-  const { data: paginatedData, isLoading: loadingPackages } = usePackagesPaginatedQuery({
+  const { data: paginatedData, isLoading: loadingPackages } = usePackagesPaginated({
     page: currentPage,
     limit: 6,
     branchId: selectedBranchId || undefined,
@@ -92,12 +92,6 @@ const ServicesClient = () => {
   const pagination = paginatedData?.pagination;
   const totalPages = pagination?.totalPages ?? 1;
   const totalCount = pagination?.total ?? 0;
-
-  useEffect(() => {
-    if (!selectedBranchId && homepage?.selectedBranch?.id) {
-      setSelectedBranchId(homepage.selectedBranch.id);
-    }
-  }, [homepage?.selectedBranch?.id, selectedBranchId, setSelectedBranchId]);
 
   const { trackViewPackage } = useBehaviorTracker();
 
@@ -145,10 +139,11 @@ const ServicesClient = () => {
 
             {/* Thanh tìm kiếm dùng chung hàm với Homepage */}
             <div className="pt-4 max-w-2xl">
-              <AiSearchBar
+              <SearchBar
                 showDropdown={true}
                 selectedBranchId={selectedBranchId}
-                initialQuery={searchQuery}
+                initialQuery={initialQuery}
+                initialSearchRequestId={searchParams.get('searchRequestId') || undefined}
                 placeholder="Mô tả triệu chứng, tìm gói khám, bác sĩ hoặc cơ sở..."
                 onSearch={(q) => setSearchQuery(q)}
                 onClear={() => setSearchQuery("")}
@@ -223,6 +218,7 @@ const ServicesClient = () => {
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
+                      aria-label="Xóa từ khóa lọc gói khám"
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -421,6 +417,7 @@ const ServicesClient = () => {
                         Chuyên khoa: {selectedSpecialtyName}
                         <button
                           onClick={() => setSelectedSpecialtyId(null)}
+                          aria-label="Bỏ lọc chuyên khoa"
                           className="hover:text-primary-950 p-0.5 cursor-pointer"
                         >
                           <X className="w-3 h-3" />
@@ -432,6 +429,7 @@ const ServicesClient = () => {
                         &quot;{searchQuery}&quot;
                         <button
                           onClick={() => setSearchQuery("")}
+                          aria-label="Bỏ lọc từ khóa"
                           className="hover:text-slate-900 p-0.5 cursor-pointer"
                         >
                           <X className="w-3 h-3" />
@@ -443,6 +441,7 @@ const ServicesClient = () => {
                         {branches.find((b) => b.id === selectedBranchId)?.name || "Chi nhánh"}
                         <button
                           onClick={() => setSelectedBranchId("")}
+                          aria-label="Bỏ lọc cơ sở"
                           className="hover:text-slate-900 p-0.5 cursor-pointer"
                         >
                           <X className="w-3 h-3" />
@@ -454,6 +453,7 @@ const ServicesClient = () => {
                         {PRICE_OPTIONS.find((o) => o.id === priceRange)?.label}
                         <button
                           onClick={() => setPriceRange("all")}
+                          aria-label="Bỏ lọc khoảng giá"
                           className="hover:text-slate-900 p-0.5 cursor-pointer"
                         >
                           <X className="w-3 h-3" />
@@ -465,6 +465,7 @@ const ServicesClient = () => {
                         {SORT_OPTIONS.find((o) => o.id === sortBy)?.label}
                         <button
                           onClick={() => setSortBy("default")}
+                          aria-label="Bỏ sắp xếp đã chọn"
                           className="hover:text-slate-900 p-0.5 cursor-pointer"
                         >
                           <X className="w-3 h-3" />

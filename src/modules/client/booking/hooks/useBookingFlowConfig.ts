@@ -2,7 +2,7 @@
 
 import { useMemo } from "react"
 import { useSearchParams } from "next/navigation"
-import type { Doctor } from "../services/bookingService"
+import type { Doctor } from "../models/booking.model"
 import { BOOKING_FLOWS, parseBookingFlow, type BookingFlow } from "../utils/bookingHelpers"
 import { findBranchBySlugOrId, findSpecialtyBySlugOrId, findDoctorBySlugOrId } from "@/common/utils/slug"
 
@@ -17,7 +17,7 @@ export function useBookingFlowConfig({ directory, doctors }: UseBookingFlowConfi
   // 1. Phân giải flow và config từ URL
   const urlFlow = searchParams.get("flow") || searchParams.get("type")
   const rawDoctorParam = searchParams.get("doctor") || searchParams.get("doctorId")
-  const bookingFlow: BookingFlow = rawDoctorParam && !urlFlow ? "doctor" : parseBookingFlow(urlFlow)
+  const bookingFlow: BookingFlow = parseBookingFlow(urlFlow, rawDoctorParam)
   const isFollowupMode = bookingFlow === "followup" || searchParams.get("flow") === "followup"
   const followupDiagnosis = searchParams.get("diagnosis") || ""
   const rawLastVisit = searchParams.get("lastVisit") || searchParams.get("date") || ""
@@ -70,19 +70,7 @@ export function useBookingFlowConfig({ directory, doctors }: UseBookingFlowConfi
     return rawSpecialtyParam || ""
   }, [matchedSpecialty, requestedDoctor, rawSpecialtyParam])
 
-  const requestedBranchId = useMemo(() => {
-    // 1. Ưu tiên cơ sở của bác sĩ nếu người dùng đang chọn bác sĩ cụ thể
-    if (requestedDoctor?.branchId) return requestedDoctor.branchId
-
-    // 2. Nếu người dùng chọn flow đặt khám tại cơ sở y tế (facility)
-    if (bookingFlow === "facility" && matchedBranch?.id) return matchedBranch.id
-
-    // 3. Nếu người dùng click trực tiếp vào một dịch vụ/gói khám kèm cơ sở từ danh mục
-    if ((rawServiceParam || rawPackageParam) && matchedBranch?.id) return matchedBranch.id
-
-    // 4. Mặc định (khám chuyên khoa, trang đặt lịch tổng quan): Không tự chọn sẵn cơ sở để người dùng chủ động lựa chọn
-    return ""
-  }, [bookingFlow, matchedBranch, requestedDoctor, rawServiceParam, rawPackageParam])
+  const requestedBranchId = String(matchedBranch?.id ?? requestedDoctor?.branchId ?? "")
 
   return {
     searchParams,

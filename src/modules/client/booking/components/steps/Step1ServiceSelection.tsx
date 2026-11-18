@@ -3,9 +3,8 @@
 import React, { useState, useEffect, useMemo, useRef } from "react"
 import { searchAnalytics } from '@/common/utils/searchAnalytics'
 import { Lock } from "lucide-react"
-import type { Doctor, SpecialtyService, TimeSlot as Slot } from "../../services/bookingService"
+import type { Doctor, SpecialtyService, TimeSlot as Slot } from "../../models/booking.model"
 import { getDoctorName } from "../../utils/bookingHelpers"
-import { calculateBranchDistances } from "../../utils/locationDistanceHelper"
 
 import CalendarPickerModal from "../modals/CalendarPickerModal"
 import SpecialtySelectionModal from "../modals/SpecialtySelectionModal"
@@ -17,7 +16,7 @@ import Step1DateSelector from "./step1/Step1DateSelector"
 import Step1TimeSlots from "./step1/Step1TimeSlots"
 import { useBehaviorTracker } from "@/common/hooks/useBehaviorTracker"
 
-export interface Step1ExactImageLayoutProps {
+export interface Step1ServiceSelectionProps {
   specialty: string
   selectedSpecialtyId: string
   specialtyList: Array<{ id: string | number; name: string }>
@@ -70,8 +69,6 @@ export interface Step1ExactImageLayoutProps {
   onSelectHealthPackage?: (pkg: any) => void
 }
 
-export type Step1ServiceSelectionProps = Step1ExactImageLayoutProps
-
 export default function Step1ServiceSelection({
   specialty,
   selectedSpecialtyId,
@@ -106,7 +103,7 @@ export default function Step1ServiceSelection({
   healthPackage = null,
   facilityPackages = [],
   onSelectHealthPackage,
-}: Step1ExactImageLayoutProps) {
+}: Step1ServiceSelectionProps) {
   const { trackViewPackage } = useBehaviorTracker()
   const [openSpecialtyModal, setOpenSpecialtyModal] = useState(false)
   const [openBranchModal, setOpenBranchModal] = useState(false)
@@ -203,11 +200,6 @@ export default function Step1ServiceSelection({
   }, [slots])
 
 
-  // 3. Tính khoảng cách địa lý
-  const branchDistanceAnalysis = useMemo(() => {
-    return calculateBranchDistances(activeProfile, appointmentBranches, null)
-  }, [activeProfile, appointmentBranches])
-
   // 4. Các giai đoạn hoàn thành (Progressive disclosure)
   const isDoctorFlow = bookingFlow === "doctor" || Boolean(choosesDoctor)
   const isHealthPackage = bookingFlow === "health-package" || Boolean(isHealthPackageProp)
@@ -263,8 +255,6 @@ export default function Step1ServiceSelection({
         branchName={branchName}
         appointmentBranches={appointmentBranches}
         directory={directory}
-        distancesMap={branchDistanceAnalysis.distancesMap}
-        nearestBranchId={branchDistanceAnalysis.nearestBranchId}
         onOpenBranchModal={() => setOpenBranchModal(true)}
       />
 
@@ -384,7 +374,6 @@ export default function Step1ServiceSelection({
         appointmentBranches={appointmentBranches}
         selectedBranchId={selectedBranchId}
         chooseBranch={chooseBranch}
-        activeProfile={activeProfile}
       />
 
       {/* 7. MODAL LỊCH THÁNG */}
@@ -402,5 +391,3 @@ export default function Step1ServiceSelection({
     </div>
   )
 }
-
-export { Step1ServiceSelection as Step1ExactImageLayout }

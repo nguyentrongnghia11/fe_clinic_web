@@ -2,13 +2,14 @@
 
 import { useState, useEffect, useMemo, useTransition } from "react"
 import toast from "react-hot-toast"
-import type { PatientProfile } from "../services/bookingService"
+import type { PatientProfile } from "../models/booking.model"
 import { getPatientProfilesAction, createPatientProfileAction } from "../actions/booking.actions"
 import { isSelfProfile, isMinor as checkIsMinor } from "../utils/bookingHelpers"
 import { getProvinces, getWards, parseAndMatchVietnamAddress } from "../utils/vietnamAddressParser"
 import type { ScannedDocument } from "../utils/documentQrParser"
+import { profileHealthPayload, type ProfileHealthInfo } from "../models/profile-health.model"
 
-export interface PatientProfileForm {
+export interface PatientProfileForm extends ProfileHealthInfo {
   fullName: string
   dateOfBirth: string
   gender: "" | "MALE" | "FEMALE" | "OTHER"
@@ -76,7 +77,7 @@ export function usePatientProfiles({
   setError,
   handleActionError,
 }: UsePatientProfilesOptions) {
-  const [, startTransition] = useTransition()
+  const [creatingProfile, startTransition] = useTransition()
 
   // 1. Quản lý danh sách hồ sơ
   const [profiles, setProfiles] = useState<PatientProfile[]>([])
@@ -237,6 +238,7 @@ export function usePatientProfiles({
         guardianName: isMinor ? newProfile.guardianName.trim() : undefined,
         guardianPhone: isMinor ? newProfile.guardianPhone.trim() : undefined,
         guardianRelationship: isMinor ? newProfile.guardianRelationship.trim() : undefined,
+        ...profileHealthPayload(newProfile),
         medicalHistory: newProfile.medicalHistory || undefined,
         allergies: newProfile.allergies || undefined,
         bloodGroup: newProfile.bloodGroup || undefined,
@@ -260,6 +262,7 @@ export function usePatientProfiles({
   }
 
   return {
+    creatingProfile,
     // Danh sách & Lựa chọn
     profiles,
     setProfiles,

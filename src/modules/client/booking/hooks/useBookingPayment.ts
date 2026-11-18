@@ -3,8 +3,9 @@
 import { useRef, useState, useTransition } from "react"
 import { bookingSubtotal } from "../utils/bookingHelpers"
 import { searchAnalytics } from '@/common/utils/searchAnalytics'
-import type { BookingResult, PaymentMethodType, Doctor, SpecialtyService, TimeSlot as Slot } from "../services/bookingService"
-import type { HealthPackage } from "@/modules/client/directory/types/directory.types"
+import { attachAppointmentToAiPendingBooking } from "@/modules/client/ai-assistant/utils/aiBookingHandoff"
+import type { BookingResult, PaymentMethodType, Doctor, SpecialtyService, TimeSlot as Slot } from "../models/booking.model"
+import type { HealthPackage } from "@/modules/client/directory/models/directory.model"
 import {
   createBookingAction,
   createPayosPaymentAction,
@@ -87,25 +88,23 @@ export function useBookingPayment({
         heldBooking.current = { key, data: result.data }
         setTicket(result.data.appointmentId)
         setPaymentId(result.data.paymentId)
+        attachAppointmentToAiPendingBooking(result.data.appointmentId)
       }
       return result
     }
-    const resolvedSlotId =
-      healthPackageSlot?.id ||
-      selectedDoctorSlotId ||
-      slots.find((s) => s.startTime === time)?.id
     const attribution = await searchAnalytics.checkoutSource({
       packageId: isHealthPackage ? healthPackage?.id : specialtyService?.id, doctorId: doctor?.id, branchId,
     }).catch(() => ({}))
 
     if (isHealthPackage) {
-      if (!healthPackage || !resolvedSlotId) return null
+      const receptionSlotId = healthPackageSlot?.receptionSlotId
+      if (!healthPackage || !receptionSlotId) return null
       return createCheckout({
         ...attribution,
         bookingMethodCode,
         patientProfileId: selectedProfileId,
         servicePackageId: healthPackage.id,
-        scheduleSlotId: resolvedSlotId,
+        receptionSlotId,
         voucherCode: appliedVoucher?.code,
       })
     }

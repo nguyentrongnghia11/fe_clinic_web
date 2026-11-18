@@ -32,9 +32,3 @@ export const useServicePackageDetail = (identifier: string) =>
     enabled: Boolean(identifier),
     ...queryOptions,
   });
-
-export {
-  usePackagesPaginated as usePackagesPaginatedQuery,
-  useHealthPackages as useHealthPackagesQuery,
-  useServicePackageDetail as useServicePackageDetailQuery,
-};

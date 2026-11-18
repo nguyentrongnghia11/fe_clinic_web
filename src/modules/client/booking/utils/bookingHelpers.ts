@@ -9,9 +9,30 @@ import {
   Brain,
   Stethoscope,
 } from "lucide-react"
-import type { PatientProfile, Doctor } from "../services/bookingService"
+import type { PatientProfile, Doctor, TimeSlot, BookingPreferences } from "../models/booking.model"
 
-export type BookingFlow = "specialty" | "facility" | "health-package" | "online-consultation" | "doctor" | "after-hours" | "family" | "followup"
+export type BookingFlow = "specialty" | "health-package" | "online-consultation" | "doctor" | "after-hours" | "family" | "followup"
+
+export function bookingSelectionHref(selection: {
+  bookingMethodCode: string; branchId: string; specialtyId?: string; doctorId: string;
+  servicePackageId?: string; date: string; startTime: string; slotId: string;
+}): string {
+  const flows: Record<string, BookingFlow> = { CONSULTATION: "doctor", ONLINE_CONSULTATION: "online-consultation", SPECIALTY_EXAM: "specialty", AFTER_HOURS: "after-hours" }
+  const type = flows[selection.bookingMethodCode]
+  if (!type) return "/dat-lich"
+  const params = new URLSearchParams({ type, branch: selection.branchId, doctor: selection.doctorId,
+    date: selection.date.slice(0, 10), time: selection.startTime, slotId: selection.slotId })
+  if (selection.specialtyId) params.set("specialty", selection.specialtyId)
+  if (selection.servicePackageId) params.set("service", selection.servicePackageId)
+  return "/dat-lich?" + params
+}
+
+export function findAvailableBookingSlot(slots: TimeSlot[], time: string, doctorId?: string, slotId?: string) {
+  const slot = slots.find(item => item.startTime === time && item.isAvailable)
+  const doctor = slot?.availableDoctors?.find(item => (item.remainingSlots ?? 0) > 0
+    && (!doctorId || item.id === doctorId) && (!slotId || item.slotId === slotId))
+  return slot && doctor ? { slot, doctor } : null
+}
 
 export function timeRangesOverlap(start: string | null | undefined, end: string | null | undefined, otherStart: string | null | undefined, otherEnd: string | null | undefined): boolean {
   if (!start || !end || !otherStart || !otherEnd) return false
@@ -19,12 +40,26 @@ export function timeRangesOverlap(start: string | null | undefined, end: string 
   return clock(start) < clock(otherEnd) && clock(end) > clock(otherStart)
 }
 
-export function packageBookingHref(methodCode: string | undefined, service: string, branch?: string, specialty?: string): string {
+function appendBookingPreferences(params: URLSearchParams, preferences?: BookingPreferences) {
+  if (preferences?.date) params.set("date", preferences.date)
+  if (preferences?.period) params.set("period", preferences.period)
+  if (preferences?.startTime) params.set("time", preferences.startTime)
+}
+
+export function packageBookingHref(methodCode: string | undefined, service: string, branch?: string, specialty?: string, preferences?: BookingPreferences): string {
   const type = methodCode === "SPECIALTY_EXAM" ? "specialty" : methodCode === "AFTER_HOURS" ? "after-hours" : methodCode === "HEALTH_PACKAGE" ? "health-package" : undefined
   if (!type) return `/dich-vu/${encodeURIComponent(service)}`
   const params = new URLSearchParams({ type, [type === "health-package" ? "package" : "service"]: service })
   if (branch) params.set("branch", branch)
   if (specialty && type !== "health-package") params.set("specialty", specialty)
+  appendBookingPreferences(params, preferences)
+  return `/dat-lich?${params}`
+}
+
+export function doctorBookingHref(doctorId: string, branchId?: string, methodCode: 'CONSULTATION' | 'ONLINE_CONSULTATION' = 'CONSULTATION', preferences?: BookingPreferences): string {
+  const params = new URLSearchParams({ type: methodCode === 'ONLINE_CONSULTATION' ? 'online-consultation' : 'doctor', doctor: doctorId })
+  if (branchId) params.set("branch", branchId)
+  appendBookingPreferences(params, preferences)
   return `/dat-lich?${params}`
 }
 
@@ -34,12 +69,12 @@ export const BOOKING_FLOWS: Array<{ id: BookingFlow; title: string; description:
   { id: "family", title: "Đặt khám gia đình", description: "Đặt lịch cho nhiều người thân và thanh toán gộp 1 lần." },
   { id: "health-package", title: "Gói khám sức khỏe", description: "Chọn gói khám sức khỏe và lịch tiếp nhận của cơ sở." },
   { id: "doctor", title: "Khám với bác sĩ", description: "Chủ động chọn bác sĩ và thời gian khám." },
-  { id: "facility", title: "Đặt khám tại cơ sở", description: "Chọn cơ sở y tế, sau đó chọn chuyên khoa và gói khám." },
   { id: "online-consultation", title: "Tư vấn online", description: "Chọn bác sĩ để tư vấn trực tuyến theo khung giờ phù hợp." },
   { id: "after-hours", title: "Khám ngoài giờ", description: "Chọn chuyên khoa và khung giờ khám thứ Bảy, Chủ nhật." },
 ]
 
-export const parseBookingFlow = (value: string | null): BookingFlow => {
+export const parseBookingFlow = (value: string | null, doctor?: string | null): BookingFlow => {
+  if (!value && doctor) return "doctor"
   if (value === "consultation") return "online-consultation"
   if (value === "followup" || value === "re-exam" || value === "tai-kham") return "followup"
   return BOOKING_FLOWS.some((item) => item.id === value) ? (value as BookingFlow) : "specialty"

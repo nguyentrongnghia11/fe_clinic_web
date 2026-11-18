@@ -1,5 +1,4 @@
-import api from '@/common/utils/api';
-import { unwrapNestResponse } from '@/lib/api-client';
+import { apiClient as api, unwrapNestResponse } from '@/lib/api-client';
 import { IUser, IUserUpdate } from '../models/user.model';
 
 export class UserService {

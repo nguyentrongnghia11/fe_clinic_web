@@ -1,8 +1,9 @@
 "use client"
 
-import React from "react"
+import React, { useEffect, useState } from "react"
+import { useSearchParams } from "next/navigation"
 import { Calendar, Check } from "lucide-react"
-import type { TimeSlot as Slot, Doctor } from "../../../services/bookingService"
+import type { TimeSlot as Slot, Doctor } from "../../../models/booking.model"
 
 export interface Step1TimeSlotsProps {
   isStage3Complete: boolean
@@ -42,13 +43,19 @@ export default function Step1TimeSlots({
     { code: "AFTERNOON", label: "Buổi chiều" },
     { code: "EVENING", label: "Buổi tối" },
   ] as const
-  const groups = periods.map((period) => ({
+  const searchParams = useSearchParams()
+  const requestedPeriod = searchParams.get("period") || ""
+  const hasPeriodPreference = periods.some(period => period.code === requestedPeriod)
+  const [periodFilter, setPeriodFilter] = useState(hasPeriodPreference ? requestedPeriod : "")
+  useEffect(() => { setPeriodFilter(hasPeriodPreference ? requestedPeriod : "") }, [requestedPeriod, hasPeriodPreference])
+  const groups = periods.filter(period => !periodFilter || period.code === periodFilter).map((period) => ({
     ...period,
     slots: slots.filter((slot) => slot.period === period.code),
   })).filter((group) => group.slots.length > 0)
 
   return (
     <div className="pt-2.5 border-t border-slate-100">
+      {isHealthPackage && <p className="mb-3 text-sm leading-6 text-slate-600">Đây là giờ tiếp nhận. Nhân viên sẽ hướng dẫn và điều phối khi bạn đến; bạn không cần chọn bác sĩ, phòng hoặc số thứ tự.</p>}
       <div className="flex items-center justify-between mb-2">
         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
           KHUNG GIỜ CÒN TRỐNG
@@ -57,6 +64,18 @@ export default function Step1TimeSlots({
           Chọn khung giờ tiếp nhận
         </span>
       </div>
+
+      {hasPeriodPreference && <label className="mb-3 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+        <span>Buổi khám</span>
+        <select value={periodFilter} onChange={event => {
+          const value = event.target.value
+          setPeriodFilter(value)
+          if (value && time && !slots.some(slot => slot.startTime === time && slot.period === value)) selectTimeSlot("")
+        }} className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20">
+          <option value="">Tất cả các buổi</option>
+          {periods.map(period => <option key={period.code} value={period.code}>{period.label}</option>)}
+        </select>
+      </label>}
 
       {!isStage3Complete ? (
         <div className="p-3 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 rounded bg-slate-50/50 flex items-center justify-center gap-1.5">
@@ -69,6 +88,7 @@ export default function Step1TimeSlots({
         </div>
       ) : (
         <div className="space-y-3">
+          {!groups.length && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Không có khung giờ thuộc buổi đã chọn. Bạn có thể đổi buổi hoặc chọn ngày khác.</p>}
           <div className="grid gap-4 sm:grid-cols-2 items-start">
             {groups.map((group) => (
               <div key={group.code} className="space-y-1.5">

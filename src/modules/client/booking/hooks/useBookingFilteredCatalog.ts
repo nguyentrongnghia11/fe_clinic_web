@@ -1,8 +1,8 @@
 "use client"
 
 import { useMemo, useEffect } from "react"
-import type { SpecialtyService, Doctor } from "../services/bookingService"
-import type { HealthPackage } from "@/modules/client/directory/types/directory.types"
+import type { SpecialtyService, Doctor } from "../models/booking.model"
+import type { HealthPackage } from "@/modules/client/directory/models/directory.model"
 
 export interface UseBookingFilteredCatalogOptions {
   directory: any

@@ -22,36 +22,36 @@ export default function SpecialtiesPage() {
   );
 
   return (
-    <main className="min-h-screen bg-slate-50/50 px-4 py-8 sm:py-12 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
-        <SpecialtyHeader
-          search={search}
-          setSearch={setSearch}
-          branchId={branchId}
-          setBranchId={setBranchId}
-          navigationData={navigationData}
-        />
+    <main className="w-full min-h-screen bg-[#f5f8f5]">
+      <SpecialtyHeader
+        search={search}
+        setSearch={setSearch}
+        branchId={branchId}
+        setBranchId={setBranchId}
+        navigationData={navigationData}
+      />
 
+      <div className="container-luxury py-10 lg:py-12">
         {/* Content list */}
         {isLoading ? (
-          <div className="mt-6 sm:mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map((item) => (
-              <div key={item} className="h-56 animate-pulse rounded-2xl bg-white shadow-sm border border-slate-100" />
+              <div key={item} className="h-44 animate-pulse rounded-xl bg-white shadow-xs" />
             ))}
           </div>
         ) : isError ? (
-          <div className="mt-6 sm:mt-8 rounded-2xl border border-rose-200 bg-rose-50 p-8 sm:p-10 text-center text-sm text-rose-700">
+          <div className="rounded-2xl bg-rose-50 p-8 sm:p-10 text-center text-sm text-rose-700">
             Không tải được danh mục chuyên khoa.
             <button onClick={() => void refetch()} className="ml-2 font-bold underline cursor-pointer">
               Thử lại
             </button>
           </div>
         ) : filteredSpecialties.length === 0 ? (
-          <div className="mt-6 sm:mt-8 rounded-2xl border border-slate-200 bg-white p-8 sm:p-12 text-center text-slate-500">
+          <div className="rounded-2xl bg-gray-50 p-8 sm:p-12 text-center text-sm text-slate-500">
             Không tìm thấy chuyên khoa nào phù hợp với từ khóa "{search}".
           </div>
         ) : (
-          <div className="mt-6 sm:mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredSpecialties.map((specialty, index) => (
               <SpecialtyCard key={specialty.id} specialty={specialty} index={index} branchId={branchId} />
             ))}

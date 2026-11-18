@@ -1,13 +1,13 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 
-const baseURL = (
+export const apiBaseUrl = (
   process.env.NEXT_PUBLIC_API_URL ||
   process.env.NEXT_PUBLIC_API_BASE_URL ||
   'http://localhost:8011/api/v1'
 ).trim().replace(/\/+$/, '')
 
 export const apiClient = axios.create({
-  baseURL,
+  baseURL: apiBaseUrl,
   timeout: 15_000,
   withCredentials: true,
   headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
@@ -94,4 +94,3 @@ export const cleanParams = (params: Record<string, any> = {}) =>
         (typeof value !== 'number' || !Number.isNaN(value)),
     ),
   )
-

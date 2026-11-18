@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { directoryService } from '../services/directory.service'
-import type { DoctorFilters, PackageFilterParams } from '../types/directory.types'
+import type { DoctorFilters, PackageFilterParams } from '../models/directory.model'
 
 export const directoryKeys = {
   navigation: ['public-directory', 'navigation'] as const,

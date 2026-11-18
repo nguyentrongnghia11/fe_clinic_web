@@ -1,4 +1,4 @@
-import type { Branch, Specialty } from "@/modules/client/directory/types/directory.types";
+import type { Branch, Specialty } from "@/modules/client/directory/models/directory.model";
 
 export interface DoctorSpecialtyAssignment {
   isPrimary: boolean;
@@ -20,8 +20,6 @@ export interface Doctor {
   onlineConsultationFee?: number | string;
   isOnlineConsultationEnabled?: boolean;
   avatarUrl?: string | null;
-  ratingAverage: number;
-  ratingCount: number;
   isFeatured: boolean;
   department?: { id: number; name: string } | null;
   specialties: DoctorSpecialtyAssignment[];

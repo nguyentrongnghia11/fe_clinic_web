@@ -5,7 +5,8 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useBookingModalStore } from "../../stores/bookingModal.store";
-import { getBookingMethods, BookingMethodItem } from "../../services/bookingService";
+import { getBookingMethods } from "../../services/bookingService";
+import type { BookingMethodItem } from "../../models/booking.model";
 import {
     Stethoscope,
     UserCheck,

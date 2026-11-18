@@ -19,8 +19,6 @@ import type {
   BookingSlotsResponse,
 } from '../models/booking.model'
 
-export * from '../models/booking.model'
-
 const bearer = (token?: string) => token ? { headers: { Authorization: `Bearer ${token}` } } : undefined
 
 export async function getPatientProfiles(token: string): Promise<PatientProfile[]> {
@@ -61,6 +59,7 @@ export async function createBooking(payload: BookingPayload, token: string): Pro
       patientProfileId: payload.patientProfileId,
       servicePackageId: payload.servicePackageId,
       scheduleSlotId: payload.scheduleSlotId,
+      receptionSlotId: payload.receptionSlotId,
       symptomsDescription: payload.note,
       voucherCode: payload.voucherCode,
       analyticsSessionId: payload.analyticsSessionId,
@@ -156,13 +155,31 @@ export async function lookupBankAccount(bin: string, accountNumber: string): Pro
   return unwrapNestResponse<{ success: boolean; accountName?: string; message?: string }>(response.data)
 }
 
+export interface CancellationQuote {
+  cancellationReasons: string[]
+  isPaid: boolean
+  paidAmount: number | null
+  refundRate: number | null
+  refundAmount: number | null
+  retainedAmount: number | null
+  requiresManualReview: boolean
+  policyVersion: string
+  quoteKey: string
+}
+
+export async function getCancellationQuote(appointmentId: string, token: string): Promise<CancellationQuote> {
+  const response = await apiClient.get(`/appointments/${appointmentId}/cancellation-quote`, bearer(token))
+  return unwrapNestResponse<CancellationQuote>(response.data)
+}
+
 export async function cancelMyAppointment(
   appointmentId: string,
   reason: string | undefined,
   token: string,
   refundBank?: RefundBankInfo,
+  expectedRefundQuote?: string,
 ): Promise<{ success: boolean; isUrgent?: boolean; message: string }> {
-  const response = await apiClient.post(`/appointments/${appointmentId}/cancel`, { reason, refundBank }, bearer(token))
+  const response = await apiClient.post(`/appointments/${appointmentId}/cancel`, { reason, refundBank, expectedRefundQuote }, bearer(token))
   return unwrapNestResponse<{ success: boolean; isUrgent?: boolean; message: string }>(response.data)
 }
 
@@ -171,10 +188,11 @@ export async function rescheduleMyAppointment(
   newScheduleSlotId: string,
   reason: string | undefined,
   token: string,
+  isReception = false,
 ): Promise<RescheduleResult> {
   const response = await apiClient.post(
     `/appointments/${appointmentId}/reschedule`,
-    { newScheduleSlotId, reason },
+    { ...(isReception ? { newReceptionSlotId: newScheduleSlotId } : { newScheduleSlotId }), reason },
     bearer(token),
   )
   return unwrapNestResponse<RescheduleResult>(response.data)
@@ -191,7 +209,7 @@ export async function getMyClinicalOrderPass(appointmentId: string, token: strin
 
 /**
  * API 1: Khởi tạo dữ liệu theo luồng (Bootstrap API)
- * GET /api/v1/booking/init?flow=doctor | specialty | health-package | facility
+ * GET /api/v1/booking/init?flow=doctor | specialty | online-consultation | after-hours | family | all
  */
 export async function getBookingInit(params: {
   flow?: string

@@ -5,6 +5,8 @@ import { User, Activity } from "lucide-react"
 import { Button } from "../../../../common/components/ui/Button"
 import DocumentCodeScanner from "../../modals/DocumentCodeScanner"
 import type { ScannedDocument } from "../../../utils/documentQrParser"
+import type { ProfileHealthInfo } from "../../../models/profile-health.model"
+import ProfileHealthFields from "../../ProfileHealthFields"
 
 function FormField({
   label,
@@ -43,7 +45,7 @@ function FormField({
   )
 }
 
-export interface NewProfileData {
+export interface NewProfileData extends ProfileHealthInfo {
   fullName: string
   dateOfBirth: string
   gender: "MALE" | "FEMALE" | "OTHER" | ""
@@ -465,6 +467,8 @@ export default function Step3NewProfileForm({
             </div>
           )
         })}
+        <ProfileHealthFields value={newProfile} gender={newProfile.gender}
+          onChange={patch => setNewProfile(prev => ({ ...prev, ...patch }))} />
       </div>
 
       {/* 5. Form Footer Actions */}

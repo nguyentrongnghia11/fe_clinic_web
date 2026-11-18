@@ -41,9 +41,10 @@ export default function PatientTelehealthRoom({
   const [appointmentInfo, setAppointmentInfo] = useState<any>(null);
   const [sessionHistory, setSessionHistory] = useState<any>(null);
   const [showHistoryChat, setShowHistoryChat] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [inputChat, setInputChat] = useState("");
+  const [sendingChat, setSendingChat] = useState(false);
+  const sendingChatRef = useRef(false);
 
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
@@ -81,7 +82,6 @@ export default function PatientTelehealthRoom({
   useEffect(() => {
     async function fetchRoom() {
       try {
-        setLoading(true);
         const res = await fetch(`${serverUrl}/telehealth/room/${appointmentId}`, { credentials: "include" });
         const json = await res.json();
         if (json.success) {
@@ -89,8 +89,6 @@ export default function PatientTelehealthRoom({
         }
       } catch (err) {
         console.error("Lỗi khi tải thông tin phòng tư vấn:", err);
-      } finally {
-        setLoading(false);
       }
     }
     fetchRoom();
@@ -130,11 +128,21 @@ export default function PatientTelehealthRoom({
     chatBottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const handleSendChatMessage = (e: React.FormEvent) => {
+  const handleSendChatMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputChat.trim()) return;
-    sendMessage(inputChat);
-    setInputChat("");
+    if (!inputChat.trim() || sendingChatRef.current) return;
+    sendingChatRef.current = true;
+    setSendingChat(true);
+    const submitted = inputChat;
+    try {
+      await sendMessage(submitted);
+      setInputChat(current => current === submitted ? '' : current);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Không gửi được tin nhắn. Vui lòng thử lại.');
+    } finally {
+      sendingChatRef.current = false;
+      setSendingChat(false);
+    }
   };
 
   const handleLeaveCall = () => {
@@ -307,7 +315,7 @@ export default function PatientTelehealthRoom({
           <div>
             <h2 className="text-xl font-bold text-slate-900">Buổi Tư Vấn Đã Hoàn Tất</h2>
             <p className="text-xs text-slate-500 mt-1">
-              Kết quả buổi khám đã được bác sĩ lưu vào Hồ sơ bệnh án điện tử của bạn.
+              Buổi tư vấn đã kết thúc. Bạn có thể xem lại thời lượng và các tin nhắn đã trao đổi bên dưới.
             </p>
           </div>
 
@@ -325,26 +333,6 @@ export default function PatientTelehealthRoom({
                 </strong>
               </div>
             </div>
-
-            {/* Chẩn đoán */}
-            {sessionHistory?.diagnosis && (
-              <div className="pt-1">
-                <span className="text-slate-700 font-semibold block mb-0.5">Chẩn đoán của Bác sĩ:</span>
-                <p className="text-slate-800 bg-white p-2.5 rounded border border-slate-200 text-xs whitespace-pre-wrap leading-relaxed">
-                  {sessionHistory.diagnosis}
-                </p>
-              </div>
-            )}
-
-            {/* Đơn thuốc */}
-            {sessionHistory?.prescriptionNotes && (
-              <div className="pt-1">
-                <span className="text-slate-700 font-semibold block mb-0.5">Đơn thuốc & Dặn dò điều trị:</span>
-                <p className="text-emerald-800 bg-emerald-50/50 p-2.5 rounded border border-emerald-200 font-mono text-xs whitespace-pre-wrap leading-relaxed">
-                  {sessionHistory.prescriptionNotes}
-                </p>
-              </div>
-            )}
 
             {/* Xem lại lịch sử chat */}
             {sessionHistory?.chatMessages && sessionHistory.chatMessages.length > 0 && (
@@ -603,7 +591,7 @@ export default function PatientTelehealthRoom({
               />
               <button
                 type="submit"
-                disabled={!inputChat.trim()}
+                disabled={sendingChat || !inputChat.trim()}
                 className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded cursor-pointer disabled:opacity-50 transition-colors shadow-2xs"
               >
                 <Send className="w-3.5 h-3.5" />

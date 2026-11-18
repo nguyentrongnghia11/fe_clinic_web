@@ -30,7 +30,6 @@ const cardVariant: Variants = {
 
 const PostListClient: React.FC = () => {
   const [page, setPage] = useState(1);
-  const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("Tất cả");
   const limit = 9; // 3 spotlight + 6 grid items
 
@@ -39,16 +38,13 @@ const PostListClient: React.FC = () => {
 
   const [postsList, setPostsList] = useState<Post[]>(SAMPLE_POSTS);
   const [totalPosts, setTotalPosts] = useState(SAMPLE_POSTS.length);
-  const [isUsingMock, setIsUsingMock] = useState(false);
 
   // Fallback system to show beautiful mock data if API fails, is empty, or loading initially
   useEffect(() => {
     if (apiData && apiData.data && apiData.data.length > 0) {
       setPostsList(apiData.data);
       setTotalPosts(apiData.total);
-      setIsUsingMock(false);
     } else {
-      setIsUsingMock(true);
       // Simulate pagination and filtering on mock data
       let result = [...SAMPLE_POSTS];
       if (selectedCategory !== "Tất cả") {
@@ -56,20 +52,12 @@ const PostListClient: React.FC = () => {
           post.category?.main?.includes(selectedCategory)
         );
       }
-      if (searchTerm) {
-        const query = searchTerm.toLowerCase();
-        result = result.filter(
-          (post) =>
-            post.name.toLowerCase().includes(query) ||
-            post.excerpt?.toLowerCase().includes(query)
-        );
-      }
 
       setTotalPosts(result.length);
       const startIdx = (page - 1) * limit;
       setPostsList(result.slice(startIdx, startIdx + limit));
     }
-  }, [apiData, page, searchTerm, selectedCategory]);
+  }, [apiData, page, selectedCategory]);
 
   const totalPages = Math.ceil(totalPosts / limit) || 1;
 

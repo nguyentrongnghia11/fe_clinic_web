@@ -15,26 +15,16 @@ import {
   Clock,
   Users,
 } from "lucide-react";
-import type { HomepageData } from "@/modules/client/directory/types/directory.types";
-import AiSearchBar from "@/modules/client/services/components/AiSearchBar";
+import type { HomepageData } from "@/modules/client/directory/models/directory.model";
+import SearchBar from "@/modules/client/services/components/SearchBar";
 import { getBranchSlug } from "@/common/utils/slug";
 
 export type HeroSectionProps = {
   homepage: HomepageData | undefined;
-  loadingHomepage: boolean;
   selectedBranchId: string;
-  searchQuery?: string;
-  setSearchQuery?: React.Dispatch<React.SetStateAction<string>>;
-  handleSearchSubmit?: React.FormEventHandler<HTMLFormElement>;
-  setSelectedBranchId: (branchId: string) => void;
-  badgeText?: string;
   title?: React.ReactNode;
   description?: string;
-  searchLabel?: string;
-  searchPlaceholder?: string;
-  popularKeywords?: string[];
   hideSearchBar?: boolean;
-  customActions?: React.ReactNode;
 };
 
 export default function HeroSection({
@@ -42,7 +32,7 @@ export default function HeroSection({
   selectedBranchId = "",
   hideSearchBar = false,
   title,
-  description = "Hơn 350+ bác sĩ chuyên khoa giỏi. Đặt lịch khám nhanh chóng, chủ động thời gian.",
+  description = "Tìm bác sĩ, chọn dịch vụ và chủ động thời gian khám cho bạn và gia đình.",
 }: HeroSectionProps) {
   const currentBranch =
     (homepage?.branches ?? []).find((b) => b.id === selectedBranchId) || homepage?.selectedBranch;
@@ -131,10 +121,10 @@ export default function HeroSection({
             {/* AI SEMANTIC SYMPTOM SEARCH BAR */}
             {!hideSearchBar && (
               <div className="mt-8 sm:mt-10 max-w-xl sm:max-w-2xl lg:max-w-3xl xl:max-w-[780px] relative z-40">
-                <AiSearchBar
+                <SearchBar
                   showDropdown={true}
                   selectedBranchId={selectedBranchId}
-                  placeholder="Mô tả triệu chứng (ví dụ: tức ngực, mất ngủ... AI gợi ý ngay)"
+                  placeholder="Tìm tên gói khám, dịch vụ, bác sĩ hoặc cơ sở…"
                 />
               </div>
             )}
@@ -188,17 +178,17 @@ export default function HeroSection({
               <div className="w-[2px] h-10 bg-[#28a745]/60 rounded-full" />
               {/* Hotline */}
               <a
-                href="tel:19001234"
+                href={currentBranch?.phoneNumber ? `tel:${currentBranch.phoneNumber.replace(/[^+\d]/g, "")}` : "/contact"}
                 className="w-8 h-8 rounded-full bg-[#28a745] hover:bg-[#218838] text-white flex items-center justify-center shadow-md hover:scale-110 transition-transform cursor-pointer"
-                title="Tổng đài: 1900 1234"
+                title={currentBranch?.phoneNumber ? `Liên hệ ${currentBranch.name}: ${currentBranch.phoneNumber}` : "Thông tin liên hệ cơ sở"}
               >
                 <Phone className="w-4 h-4" />
               </a>
               {/* Mail */}
               <a
-                href="mailto:contact@vitacare.vn"
+                href={currentBranch?.email ? `mailto:${currentBranch.email}` : "/contact"}
                 className="w-8 h-8 rounded-full bg-[#28a745] hover:bg-[#218838] text-white flex items-center justify-center shadow-md hover:scale-110 transition-transform cursor-pointer"
-                title="Email hỗ trợ: contact@vitacare.vn"
+                title={currentBranch?.email ? `Email hỗ trợ: ${currentBranch.email}` : "Thông tin hỗ trợ cơ sở"}
               >
                 <Mail className="w-4 h-4" />
               </a>

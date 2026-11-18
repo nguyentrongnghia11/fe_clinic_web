@@ -31,7 +31,7 @@ import {
   getBookingSlotsAction,
   getMyAppointmentsAction,
 } from "../actions/booking.actions";
-import type { BatchBookingResult, BatchBookingItem, PatientProfile, SpecialtyService, CalculatedSlot, PaymentMethodType, MyAppointment } from "../services/bookingService";
+import type { BatchBookingResult, BatchBookingItem, PatientProfile, SpecialtyService, CalculatedSlot, PaymentMethodType, MyAppointment } from "../models/booking.model";
 
 import DocumentCodeScanner from "./modals/DocumentCodeScanner";
 import { BookingTimeline } from "./BookingStepper";
@@ -261,7 +261,7 @@ export default function FamilyBookingView() {
 
     void getBookingSlotsAction({
       branchId: selectedBranchId,
-      specialtyId: firstMemberSpecialtyId,
+      specialtyId: firstMemberSpecialtyId === 'health-package' ? undefined : firstMemberSpecialtyId,
       servicePackageId: firstMemberServiceId,
       bookingMethodCode: firstMemberMethodCode,
     }).then((res) => {
@@ -330,7 +330,7 @@ export default function FamilyBookingView() {
   // Kiểm tra xung đột / trùng lịch khám real-time
   const memberConflicts = useMemo(() => {
     const conflicts: Record<string, { type: "EXISTING_BOOKING" | "DUPLICATE_PROFILE"; message: string }> = {};
-    const activeStatuses = ["HOLD", "CONFIRMED", "CHECKED_IN", "IN_EXAMINATION"];
+    const activeStatuses = ["HOLD", "CONFIRMED", "CHECKED_IN"];
 
     members.forEach((m, idx) => {
       const prof = profiles.find((p) => p.id === m.profileId);
@@ -419,7 +419,7 @@ export default function FamilyBookingView() {
         ...await searchAnalytics.checkoutSource({ packageId: m.serviceId, doctorId: m.doctorId, branchId: selectedBranchId }).catch(() => ({})),
         patientProfileId: m.profileId,
         bookingMethodCode: m.bookingMethodCode,
-        scheduleSlotId: slotId,
+        ...(m.bookingMethodCode === 'HEALTH_PACKAGE' ? { receptionSlotId: slotId } : { scheduleSlotId: slotId }),
         servicePackageId: m.serviceId,
         symptomsDescription: m.symptomsDescription || note || undefined,
       };
@@ -1393,13 +1393,15 @@ function MemberRow({
     }
     setLoadingServices(true);
     void getBookingInitAction({
-      flow: "specialty",
+      flow: member.specialtyId === 'health-package' ? 'health-package' : 'specialty',
       branchId: selectedBranchId,
-      specialtyId: member.specialtyId,
+      specialtyId: member.specialtyId === 'health-package' ? undefined : member.specialtyId,
     }).then((res) => {
       if (cancelled) return;
       setLoadingServices(false);
-      const availableServices = res.success ? res.data.services || [] : [];
+      const availableServices: SpecialtyService[] = !res.success ? [] : member.specialtyId === 'health-package'
+        ? (res.data.healthPackages || []).map(pkg => ({ ...pkg, price: Number(pkg.price), durationMin: 30, specialtyId: 0, bookingMethod: pkg.bookingMethod || { id: '', code: 'HEALTH_PACKAGE', name: 'Gói tổng quát' } }))
+        : res.data.services || [];
       setServices(availableServices);
       const selectedService = availableServices.find((service) => service.id === member.serviceId);
       if (!selectedService || selectedService.bookingMethod?.code !== member.bookingMethodCode) {
@@ -1434,7 +1436,7 @@ function MemberRow({
     setLoadingSlots(true);
     void getBookingSlotsAction({
       branchId: selectedBranchId,
-      specialtyId: member.specialtyId,
+      specialtyId: member.specialtyId === 'health-package' ? undefined : member.specialtyId,
       servicePackageId: member.serviceId,
       bookingMethodCode: member.bookingMethodCode,
       date: selectedDate,
@@ -1444,10 +1446,10 @@ function MemberRow({
       const loadedSlots = res.success ? res.data.slots : [];
       setSlots(loadedSlots);
       if (!res.success) setSlotError(res.error);
-      const first = loadedSlots.find((slot) => !slot.isFull && slot.doctors.some((doctor) => doctor.remainingSlots > 0));
+      const first = loadedSlots.find((slot) => !slot.isFull && (!!slot.receptionSlotId || slot.doctors.some((doctor) => doctor.remainingSlots > 0)));
       const assignedDoctor = first?.doctors.find((doctor) => doctor.remainingSlots > 0);
       onUpdate({
-        timeSlotId: assignedDoctor?.slotId || "",
+        timeSlotId: first?.receptionSlotId || assignedDoctor?.slotId || "",
         doctorSlotId: assignedDoctor?.slotId || "",
         timeSlotString: first ? `${first.startTime}–${first.endTime}` : "",
         doctorId: "",
@@ -1463,7 +1465,7 @@ function MemberRow({
     const spec = specialties.find((s) => String(s.id) === specId);
     onUpdate({
       specialtyId: specId,
-      specialtyName: spec?.name || "",
+      specialtyName: specId === 'health-package' ? 'Gói tổng quát' : spec?.name || "",
       serviceId: "",
       serviceName: "",
       servicePrice: 0,
@@ -1492,6 +1494,10 @@ function MemberRow({
 
   const handleSelectSlot = (time: string) => {
     const slot = slots.find((item) => `${item.startTime}–${item.endTime}` === time);
+    if (slot?.receptionSlotId && !slot.isFull) {
+      onUpdate({ timeSlotId: slot.receptionSlotId, timeSlotString: time, doctorSlotId: '', doctorId: '', doctorName: '', roomName: '' });
+      return;
+    }
     const availableDoctors = slot?.doctors.filter((doctor) => doctor.remainingSlots > 0) || [];
     const preferred = availableDoctors.find((doctor) => doctor.doctorId === member.doctorId);
     const assignedDoctor = preferred || availableDoctors[0];
@@ -1556,6 +1562,7 @@ function MemberRow({
               className="w-full appearance-none rounded border border-slate-200 bg-white py-2 pl-2.5 pr-7 text-xs font-semibold text-slate-900 focus:border-slate-300 focus:outline-none focus:ring-0"
             >
               <option value="">-- Chọn chuyên khoa --</option>
+              <option value="health-package">Gói khám tổng quát</option>
               {specialties.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -1619,7 +1626,7 @@ function MemberRow({
                     const et = formatTime(s.endTime);
                     return (
                       <option key={`${s.startTime}–${s.endTime}`} value={`${s.startTime}–${s.endTime}`} disabled={s.isFull}>
-                        {st}–{et} {!s.isFull ? `(Còn ${s.remainingSlots} chỗ)` : "(Hết chỗ)"}
+                        {st}–{et}{s.isFull ? " (Hết chỗ)" : ""}
                       </option>
                     );
                   })}
@@ -1631,7 +1638,7 @@ function MemberRow({
         </div>
 
         {/* 4. BÁC SĨ PHỤ TRÁCH */}
-        <div>
+        {member.bookingMethodCode !== 'HEALTH_PACKAGE' ? <div>
           <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
             4. Bác sĩ phụ trách ({memberDoctors.length} BS)
           </label>
@@ -1652,6 +1659,7 @@ function MemberRow({
             <ChevronDown className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
           </div>
         </div>
+        : <p className="text-xs leading-5 text-slate-600">Giờ tiếp nhận gói khám. Nhân viên sẽ hướng dẫn khi bạn đến; không cấp bác sĩ, phòng hoặc số thứ tự trước.</p>}
       </div>
 
       {slotError && <p role="alert" className="text-xs text-rose-700">{slotError}</p>}

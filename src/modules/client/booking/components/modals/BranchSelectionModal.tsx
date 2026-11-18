@@ -1,8 +1,6 @@
 "use client"
 
-import { useState, useMemo } from "react"
-import { MapPin, X, Compass, Check } from "lucide-react"
-import { calculateBranchDistances } from "../../utils/locationDistanceHelper"
+import { MapPin, X, Check } from "lucide-react"
 
 export interface BranchSelectionModalProps {
   isOpen: boolean
@@ -10,7 +8,6 @@ export interface BranchSelectionModalProps {
   appointmentBranches: any[]
   selectedBranchId: string
   chooseBranch: (branchId: string) => void
-  activeProfile?: any
 }
 
 export default function BranchSelectionModal({
@@ -19,20 +16,7 @@ export default function BranchSelectionModal({
   appointmentBranches,
   selectedBranchId,
   chooseBranch,
-  activeProfile,
 }: BranchSelectionModalProps) {
-  const [customUserCoord, setCustomUserCoord] = useState<{ lat: number; lng: number } | null>(null)
-  const [gpsLoading, setGpsLoading] = useState(false)
-  const [gpsMessage, setGpsMessage] = useState("")
-
-  const branchDistanceAnalysis = useMemo(() => {
-    return calculateBranchDistances(activeProfile, appointmentBranches, customUserCoord)
-  }, [activeProfile, appointmentBranches, customUserCoord])
-
-  const nearestBranchId = branchDistanceAnalysis.nearestBranchId
-  const distancesMap = branchDistanceAnalysis.distancesMap
-  const patientDistrict = branchDistanceAnalysis.patientDistrict
-
   if (!isOpen) return null
 
   return (
@@ -58,56 +42,9 @@ export default function BranchSelectionModal({
           </button>
         </div>
 
-        <div className="mb-3 px-1 flex items-center justify-between gap-2 flex-wrap">
-          <p className="text-[11px] text-slate-500">
-            {patientDistrict ? (
-              <>
-                Khoảng cách tính từ địa chỉ: <strong className="text-slate-800">{patientDistrict}</strong>
-              </>
-            ) : (
-              "Khoảng cách địa lý thực tế đến từng cơ sở"
-            )}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              if (typeof navigator === "undefined" || !navigator.geolocation) {
-                setGpsMessage("Trình duyệt không hỗ trợ GPS")
-                return
-              }
-              setGpsLoading(true)
-              setGpsMessage("")
-              navigator.geolocation.getCurrentPosition(
-                (pos) => {
-                  setCustomUserCoord({ lat: pos.coords.latitude, lng: pos.coords.longitude })
-                  setGpsLoading(false)
-                  setGpsMessage("Đã cập nhật theo vị trí GPS thực tế")
-                },
-                () => {
-                  setGpsLoading(false)
-                  setGpsMessage("Không thể lấy vị trí GPS hiện tại")
-                },
-                { timeout: 5000 }
-              )
-            }}
-            className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 hover:text-emerald-800 hover:underline cursor-pointer"
-          >
-            <Compass className="w-3 h-3" />
-            <span>{gpsLoading ? "Đang định vị..." : "Lấy vị trí GPS"}</span>
-          </button>
-        </div>
-
-        {gpsMessage && (
-          <p className="text-[10px] text-emerald-700 font-medium px-1 mb-2 italic">
-            {gpsMessage}
-          </p>
-        )}
-
         <div className="max-h-72 overflow-y-auto space-y-2 custom-scrollbar">
           {appointmentBranches.map((branch) => {
             const isSelected = selectedBranchId === branch.id
-            const distInfo = distancesMap[branch.id]
-            const isNearest = branch.id === nearestBranchId && distInfo?.distanceKm !== null
             return (
               <button
                 key={branch.id}
@@ -132,17 +69,6 @@ export default function BranchSelectionModal({
                 <div className="flex-1 min-w-0 pr-2">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="block text-xs font-bold truncate">{branch.name}</span>
-                    {distInfo && distInfo.distanceKm !== null && (
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[9px] font-extrabold ${
-                          isNearest
-                            ? "bg-emerald-100 border-emerald-300 text-emerald-800 shadow-2xs"
-                            : "bg-slate-100 border-slate-200 text-slate-600"
-                        }`}
-                      >
-                        {isNearest ? `Gần bạn nhất (${distInfo.formattedDistance})` : `Cách ${distInfo.formattedDistance}`}
-                      </span>
-                    )}
                   </div>
                   {branch.address && (
                     <span className="block text-[10px] text-slate-500 mt-0.5 truncate">

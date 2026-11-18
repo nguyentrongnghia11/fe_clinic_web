@@ -1,7 +1,7 @@
 "use client"
 
 import { User, Plus, Check } from "lucide-react"
-import type { PatientProfile } from "../../../services/bookingService"
+import type { PatientProfile } from "../../../models/booking.model"
 import { isSelfProfile } from "../../../utils/bookingHelpers"
 
 export interface Step3ProfileGridProps {

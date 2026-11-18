@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { io, Socket } from "socket.io-client";
 import { useAuth } from "@/context/AuthContext";
-import { AppNotification } from "@/modules/client/notifications/services/notification.service";
+import type { AppNotification } from "@/modules/client/notifications/models/notification.model";
 
 export const useNotificationSocket = (
   onNewNotification?: (notification: AppNotification) => void

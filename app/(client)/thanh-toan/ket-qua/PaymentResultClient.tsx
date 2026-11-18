@@ -13,7 +13,12 @@ import {
   createPayosPaymentAction,
   syncPaymentAction,
 } from "@/modules/client/booking/actions/booking.actions";
-import type { CheckInPass, PaymentStatusResult } from "@/modules/client/booking/services/bookingService";
+import type { CheckInPass, PaymentStatusResult } from "@/modules/client/booking/models/booking.model";
+import { formatDate, formatTime } from "@/modules/client/booking/utils/bookingHelpers";
+import {
+  consumeAiPendingBookingForResult,
+  publishAiBookingSuccess,
+} from "@/modules/client/ai-assistant/utils/aiBookingHandoff";
 
 type ViewState = "checking" | "success" | "failed" | "pending" | "refund-required" | "refunded";
 
@@ -106,11 +111,11 @@ export default function PaymentResultClient() {
           : "Khoản thanh toán đã được hoàn tiền.");
         return;
       }
-      const confirmed = ["CONFIRMED", "CHECKED_IN", "IN_EXAMINATION", "COMPLETED", "EXAMINED", "PAID"].includes(payment.status);
+      const confirmed = ["CONFIRMED", "CHECKED_IN", "COMPLETED", "EXAMINED", "PAID"].includes(payment.status);
       if (confirmed && !["FAILED", "CANCELLED"].includes(payment.paymentStatus || "")) {
         setState("success");
         const apptIds = payment.appointments?.length
-          ? payment.appointments.filter(a => ["CONFIRMED", "CHECKED_IN", "IN_EXAMINATION", "COMPLETED"].includes(a.status)).map(a => a.appointmentId)
+          ? payment.appointments.filter(a => ["CONFIRMED", "CHECKED_IN", "COMPLETED"].includes(a.status)).map(a => a.appointmentId)
           : [payment.appointmentId || appointmentId];
         const passResults = await Promise.all(apptIds.map(id => getCheckInPassAction(id)));
         if (cancelled) return;
@@ -118,6 +123,22 @@ export default function PaymentResultClient() {
         for (const pass of passResults) if (pass.success && pass.data) passes.push(pass.data);
         setCheckInPasses(passes);
         if (!passes.length && passResults[0] && !passResults[0].success) setMessage(passResults[0].error);
+        const resolvedAppointmentId = payment.appointmentId || appointmentId;
+        const pendingAiBooking = consumeAiPendingBookingForResult(resolvedAppointmentId);
+        if (pendingAiBooking) {
+          const primaryPass = passes[0];
+          publishAiBookingSuccess({
+            appointmentId: resolvedAppointmentId,
+            bookingCode: primaryPass?.bookingCode || payment.bookingCode,
+            serviceName: primaryPass?.healthPackage?.name || primaryPass?.specialty || pendingAiBooking.packageName,
+            branchName: primaryPass?.branch?.name || payment.branch?.name,
+            doctorName: primaryPass?.doctor?.fullName,
+            date: primaryPass?.appointmentDate ? formatDate(primaryPass.appointmentDate, true) : undefined,
+            time: primaryPass?.startTime && primaryPass?.endTime
+              ? `${formatTime(primaryPass.startTime)} – ${formatTime(primaryPass.endTime)}`
+              : primaryPass?.startTime ? formatTime(primaryPass.startTime) : undefined,
+          });
+        }
         return;
       }
       if (["FAILED", "CANCELLED"].includes(payment.paymentStatus || "") || payment.status === "CANCELLED") {

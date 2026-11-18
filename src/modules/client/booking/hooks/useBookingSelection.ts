@@ -1,9 +1,9 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import type { Doctor, SpecialtyService } from "../services/bookingService"
+import type { Doctor, SpecialtyService } from "../models/booking.model"
 import { receptionPlaceholder } from "../utils/bookingHelpers"
-import type { HealthPackage } from "@/modules/client/directory/types/directory.types"
+import type { HealthPackage } from "@/modules/client/directory/models/directory.model"
 import { useBookingFlowConfig } from "./useBookingFlowConfig"
 import { useBookingFilteredCatalog } from "./useBookingFilteredCatalog"
 
@@ -106,22 +106,38 @@ export function useBookingSelection({
 
   useEffect(() => {
     if (rawPackageParam && healthPackages.length && !healthPackage) {
-      const found = healthPackages.find((p) => p.code === rawPackageParam || p.slug === rawPackageParam)
+      const found = healthPackages.find((p) => p.id === rawPackageParam || p.code === rawPackageParam || p.slug === rawPackageParam)
       if (found) {
         setHealthPackage(found)
         setSpecialtyService(found as any)
+        const defaultBranchId = (found as any).branchId || (found as any).branches?.[0]?.id
+        if (!healthPackageBranchId && defaultBranchId) {
+          setHealthPackageBranchId(defaultBranchId)
+        }
+        if (!selectedBranchId && defaultBranchId) {
+          setSelectedBranchId(defaultBranchId)
+        }
       }
     }
-  }, [rawPackageParam, healthPackages, healthPackage])
+  }, [rawPackageParam, healthPackages, healthPackage, healthPackageBranchId, selectedBranchId])
 
   useEffect(() => {
     if (rawServiceParam && specialtyServices.length && !specialtyService) {
       const found = specialtyServices.find(
         (s: any) => s.id === rawServiceParam || s.code === rawServiceParam || s.slug === rawServiceParam
       )
-      if (found) setSpecialtyService(found)
+      if (found) {
+        setSpecialtyService(found)
+        if (!selectedSpecialtyId && (found as any).specialtyId != null) {
+          setSelectedSpecialtyId(String((found as any).specialtyId))
+        }
+        const defaultBranchId = (found as any).branchId || (found as any).branches?.[0]?.id
+        if (!selectedBranchId && defaultBranchId) {
+          setSelectedBranchId(defaultBranchId)
+        }
+      }
     }
-  }, [rawServiceParam, specialtyServices, specialtyService])
+  }, [rawServiceParam, specialtyServices, specialtyService, selectedSpecialtyId, selectedBranchId])
 
   // 5. Handlers / Actions
   const branchName = (bId: string) =>

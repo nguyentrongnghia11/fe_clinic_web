@@ -19,7 +19,6 @@ export default function DoctorsPage() {
   const querySearch = params.get("q") || "";
   const queryTypeParam = params.get("type") || "";
   const isOnlineConsultation = queryTypeParam === "online-consultation";
-  const selectedBranchId = useDirectoryStore((state) => state.selectedBranchId);
   const setSelectedBranchId = useDirectoryStore((state) => state.setSelectedBranchId);
   const doctorSearch = useDirectoryStore((state) => state.doctorSearch);
   const setDoctorSearch = useDirectoryStore((state) => state.setDoctorSearch);
@@ -36,7 +35,7 @@ export default function DoctorsPage() {
     return findBranchBySlugOrId(navigation?.branches, queryBranchParam);
   }, [navigation?.branches, queryBranchParam]);
 
-  const branchId = matchedBranch?.id || (queryBranchParam.length === 36 ? queryBranchParam : selectedBranchId);
+  const branchId = matchedBranch?.id || (queryBranchParam.length === 36 ? queryBranchParam : "");
 
   const activeBranchSlug = useMemo(() => {
     if (matchedBranch) return getBranchSlug(matchedBranch);

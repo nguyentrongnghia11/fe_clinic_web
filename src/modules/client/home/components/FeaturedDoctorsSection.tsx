@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import type { HomepageData } from "@/modules/client/directory/types/directory.types";
+import HorizontalCardList from "./HorizontalCardList";
+import type { HomepageData } from "@/modules/client/directory/models/directory.model";
 import { Button } from "@/modules/client/common/components/ui";
 import { getBranchSlug, getDoctorSlug } from "@/common/utils/slug";
 
@@ -75,9 +76,7 @@ export default function FeaturedDoctorsSection({
   homepage,
   selectedBranchId,
 }: FeaturedDoctorsSectionProps) {
-  const doctors = (homepage?.featuredDoctors ?? []).slice(0, 4);
-  const currentBranch = (homepage?.branches ?? []).find((b) => b.id === selectedBranchId);
-  const branchSlug = currentBranch ? getBranchSlug(currentBranch) : selectedBranchId || "";
+  const doctors = (homepage?.featuredDoctors ?? []).slice(0, 8);
 
   if (!doctors.length) return null;
 
@@ -89,7 +88,7 @@ export default function FeaturedDoctorsSection({
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
               Chuyên gia VitaCare
             </p>
-            <h2 className="mt-1 text-xl sm:text-2xl font-bold uppercase text-teal-900 tracking-wide">
+            <h2 className="mt-1 text-xl sm:text-2xl font-bold text-teal-900 tracking-wide">
               Đội ngũ bác sĩ nổi bật
             </h2>
           </div>
@@ -100,8 +99,13 @@ export default function FeaturedDoctorsSection({
             Xem tất cả bác sĩ →
           </Link>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <HorizontalCardList label="Đội ngũ bác sĩ nổi bật">
           {doctors.map((doctor, idx) => {
+            const branchAssignments = doctor.branchAssignments ?? [];
+            const branch = branchAssignments.find((item) => item.branch.id === selectedBranchId)?.branch
+              ?? branchAssignments.find((item) => item.isPrimary)?.branch
+              ?? branchAssignments[0]?.branch;
+            const branchSlug = branch ? getBranchSlug(branch) : "";
             const specialty =
               doctor.specialties.find((item) => item.isPrimary)?.specialty ??
               doctor.specialties[0]?.specialty;
@@ -133,10 +137,6 @@ export default function FeaturedDoctorsSection({
                         {displayName}
                       </h3>
                       <p className="mt-1 text-xs text-slate-500 font-medium">
-                        <span className="text-amber-500 font-bold">
-                          ★ {doctor.ratingAverage.toFixed(1)}
-                        </span>
-                        <span className="mx-1.5">•</span>
                         <span>
                           {doctor.experienceYears > 0
                             ? `${doctor.experienceYears} năm kinh nghiệm`
@@ -161,7 +161,7 @@ export default function FeaturedDoctorsSection({
                     </span>
                   </div>
                   <Button
-                    href={`/dat-lich?doctor=${getDoctorSlug(doctor)}${branchSlug ? `&branch=${branchSlug}` : ""}`}
+                    href={`/dat-lich?type=doctor&doctor=${getDoctorSlug(doctor)}${branchSlug ? `&branch=${branchSlug}` : ""}`}
                     variant="primary"
                     className="shrink-0 px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-bold rounded-lg shadow-sm hover:shadow active:scale-95 transition-all whitespace-nowrap cursor-pointer"
                   >
@@ -171,7 +171,7 @@ export default function FeaturedDoctorsSection({
               </article>
             );
           })}
-        </div>
+        </HorizontalCardList>
       </div>
     </section>
   );

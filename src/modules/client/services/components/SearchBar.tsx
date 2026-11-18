@@ -2,40 +2,40 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { searchAnalytics } from '@/common/utils/searchAnalytics';
+import { analyticsEventId, searchAnalytics } from '@/common/utils/searchAnalytics';
 import { Search, X, Loader2, Stethoscope, ArrowRight, UserRound, MapPin, Building2 } from "lucide-react";
-import {
-  recommendationService,
-  type SemanticSearchResultItem,
-  type SearchDoctorItem,
-  type SearchBranchItem,
-} from "@/modules/client/home/services/recommendation.service";
+import { searchService } from '../services/search.service';
+import { useAuth } from '@/context/AuthContext';
+import type { SearchPackageItem, SearchDoctorItem, SearchBranchItem } from '../models/search.model';
 
 const formatVND = (price: number) => Number(price).toLocaleString("vi-VN") + " đ";
 
-export interface AiSearchBarProps {
+export interface SearchBarProps {
   initialQuery?: string;
+  initialSearchRequestId?: string;
   selectedBranchId?: string;
-  onSearch?: (query: string, results: SemanticSearchResultItem[]) => void;
+  onSearch?: (query: string, results: SearchPackageItem[]) => void;
   onClear?: () => void;
   showDropdown?: boolean;
   placeholder?: string;
   className?: string;
 }
 
-export default function AiSearchBar({
+export default function SearchBar({
   initialQuery = "",
+  initialSearchRequestId,
   selectedBranchId,
   onSearch,
   onClear,
   showDropdown = false,
   placeholder = "Mô tả triệu chứng, tìm gói khám, bác sĩ hoặc cơ sở...",
   className = "",
-}: AiSearchBarProps) {
+}: SearchBarProps) {
   const router = useRouter();
+  const { isInitializing } = useAuth();
   const [query, setQuery] = useState(initialQuery);
   const [loading, setLoading] = useState(false);
-  const [results, setResults] = useState<SemanticSearchResultItem[]>([]);
+  const [results, setResults] = useState<SearchPackageItem[]>([]);
   const [doctorResults, setDoctorResults] = useState<SearchDoctorItem[]>([]);
   const [branchResults, setBranchResults] = useState<SearchBranchItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -44,39 +44,42 @@ export default function AiSearchBar({
   useEffect(() => { searchAnalytics.resume(); }, []);
   const containerRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const lastExecutedQueryRef = useRef<string>("");
-  const requestIdRef = useRef(0);
+  const executionRef = useRef<{ key: string; id: string } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const branchRef = useRef(selectedBranchId);
+  useEffect(() => {
+    if (!isInitializing && query.trim().length >= 2) void executeSearch(query);
+  }, [isInitializing]);
+  const resetSearch = () => {
+    abortRef.current?.abort();
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    searchIdRef.current = undefined;
+    setResults([]); setDoctorResults([]); setBranchResults([]);
+    setLoading(false); setError(null); setIsOpen(false);
+  };
+
   useEffect(() => () => {
-    requestIdRef.current++;
     abortRef.current?.abort();
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
   }, []);
   useEffect(() => {
     if (branchRef.current === selectedBranchId) return;
     branchRef.current = selectedBranchId;
-    requestIdRef.current++;
-    abortRef.current?.abort();
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    lastExecutedQueryRef.current = "";
-    setResults([]); setDoctorResults([]); setBranchResults([]);
-    setLoading(false);
+    resetSearch();
+    executionRef.current = null;
     if (query.trim().length >= 2) void executeSearch(query);
   }, [selectedBranchId]);
 
   // Sync initial query
   useEffect(() => {
-    requestIdRef.current++;
-    abortRef.current?.abort();
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    lastExecutedQueryRef.current = "";
+    const key = `${selectedBranchId || 'all'}:${initialQuery.trim().toLowerCase()}`;
+    if (executionRef.current?.key !== key || (initialSearchRequestId && executionRef.current.id !== initialSearchRequestId)) {
+      executionRef.current = { key, id: initialSearchRequestId || analyticsEventId() };
+    }
+    resetSearch();
     setQuery(initialQuery);
-    setResults([]); setDoctorResults([]); setBranchResults([]);
-    setLoading(false);
-    setError(null);
     if (initialQuery.trim().length >= 2) void executeSearch(initialQuery);
-  }, [initialQuery]);
+  }, [initialQuery, initialSearchRequestId]);
 
   // Handle click outside to close dropdown
   useEffect(() => {
@@ -92,18 +95,15 @@ export default function AiSearchBar({
   const executeSearch = async (searchTerm: string) => {
     const trimmed = searchTerm.trim();
     if (trimmed.length < 2 || trimmed.length > 200) {
-      lastExecutedQueryRef.current = "";
-      setResults([]);
-      setDoctorResults([]);
-      setBranchResults([]);
-      setIsOpen(false);
-      if (onClear) onClear();
+      resetSearch();
+      onClear?.();
       return;
     }
+    if (isInitializing) return;
 
     // Không kích hoạt tìm kiếm lại nếu từ khóa (sau khi trim) không hề thay đổi
     const key = `${selectedBranchId || 'all'}:${trimmed.toLowerCase()}`;
-    if (key === lastExecutedQueryRef.current) {
+    if (key === executionRef.current?.key && abortRef.current && !abortRef.current.signal.aborted) {
       const hasAny = results.length > 0 || doctorResults.length > 0 || branchResults.length > 0;
       if (showDropdown && hasAny) {
         setIsOpen(true);
@@ -111,19 +111,21 @@ export default function AiSearchBar({
       return;
     }
 
-    const requestId = ++requestIdRef.current;
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    if (executionRef.current?.key !== key) executionRef.current = { key, id: analyticsEventId() };
     setLoading(true);
     setError(null);
 
     try {
-      const res = await recommendationService.semanticSearch(trimmed, selectedBranchId, controller.signal);
-      if (requestId !== requestIdRef.current) return;
+      const res = await searchService.search(trimmed, selectedBranchId, controller.signal, executionRef.current.id);
+      if (controller.signal.aborted) return;
       searchIdRef.current = res.searchId;
-      lastExecutedQueryRef.current = res.partial ? '' : key;
-      if (res.partial) setError('Một số kết quả chưa tải được. Vui lòng thử lại.');
+      if (res.partial) {
+        executionRef.current = null;
+        setError('Một số kết quả chưa tải được. Vui lòng thử lại.');
+      }
       const pkgs = res?.packages || [];
       const docs = res?.doctors || [];
       const branches = res?.branches || [];
@@ -135,61 +137,26 @@ export default function AiSearchBar({
       if (showDropdown && hasAny) {
         setIsOpen(true);
       }
-      if (onSearch) {
-        onSearch(trimmed, pkgs);
-      }
+      onSearch?.(trimmed, pkgs);
     } catch (err: any) {
-      if (requestId !== requestIdRef.current) return;
-      lastExecutedQueryRef.current = "";
-      console.error("AI Semantic Search failed:", err);
+      if (controller.signal.aborted) return;
+      executionRef.current = null;
+      console.error("Search failed:", err);
       setError("Không thể kết nối đến máy chủ.");
     } finally {
-      if (requestId === requestIdRef.current) setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    requestIdRef.current++;
-    abortRef.current?.abort();
-    setLoading(false);
-    setError(null);
-    lastExecutedQueryRef.current = "";
-    setResults([]); setDoctorResults([]); setBranchResults([]);
-    const val = e.target.value;
-    setQuery(val);
-
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-
-    if (!val.trim()) {
-      lastExecutedQueryRef.current = "";
-      setResults([]);
-      setDoctorResults([]);
-      setBranchResults([]);
-      setIsOpen(false);
-      if (onClear) onClear();
+  const handleChange = (value: string) => {
+    resetSearch();
+    executionRef.current = null;
+    setQuery(value);
+    if (!value.trim()) {
+      onClear?.();
       return;
     }
-
-    timeoutRef.current = setTimeout(() => {
-      executeSearch(val);
-    }, 500);
-  };
-
-  const handleClear = () => {
-    requestIdRef.current++;
-    abortRef.current?.abort();
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    setLoading(false);
-    lastExecutedQueryRef.current = "";
-    setQuery("");
-    setResults([]);
-    setDoctorResults([]);
-    setBranchResults([]);
-    setIsOpen(false);
-    setError(null);
-    if (onClear) onClear();
+    timeoutRef.current = setTimeout(() => void executeSearch(value), 500);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -197,15 +164,18 @@ export default function AiSearchBar({
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
     const trimmed = query.trim();
     if (trimmed) {
-      if (`${selectedBranchId || 'all'}:${trimmed.toLowerCase()}` !== lastExecutedQueryRef.current) {
-        executeSearch(trimmed);
+      if (onSearch) {
+        void executeSearch(trimmed);
+      } else {
+        const key = `${selectedBranchId || 'all'}:${trimmed.toLowerCase()}`;
+        if (executionRef.current?.key !== key) executionRef.current = { key, id: analyticsEventId() };
+        router.push(`/dich-vu?q=${encodeURIComponent(trimmed)}&searchRequestId=${executionRef.current.id}`);
       }
-      router.push(`/dich-vu?q=${encodeURIComponent(trimmed)}`);
       setIsOpen(false);
     }
   };
 
-  const handleSelectPackage = async (pkg: SemanticSearchResultItem) => {
+  const handleSelectPackage = async (pkg: SearchPackageItem) => {
     await searchAnalytics.click(searchIdRef.current, 'PACKAGE', pkg.id, results.findIndex(item => item.id === pkg.id) + 1).catch(() => {});
     setIsOpen(false);
     const slug = pkg.code ? pkg.code.toLowerCase() : pkg.id;
@@ -242,7 +212,7 @@ export default function AiSearchBar({
             type="text"
             maxLength={200}
             value={query}
-            onChange={handleChange}
+            onChange={event => handleChange(event.target.value)}
             onFocus={() => {
               const hasAny = results.length > 0 || doctorResults.length > 0 || branchResults.length > 0;
               if (showDropdown && hasAny) setIsOpen(true);
@@ -254,7 +224,7 @@ export default function AiSearchBar({
           {query && (
             <button
               type="button"
-              onClick={handleClear}
+              onClick={() => handleChange('')}
               className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition cursor-pointer"
               title="Xóa tìm kiếm"
             >
@@ -269,13 +239,6 @@ export default function AiSearchBar({
           <button type="button" className="ml-2 font-semibold" onClick={() => void executeSearch(query)}>Thử lại</button>
         </div>
       )}
-      {error && (
-        <div role="alert" className="mt-2 text-xs text-slate-600">
-          {error}
-          <button type="button" className="ml-2 font-semibold" onClick={() => void executeSearch(query)}>Thử lại</button>
-        </div>
-      )}
-
       {/* Danh sách kết quả gợi ý trực tiếp phân nhóm rõ ràng: Cơ sở, Bác sĩ, Gói khám */}
       {showDropdown && isOpen && (results.length > 0 || doctorResults.length > 0 || branchResults.length > 0) && (
         <div className="absolute left-0 right-0 top-full mt-2 z-[9999] bg-white rounded-2xl border border-slate-200/90 shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">

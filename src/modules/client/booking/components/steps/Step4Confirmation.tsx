@@ -1,8 +1,8 @@
 "use client"
 
 import { Info, Stethoscope } from "lucide-react"
-import type { PatientProfile, Doctor, SpecialtyService, TimeSlot as Slot } from "../../services/bookingService"
-import type { HealthPackage, HealthPackageSchedule } from "@/modules/client/directory/types/directory.types"
+import type { PatientProfile, Doctor, SpecialtyService, TimeSlot as Slot } from "../../models/booking.model"
+import type { HealthPackage, HealthPackageSchedule } from "@/modules/client/directory/models/directory.model"
 import { formatDate, formatTime, money, ageFromDob, bookingSubtotal } from "../../utils/bookingHelpers"
 import { formatDoctorDisplayName } from "@/modules/client/doctors/components/DoctorCard"
 import VoucherInputSection, { AppliedVoucherState } from "../VoucherInputSection"
@@ -15,8 +15,9 @@ const formatBirthDate = (value?: string | null) => {
   })
 }
 
-export interface Step4BookingConfirmationProps {
+export interface Step4ConfirmationProps {
   isHealthPackage: boolean
+  selectedBranchId?: string
   bookingMethodCode?: string
   healthPackage: HealthPackage | null
   healthPackageSchedule: HealthPackageSchedule | null
@@ -34,10 +35,9 @@ export interface Step4BookingConfirmationProps {
   onApplyVoucher?: (voucher: AppliedVoucherState | null) => void
 }
 
-export type Step4ConfirmationProps = Step4BookingConfirmationProps
-
 export default function Step4Confirmation({
   isHealthPackage,
+  selectedBranchId,
   bookingMethodCode,
   healthPackage,
   healthPackageSchedule,
@@ -53,7 +53,7 @@ export default function Step4Confirmation({
   onEditProfile,
   appliedVoucher,
   onApplyVoucher,
-}: Step4BookingConfirmationProps) {
+}: Step4ConfirmationProps) {
   if (!selectedProfile) return null
   const isOnline = bookingMethodCode === "ONLINE_CONSULTATION"
   const doctorName = doctor ? formatDoctorDisplayName(doctor.displayName, doctor.academicRank) : ""
@@ -61,7 +61,7 @@ export default function Step4Confirmation({
   const age = ageFromDob(selectedProfile.dateOfBirth)
   const total = Math.max(0, subtotal + 10000 - (appliedVoucher?.discountAmount || 0))
 
-  if (isHealthPackage && healthPackage && healthPackageSchedule && healthPackageSlot) {
+  if (isHealthPackage && healthPackage && healthPackageSlot) {
     return (
       <div className="grid items-stretch gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* LEFT BLOCK: Detailed Patient Profile Card */}
@@ -95,12 +95,12 @@ export default function Step4Confirmation({
                   {selectedProfile.relationshipToAccount === "SELF"
                     ? "Chủ tài khoản"
                     : selectedProfile.relationshipToAccount === "CHILD"
-                    ? "Con"
-                    : selectedProfile.relationshipToAccount === "SPOUSE"
-                    ? "Vợ/Chồng"
-                    : selectedProfile.relationshipToAccount === "PARENT"
-                    ? "Cha/Mẹ"
-                    : "Người thân"}
+                      ? "Con"
+                      : selectedProfile.relationshipToAccount === "SPOUSE"
+                        ? "Vợ/Chồng"
+                        : selectedProfile.relationshipToAccount === "PARENT"
+                          ? "Cha/Mẹ"
+                          : "Người thân"}
                 </span>
               </div>
 
@@ -179,12 +179,12 @@ export default function Step4Confirmation({
                 <strong className="text-slate-900 font-bold text-sm block mt-0.5">
                   {formatTime(healthPackageSlot.startTime)} – {formatTime(healthPackageSlot.endTime)}
                 </strong>
-                <span className="text-slate-600 text-[11px] block mt-0.5">{formatDate(healthPackageSchedule.examDate, true)}</span>
+                <span className="text-slate-600 text-[11px] block mt-0.5">{formatDate(date, true)}</span>
               </div>
               <div className="pl-3 border-l-2 border-slate-300">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Cơ sở & Địa điểm</span>
-                <span className="font-semibold text-slate-900 block">{branchName(healthPackage.branchId)}</span>
-                <span className="text-slate-600 text-[11px] block mt-0.5">{healthPackageSchedule.room.name}</span>
+                <span className="font-semibold text-slate-900 block">{branchName(selectedBranchId || healthPackage.branchId)}</span>
+                <span className="text-slate-600 text-[11px] block mt-0.5">Giờ tiếp nhận. Nhân viên sẽ hướng dẫn và điều phối khi bạn đến.</span>
               </div>
             </div>
           </div>
@@ -206,7 +206,7 @@ export default function Step4Confirmation({
                 <VoucherInputSection
                   subtotal={subtotal}
                   appliedVoucher={appliedVoucher || null}
-                  onApplyVoucher={onApplyVoucher || (() => {})}
+                  onApplyVoucher={onApplyVoucher || (() => { })}
                 />
               </div>
               <dl className="space-y-2 text-xs">
@@ -293,23 +293,7 @@ export default function Step4Confirmation({
                 </div>
               </div>
 
-              {/* Thông tin y tế cơ bản nếu có */}
-              {(selectedProfile.bloodGroup || selectedProfile.allergies) && (
-                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-start gap-x-4 gap-y-2 text-xs">
-                  {selectedProfile.bloodGroup && (
-                    <span className="inline-flex items-center gap-1 text-slate-600">
-                      <span className="text-slate-400">Nhóm máu:</span>
-                      <strong className="text-slate-800 font-bold">{selectedProfile.bloodGroup}</strong>
-                    </span>
-                  )}
-                  {selectedProfile.allergies && (
-                    <span className="inline-flex items-center gap-1 text-slate-600">
-                      <span className="text-slate-400">Dị ứng:</span>
-                      <strong className="text-amber-700 font-semibold">{selectedProfile.allergies}</strong>
-                    </span>
-                  )}
-                </div>
-              )}
+
             </div>
 
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-500">
@@ -391,7 +375,7 @@ export default function Step4Confirmation({
                 <VoucherInputSection
                   subtotal={subtotal}
                   appliedVoucher={appliedVoucher || null}
-                  onApplyVoucher={onApplyVoucher || (() => {})}
+                  onApplyVoucher={onApplyVoucher || (() => { })}
                 />
               </div>
               <dl className="space-y-2 text-xs">
@@ -420,5 +404,3 @@ export default function Step4Confirmation({
 
   return null
 }
-
-export { Step4Confirmation as Step4BookingConfirmation }

@@ -8,7 +8,9 @@ import type {
   PackageFilterParams,
   PaginatedPackagesResponse,
   Specialty,
-} from '../types/directory.types'
+  SpecialtyPackage,
+  FeaturedPackage,
+} from '../models/directory.model'
 
 export const directoryService = {
   async navigation(): Promise<NavigationData> {
@@ -30,14 +32,18 @@ export const directoryService = {
       const { data } = await apiClient.get('/public/homepage', { params: cleanParams({ branchId }) })
       return unwrapNestResponse<HomepageData>(data)
     } catch {
-      const [branchesRes, specialtiesRes, healthPackagesRes] = await Promise.all([
+      const [branchesRes, specialtiesRes, healthPackagesRes, specialtyPackagesRes, featuredPackagesRes] = await Promise.all([
         apiClient.get('/branches').catch(() => ({ data: [] })),
         apiClient.get('/specialties', { params: cleanParams({ branchId }) }).catch(() => ({ data: [] })),
         apiClient.get('/public/health-packages', { params: cleanParams({ branchId }) }).catch(() => ({ data: [] })),
+        apiClient.get('/public/specialty-packages', { params: cleanParams({ branchId }) }).catch(() => ({ data: [] })),
+        apiClient.get('/public/packages', { params: cleanParams({ branchId, sortBy: 'views-desc', limit: 12 }) }).catch(() => ({ data: { data: [] } })),
       ])
       const branches = unwrapNestResponse<any[]>(branchesRes.data) || []
       const specialties = unwrapNestResponse<Specialty[]>(specialtiesRes.data) || []
       const healthPackages = unwrapNestResponse<HealthPackage[]>(healthPackagesRes.data) || []
+      const specialtyPackages = unwrapNestResponse<SpecialtyPackage[]>(specialtyPackagesRes.data) || []
+      const featuredPackages = unwrapNestResponse<{ data: FeaturedPackage[] }>(featuredPackagesRes.data)?.data || []
       const selectedBranch = branches.find((b: any) => b.id === branchId) || branches[0] || null
       return {
         departments: [],
@@ -45,8 +51,9 @@ export const directoryService = {
         branches,
         selectedBranch,
         featuredDoctors: [],
-        specialtyPackages: [],
+        specialtyPackages,
         healthPackages,
+        featuredPackages,
         bookingMethods: [],
         stats: {
           doctorCount: 0,

@@ -48,16 +48,13 @@ const CategorySidebarList: React.FC = () => {
 
   const [postsList, setPostsList] = useState<Post[]>(SAMPLE_POSTS);
   const [totalPosts, setTotalPosts] = useState(SAMPLE_POSTS.length);
-  const [isUsingMock, setIsUsingMock] = useState(false);
 
   // Sync / Fallback logic
   useEffect(() => {
     if (apiData && apiData.data && apiData.data.length > 0) {
       setPostsList(apiData.data);
       setTotalPosts(apiData.total);
-      setIsUsingMock(false);
     } else {
-      setIsUsingMock(true);
       let result = [...SAMPLE_POSTS];
 
       if (activeCategory !== "Tất cả") {

@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query"
 import { getBookingInitAction } from "../actions/booking.actions"
-import type { BookingInitResponse } from "../services/bookingService"
+import type { BookingInitResponse } from "../models/booking.model"
 
 // ─────────────────────────────────────────────────────────────
 // REACT QUERY KEYS
@@ -19,7 +19,7 @@ export const bookingQueryKeys = {
 // ─────────────────────────────────────────────────────────────
 
 /**
- * Khởi tạo toàn bộ dữ liệu theo luồng (doctor | specialty | health-package | facility)
+ * Khởi tạo dữ liệu theo hình thức đặt lịch hoặc danh mục tổng quan (all).
  */
 export function useBookingInitQuery(
   params: { flow?: string; branchId?: string; specialtyId?: string } = {},
@@ -36,9 +36,3 @@ export function useBookingInitQuery(
     staleTime: 5 * 60 * 1000,
   })
 }
-
-// ─────────────────────────────────────────────────────────────
-// RE-EXPORT DOMAIN HOOKS
-// ─────────────────────────────────────────────────────────────
-export { useBookingSelection } from "./useBookingSelection"
-export { useBookingSchedule } from "./useBookingSchedule"

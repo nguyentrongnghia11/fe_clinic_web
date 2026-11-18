@@ -3,8 +3,8 @@
 import React, { useMemo } from "react"
 import { ChevronLeft, User, Users } from "lucide-react"
 import type { ScannedDocument } from "../../utils/documentQrParser"
-import type { PatientProfile, Doctor, SpecialtyService, TimeSlot as Slot } from "../../services/bookingService"
-import type { HealthPackage, HealthPackageSchedule } from "@/modules/client/directory/types/directory.types"
+import type { PatientProfile, Doctor, SpecialtyService, TimeSlot as Slot } from "../../models/booking.model"
+import type { HealthPackage, HealthPackageSchedule } from "@/modules/client/directory/models/directory.model"
 import { isSelfProfile } from "../../utils/bookingHelpers"
 
 import Step3ProfileGrid from "./step3/Step3ProfileGrid"

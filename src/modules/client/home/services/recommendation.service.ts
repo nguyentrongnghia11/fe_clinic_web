@@ -4,49 +4,31 @@ import type {
   RecommendationPriority,
   RecommendedPackageItem,
   ProfileRecommendationResponse,
-  HomeRecommendationResponse,
   TrackBehaviorPayload,
-  SemanticSearchResultItem,
-  SearchDoctorItem,
-  SearchBranchItem,
-  HybridSearchResponse,
+  RecommendationSectionResponse,
+  ProfileRecommendationSectionResponse,
 } from '../models/recommendation.model';
 
 export type {
   RecommendationPriority,
   RecommendedPackageItem,
   ProfileRecommendationResponse,
-  HomeRecommendationResponse,
   TrackBehaviorPayload,
-  SemanticSearchResultItem,
-  SearchDoctorItem,
-  SearchBranchItem,
-  HybridSearchResponse,
 };
 
-export interface SemanticSearchResponse {
-  searchId?: string;
-  partial?: boolean;
-  query: string;
-  total: number;
-  packages: SemanticSearchResultItem[];
-  doctors?: SearchDoctorItem[];
-  branches?: SearchBranchItem[];
-}
-
 export const recommendationService = {
-  async getHomeRecommendations(params?: {
-    profileId?: string;
-    sessionId?: string;
-  }): Promise<HomeRecommendationResponse> {
-    const activeSessionId = params?.sessionId || (typeof window !== 'undefined' ? getOrGenerateGuestSessionId() : undefined);
-    const { data } = await apiClient.get('/recommendations/home', {
-      params: {
-        ...(params?.profileId ? { profileId: params.profileId } : {}),
-        ...(activeSessionId ? { sessionId: activeSessionId } : {}),
-      },
+  async getProfileRecommendations(profileId: string): Promise<ProfileRecommendationSectionResponse> {
+    const { data } = await apiClient.get(`/recommendations/patient-profile/${encodeURIComponent(profileId)}`, {
+      params: { sessionId: getOrGenerateGuestSessionId() },
     });
-    return unwrapNestResponse<HomeRecommendationResponse>(data);
+    return unwrapNestResponse<ProfileRecommendationSectionResponse>(data);
+  },
+
+  async getBehaviorRecommendations(): Promise<RecommendationSectionResponse> {
+    const { data } = await apiClient.get('/recommendations/behavior', {
+      params: { sessionId: getOrGenerateGuestSessionId() },
+    });
+    return unwrapNestResponse<RecommendationSectionResponse>(data);
   },
 
   async trackBehavior(payload: TrackBehaviorPayload): Promise<{ success: boolean }> {
@@ -65,22 +47,11 @@ export const recommendationService = {
     const { data } = await apiClient.post(
       `/recommendations/patient-profile/${profileId}/refresh`,
       {},
-      {}
+      { timeout: 65_000 }
     );
     return unwrapNestResponse<ProfileRecommendationResponse>(data);
   },
 
-  async semanticSearch(
-    query: string,
-    branchId?: string,
-    signal?: AbortSignal
-  ): Promise<SemanticSearchResponse> {
-    const { data } = await apiClient.get('/recommendations/semantic-search', {
-      params: { q: query, sessionId: getOrGenerateGuestSessionId() || undefined, ...(branchId ? { branchId } : {}) },
-      signal,
-    });
-    return unwrapNestResponse<SemanticSearchResponse>(data);
-  },
 };
 
 export default recommendationService;

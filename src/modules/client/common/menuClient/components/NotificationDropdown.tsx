@@ -12,41 +12,23 @@ import {
   CheckCheck,
   MessageSquare,
 } from "lucide-react";
-import {
-  NotificationService,
-  AppNotification,
-  NotificationType,
-} from "@/modules/client/notifications/services/notification.service";
+import { NotificationService } from "@/modules/client/notifications/services/notification.service";
+import type { AppNotification, NotificationType } from "@/modules/client/notifications/models/notification.model";
 import { useAuth } from "@/context/AuthContext";
 import { useNotificationSocket } from "@/common/hooks/useNotificationSocket";
 
 const getNotificationIcon = (type: NotificationType) => {
   switch (type) {
     case "APPOINTMENT_REMINDER":
-      return {
-        icon: <Clock className="w-4 h-4 text-amber-700" />,
-        bg: "bg-amber-100",
-      };
+      return Clock;
     case "BOOKING_CONFIRMED":
-      return {
-        icon: <CheckCircle2 className="w-4 h-4 text-emerald-700" />,
-        bg: "bg-emerald-100",
-      };
+      return CheckCircle2;
     case "MEDICAL_RESULT":
-      return {
-        icon: <FileText className="w-4 h-4 text-blue-700" />,
-        bg: "bg-blue-100",
-      };
+      return FileText;
     case "CONTACT_REPLY":
-      return {
-        icon: <MessageSquare className="w-4 h-4 text-purple-700" />,
-        bg: "bg-purple-100",
-      };
+      return MessageSquare;
     default:
-      return {
-        icon: <Info className="w-4 h-4 text-slate-700" />,
-        bg: "bg-slate-100",
-      };
+      return Info;
   }
 };
 
@@ -150,9 +132,9 @@ const NotificationDropdown = ({
       notif.type === "BOOKING_CONFIRMED" ||
       notif.data?.appointmentId
     ) {
-      router.push("/profile");
+      router.push("/profile/appointments");
     } else if (notif.type === "MEDICAL_RESULT" || notif.data?.recordId) {
-      router.push("/profile");
+      router.push("/profile/medical-records");
     }
   };
 
@@ -276,28 +258,20 @@ const NotificationDropdown = ({
               </div>
             ) : (
               displayedNotifications.map((notif) => {
-                const { icon, bg } = getNotificationIcon(notif.type);
+                const NotificationIcon = getNotificationIcon(notif.type);
                 return (
                   <div
                     key={notif.id}
                     onClick={() => handleMarkAsRead(notif)}
-                    className={`p-3.5 transition-colors cursor-pointer flex items-start gap-3 relative ${
-                      notif.isRead
-                        ? "bg-white hover:bg-slate-50/80"
-                        : "bg-emerald-50/40 hover:bg-emerald-50/70"
-                    }`}
+                    className="relative flex cursor-pointer items-start gap-3 bg-white p-3.5 transition-colors hover:bg-slate-50"
                   >
-                    <div
-                      className={`w-8 h-8 rounded-full ${bg} flex items-center justify-center shrink-0 mt-0.5 shadow-2xs`}
-                    >
-                      {icon}
-                    </div>
+                    <NotificationIcon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" strokeWidth={1.75} />
 
                     <div className="flex-1 min-w-0 pr-2">
                       <div className="flex items-center justify-between gap-1 mb-0.5">
                         <p
                           className={`text-xs ${
-                            notif.isRead ? "font-bold text-slate-800" : "font-extrabold text-emerald-950"
+                            notif.isRead ? "font-bold text-slate-800" : "font-extrabold text-slate-900"
                           } truncate`}
                         >
                           {notif.title}
@@ -328,9 +302,9 @@ const NotificationDropdown = ({
           {/* Footer */}
           {isAuthenticated && (
             <Link
-              href="/profile"
+              href="/profile/appointments"
               onClick={() => setOpen(false)}
-              className="block py-2.5 px-4 text-center text-xs font-bold text-emerald-700 hover:bg-emerald-50/50 border-t border-slate-100 transition-colors"
+              className="block py-2.5 px-4 text-center text-xs font-bold text-black hover:bg-slate-50 border-t border-slate-100 transition-colors"
             >
               Xem tất cả lịch hẹn trong Hồ sơ cá nhân →
             </Link>
