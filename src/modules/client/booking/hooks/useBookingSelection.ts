@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { findServicePackageBySlugOrId } from "@/common/utils/slug"
 import type { Doctor, SpecialtyService } from "../models/booking.model"
 import { receptionPlaceholder } from "../utils/bookingHelpers"
 import type { HealthPackage } from "@/modules/client/directory/models/directory.model"
@@ -83,8 +84,8 @@ export function useBookingSelection({
   useEffect(() => {
     if (requestedDoctor) {
       setDoctor(requestedDoctor)
-      if (requestedDoctor.branchId) setSelectedBranchId(requestedDoctor.branchId)
-      if (requestedDoctor.specialtyID) setSelectedSpecialtyId(requestedDoctor.specialtyID)
+      if (requestedDoctor.branchId) setSelectedBranchId(String(requestedDoctor.branchId))
+      if (requestedDoctor.specialtyID) setSelectedSpecialtyId(String(requestedDoctor.specialtyID))
     } else if (requestedSpecialtyId) {
       setSelectedSpecialtyId(requestedSpecialtyId)
     }
@@ -96,7 +97,7 @@ export function useBookingSelection({
 
   useEffect(() => {
     if (selectedBranchId && appointmentBranches.length > 0) {
-      const isValid = appointmentBranches.some((b: any) => b.id === selectedBranchId)
+      const isValid = appointmentBranches.some((b: any) => String(b.id) === selectedBranchId)
       if (!isValid) {
         setSelectedBranchId("")
         setHealthPackageBranchId("")
@@ -106,16 +107,16 @@ export function useBookingSelection({
 
   useEffect(() => {
     if (rawPackageParam && healthPackages.length && !healthPackage) {
-      const found = healthPackages.find((p) => p.id === rawPackageParam || p.code === rawPackageParam || p.slug === rawPackageParam)
+      const found = findServicePackageBySlugOrId(healthPackages, rawPackageParam)
       if (found) {
         setHealthPackage(found)
         setSpecialtyService(found as any)
         const defaultBranchId = (found as any).branchId || (found as any).branches?.[0]?.id
         if (!healthPackageBranchId && defaultBranchId) {
-          setHealthPackageBranchId(defaultBranchId)
+          setHealthPackageBranchId(String(defaultBranchId))
         }
         if (!selectedBranchId && defaultBranchId) {
-          setSelectedBranchId(defaultBranchId)
+          setSelectedBranchId(String(defaultBranchId))
         }
       }
     }
@@ -123,9 +124,7 @@ export function useBookingSelection({
 
   useEffect(() => {
     if (rawServiceParam && specialtyServices.length && !specialtyService) {
-      const found = specialtyServices.find(
-        (s: any) => s.id === rawServiceParam || s.code === rawServiceParam || s.slug === rawServiceParam
-      )
+      const found = findServicePackageBySlugOrId<SpecialtyService>(specialtyServices, rawServiceParam)
       if (found) {
         setSpecialtyService(found)
         if (!selectedSpecialtyId && (found as any).specialtyId != null) {
@@ -133,7 +132,7 @@ export function useBookingSelection({
         }
         const defaultBranchId = (found as any).branchId || (found as any).branches?.[0]?.id
         if (!selectedBranchId && defaultBranchId) {
-          setSelectedBranchId(defaultBranchId)
+          setSelectedBranchId(String(defaultBranchId))
         }
       }
     }
@@ -141,12 +140,12 @@ export function useBookingSelection({
 
   // 5. Handlers / Actions
   const branchName = (bId: string) =>
-    appointmentBranches.find((b: any) => b.id === bId)?.name || ""
+    appointmentBranches.find((b: any) => String(b.id) === bId)?.name || ""
 
   const chooseDoctor = (item: Doctor) => {
     setDoctor(item)
-    setSelectedBranchId(item.branchId)
-    setSelectedSpecialtyId(item.specialtyID)
+    setSelectedBranchId(String(item.branchId))
+    setSelectedSpecialtyId(String(item.specialtyID))
     setSpecialtyService(null)
     setError("")
   }

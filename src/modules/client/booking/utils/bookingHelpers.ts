@@ -30,7 +30,7 @@ export function bookingSelectionHref(selection: {
 export function findAvailableBookingSlot(slots: TimeSlot[], time: string, doctorId?: string, slotId?: string) {
   const slot = slots.find(item => item.startTime === time && item.isAvailable)
   const doctor = slot?.availableDoctors?.find(item => (item.remainingSlots ?? 0) > 0
-    && (!doctorId || item.id === doctorId) && (!slotId || item.slotId === slotId))
+    && (!doctorId || item.id === doctorId) && (!slotId || String(item.slotId) === slotId))
   return slot && doctor ? { slot, doctor } : null
 }
 
