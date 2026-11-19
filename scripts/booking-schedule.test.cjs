@@ -8,6 +8,10 @@ const ts = require('typescript');
 const compiled = ts.transpileModule(fs.readFileSync(path.join(__dirname, '../src/modules/client/booking/hooks/useBookingSchedule.ts'), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText;
+const helperContext = { exports: {}, URLSearchParams, require: () => ({}) };
+vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '../src/modules/client/booking/utils/bookingHelpers.ts'), 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+}).outputText, helperContext);
 const doctor = (id, slotId, remainingSlots) => ({ doctorId: id, doctorName: id, slotId, remainingSlots, consultationFee: 200000 });
 const group = (startTime, doctors) => ({
   startTime, endTime: startTime.slice(0, 3) + '30', period: 'MORNING',
@@ -45,6 +49,8 @@ function harness(overrides = {}) {
   };
   const context = { exports: {}, require(name) {
     if (name === 'react') return react;
+    if (name === 'next/navigation') return { useSearchParams: () => new URLSearchParams() };
+    if (name === '../utils/bookingHelpers') return helperContext.exports;
     if (name === '../actions/booking.actions') return { getBookingSlotsAction: async args => {
       requests.push(args);
       return { success: true, data: { availableDates: ['2026-10-24', '2026-10-25'], slots: groups } };

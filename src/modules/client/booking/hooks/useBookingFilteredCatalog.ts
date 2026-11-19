@@ -37,8 +37,8 @@ export function useBookingFilteredCatalog({
       const matchSpecialty = !selectedSpecialtyId || String(s.specialtyId) === String(selectedSpecialtyId)
       const matchBranch = !selectedBranchId ||
         (Array.isArray(s.branches) && s.branches.length > 0
-          ? s.branches.some((b: any) => b.id === selectedBranchId)
-          : s.branchId === selectedBranchId)
+          ? s.branches.some((b: any) => String(b.id) === selectedBranchId)
+          : String(s.branchId) === selectedBranchId)
       return matchSpecialty && matchBranch
     })
   }, [allServices, selectedSpecialtyId, selectedBranchId])
@@ -49,8 +49,8 @@ export function useBookingFilteredCatalog({
       if (!selectedBranchId && !healthPackageBranchId) return true
       const bId = selectedBranchId || healthPackageBranchId
       return Array.isArray(pkg.branches) && pkg.branches.length > 0
-        ? pkg.branches.some((b: any) => b.id === bId)
-        : pkg.branchId === bId
+        ? pkg.branches.some((b: any) => String(b.id) === bId)
+        : String(pkg.branchId) === bId
     })
   }, [healthPackages, selectedBranchId, healthPackageBranchId])
 
@@ -63,7 +63,7 @@ export function useBookingFilteredCatalog({
   // Tự động bỏ chọn gói dịch vụ nếu không còn nằm trong danh sách của cơ sở/chuyên khoa mới
   useEffect(() => {
     if (specialtyService) {
-      const stillValid = specialtyServices.some((s: any) => s.id === specialtyService.id)
+      const stillValid = specialtyServices.some((s: any) => String(s.id) === String(specialtyService.id))
       if (!stillValid) {
         setSpecialtyService(null)
       }
