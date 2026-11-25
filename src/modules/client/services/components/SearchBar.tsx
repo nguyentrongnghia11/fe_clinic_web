@@ -2,17 +2,35 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { analyticsEventId, searchAnalytics } from '@/common/utils/searchAnalytics';
-import { Search, X, Loader2, Stethoscope, ArrowRight, UserRound, MapPin, Building2 } from "lucide-react";
+import { Search, X, Loader2, ArrowRight, MapPin } from "lucide-react";
 import { searchService } from '../services/search.service';
 import { useAuth } from '@/context/AuthContext';
 import type { SearchPackageItem, SearchDoctorItem, SearchBranchItem } from '../models/search.model';
 
 const formatVND = (price: number) => Number(price).toLocaleString("vi-VN") + " đ";
 
+const PACKAGE_THUMBNAILS: Record<string, string> = {
+  tim_mach: "https://images.unsplash.com/photo-1628348068343-c6a848d2b6dd?w=240&auto=format&fit=crop&q=80",
+  tieu_hoa: "https://images.unsplash.com/photo-1579154204601-01588f351e67?w=240&auto=format&fit=crop&q=80",
+  co_xuong_khop: "https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?w=240&auto=format&fit=crop&q=80",
+  tong_quat: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=240&auto=format&fit=crop&q=80",
+  nhi_khoa: "https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?w=240&auto=format&fit=crop&q=80",
+  da_lieu: "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=240&auto=format&fit=crop&q=80",
+};
+
+const getPackageThumbnail = (name: string, specialtyName?: string): string => {
+  const combined = `${name} ${specialtyName || ""}`.toLowerCase();
+  if (combined.includes("tim") || combined.includes("mạch") || combined.includes("huyết áp")) return PACKAGE_THUMBNAILS.tim_mach;
+  if (combined.includes("tiêu hóa") || combined.includes("gan") || combined.includes("mật") || combined.includes("dạ dày")) return PACKAGE_THUMBNAILS.tieu_hoa;
+  if (combined.includes("ngoại") || combined.includes("chấn thương") || combined.includes("khớp") || combined.includes("xương")) return PACKAGE_THUMBNAILS.co_xuong_khop;
+  if (combined.includes("nhi")) return PACKAGE_THUMBNAILS.nhi_khoa;
+  if (combined.includes("da") || combined.includes("liễu")) return PACKAGE_THUMBNAILS.da_lieu;
+  if (combined.includes("tổng quát") || combined.includes("cơ bản") || combined.includes("đa khoa")) return PACKAGE_THUMBNAILS.tong_quat;
+  return "/imgs/package-cover.jpg";
+};
+
 export interface SearchBarProps {
   initialQuery?: string;
-  initialSearchRequestId?: string;
   selectedBranchId?: string;
   onSearch?: (query: string, results: SearchPackageItem[]) => void;
   onClear?: () => void;
@@ -23,7 +41,6 @@ export interface SearchBarProps {
 
 export default function SearchBar({
   initialQuery = "",
-  initialSearchRequestId,
   selectedBranchId,
   onSearch,
   onClear,
@@ -40,11 +57,9 @@ export default function SearchBar({
   const [branchResults, setBranchResults] = useState<SearchBranchItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const searchIdRef = useRef<string | undefined>(undefined);
-  useEffect(() => { searchAnalytics.resume(); }, []);
   const containerRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const executionRef = useRef<{ key: string; id: string } | null>(null);
+  const executionRef = useRef<{ key: string } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const branchRef = useRef(selectedBranchId);
   useEffect(() => {
@@ -53,7 +68,6 @@ export default function SearchBar({
   const resetSearch = () => {
     abortRef.current?.abort();
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    searchIdRef.current = undefined;
     setResults([]); setDoctorResults([]); setBranchResults([]);
     setLoading(false); setError(null); setIsOpen(false);
   };
@@ -73,13 +87,13 @@ export default function SearchBar({
   // Sync initial query
   useEffect(() => {
     const key = `${selectedBranchId || 'all'}:${initialQuery.trim().toLowerCase()}`;
-    if (executionRef.current?.key !== key || (initialSearchRequestId && executionRef.current.id !== initialSearchRequestId)) {
-      executionRef.current = { key, id: initialSearchRequestId || analyticsEventId() };
+    if (executionRef.current?.key !== key) {
+      executionRef.current = { key };
     }
     resetSearch();
     setQuery(initialQuery);
     if (initialQuery.trim().length >= 2) void executeSearch(initialQuery);
-  }, [initialQuery, initialSearchRequestId]);
+  }, [initialQuery]);
 
   // Handle click outside to close dropdown
   useEffect(() => {
@@ -114,14 +128,13 @@ export default function SearchBar({
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    if (executionRef.current?.key !== key) executionRef.current = { key, id: analyticsEventId() };
+    if (executionRef.current?.key !== key) executionRef.current = { key };
     setLoading(true);
     setError(null);
 
     try {
-      const res = await searchService.search(trimmed, selectedBranchId, controller.signal, executionRef.current.id);
+      const res = await searchService.search(trimmed, selectedBranchId, controller.signal);
       if (controller.signal.aborted) return;
-      searchIdRef.current = res.searchId;
       if (res.partial) {
         executionRef.current = null;
         setError('Một số kết quả chưa tải được. Vui lòng thử lại.');
@@ -168,28 +181,25 @@ export default function SearchBar({
         void executeSearch(trimmed);
       } else {
         const key = `${selectedBranchId || 'all'}:${trimmed.toLowerCase()}`;
-        if (executionRef.current?.key !== key) executionRef.current = { key, id: analyticsEventId() };
-        router.push(`/dich-vu?q=${encodeURIComponent(trimmed)}&searchRequestId=${executionRef.current.id}`);
+        if (executionRef.current?.key !== key) executionRef.current = { key };
+        router.push(`/dich-vu?q=${encodeURIComponent(trimmed)}`);
       }
       setIsOpen(false);
     }
   };
 
   const handleSelectPackage = async (pkg: SearchPackageItem) => {
-    await searchAnalytics.click(searchIdRef.current, 'PACKAGE', pkg.id, results.findIndex(item => item.id === pkg.id) + 1).catch(() => {});
     setIsOpen(false);
     const slug = pkg.code ? pkg.code.toLowerCase() : pkg.id;
     router.push(`/dich-vu/${slug}`);
   };
 
   const handleSelectDoctor = async (doc: SearchDoctorItem) => {
-    await searchAnalytics.click(searchIdRef.current, 'DOCTOR', doc.id, doctorResults.findIndex(item => item.id === doc.id) + 1).catch(() => {});
     setIsOpen(false);
     router.push(`/dat-lich?flow=doctor&doctorId=${encodeURIComponent(doc.id)}`);
   };
 
   const handleSelectBranch = async (branch: SearchBranchItem) => {
-    await searchAnalytics.click(searchIdRef.current, 'BRANCH', branch.id, branchResults.findIndex(item => item.id === branch.id) + 1, branch.id).catch(() => {});
     setIsOpen(false);
     router.push(`/dat-lich?branchId=${encodeURIComponent(branch.id)}`);
   };
@@ -242,45 +252,27 @@ export default function SearchBar({
       {/* Danh sách kết quả gợi ý trực tiếp phân nhóm rõ ràng: Cơ sở, Bác sĩ, Gói khám */}
       {showDropdown && isOpen && (results.length > 0 || doctorResults.length > 0 || branchResults.length > 0) && (
         <div className="absolute left-0 right-0 top-full mt-2 z-[9999] bg-white rounded-2xl border border-slate-200/90 shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
-          {/* Header kết quả */}
-          <div className="px-4 py-3 bg-white border-b border-slate-100 flex items-center justify-between">
-            <span className="text-xs sm:text-sm font-bold text-slate-800">
-              Kết quả tìm kiếm ({results.length + doctorResults.length + branchResults.length})
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setIsOpen(false);
-                router.push('/dich-vu');
-              }}
-              className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 transition cursor-pointer flex items-center gap-0.5"
-            >
-              <span>Xem tất cả</span>
-              <span>&raquo;</span>
-            </button>
-          </div>
 
           {/* Danh sách phân nhóm */}
           <div className="max-h-[min(26rem,65vh)] overflow-y-auto divide-y divide-slate-100">
             {/* 1. Nhóm Cơ sở y tế */}
             {branchResults.length > 0 && (
               <div className="py-2">
-                <div className="px-4 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <Building2 className="w-3 h-3 text-sky-600" />
-                  <span>Cơ sở y tế ({branchResults.length})</span>
+                <div className="px-4 py-1.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  Cơ sở y tế ({branchResults.length})
                 </div>
                 {branchResults.map((b) => (
                   <button
                     key={b.id}
                     type="button"
                     onClick={() => handleSelectBranch(b)}
-                    className="w-full text-left px-4 py-2 hover:bg-slate-50 transition flex items-start gap-3 cursor-pointer group"
+                    className="w-full text-left px-4 py-2.5 hover:bg-slate-50 transition flex items-center gap-3 cursor-pointer group"
                   >
-                    <div className="w-7 h-7 shrink-0 rounded-lg border border-slate-200 bg-sky-50 flex items-center justify-center text-sky-600 shadow-2xs group-hover:border-sky-300 transition mt-0.5">
-                      <Building2 className="w-3.5 h-3.5" />
+                    <div className="w-11 h-11 shrink-0 rounded-lg border border-slate-200 bg-slate-100 overflow-hidden">
+                      <img src="/imgs/home/hero-hospital-bg.jpg" alt={b.name} className="w-full h-full object-cover" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="font-bold text-xs sm:text-sm text-slate-900 group-hover:text-sky-700 transition">
+                      <div className="font-semibold text-xs sm:text-sm text-slate-900">
                         {b.name}
                       </div>
                       <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5 truncate">
@@ -296,27 +288,22 @@ export default function SearchBar({
             {/* 2. Nhóm Bác sĩ chuyên khoa */}
             {doctorResults.length > 0 && (
               <div className="py-2">
-                <div className="px-4 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <UserRound className="w-3 h-3 text-indigo-600" />
-                  <span>Bác sĩ chuyên khoa ({doctorResults.length})</span>
+                <div className="px-4 py-1.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  Bác sĩ chuyên khoa ({doctorResults.length})
                 </div>
                 {doctorResults.map((doc) => (
                   <button
                     key={doc.id}
                     type="button"
                     onClick={() => handleSelectDoctor(doc)}
-                    className="w-full text-left px-4 py-2 hover:bg-slate-50 transition flex items-start gap-3 cursor-pointer group"
+                    className="w-full text-left px-4 py-2.5 hover:bg-slate-50 transition flex items-center gap-3 cursor-pointer group"
                   >
-                    <div className="w-7 h-7 shrink-0 rounded-full border border-slate-200 bg-indigo-50 flex items-center justify-center text-indigo-600 shadow-2xs overflow-hidden group-hover:border-indigo-300 transition mt-0.5">
-                      {doc.avatarUrl ? (
-                        <img src={doc.avatarUrl} alt={doc.fullName} className="w-full h-full object-cover" />
-                      ) : (
-                        <UserRound className="w-3.5 h-3.5" />
-                      )}
+                    <div className="w-11 h-11 shrink-0 rounded-full border border-slate-200 bg-slate-100 overflow-hidden">
+                      <img src={doc.avatarUrl || "/imgs/home/doctor-sample1.jpg"} alt={doc.fullName} className="w-full h-full object-cover" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-bold text-xs sm:text-sm text-slate-900 group-hover:text-indigo-700 transition">
+                        <span className="font-semibold text-xs sm:text-sm text-slate-900">
                           {doc.fullName}
                         </span>
                         <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
@@ -335,23 +322,27 @@ export default function SearchBar({
             {/* 3. Nhóm Gói khám y tế */}
             {results.length > 0 && (
               <div className="py-2">
-                <div className="px-4 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <Stethoscope className="w-3 h-3 text-emerald-600" />
-                  <span>Gói khám &amp; Dịch vụ ({results.length})</span>
+                <div className="px-4 py-1.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  Gói khám &amp; Dịch vụ ({results.length})
                 </div>
                 {results.map((pkg) => (
                   <button
                     key={pkg.id}
                     type="button"
                     onClick={() => handleSelectPackage(pkg)}
-                    className="w-full text-left px-4 py-2.5 hover:bg-slate-50 transition flex items-start gap-3 cursor-pointer group"
+                    className="w-full text-left px-4 py-2.5 hover:bg-slate-50 transition flex items-center gap-3 cursor-pointer group"
                   >
-                    <div className="w-8 h-8 shrink-0 rounded-lg border border-slate-200 bg-emerald-50 flex items-center justify-center text-emerald-700 shadow-2xs group-hover:border-emerald-300 transition">
-                      <Stethoscope className="w-4 h-4" />
+                    <div className="w-11 h-11 shrink-0 rounded-lg border border-slate-200 bg-slate-100 overflow-hidden">
+                      <img
+                        src={getPackageThumbnail(pkg.name, pkg.specialtyName)}
+                        alt={pkg.name}
+                        className="w-full h-full object-cover"
+                        onError={(e) => { (e.currentTarget as HTMLImageElement).src = "/imgs/package-cover.jpg"; }}
+                      />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-bold text-xs sm:text-sm text-slate-900 group-hover:text-emerald-700 transition">
+                        <span className="font-semibold text-xs sm:text-sm text-slate-900">
                           {pkg.name}
                         </span>
                       </div>
@@ -359,10 +350,10 @@ export default function SearchBar({
                         {pkg.description || `Chuyên khoa: ${pkg.specialtyName}`}
                       </p>
                       <div className="mt-1 flex items-center gap-2 text-xs">
-                        <span className="font-bold text-emerald-700">
+                        <span className="font-semibold text-slate-900">
                           {pkg.price > 0 ? formatVND(pkg.price) : "Liên hệ"}
                         </span>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[11px] text-slate-400">
                           • {pkg.specialtyName}
                         </span>
                       </div>
@@ -381,7 +372,7 @@ export default function SearchBar({
                 setIsOpen(false);
                 router.push('/dich-vu');
               }}
-              className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 transition inline-flex items-center gap-1 cursor-pointer"
+              className="text-xs font-semibold text-black hover:text-emerald-700 transition inline-flex items-center gap-1 cursor-pointer"
             >
               <span>Xem tất cả danh sách gói khám tại trang Dịch vụ</span>
               <ArrowRight className="w-3.5 h-3.5" />

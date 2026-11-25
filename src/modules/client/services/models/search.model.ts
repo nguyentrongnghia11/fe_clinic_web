@@ -28,7 +28,6 @@ export interface SearchBranchItem {
 }
 
 export interface SearchResponse {
-  searchId?: string;
   behaviorRecorded?: boolean;
   partial?: boolean;
   query: string;

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { searchAnalytics } from '@/common/utils/searchAnalytics';
 import { useRouter } from "next/navigation";
 import {
   Users,
@@ -337,13 +336,13 @@ export default function FamilyBookingView() {
       const name = prof?.fullName || `Thành viên ${idx + 1}`;
       const slotId = m.doctorSlotId || m.timeSlotId;
 
-      if (!slotId || slotId.startsWith("slot_")) return;
+      if (!slotId || String(slotId).startsWith("slot_")) return;
 
       // 1. Kiểm tra lịch hẹn đã tồn tại trong DB của bệnh nhân này
       const existingConflict = existingAppointments.find((appt) => {
         if (!activeStatuses.includes(appt.status)) return false;
         const sameProfile = appt.patient?.id === m.profileId;
-        const sameSlot = Boolean(appt.scheduleSlotId && appt.scheduleSlotId === slotId);
+        const sameSlot = Boolean(appt.scheduleSlotId && String(appt.scheduleSlotId) === String(slotId));
         const times = m.timeSlotString.match(/\d{2}:\d{2}/g) || [];
         const overlapping = appt.appointmentDate?.slice(0, 10) === selectedDate && timeRangesOverlap(appt.startTime, appt.endTime, times[0], times[1]);
         return sameProfile && (sameSlot || overlapping);
@@ -380,7 +379,7 @@ export default function FamilyBookingView() {
         return;
       }
       const slotId = m.doctorSlotId || m.timeSlotId;
-      if (!slotId || slotId.startsWith("slot_")) {
+      if (!slotId || String(slotId).startsWith("slot_")) {
         setErrorMsg(`Vui lòng chọn khung giờ khám khả dụng cho ${name}. Ngày được chọn hiện tại chưa có ca khám trống.`);
         return;
       }
@@ -416,7 +415,6 @@ export default function FamilyBookingView() {
       if (!m.bookingMethodCode) throw new Error('Gói khám chưa có hình thức đặt khám hợp lệ. Vui lòng chọn lại gói.')
       const slotId = m.timeSlotId || m.doctorSlotId || "";
       return {
-        ...await searchAnalytics.checkoutSource({ packageId: m.serviceId, doctorId: m.doctorId, branchId: selectedBranchId }).catch(() => ({})),
         patientProfileId: m.profileId,
         bookingMethodCode: m.bookingMethodCode,
         ...(m.bookingMethodCode === 'HEALTH_PACKAGE' ? { receptionSlotId: slotId } : { scheduleSlotId: slotId }),
@@ -1659,7 +1657,7 @@ function MemberRow({
             <ChevronDown className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
           </div>
         </div>
-        : <p className="text-xs leading-5 text-slate-600">Giờ tiếp nhận gói khám. Nhân viên sẽ hướng dẫn khi bạn đến; không cấp bác sĩ, phòng hoặc số thứ tự trước.</p>}
+          : <p className="text-xs leading-5 text-slate-600">Giờ tiếp nhận gói khám. Nhân viên sẽ hướng dẫn khi bạn đến; không cấp bác sĩ, phòng hoặc số thứ tự trước.</p>}
       </div>
 
       {slotError && <p role="alert" className="text-xs text-rose-700">{slotError}</p>}

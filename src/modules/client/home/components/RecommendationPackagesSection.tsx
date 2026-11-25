@@ -6,7 +6,6 @@ import { ArrowRight, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/modules/client/common/components/ui";
 import { toSlug } from "@/common/utils/slug";
 import { packageBookingHref } from "@/modules/client/booking/utils/bookingHelpers";
-import { searchAnalytics } from "@/common/utils/searchAnalytics";
 import type { RecommendedPackageItem } from "../models/recommendation.model";
 
 const formatClinicalReason = (reason?: string): string => {
@@ -74,25 +73,15 @@ export interface RecommendationPackageCardItem extends RecommendedPackageItem {
     profileId: string;
     profileName: string;
     clinicalReason: string;
-    trackingToken?: string;
     position: number;
   }>;
 }
-
-const getTrackingReceipts = (item: RecommendationPackageCardItem, trackingToken: string | undefined, position: number) => {
-  if (item.profileMatches?.length) {
-    return item.profileMatches.flatMap(match => match.trackingToken
-      ? [{ token: match.trackingToken, position: match.position }] : []);
-  }
-  return trackingToken ? [{ token: trackingToken, position }] : [];
-};
 
 interface RecommendationPackagesSectionProps {
   id: string;
   title: string;
   description: string;
   packages: RecommendationPackageCardItem[];
-  trackingToken?: string;
   loading?: boolean;
   error?: boolean;
   onRetry?: () => void;
@@ -103,7 +92,7 @@ interface RecommendationPackagesSectionProps {
 }
 
 export default function RecommendationPackagesSection({
-  id, title, description, packages, trackingToken, loading = false, error = false, onRetry, actions, emptyState, tone = "white", showHeaderControls = true,
+  id, title, description, packages, loading = false, error = false, onRetry, actions, emptyState, tone = "white", showHeaderControls = true,
 }: RecommendationPackagesSectionProps) {
   const carouselRef = useRef<HTMLDivElement>(null);
   const closeReasonRef = useRef<HTMLButtonElement>(null);
@@ -117,34 +106,6 @@ export default function RecommendationPackagesSection({
     if (!carousel) return;
     carousel.scrollLeft = 0;
   }, [packageSignature, loading, error]);
-
-  useEffect(() => {
-    const carousel = carouselRef.current;
-    if (!carousel || loading || typeof IntersectionObserver === "undefined") return;
-    const itemsById = new Map(packages.map(item => [item.packageId, item]));
-    const seen = new Set<string>();
-    const observer = new IntersectionObserver(entries => {
-      if (document.visibilityState === "hidden") return;
-      for (const entry of entries) {
-        const card = entry.target as HTMLElement;
-        const packageId = card.dataset.packageId;
-        if (!entry.isIntersecting || entry.intersectionRatio < 0.5 || !packageId || seen.has(packageId)) continue;
-        seen.add(packageId);
-        const item = itemsById.get(packageId);
-        if (!item) continue;
-        for (const receipt of getTrackingReceipts(item, trackingToken, Number(card.dataset.position))) {
-          void searchAnalytics.recommendation("RECOMMEND_IMPRESSION", receipt.token, packageId, receipt.position).catch(() => {});
-        }
-      }
-    }, { threshold: [0.5] });
-    const cards = carousel.querySelectorAll<HTMLElement>("[data-package-id]");
-    cards.forEach(card => observer.observe(card));
-    const onVisible = () => {
-      if (document.visibilityState === "visible") cards.forEach(card => { observer.unobserve(card); observer.observe(card); });
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => { observer.disconnect(); document.removeEventListener("visibilitychange", onVisible); };
-  }, [trackingToken, packages, loading]);
 
   const scroll = (direction: number) => {
     const carousel = carouselRef.current;
@@ -222,7 +183,13 @@ export default function RecommendationPackagesSection({
             className={`grid w-full min-w-0 max-w-full auto-cols-[85%] grid-flow-col gap-5 overflow-x-auto overscroll-x-contain pb-4 sm:auto-cols-[calc((100%_-_20px)/2)] lg:auto-cols-[calc((100%_-_60px)/4)] snap-x snap-proximity cursor-grab active:cursor-grabbing [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${focusStyle}`}>
             {packages.map((item, index) => {
               const packageIdentifier = item.slug || item.packageId;
-              const detailUrl = `/dich-vu/${item.slug || toSlug(item.name) || item.packageId}`;
+              const reasonOpen = openReasonId === item.packageId;
+              const reasonId = `${id}-${item.packageId}`;
+              const clinicalReason = item.profileMatches?.length
+                ? item.profileMatches.map(match => `${match.profileName}: ${formatClinicalReason(match.clinicalReason)}`).join("\n\n")
+                : formatClinicalReason(item.clinicalReason);
+              const baseSlug = item.slug || toSlug(item.name) || item.packageId;
+              const detailUrl = `/dich-vu/${baseSlug}?reason=${encodeURIComponent(clinicalReason)}`;
               const methodCode = !item.specialtyId
                 ? "HEALTH_PACKAGE"
                 : /ngoài giờ/i.test(item.name)
@@ -234,19 +201,8 @@ export default function RecommendationPackagesSection({
                 undefined,
                 item.specialtyId != null ? String(item.specialtyId) : undefined,
               );
-              const reasonOpen = openReasonId === item.packageId;
-              const reasonId = `${id}-${item.packageId}`;
-              const clinicalReason = item.profileMatches?.length
-                ? item.profileMatches.map(match => `${match.profileName}: ${formatClinicalReason(match.clinicalReason)}`).join("\n\n")
-                : formatClinicalReason(item.clinicalReason);
               return (
                 <article key={item.packageId} data-package-id={item.packageId} data-position={index + 1}
-                  onClickCapture={event => {
-                    if (!(event.target as HTMLElement).closest("a")) return;
-                    for (const receipt of getTrackingReceipts(item, trackingToken, index + 1)) {
-                      void searchAnalytics.recommendation("RECOMMEND_CLICK", receipt.token, item.packageId, receipt.position).catch(() => {});
-                    }
-                  }}
                   onKeyDown={event => { if (reasonOpen && event.key === "Escape") { event.preventDefault(); closeReason(item.packageId); } }}
                   className="relative flex min-w-0 snap-start flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
                   <div inert={reasonOpen} className="flex flex-1 flex-col">

@@ -143,7 +143,6 @@ const ServicesClient = () => {
                 showDropdown={true}
                 selectedBranchId={selectedBranchId}
                 initialQuery={initialQuery}
-                initialSearchRequestId={searchParams.get('searchRequestId') || undefined}
                 placeholder="Mô tả triệu chứng, tìm gói khám, bác sĩ hoặc cơ sở..."
                 onSearch={(q) => setSearchQuery(q)}
                 onClear={() => setSearchQuery("")}

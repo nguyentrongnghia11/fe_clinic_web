@@ -30,7 +30,6 @@ export default function BehaviorRecommendationsSection() {
         : "Khám phá tiếp từ các gói bạn đã xem và tìm kiếm trong phiên truy cập này."}
       tone="subtle"
       packages={isInitializing ? EMPTY_PACKAGES : recommendations.data?.packages || EMPTY_PACKAGES}
-      trackingToken={isInitializing ? undefined : recommendations.data?.trackingToken}
       loading={isInitializing || recommendations.isPending}
       error={recommendations.isError}
       onRetry={() => { void recommendations.refetch(); }}

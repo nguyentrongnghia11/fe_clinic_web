@@ -42,7 +42,6 @@ export default function ClinicalRecommendationsSection() {
             profileId: profile.id,
             profileName: profile.isMainProfile || profile.relationshipToAccount === "SELF" ? "bạn" : profile.fullName,
             clinicalReason: item.clinicalReason,
-            trackingToken: data.trackingToken,
             position: index + 1,
           };
           const existing = byPackage.get(item.packageId);
