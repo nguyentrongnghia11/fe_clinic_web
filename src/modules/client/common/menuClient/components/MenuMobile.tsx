@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { NAV_LINKS, SERVICE_GROUPS } from "../constants";
 import { useNavigationQuery } from "@/modules/client/directory/hooks/useDirectory";
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
@@ -46,8 +46,17 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const serviceGroups = SERVICE_GROUPS;
   const { isAuthenticated, logout, user, hasAdminAccess } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const openBookingModal = useBookingModalStore((state) => state.openBookingModal);
   const displayName = user?.fullName || user?.email?.split("@")[0] || "Khách";
+
+  const patientLinks = [
+    { href: "/profile/appointments", label: "Quản lý lịch khám", icon: Calendar },
+    { href: "/profile/records", label: "Hồ sơ bệnh án", icon: FileText },
+    { href: "/profile/edit", label: "Chỉnh sửa thông tin", icon: UserCog },
+    { href: "/profile/change-password", label: "Đổi mật khẩu", icon: Key },
+    { href: "/profile/transactions", label: "Lịch sử giao dịch", icon: CreditCard },
+  ];
 
   useEffect(() => {
     setMounted(true);
@@ -151,7 +160,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
           </div>
         ) : (
           <>
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               <button
                 onClick={toggleMenu}
                 aria-label="Mở menu điều hướng" aria-expanded={open} aria-controls="client-mobile-menu"
@@ -159,30 +168,30 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                   isTransparent ? 'text-white hover:bg-white/15' : 'hover:bg-cream-50'
                 }`}
               >
-                <Menu className={`w-5 h-5 ${isTransparent ? 'text-white' : 'text-charcoal-800'}`} />
+                <Menu className={`w-6 h-6 ${isTransparent ? 'text-white' : 'text-charcoal-800'}`} />
               </button>
               <Link
                 href="/"
                 className="flex items-center py-0.5 shrink-0"
               >
-                <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-9 sm:h-10 w-auto max-h-[40px] object-contain" />
+                <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-11 sm:h-12 w-auto max-h-[48px] object-contain" />
               </Link>
             </div>
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={toggleSearch}
                 aria-label="Mở tìm kiếm" aria-expanded={search}
-                className={`p-1.5 rounded-lg shrink-0 transition-colors cursor-pointer ${
+                className={`p-2 rounded-lg shrink-0 transition-colors cursor-pointer ${
                   isTransparent ? 'text-white hover:bg-white/15' : 'hover:bg-cream-50'
                 }`}
               >
-                <Search className={`w-5 h-5 ${isTransparent ? 'text-white' : 'text-charcoal-800'}`} />
+                <Search className={`w-6 h-6 ${isTransparent ? 'text-white' : 'text-charcoal-800'}`} />
               </button>
               <NotificationDropdown isTransparent={isTransparent} />
               <button
                 type="button"
                 onClick={openBookingModal}
-                className="px-3 py-1.5 bg-brand hover:bg-[#218838] active:bg-[#1e7e34] text-white text-xs font-bold rounded-lg shadow-sm transition-colors shrink-0 cursor-pointer"
+                className="px-3.5 py-2 bg-brand hover:bg-[#218838] active:bg-[#1e7e34] text-white text-sm font-bold rounded-lg shadow-sm transition-colors shrink-0 cursor-pointer"
               >
                 <span>Đặt khám</span>
               </button>
@@ -206,10 +215,10 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                 onClick={toggleMenu}
                 className="flex items-center"
               >
-                <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-10 w-auto object-contain" />
+                <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-12 w-auto max-h-[48px] object-contain" />
               </Link>
-              <button onClick={toggleMenu} aria-label="Đóng menu điều hướng" className="p-2 rounded-lg hover:bg-neutral-100 transition-colors">
-                <X className="text-neutral-500 w-5 h-5" />
+              <button onClick={toggleMenu} aria-label="Đóng menu điều hướng" className="p-2 rounded-lg hover:bg-neutral-100 transition-colors cursor-pointer">
+                <X className="text-neutral-600 w-6 h-6" />
               </button>
             </div>
 
@@ -220,113 +229,116 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                 <Link
                   href="/"
                   onClick={toggleMenu}
-                  className="flex items-center px-5 py-4 text-brand hover:bg-emerald-50 border-b border-neutral-50 transition-colors cursor-pointer"
+                  className={`flex items-center px-5 py-4 hover:bg-emerald-50 border-b border-neutral-50 transition-colors cursor-pointer ${
+                    pathname === "/" ? "text-brand" : "text-charcoal-800"
+                  }`}
                 >
-                  <Home className="mr-4 w-4 h-4 text-brand" />
+                  <Home className={`mr-4 w-4 h-4 ${pathname === "/" ? "text-brand" : "text-charcoal-800"}`} />
                   <span className="text-base font-semibold">Trang chủ</span>
                 </Link>
-                <button onClick={() => setExpandedMenu(expandedMenu === 'services' ? null : 'services')} className="flex w-full items-center px-5 py-4 text-charcoal-800 hover:bg-emerald-50 border-b border-neutral-50 cursor-pointer">
-                  <Settings className="mr-4 w-4 h-4 text-brand" /><span className="flex-1 text-left text-base font-semibold">Dịch vụ</span><ChevronDown className="w-4 h-4" />
+                <button
+                  onClick={() => setExpandedMenu(expandedMenu === 'services' ? null : 'services')}
+                  className={`flex w-full items-center px-5 py-4 hover:bg-emerald-50 border-b border-neutral-50 cursor-pointer ${
+                    expandedMenu === 'services' || pathname.startsWith('/dich-vu') ? "text-brand" : "text-charcoal-800"
+                  }`}
+                >
+                  <Settings className={`mr-4 w-4 h-4 ${expandedMenu === 'services' || pathname.startsWith('/dich-vu') ? "text-brand" : "text-charcoal-800"}`} />
+                  <span className="flex-1 text-left text-base font-semibold">Dịch vụ</span>
+                  <ChevronDown className="w-4 h-4" />
                 </button>
                 {expandedMenu === 'services' && <div className="px-5 py-2">{serviceGroups.map((group) => <div key={group.label} className="border-b border-neutral-100 last:border-b-0 py-3 pl-9"><p className="mb-1 text-sm font-bold text-charcoal-800">{group.number}. {group.label}</p>{group.items.map((item) => <Link key={item.label} href={item.href} onClick={toggleMenu} className="block py-1.5 pl-3 text-sm text-neutral-600 hover:text-brand">{item.label}</Link>)}</div>)}</div>}
-                <button onClick={() => setExpandedMenu(expandedMenu === 'departments' ? null : 'departments')} className="flex w-full items-center px-5 py-4 text-charcoal-800 hover:bg-emerald-50 border-b border-neutral-50 cursor-pointer">
-                  <Building2 className="mr-4 w-4 h-4 text-brand" /><span className="flex-1 text-left text-base font-semibold">Chuyên khoa</span><ChevronDown className="w-4 h-4" />
+                <button
+                  onClick={() => setExpandedMenu(expandedMenu === 'departments' ? null : 'departments')}
+                  className={`flex w-full items-center px-5 py-4 hover:bg-emerald-50 border-b border-neutral-50 cursor-pointer ${
+                    expandedMenu === 'departments' ? "text-brand" : "text-charcoal-800"
+                  }`}
+                >
+                  <Building2 className={`mr-4 w-4 h-4 ${expandedMenu === 'departments' ? "text-brand" : "text-charcoal-800"}`} />
+                  <span className="flex-1 text-left text-base font-semibold">Chuyên khoa</span>
+                  <ChevronDown className="w-4 h-4" />
                 </button>
-                {expandedMenu === 'departments' && <div className="max-h-72 overflow-y-auto px-5 py-2">{(navigation?.specialties ?? navigation?.departments ?? []).map((specialty) => <div key={specialty.id} className="border-b border-neutral-100 last:border-b-0 py-3 pl-9"><Link href={`/dich-vu?specialtyId=${specialty.id}`} onClick={toggleMenu} className="font-semibold text-brand">{specialty.name}</Link><p className="mt-1 text-xs text-neutral-500">{specialty.description || 'Chuyên khoa khám bệnh'}</p></div>)}</div>}
-                {navItems.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={toggleMenu}
-                    className="flex items-center px-5 py-4 text-charcoal-800 hover:bg-emerald-50 border-b border-neutral-50 transition-colors cursor-pointer"
-                  >
-                    <span className="mr-4 text-brand">{item.icon}</span>
-                    <span className="text-base font-semibold">{item.label}</span>
-                  </Link>
-                ))}
+                {expandedMenu === 'departments' && <div className="max-h-72 overflow-y-auto px-5 py-2">{(navigation?.specialties ?? navigation?.departments ?? []).map((specialty) => <div key={specialty.id} className="border-b border-neutral-100 last:border-b-0 py-3 pl-9"><Link href={`/dich-vu?specialtyId=${specialty.id}`} onClick={toggleMenu} className="font-semibold text-charcoal-800 hover:text-brand transition-colors">{specialty.name}</Link><p className="mt-1 text-sm leading-relaxed text-neutral-500">{specialty.description || 'Chuyên khoa khám bệnh'}</p></div>)}</div>}
+                {navItems.map((item) => {
+                  const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={toggleMenu}
+                      className={`flex items-center px-5 py-4 hover:bg-emerald-50 border-b border-neutral-50 transition-colors cursor-pointer ${
+                        isActive ? "text-brand" : "text-charcoal-800"
+                      }`}
+                    >
+                      <span className={`mr-4 ${isActive ? "text-brand" : "text-charcoal-800"}`}>{item.icon}</span>
+                      <span className="text-base font-semibold">{item.label}</span>
+                    </Link>
+                  );
+                })}
               </nav>
 
               {/* Auth + Tiện ích bệnh nhân */}
               <div className="p-4 space-y-3">
                 {isAuthenticated ? (
                   <>
-                    <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-emerald-50 to-cream-50 rounded-2xl">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand to-emerald-600 flex items-center justify-center text-white font-bold text-lg">
-                        {displayName.charAt(0).toUpperCase()}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-charcoal-800 truncate">
-                          {displayName}
-                        </p>
-                        <Link
-                          href="/profile"
-                          onClick={toggleMenu}
-                          className="text-xs text-brand hover:underline font-medium"
-                        >
-                          Xem hồ sơ
-                        </Link>
-                      </div>
-                    </div>
-                    <div className="flex flex-col gap-1.5 pt-1">
-                      <p className="px-1 text-[11px] font-semibold text-brand uppercase tracking-wider">Tiện ích bệnh nhân</p>
-                      <Link
-                        href="/profile/appointments"
-                        onClick={toggleMenu}
-                        className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-normal transition-colors cursor-pointer"
-                      >
-                        <Calendar className="w-4 h-4 text-brand shrink-0" />
-                        Quản lý lịch khám
-                      </Link>
-                      <Link
-                        href="/profile/records"
-                        onClick={toggleMenu}
-                        className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-normal transition-colors cursor-pointer"
-                      >
-                        <FileText className="w-4 h-4 text-brand shrink-0" />
-                        Hồ sơ bệnh án
-                      </Link>
-                      <Link
-                        href="/profile/edit"
-                        onClick={toggleMenu}
-                        className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-normal transition-colors cursor-pointer"
-                      >
-                        <UserCog className="w-4 h-4 text-brand shrink-0" />
-                        Chỉnh sửa thông tin
-                      </Link>
-                      <Link
-                        href="/profile/change-password"
-                        onClick={toggleMenu}
-                        className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-normal transition-colors cursor-pointer"
-                      >
-                        <Key className="w-4 h-4 text-brand shrink-0" />
-                        Đổi mật khẩu
-                      </Link>
-                      <Link
-                        href="/profile/transactions"
-                        onClick={toggleMenu}
-                        className="flex items-center gap-3 px-3.5 py-2.5 bg-neutral-50 text-charcoal-800 hover:bg-emerald-50 rounded-lg text-sm font-normal transition-colors cursor-pointer"
-                      >
-                        <CreditCard className="w-4 h-4 text-brand shrink-0" />
-                        Lịch sử giao dịch
-                      </Link>
+                    <div className="flex flex-col gap-1 pt-1">
+                      <p className="px-1 text-xs font-semibold text-brand uppercase tracking-wider">Tiện ích bệnh nhân</p>
+                      {patientLinks.map(({ href, label, icon: Icon }) => {
+                        const isActive = pathname === href || pathname.startsWith(`${href}/`);
+                        return (
+                          <Link
+                            key={href}
+                            href={href}
+                            onClick={toggleMenu}
+                            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-base font-semibold transition-colors cursor-pointer ${
+                              isActive
+                                ? "bg-emerald-50 text-brand"
+                                : "text-charcoal-800 hover:bg-emerald-50"
+                            }`}
+                          >
+                            <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-brand" : "text-charcoal-800"}`} />
+                            {label}
+                          </Link>
+                        );
+                      })}
                     </div>
                     {hasAdminAccess() && (
                       <Link
                         href="/admin"
                         onClick={toggleMenu}
-                        className="flex items-center gap-3 px-4 py-3 bg-emerald-50 text-brand hover:bg-emerald-100 rounded-lg text-sm font-normal transition-colors cursor-pointer"
+                        className={`flex items-center gap-3 px-4 py-3 rounded-lg text-base font-semibold transition-colors cursor-pointer ${
+                          pathname.startsWith("/admin")
+                            ? "bg-emerald-50 text-brand"
+                            : "text-charcoal-800 hover:bg-emerald-50"
+                        }`}
                       >
-                        <Shield className="w-4 h-4 text-brand" />
+                        <Shield className={`w-4 h-4 ${pathname.startsWith("/admin") ? "text-brand" : "text-charcoal-800"}`} />
                         Quản trị
                       </Link>
                     )}
                     <button
                       onClick={handleLogout}
-                      className="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 rounded-lg text-sm font-normal transition-colors cursor-pointer"
+                      className="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 rounded-lg text-base font-semibold transition-colors cursor-pointer"
                     >
                       <LogOut className="w-4 h-4 text-rose-600" />
                       Đăng xuất
                     </button>
+                    <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-emerald-50 to-cream-50 rounded-2xl">
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand to-emerald-600 flex items-center justify-center text-white font-bold text-lg">
+                        {displayName.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-base font-semibold text-charcoal-800 truncate">
+                          {displayName}
+                        </p>
+                        <Link
+                          href="/profile"
+                          onClick={toggleMenu}
+                          className="text-sm text-brand hover:underline font-medium"
+                        >
+                          Xem hồ sơ
+                        </Link>
+                      </div>
+                    </div>
                   </>
                 ) : (
                   <div className="flex flex-col gap-2">
@@ -348,26 +360,26 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               {phoneHref && (<a
                 href={phoneHref}
                 aria-label={`Gọi ${branch?.name || "cơ sở"}`}
-                className="w-10 h-10 bg-emerald-50 text-brand border border-emerald-200 p-2 rounded-lg hover:bg-brand hover:border-brand hover:text-white transition-all flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 bg-neutral-50 text-charcoal-800 border border-neutral-200 p-2 rounded-lg hover:bg-brand hover:border-brand hover:text-white transition-all flex items-center justify-center cursor-pointer"
               >
                 <Phone className="w-5 h-5" />
               </a>)}
               {emailHref && (<a
                 href={emailHref}
                 aria-label="Email"
-                className="w-10 h-10 bg-emerald-50 text-brand border border-emerald-200 p-2 rounded-lg hover:bg-brand hover:border-brand hover:text-white transition-all flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 bg-neutral-50 text-charcoal-800 border border-neutral-200 p-2 rounded-lg hover:bg-brand hover:border-brand hover:text-white transition-all flex items-center justify-center cursor-pointer"
               >
                 <Mail className="w-5 h-5" />
               </a>)}
               <a
                 href="/"
                 aria-label="Website VitaCare"
-                className="w-10 h-10 bg-emerald-50 text-brand border border-emerald-200 p-2 rounded-lg hover:bg-brand hover:border-brand hover:text-white transition-all flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 bg-neutral-50 text-charcoal-800 border border-neutral-200 p-2 rounded-lg hover:bg-brand hover:border-brand hover:text-white transition-all flex items-center justify-center cursor-pointer"
               >
                 <Globe className="w-5 h-5" />
               </a>
               <ShareButton aria-label="Chia sẻ trang VitaCare"
-                className="w-10 h-10 bg-emerald-50 text-brand border border-emerald-200 p-2 rounded-lg hover:bg-brand hover:border-brand hover:text-white transition-all flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 bg-neutral-50 text-charcoal-800 border border-neutral-200 p-2 rounded-lg hover:bg-brand hover:border-brand hover:text-white transition-all flex items-center justify-center cursor-pointer"
               >
                 <Share2 className="w-5 h-5" />
               </ShareButton>

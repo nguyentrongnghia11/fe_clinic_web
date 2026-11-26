@@ -25,14 +25,14 @@ export default function ExploreHealthPackagesSection({
   const title = variant === "general" ? "Gói khám tổng quát" : "Gói khám nổi bật";
 
   return (
-    <section id={`${variant}-packages`} aria-labelledby={`${variant}-packages-title`} className="bg-white py-14 border-t border-slate-200/80">
+    <section id={`${variant}-packages`} aria-labelledby={`${variant}-packages-title`} className="bg-white py-7 sm:py-10 lg:py-14 border-t border-slate-200/80">
       <div className="container-luxury">
-        <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <div className="mb-4 sm:mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <h2 id={`${variant}-packages-title`} className="text-xl sm:text-2xl font-bold text-teal-900 tracking-wide">
               {title}
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-sm text-slate-500">
               {variant === "general"
                 ? "Các gói khám tổng quát giúp kiểm tra sức khỏe và chăm sóc định kỳ cho bạn và gia đình."
                 : "Các gói khám có lượt xem cao nhất tại VitaCare Clinic."}

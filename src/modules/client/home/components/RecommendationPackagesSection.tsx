@@ -122,9 +122,9 @@ export default function RecommendationPackagesSection({
 
   return (
     <section id={id} aria-labelledby={`${id}-title`} aria-busy={loading}
-      className={`${tone === "subtle" ? "bg-slate-50" : "bg-white"} scroll-mt-24 py-12 sm:py-14`}>
+      className={`${tone === "subtle" ? "bg-slate-50" : "bg-white"} scroll-mt-24 py-7 sm:py-10 lg:py-14`}>
       <div className="container-luxury">
-        <div className="mb-7 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+        <div className="mb-4 sm:mb-7 flex flex-col justify-between gap-3 sm:gap-5 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             <h2 id={`${id}-title`} className="text-xl font-bold text-teal-900 sm:text-2xl">{title}</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
@@ -208,29 +208,29 @@ export default function RecommendationPackagesSection({
                       {item.profileMatches?.length ? (
                         <div className="absolute left-2 right-2 top-2 sm:left-3 sm:right-3 sm:top-3 flex flex-col items-end gap-1" aria-label="Hồ sơ phù hợp">
                           {item.profileMatches.map(match => (
-                            <span key={match.profileId} title={`Phù hợp với ${match.profileName}`} className="max-w-full truncate rounded-md bg-white px-1.5 py-0.5 sm:px-2 sm:py-1 text-[10px] sm:text-xs font-medium text-emerald-800">
+                            <span key={match.profileId} title={`Phù hợp với ${match.profileName}`} className="max-w-full truncate rounded-md bg-white px-1.5 py-0.5 sm:px-2 sm:py-1 text-[11px] sm:text-xs font-medium text-emerald-800">
                               Phù hợp với {match.profileName}
                             </span>
                           ))}
                         </div>
-                      ) : <span className="absolute right-2 top-2 sm:right-3 sm:top-3 rounded-md bg-white px-1.5 py-0.5 sm:px-2 sm:py-1 text-[10px] sm:text-xs font-medium text-slate-700">{item.badge || "Theo hồ sơ"}</span>}
+                      ) : <span className="absolute right-2 top-2 sm:right-3 sm:top-3 rounded-md bg-white px-1.5 py-0.5 sm:px-2 sm:py-1 text-[11px] sm:text-xs font-medium text-slate-700">{item.badge || "Theo hồ sơ"}</span>}
                     </Link>
-                    <div className="flex flex-1 flex-col p-2 sm:p-4">
-                      <p className="text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider text-emerald-700 line-clamp-1">{item.specialtyName}</p>
+                    <div className="flex flex-1 flex-col p-2.5 sm:p-4">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 line-clamp-1">{item.specialtyName}</p>
                       <Link href={detailUrl} className={`mt-0.5 rounded-lg ${focusStyle}`}>
-                        <h3 className="line-clamp-2 text-xs sm:text-[15px] font-bold leading-snug text-slate-900 hover:text-emerald-700">{item.name}</h3>
+                        <h3 className="line-clamp-2 text-sm sm:text-[15px] font-bold leading-snug text-slate-900 hover:text-emerald-700">{item.name}</h3>
                       </Link>
-                      <p className="mt-1 sm:mt-1.5 line-clamp-1 sm:line-clamp-2 text-[11px] sm:text-xs leading-relaxed text-slate-500">{clinicalReason}</p>
+                      <p className="mt-1 sm:mt-1.5 line-clamp-1 sm:line-clamp-2 text-xs leading-relaxed text-slate-500">{clinicalReason}</p>
                       <div className="mt-auto pt-2 sm:pt-3">
                         <div className="mb-1.5 sm:mb-2 flex items-baseline justify-between gap-1 border-t border-slate-100 pt-1.5 sm:pt-2.5">
-                          <span className="text-[10px] sm:text-[11px] font-medium text-slate-400 truncate">Chi phí trọn gói</span>
-                          <span className="text-xs sm:text-base font-extrabold tabular-nums text-slate-900 shrink-0">{Number(item.price).toLocaleString("vi-VN")} đ</span>
+                          <span className="text-[11px] font-medium text-slate-400 truncate">Chi phí trọn gói</span>
+                          <span className="text-sm sm:text-base font-extrabold tabular-nums text-slate-900 shrink-0">{Number(item.price).toLocaleString("vi-VN")} đ</span>
                         </div>
                         <div className="flex items-center gap-1.5 sm:gap-2">
                           <button type="button" id={`${reasonId}-trigger`} aria-expanded={reasonOpen} aria-controls={`${reasonId}-reason`}
                             onClick={() => { setOpenReasonId(item.packageId); requestAnimationFrame(() => closeReasonRef.current?.focus()); }}
-                            className={`flex-1 py-1.5 sm:py-2 px-1.5 cursor-pointer rounded bg-slate-100 text-[11px] sm:text-xs font-semibold text-slate-700 hover:bg-slate-200 whitespace-nowrap ${focusStyle}`}>Lý do gợi ý</button>
-                          <Button href={bookingUrl} size="sm" variant="primary" className="flex-1 py-1.5 sm:py-2 !px-1.5 sm:!px-3 rounded text-[11px] sm:text-xs font-bold whitespace-nowrap">Đặt khám ngay</Button>
+                            className={`flex-1 py-1.5 sm:py-2 px-1.5 cursor-pointer rounded bg-slate-100 text-xs font-semibold text-slate-700 hover:bg-slate-200 whitespace-nowrap ${focusStyle}`}>Lý do gợi ý</button>
+                          <Button href={bookingUrl} size="sm" variant="primary" className="flex-1 py-1.5 sm:py-2 !px-1.5 sm:!px-3 rounded text-xs font-bold whitespace-nowrap">Đặt khám ngay</Button>
                         </div>
                       </div>
                     </div>

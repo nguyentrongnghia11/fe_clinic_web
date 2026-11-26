@@ -81,9 +81,9 @@ export default function FeaturedDoctorsSection({
   if (!doctors.length) return null;
 
   return (
-    <section className="bg-white py-16">
+    <section className="bg-white py-7 sm:py-12 lg:py-16 border-t border-slate-200/80">
       <div className="container-luxury">
-        <div className="mb-6 sm:mb-10 flex flex-wrap items-end justify-between gap-4">
+        <div className="mb-4 sm:mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
               Chuyên gia VitaCare

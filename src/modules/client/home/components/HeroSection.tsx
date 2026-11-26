@@ -72,93 +72,96 @@ export default function HeroSection({
   ];
 
   return (
-    <section className="relative z-20 w-full lg:min-h-[90vh] xl:min-h-screen -mt-16 md:-mt-18 flex flex-col justify-end bg-gradient-to-br from-[#fcfefe] via-[#f3faf6] to-[#e7f7ee] pt-20 pb-6 sm:pt-24 sm:pb-8 lg:pb-0">
+    <section className="relative z-20 w-full lg:min-h-[90vh] xl:min-h-screen -mt-16 md:-mt-18 flex flex-col justify-end bg-gradient-to-br from-[#fcfefe] via-[#f3faf6] to-[#e7f7ee] pt-20 pb-0 sm:pt-24">
       {/* Vầng sáng nền mềm mại đồng bộ tông xanh lá #28a745 - Bọc trong overflow-hidden để không tràn trang */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none -z-0">
         <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[600px] lg:w-[800px] h-[600px] lg:h-[800px] bg-gradient-to-br from-[#28a745]/15 via-[#28a745]/5 to-transparent rounded-full blur-3xl pointer-events-none" />
         <div className="absolute left-[-80px] top-24 w-72 h-72 bg-[#28a745]/8 rounded-full blur-3xl pointer-events-none" />
       </div>
 
-      <div className="relative z-10 w-full container-luxury flex-1 flex flex-col justify-end text-left">
+      <div className="relative z-10 w-full lg:container-luxury flex-1 flex flex-col justify-end text-left">
         {/* KHỐI 2 CỘT CHÍNH: Cột chữ & Cột Bác sĩ (Chạm đáy khớp mép) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-end">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-8 items-end">
 
           {/* CỘT TRÁI (7 COLS): Tiêu đề chuẩn ĐẶT LỊCH, Nút bấm & Ô tìm kiếm */}
           <div className="lg:col-span-7 xl:col-span-7 text-center lg:text-left pb-0 lg:pb-16 pt-2 sm:pt-4">
-            {/* Tiêu đề ngắn gọn, giãn dòng hoàn toàn không bị đè chữ */}
-            {title ? (
-              title
-            ) : (
-              <h1 className="text-[1.65rem] sm:text-4xl lg:text-[2.75rem] xl:text-[3.25rem] font-extrabold text-slate-900 tracking-tight leading-tight sm:leading-normal flex flex-col gap-1 sm:gap-3.5">
-                <span>Đặt Lịch Khám Bệnh</span>
-                <span className="text-[#28a745]">Nhanh Chóng &amp; Dễ Dàng</span>
-              </h1>
-            )}
+            <div className="px-4 sm:px-6 lg:px-0 pb-7 lg:pb-0">
+              {/* Tiêu đề ngắn gọn, giãn dòng hoàn toàn không bị đè chữ */}
+              {title ? (
+                title
+              ) : (
+                <h1 className="text-[1.75rem] sm:text-4xl lg:text-[2.75rem] xl:text-[3.25rem] font-extrabold text-slate-900 tracking-tight leading-tight sm:leading-normal flex flex-col gap-1 sm:gap-3.5">
+                  <span>Đặt lịch khám bệnh</span>
+                  <span className="text-[#28a745]">Nhanh chóng &amp; dễ dàng</span>
+                </h1>
+              )}
 
-            {/* Đoạn mô tả thoáng đãng, 2 dòng tự nhiên */}
-            <p className="mt-2.5 sm:mt-6 text-xs sm:text-lg text-slate-500 max-w-xl mx-auto lg:mx-0 leading-relaxed font-normal">
-              {description}
-            </p>
+              {/* Đoạn mô tả thoáng đãng, 2 dòng tự nhiên */}
+              <p className="mt-3 sm:mt-6 text-sm sm:text-lg text-slate-500 max-w-md sm:max-w-xl mx-auto lg:mx-0 leading-relaxed font-normal">
+                {description}
+              </p>
 
-            {/* AI SEMANTIC SYMPTOM SEARCH BAR - ưu tiên lên trên CTA ở mobile */}
-            {!hideSearchBar && (
-              <div className="mt-4 sm:mt-6 lg:hidden relative z-40 text-left">
-                <SearchBar
-                  showDropdown={true}
-                  selectedBranchId={selectedBranchId}
-                  placeholder="Tìm gói khám, bác sĩ, cơ sở…"
-                />
+              {/* AI SEMANTIC SYMPTOM SEARCH BAR - mobile */}
+              {!hideSearchBar && (
+                <div className="mt-5 sm:mt-6 lg:hidden relative z-40 text-left max-w-xl mx-auto">
+                  <SearchBar
+                    showDropdown={true}
+                    selectedBranchId={selectedBranchId}
+                    placeholder="Tìm gói khám, bác sĩ, cơ sở..."
+                  />
+                </div>
+              )}
+
+              {/* Cặp nút hành động - chỉ hiện trên desktop */}
+              <div className="hidden lg:flex mt-10 items-center justify-start gap-6">
+                <Link
+                  href="/dat-lich"
+                  className="justify-center bg-[#28a745] hover:bg-[#218838] active:bg-[#1e7e34] text-white px-8 py-3.5 rounded-lg font-bold text-sm shadow-md shadow-[#28a745]/20 active:scale-95 transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap"
+                >
+                  <Calendar className="w-4 h-4 shrink-0" />
+                  <span>Đặt Lịch Khám Ngay</span>
+                </Link>
+                <a
+                  href="#dich-vu"
+                  className="justify-start text-slate-700 hover:text-[#28a745] font-semibold text-sm transition-colors cursor-pointer py-2 flex items-center gap-1.5 whitespace-nowrap"
+                >
+                  <span>Xem Tất Cả Gói Khám</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
+                </a>
               </div>
-            )}
 
-            {/* Cặp nút hành động */}
-            <div className="mt-3.5 sm:mt-8 lg:mt-10 grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:justify-center lg:justify-start sm:gap-6">
-              <Link
-                href="/dat-lich"
-                className="justify-center bg-[#28a745] hover:bg-[#218838] active:bg-[#1e7e34] text-white px-3 sm:px-8 py-3 sm:py-3.5 rounded-xl lg:rounded-lg font-bold text-xs sm:text-sm shadow-md shadow-[#28a745]/20 active:scale-95 transition-all cursor-pointer flex items-center gap-1.5 sm:gap-2 whitespace-nowrap"
-              >
-                <Calendar className="w-4 h-4 shrink-0" />
-                <span>Đặt Lịch Khám</span>
-              </Link>
-              <a
-                href="#dich-vu"
-                className="justify-center sm:justify-start bg-white lg:bg-transparent border border-slate-200 lg:border-0 text-slate-700 hover:text-[#28a745] hover:border-[#28a745]/40 font-semibold text-xs sm:text-sm transition-colors cursor-pointer px-3 lg:px-0 py-3 sm:py-2 rounded-xl lg:rounded-none flex items-center gap-1.5 whitespace-nowrap"
-              >
-                <span>Xem Gói Khám</span>
-                <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              </a>
+              {/* AI SEMANTIC SYMPTOM SEARCH BAR - desktop */}
+              {!hideSearchBar && (
+                <div className="hidden lg:block mt-10 max-w-3xl xl:max-w-[780px] relative z-40">
+                  <SearchBar
+                    showDropdown={true}
+                    selectedBranchId={selectedBranchId}
+                    placeholder="Tìm tên gói khám, dịch vụ, bác sĩ hoặc cơ sở…"
+                  />
+                </div>
+              )}
             </div>
 
-            {/* AI SEMANTIC SYMPTOM SEARCH BAR - desktop */}
-            {!hideSearchBar && (
-              <div className="hidden lg:block mt-10 max-w-3xl xl:max-w-[780px] relative z-40">
-                <SearchBar
-                  showDropdown={true}
-                  selectedBranchId={selectedBranchId}
-                  placeholder="Tìm tên gói khám, dịch vụ, bác sĩ hoặc cơ sở…"
-                />
-              </div>
-            )}
-
             {/* CỤM HÌNH THỨC ĐẶT KHÁM NHANH */}
-            <div className="mt-4 sm:mt-8 lg:mt-11 max-w-xl sm:max-w-2xl lg:max-w-3xl xl:max-w-[820px] mx-auto lg:mx-0 relative z-30 bg-white/90 lg:bg-transparent rounded-2xl lg:rounded-none border border-emerald-100/80 lg:border-0 p-2.5 sm:p-4 lg:p-0 shadow-xs lg:shadow-none">
-              <div className="flex flex-wrap items-stretch justify-center gap-2 sm:grid sm:grid-cols-5 sm:gap-4 md:gap-6 lg:gap-8 lg:py-2">
+            <div className="bg-white lg:bg-transparent px-4 sm:px-6 lg:px-0 py-5 lg:py-0 lg:mt-11 max-w-full lg:max-w-3xl xl:max-w-[820px] relative z-30 text-left">
+              <h2 className="text-lg font-bold text-slate-900 mb-3 lg:hidden">
+                Dịch vụ khám bệnh
+              </h2>
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5 lg:gap-8 lg:py-2">
                 {QUICK_SERVICES.map((item) => {
                   const Icon = item.icon
                   return (
                     <Link
                       key={item.id}
                       href={item.href}
-                      className="group flex flex-col items-center justify-center text-center cursor-pointer w-[calc((100%-16px)/3)] sm:w-auto rounded-xl lg:rounded-none bg-emerald-50/50 hover:bg-emerald-50 lg:bg-transparent lg:hover:bg-transparent p-2 sm:p-2.5 lg:p-0 transition-colors"
+                      className="group flex flex-col items-center justify-center text-center cursor-pointer rounded-xl lg:rounded-none bg-[#f4fbf7] hover:bg-[#eaf7ef] border border-emerald-100/70 lg:border-0 lg:bg-transparent lg:hover:bg-transparent py-4 px-3 lg:p-0 transition-colors"
                     >
-                      {/* Vòng tròn trắng thu nhỏ gọn gàng */}
-                      <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white shadow-xs border border-emerald-100 lg:border-slate-200/90 group-hover:border-[#28a745] group-hover:shadow-sm flex items-center justify-center text-[#28a745] group-hover:text-[#218838] transition-all duration-200">
-                        <Icon className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={1.8} />
+                      <div className="lg:w-11 lg:h-11 lg:rounded-full lg:bg-white lg:shadow-xs lg:border lg:border-slate-200/90 lg:group-hover:border-[#28a745] lg:group-hover:shadow-sm flex items-center justify-center text-[#28a745] group-hover:text-[#218838] transition-all duration-200">
+                        <Icon className="w-5 h-5" strokeWidth={1.8} />
                       </div>
 
-                      {/* Chữ dịch vụ */}
-                      <div className="mt-1.5 sm:mt-2.5 lg:mt-3 flex items-center justify-center w-full">
-                        <span className="text-[11px] sm:text-[11.5px] lg:text-[12px] font-medium text-slate-700 group-hover:text-[#28a745] transition-colors text-center leading-tight">
+                      <div className="mt-2 lg:mt-3 flex items-center justify-center w-full">
+                        <span className="text-[13px] sm:text-sm lg:text-[12px] font-medium text-slate-700 group-hover:text-[#28a745] transition-colors text-center leading-tight">
                           {item.title}
                         </span>
                       </div>
