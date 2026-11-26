@@ -96,8 +96,16 @@ export async function loginAction(
     await persistAuthCookies(result.token, result.refreshToken)
     return { success: true, data: { user: result.user } }
   } catch (error) {
-    return { success: false, error: errorMessage(error) }
+  const message = errorMessage(error)
+
+  return {
+    success: false,
+    error:
+      message === 'Không tìm thấy tài khoản với email này'
+        ? 'Email hoặc mật khẩu không đúng'
+        : message,
   }
+}
 }
 
 export async function googleOneTapLoginAction(
