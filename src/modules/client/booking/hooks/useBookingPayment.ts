@@ -2,7 +2,6 @@
 
 import { useRef, useState, useTransition } from "react"
 import { bookingSubtotal } from "../utils/bookingHelpers"
-import { searchAnalytics } from '@/common/utils/searchAnalytics'
 import { attachAppointmentToAiPendingBooking } from "@/modules/client/ai-assistant/utils/aiBookingHandoff"
 import type { BookingResult, PaymentMethodType, Doctor, SpecialtyService, TimeSlot as Slot } from "../models/booking.model"
 import type { HealthPackage } from "@/modules/client/directory/models/directory.model"
@@ -92,15 +91,10 @@ export function useBookingPayment({
       }
       return result
     }
-    const attribution = await searchAnalytics.checkoutSource({
-      packageId: isHealthPackage ? healthPackage?.id : specialtyService?.id, doctorId: doctor?.id, branchId,
-    }).catch(() => ({}))
-
     if (isHealthPackage) {
       const receptionSlotId = healthPackageSlot?.receptionSlotId
       if (!healthPackage || !receptionSlotId) return null
       return createCheckout({
-        ...attribution,
         bookingMethodCode,
         patientProfileId: selectedProfileId,
         servicePackageId: healthPackage.id,
@@ -116,7 +110,6 @@ export function useBookingPayment({
     if (isDoctorShiftBooking) {
       if (!doctor) return null
       return createCheckout({
-        ...attribution,
         bookingMethodCode,
         patientProfileId: selectedProfileId,
         scheduleSlotId: selectedSlot.id,
@@ -128,7 +121,6 @@ export function useBookingPayment({
     if (!specialtyService) return null
     const slotId = selectedDoctorSlotId || selectedSlot.doctorSlotId || selectedSlot.id
     return createCheckout({
-      ...attribution,
       bookingMethodCode,
       patientProfileId: selectedProfileId,
       servicePackageId: specialtyService.id,

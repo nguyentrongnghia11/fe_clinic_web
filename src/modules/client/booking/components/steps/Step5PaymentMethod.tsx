@@ -2,7 +2,7 @@
 
 import type { PatientProfile, Doctor, SpecialtyService, PaymentMethodType, TimeSlot } from "../../models/booking.model"
 import type { HealthPackage, HealthPackageSchedule } from "@/modules/client/directory/models/directory.model"
-import { formatDate, formatTime, money, bookingSubtotal } from "../../utils/bookingHelpers"
+import { formatDate, formatTime, money, bookingSubtotal, getPackageImage } from "../../utils/bookingHelpers"
 import { formatDoctorDisplayName } from "@/modules/client/doctors/components/DoctorCard"
 
 export interface Step5PaymentMethodProps {
@@ -73,7 +73,19 @@ export default function Step5PaymentMethod({
     : isHealthPackage ? "Giờ tiếp nhận, nhân viên điều phối khi bạn đến"
     : selectedSlot?.room?.name || "Phòng khám được cơ sở bố trí"
 
-  const avatarSrc = doctor?.avatarUrl || "https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80"
+  const avatarSrc = choosesDoctor && doctor
+    ? doctor.avatarUrl || "https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80"
+    : isHealthPackage && healthPackage
+      ? getPackageImage(
+          (healthPackage as { imageUrl?: string; image?: string }).imageUrl ||
+            (healthPackage as { imageUrl?: string; image?: string }).image,
+          healthPackage.name
+        )
+      : getPackageImage(
+          (specialtyService as { imageUrl?: string; image?: string } | null)?.imageUrl ||
+            (specialtyService as { imageUrl?: string; image?: string } | null)?.image,
+          specialtyService?.name || doctor?.specialtyName
+        )
 
   const displayTime = isHealthPackage && healthPackageSchedule && healthPackageSlot
     ? `${formatTime(healthPackageSlot.startTime)} – ${formatTime(healthPackageSlot.endTime)}`
@@ -148,21 +160,19 @@ export default function Step5PaymentMethod({
         </p>
       </section>
 
-      {/* Tóm tắt lịch hẹn và chi phí */}
-      <aside className="flex min-w-0">
+      {/* Tóm tắt lịch hẹn và chi phí - chỉ hiển thị trên desktop */}
+      <aside className="hidden lg:flex min-w-0">
         <section className="flex-1 rounded border border-slate-200 bg-[#28a745]/[0.04] p-5 shadow-xs">
           {/* Header Bác sĩ / Gói khám */}
           <div className="flex items-start gap-3">
-            {isHealthPackage ? <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded bg-white text-sm font-bold text-[#218838]">GK</div> : (
             <img
               src={avatarSrc}
               alt={doctorName}
-              className="h-12 w-12 shrink-0 rounded object-cover border border-slate-200/90 shadow-2xs"
+              className="h-14 w-14 shrink-0 rounded object-cover border border-slate-200/90 shadow-2xs"
             />
-            )}
             <div className="min-w-0 flex-1">
               <span className="inline-block px-2 py-0.5 rounded bg-white/90 border border-slate-200/80 text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                {isHealthPackage ? "Gói khám sức khỏe" : isOnline ? "Bác sĩ tư vấn trực tuyến" : "Bác sĩ chuyên khoa"}
+                {isHealthPackage ? "Gói khám sức khỏe" : isOnline ? "Bác sĩ tư vấn trực tuyến" : choosesDoctor ? "Bác sĩ chuyên khoa" : "Dịch vụ chuyên khoa"}
               </span>
               <h3 className="mt-1 text-sm font-bold text-slate-900 leading-snug break-words">
                 {doctorName}

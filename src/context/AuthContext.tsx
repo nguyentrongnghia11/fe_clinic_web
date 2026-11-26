@@ -39,6 +39,7 @@ export interface User {
   phoneNumber?: string;
   phone?: string;
   avatar?: string;
+  avatarUrl?: string;
 }
 
 
@@ -121,6 +122,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             role: loggedInUser.role as UserRole,
             fullName: loggedInUser.fullName,
             avatar: loggedInUser.avatar,
+            avatarUrl: loggedInUser.avatarUrl,
             permissions: [],
           };
           setUser(account);

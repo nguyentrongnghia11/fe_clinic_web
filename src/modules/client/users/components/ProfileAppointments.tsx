@@ -12,7 +12,7 @@ import type { CheckInPass, MyAppointment } from "@/modules/client/booking/models
 import { getDoctorSlug, getBranchSlug } from "@/common/utils/slug";
 import { isAuthenticationError } from "@/modules/client/booking/utils/bookingHelpers";
 import { RescheduleModal } from "./RescheduleModal";
-import { AppointmentActionsMenu, type AppointmentCardAction } from "./AppointmentActionsMenu";
+import { type AppointmentCardAction } from "./AppointmentActionsMenu";
 import { getCancellationQuoteAction } from "@/modules/client/booking/actions/booking.actions";
 import type { CancellationQuote } from "@/modules/client/booking/services/bookingService";
 
@@ -133,9 +133,8 @@ export function ProfileAppointments() {
         <button
           key={key}
           onClick={() => setFilter(key)}
-          className={`flex-1 sm:flex-initial border-r border-slate-200 px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold last:border-r-0 transition cursor-pointer ${
-            filter === key ? "bg-emerald-50 text-emerald-800 font-bold" : "text-slate-600 hover:bg-slate-50"
-          }`}
+          className={`flex-1 sm:flex-initial border-r border-slate-200 px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold last:border-r-0 transition cursor-pointer ${filter === key ? "bg-emerald-50 text-emerald-800 font-bold" : "text-slate-600 hover:bg-slate-50"
+            }`}
         >
           {label}
         </button>
@@ -151,7 +150,7 @@ export function ProfileAppointments() {
       const entry = telehealth ? getTelehealthEntry(item, now) : null;
       const followupHref = `/dat-lich?flow=followup&doctor=${item.doctor ? getDoctorSlug(item.doctor) : item.doctorId || ""}&branch=${item.branch ? getBranchSlug(item.branch) : item.branchId || ""}&profileId=${item.patient?.id || ""}&appointmentId=${item.id}&lastVisit=${item.appointmentDate ? item.appointmentDate.slice(0, 10).split("-").reverse().join("-") : ""}`;
       const actions: AppointmentCardAction[] = [];
-      if (canViewPass && entry?.canJoin) actions.push({ label: 'Xem phiếu khám điện tử', onSelect: () => void showQr(item.id) });
+      if (canViewPass && entry?.canJoin) actions.push({ label: 'Xem phiếu khám', onSelect: () => void showQr(item.id) });
       if (['CHECKED_IN', 'COMPLETED'].includes(item.status)) actions.push({ label: 'Đặt lịch tái khám', href: followupHref });
       if (eligibility.canReschedule) actions.push({ label: 'Đổi lịch khám', onSelect: () => setRescheduleModalItem(item) });
       if (eligibility.canCancel) actions.push({ label: 'Hủy lịch hẹn', destructive: true, onSelect: () => setCancelModalItem(item) });
@@ -162,8 +161,8 @@ export function ProfileAppointments() {
           : bookingMethodCode === "HEALTH_PACKAGE"
             ? item.healthPackage?.name || item.service?.name || "Gói khám sức khỏe"
             : item.service?.name
-              || item.healthPackage?.name
-              || (item.specialty ? `Khám chuyên khoa ${item.specialty}` : (item.doctor ? `Khám với ${item.doctor.fullName}` : "Lịch khám"));
+            || item.healthPackage?.name
+            || (item.specialty ? `Khám chuyên khoa ${item.specialty}` : (item.doctor ? `Khám với ${item.doctor.fullName}` : "Lịch khám"));
       return (
         <article key={item.id} className="rounded-xl border border-slate-200 bg-[#28a745]/[0.06] shadow-2xs transition hover:border-slate-300 overflow-hidden">
           <div className="grid items-start gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_292px]">
@@ -231,23 +230,47 @@ export function ProfileAppointments() {
                 <p className="text-xs font-medium text-slate-500">Tổng thanh toán</p>
                 <p className="text-lg font-semibold tabular-nums text-slate-900">{money(item.totalAmount)}</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col gap-2 sm:w-fit sm:min-w-[176px] lg:ml-auto">
                 {canViewPass && entry?.canJoin ? (
-                  <Link href={`/tu-van-truc-tuyen/${item.id}`} className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#28a745] px-3 py-2 text-sm font-medium text-white transition hover:brightness-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28a745]">
-                    <Video aria-hidden="true" className="h-4 w-4 shrink-0" />Vào phòng tư vấn
+                  <Link href={`/tu-van-truc-tuyen/${item.id}`} className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-[#28a745] px-3.5 text-xs font-medium text-white transition hover:brightness-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28a745]">
+                    <Video aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />Vào phòng tư vấn
                   </Link>
                 ) : canViewPass ? (
-                  <button type="button" disabled={passLoading === item.id} onClick={() => void showQr(item.id)} className="inline-flex h-11 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-lg bg-[#28a745] px-3 py-2 text-sm font-medium text-white transition hover:brightness-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28a745] disabled:opacity-50">
-                    {passLoading === item.id ? "Đang tải..." : "Xem phiếu khám điện tử"}
+                  <button type="button" disabled={passLoading === item.id} onClick={() => void showQr(item.id)} className="inline-flex h-8 w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-lg bg-[#28a745] px-3.5 text-xs font-medium text-white transition hover:brightness-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28a745] disabled:cursor-not-allowed disabled:opacity-50">
+                    {passLoading === item.id ? "Đang tải..." : "Xem phiếu khám"}
                   </button>
                 ) : item.status === 'HOLD' ? (
-                  <Link href={`/thanh-toan/ket-qua?appointmentId=${item.id}`} className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-lg bg-[#28a745] px-3 py-2 text-sm font-medium text-white transition hover:brightness-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28a745]">Kiểm tra thanh toán</Link>
+                  <Link href={`/thanh-toan/ket-qua?appointmentId=${item.id}`} className="inline-flex h-8 w-full items-center justify-center rounded-lg bg-[#28a745] px-3.5 text-xs font-medium text-white transition hover:brightness-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28a745]">Kiểm tra thanh toán</Link>
                 ) : ['CANCELLED', 'EXPIRED'].includes(item.status) ? (
-                  <button type="button" onClick={() => router.push(buildRebookUrl(item))} className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-100 px-3 py-2 text-sm font-medium text-blue-800 transition-colors hover:bg-blue-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
-                    <RotateCcw aria-hidden="true" className="h-4 w-4 shrink-0" />Đặt lại lịch
+                  <button type="button" onClick={() => router.push(buildRebookUrl(item))} className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-blue-100 px-3.5 text-xs font-medium text-blue-800 transition-colors hover:bg-blue-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+                    <RotateCcw aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />Đặt lại lịch
                   </button>
                 ) : null}
-                <AppointmentActionsMenu actions={actions} appointmentLabel={item.bookingCode || item.id} />
+                {actions.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 pt-0.5 text-xs font-medium">
+                    {actions.map((action, actionIdx) => (
+                      <span key={action.label} className="inline-flex items-center gap-3">
+                        {actionIdx > 0 && <span aria-hidden="true" className="text-slate-300">·</span>}
+                        {action.href ? (
+                          <Link
+                            href={action.href}
+                            className={action.destructive ? "text-rose-600 hover:text-rose-700 hover:underline" : "text-slate-600 hover:text-emerald-700 hover:underline"}
+                          >
+                            {action.label}
+                          </Link>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={action.onSelect}
+                            className={`cursor-pointer ${action.destructive ? "text-rose-600 hover:text-rose-700 hover:underline" : "text-slate-600 hover:text-emerald-700 hover:underline"}`}
+                          >
+                            {action.label}
+                          </button>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             </aside>
           </div>
@@ -692,22 +715,22 @@ export function CancelAppointmentModal({
               <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                 Số tài khoản ngân hàng:
               </label>
-                <input
-                  disabled={submitting}
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  aria-busy={verifyingAccount}
-                  value={accountNumber}
-                  onChange={(e) => {
-                    setAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 34));
-                    setAccountName("");
-                    setLookupError("");
-                  }}
-                  placeholder="Nhập số tài khoản..."
-                  className="w-full rounded-lg border border-slate-300 p-2 text-xs font-medium focus:border-brand focus:outline-none bg-white"
-                />
-                {verifyingAccount && <p role="status" className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500"><Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />Đang xác thực tài khoản…</p>}
+              <input
+                disabled={submitting}
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                aria-busy={verifyingAccount}
+                value={accountNumber}
+                onChange={(e) => {
+                  setAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 34));
+                  setAccountName("");
+                  setLookupError("");
+                }}
+                placeholder="Nhập số tài khoản..."
+                className="w-full rounded-lg border border-slate-300 p-2 text-xs font-medium focus:border-brand focus:outline-none bg-white"
+              />
+              {verifyingAccount && <p role="status" className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500"><Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />Đang xác thực tài khoản…</p>}
             </div>
 
             {/* KẾT QUẢ TRA CỨU TÊN CHỦ TÀI KHOẢN */}

@@ -39,7 +39,7 @@ function FormField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 outline-none transition ${mono ? "font-mono" : ""} shadow-2xs`}
+        className={`w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none transition ${mono ? "font-mono" : ""} shadow-2xs`}
       />
     </label>
   )
@@ -154,7 +154,7 @@ export default function Step3NewProfileForm({
             <select
               value={newProfile.gender}
               onChange={(e) => setNewProfile((value) => ({ ...value, gender: e.target.value as typeof value.gender }))}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 outline-none transition shadow-2xs"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none transition shadow-2xs"
             >
               <option value="">Chọn giới tính</option>
               <option value="MALE">Nam</option>
@@ -171,7 +171,7 @@ export default function Step3NewProfileForm({
             <select
               value={newProfile.relationshipToAccount}
               onChange={(e) => setNewProfile((value) => ({ ...value, relationshipToAccount: e.target.value }))}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 outline-none transition shadow-2xs"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none transition shadow-2xs"
             >
               <option value="SELF">Bản thân</option>
               <option value="CHILD">Con</option>
@@ -224,7 +224,7 @@ export default function Step3NewProfileForm({
             <select
               value={newProfile.provinceCode}
               onChange={(e) => handleProvinceChange(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 outline-none transition shadow-2xs"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none transition shadow-2xs"
             >
               <option value="">Chọn Tỉnh/Thành</option>
               {provincesList.map((p) => (
@@ -244,7 +244,7 @@ export default function Step3NewProfileForm({
               value={newProfile.wardCode}
               disabled={!newProfile.provinceCode}
               onChange={(e) => handleWardChange(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 outline-none transition disabled:bg-slate-50 disabled:cursor-not-allowed shadow-2xs"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none transition disabled:bg-slate-50 disabled:cursor-not-allowed shadow-2xs"
             >
               <option value="">Chọn Phường/Xã</option>
               {wardsList.map((w) => (
@@ -301,7 +301,7 @@ export default function Step3NewProfileForm({
               <select
                 value={newProfile.guardianRelationship}
                 onChange={(e) => setNewProfile((v) => ({ ...v, guardianRelationship: e.target.value }))}
-                className="w-full rounded-lg border border-amber-200/80 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-amber-500 outline-none"
+                className="w-full rounded-lg border border-amber-200/80 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none"
               >
                 <option value="">Chọn quan hệ</option>
                 <option value="FATHER">Cha (Bố)</option>
@@ -352,7 +352,7 @@ export default function Step3NewProfileForm({
             <select
               value={newProfile.bloodGroup || ""}
               onChange={(e) => setNewProfile((val) => ({ ...val, bloodGroup: e.target.value }))}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-emerald-500 outline-none"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none"
             >
               <option value="">Chưa xác định</option>
               {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((bg) => (
@@ -420,7 +420,7 @@ export default function Step3NewProfileForm({
                   rows={2}
                   value={newProfile[field] || ""}
                   onChange={(e) => setNewProfile((val) => ({ ...val, [field]: e.target.value }))}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-emerald-500 outline-none resize-none"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-900 outline-none resize-none"
                   placeholder={
                     isMed
                       ? "Ví dụ: Tăng huyết áp 3 năm, Đái tháo đường type 2..."

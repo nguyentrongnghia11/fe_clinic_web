@@ -59,7 +59,7 @@ const METHOD_METAS: Record<string, {
         icon: UserCheck,
         iconColor: "text-blue-700 bg-blue-50",
         image: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=300&q=80",
-        defaultHref: "/dat-lich?type=doctor",
+        defaultHref: "/bac-si",
         ctaText: "Chọn bác sĩ",
     },
     ONLINE_CONSULTATION: {
@@ -135,14 +135,6 @@ const FALLBACK_OPTIONS: BookingOption[] = [
         href: METHOD_METAS.ONLINE_CONSULTATION.defaultHref,
     },
     {
-        id: "followup",
-        code: "FOLLOWUP_EXAM",
-        title: "Tái Khám Theo Hẹn",
-        desc: "Theo sát hồi phục, quản lý bệnh mãn tính & điều chỉnh đơn thuốc định kỳ",
-        ...METHOD_METAS.FOLLOWUP_EXAM,
-        href: METHOD_METAS.FOLLOWUP_EXAM.defaultHref,
-    },
-    {
         id: "family",
         code: "FAMILY_BOOKING",
         title: "Khám Sức Khỏe Gia Đình",
@@ -184,13 +176,17 @@ export default function BookingTypeModal() {
         }
 
         if (isError || !Array.isArray(dbMethods) || dbMethods.length === 0) {
-            return isError ? FALLBACK_OPTIONS : [];
+            return FALLBACK_OPTIONS;
         }
 
         return dbMethods
-            .filter((bm: BookingMethodItem) => bm.isEnabled !== false)
-            .map((bm: BookingMethodItem) => {
+            .filter((bm: BookingMethodItem) => {
                 const codeKey = String(bm.type || bm.code || "").toUpperCase();
+                return bm.isEnabled !== false && codeKey !== "FOLLOWUP_EXAM" && codeKey !== "HEALTH_PACKAGE";
+            })
+            .map((bm: BookingMethodItem) => {
+                const rawCode = String(bm.type || bm.code || "").toUpperCase();
+                const codeKey = rawCode === "DOCTOR" ? "CONSULTATION" : rawCode;
                 const meta = METHOD_METAS[codeKey] || METHOD_METAS.SPECIALTY_EXAM;
 
                 return {
@@ -260,16 +256,16 @@ export default function BookingTypeModal() {
             {/* Modal Container */}
             <div className="relative w-full max-w-4xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden my-auto z-10 animate-in fade-in zoom-in-95 duration-200">
                 {/* Modal Header */}
-                <div className="flex items-start justify-between px-6 pt-6 pb-4 sm:px-8 sm:pt-7 sm:pb-5">
+                <div className="flex items-start justify-between px-4 pt-4 pb-3 sm:px-8 sm:pt-7 sm:pb-5 border-b border-slate-100 sm:border-0">
                     <div>
                         <h3
                             id="booking-modal-title"
-                            className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight"
+                            className="text-lg sm:text-2xl font-bold text-slate-900 tracking-tight"
                         >
                             Chọn Hình Thức Đặt Lịch Khám
                         </h3>
-                        <p className="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
-                            Vui lòng chọn phương thức phù hợp với nhu cầu của bạn để tiếp tục đặt lịch hẹn chu đáo nhất.
+                        <p className="text-xs sm:text-sm text-slate-500 mt-1 sm:mt-1.5 leading-relaxed">
+                            Chọn phương thức phù hợp để tiếp tục đặt lịch hẹn.
                         </p>
                     </div>
 
@@ -277,32 +273,31 @@ export default function BookingTypeModal() {
                         type="button"
                         onClick={closeBookingModal}
                         aria-label="Đóng bảng chọn"
-                        className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0 ml-4"
+                        className="p-1.5 sm:p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0 ml-3 sm:ml-4"
                     >
                         <X className="w-5 h-5 stroke-[2.2]" />
                     </button>
                 </div>
 
                 {/* Modal Body */}
-                <div className="p-5 sm:p-7 bg-slate-50/70 max-h-[70vh] overflow-y-auto">
+                <div className="p-3 sm:p-7 bg-slate-50/70 max-h-[75vh] sm:max-h-[70vh] overflow-y-auto">
                     {isLoading && options.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center py-12 text-slate-500">
+                        <div className="flex flex-col items-center justify-center py-10 text-slate-500">
                             <Loader2 className="w-8 h-8 animate-spin text-emerald-700 mb-2" />
                             <p className="text-xs">Đang tải danh mục hình thức khám từ phòng khám...</p>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
                             {options.map((opt) => (
                                 <button
                                     key={opt.id}
                                     type="button"
                                     onClick={() => handleSelectOption(opt)}
-                                    className="group relative flex flex-col justify-between p-4 sm:p-4.5 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 text-left cursor-pointer"
+                                    className="group relative flex flex-row items-center gap-3 p-2.5 sm:flex-col sm:items-stretch sm:justify-between sm:gap-0 sm:p-4.5 rounded-xl sm:rounded-2xl bg-white border border-slate-200 hover:border-slate-300 shadow-xs hover:shadow-md sm:hover:-translate-y-0.5 transition-all duration-200 text-left cursor-pointer"
                                 >
-                                    <div>
-                                        {/* Top row: Realistic Image + Title */}
-                                        <div className="flex items-start gap-3.5 mb-2.5">
-                                            <div className="relative w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-slate-100 border border-slate-200/60 shadow-2xs">
+                                    <div className="flex items-center gap-3 min-w-0 flex-1 sm:block">
+                                        <div className="sm:flex sm:items-start sm:gap-3.5 sm:mb-2.5 shrink-0">
+                                            <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-lg overflow-hidden shrink-0 bg-slate-100 border border-slate-200/60 shadow-2xs">
                                                 <img
                                                     src={opt.image}
                                                     alt={opt.title}
@@ -311,21 +306,28 @@ export default function BookingTypeModal() {
                                                 />
                                             </div>
 
-                                            <div className="min-w-0 flex-1">
+                                            <div className="hidden sm:block min-w-0 flex-1">
                                                 <h4 className="text-sm font-bold text-slate-800 transition-colors mt-1 leading-snug line-clamp-1">
                                                     {opt.title}
                                                 </h4>
                                             </div>
                                         </div>
 
-                                        {/* Description */}
-                                        <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed font-normal">
-                                            {opt.desc}
-                                        </p>
+                                        <div className="min-w-0 flex-1">
+                                            <h4 className="sm:hidden text-sm font-bold text-slate-800 leading-snug line-clamp-1">
+                                                {opt.title}
+                                            </h4>
+                                            <p className="text-xs text-slate-500 line-clamp-1 sm:line-clamp-2 leading-relaxed font-normal mt-0.5 sm:mt-0">
+                                                {opt.desc}
+                                            </p>
+                                        </div>
                                     </div>
 
-                                    {/* Bottom Action Indicator */}
-                                    <div className="mt-3.5 flex items-center justify-between text-xs font-semibold text-slate-600 group-hover:text-slate-900 transition-colors">
+                                    {/* Mobile right arrow */}
+                                    <ArrowRight className="w-4 h-4 text-slate-400 shrink-0 sm:hidden" />
+
+                                    {/* Desktop Bottom Action Indicator */}
+                                    <div className="hidden sm:flex mt-3.5 items-center justify-between text-xs font-semibold text-slate-600 group-hover:text-slate-900 transition-colors">
                                         <span>{opt.ctaText}</span>
                                         <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-900 transform group-hover:translate-x-1 transition-all" />
                                     </div>
@@ -336,25 +338,25 @@ export default function BookingTypeModal() {
                 </div>
 
                 {/* Modal Footer */}
-                <div className="px-6 py-4 sm:px-8 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-xs text-slate-500">
+                <div className="px-4 py-3 sm:px-8 sm:py-4 bg-white border-t border-slate-100 flex flex-row items-center justify-between gap-2 sm:gap-3">
+                    <div className="flex items-center gap-1.5 sm:gap-2 text-xs text-slate-500 min-w-0">
                         <PhoneCall className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        <span>
-                            Cần hỗ trợ trực tiếp? Tổng đài tư vấn:{" "}
+                        <span className="truncate">
+                            <span className="hidden sm:inline">Cần hỗ trợ trực tiếp? </span>Tổng đài:{" "}
                             <a
                                 href="tel:19002805"
                                 className="font-bold text-emerald-700 hover:underline"
                             >
                                 1900 2805
-                            </a>{" "}
-                            (Miễn cước)
+                            </a>
+                            <span className="hidden sm:inline"> (Miễn cước)</span>
                         </span>
                     </div>
 
                     <button
                         type="button"
                         onClick={closeBookingModal}
-                        className="px-5 py-2 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 hover:bg-slate-200 hover:text-slate-900 transition-colors cursor-pointer self-end sm:self-auto"
+                        className="px-4 py-1.5 sm:px-5 sm:py-2 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 hover:bg-slate-200 hover:text-slate-900 transition-colors cursor-pointer shrink-0"
                     >
                         Đóng
                     </button>

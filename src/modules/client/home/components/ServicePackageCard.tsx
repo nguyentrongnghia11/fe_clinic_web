@@ -50,7 +50,7 @@ export default function ServicePackageCard({
     >
       {/* Top Image: Chiếm tỉ lệ 4/10 của card */}
       {detailHref ? (
-        <Link href={detailHref} className="h-36 sm:h-38 w-full overflow-hidden bg-slate-100 relative block cursor-pointer">
+        <Link href={detailHref} className="h-24 sm:h-38 w-full overflow-hidden bg-slate-100 relative block cursor-pointer">
           <img
             src={imgSrc}
             alt={title}
@@ -58,7 +58,7 @@ export default function ServicePackageCard({
           />
         </Link>
       ) : (
-        <div className="h-36 sm:h-38 w-full overflow-hidden bg-slate-100 relative">
+        <div className="h-24 sm:h-38 w-full overflow-hidden bg-slate-100 relative">
           <img
             src={imgSrc}
             alt={title}
@@ -68,9 +68,9 @@ export default function ServicePackageCard({
       )}
 
       {/* Body Content */}
-      <div className="flex flex-1 flex-col p-3.5 sm:p-4 justify-between">
+      <div className="flex flex-1 flex-col p-2.5 sm:p-4 justify-between">
         <div>
-          <span className="text-[10.5px] font-bold uppercase tracking-wider text-emerald-700">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 line-clamp-1">
             {category}
           </span>
           {detailHref ? (
@@ -84,24 +84,24 @@ export default function ServicePackageCard({
               {title}
             </h3>
           )}
-          <p className="mt-1.5 text-xs text-slate-500 line-clamp-2 leading-relaxed">
+          <p className="mt-1 sm:mt-1.5 text-xs text-slate-500 line-clamp-1 sm:line-clamp-2 leading-relaxed">
             {description}
           </p>
         </div>
 
         {/* Footer Area: Giá dịch vụ & Nút bấm Full-width gọn gàng */}
-        <div className="mt-3 pt-2.5 border-t border-slate-100">
-          <div className="flex items-baseline justify-between mb-2">
-            <span className="text-[11px] font-medium text-slate-400">Chi phí trọn gói</span>
-            <span className="text-base font-extrabold text-slate-900 tracking-tight">
+        <div className="mt-2 sm:mt-3 pt-1.5 sm:pt-2.5 border-t border-slate-100">
+          <div className="flex items-baseline justify-between gap-1 mb-1.5 sm:mb-2">
+            <span className="text-[11px] font-medium text-slate-400 truncate">Chi phí trọn gói</span>
+            <span className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight shrink-0">
               {formattedPrice}
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             {detailHref && (
               <Link
                 href={detailHref}
-                className="flex-1 py-2 text-center text-xs font-semibold rounded bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+                className="px-2.5 sm:flex-1 py-1.5 sm:py-2 text-center text-[11px] sm:text-xs font-semibold rounded bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer whitespace-nowrap shrink-0"
               >
                 Chi tiết
               </Link>
@@ -111,7 +111,7 @@ export default function ServicePackageCard({
               fullWidth={!detailHref}
               size="sm"
               variant={buttonVariant}
-              className={`py-2 text-xs font-bold rounded ${detailHref ? 'flex-1' : ''}`}
+              className={`py-1.5 sm:py-2 !px-1.5 sm:!px-3 text-[11px] sm:text-xs font-bold rounded whitespace-nowrap ${detailHref ? 'flex-1 min-w-0' : ''}`}
             >
               {actionLabel}
             </Button>

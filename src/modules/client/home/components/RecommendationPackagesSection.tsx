@@ -2,11 +2,10 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { Button } from "@/modules/client/common/components/ui";
 import { toSlug } from "@/common/utils/slug";
 import { packageBookingHref } from "@/modules/client/booking/utils/bookingHelpers";
-import { searchAnalytics } from "@/common/utils/searchAnalytics";
 import type { RecommendedPackageItem } from "../models/recommendation.model";
 
 const formatClinicalReason = (reason?: string): string => {
@@ -74,25 +73,15 @@ export interface RecommendationPackageCardItem extends RecommendedPackageItem {
     profileId: string;
     profileName: string;
     clinicalReason: string;
-    trackingToken?: string;
     position: number;
   }>;
 }
-
-const getTrackingReceipts = (item: RecommendationPackageCardItem, trackingToken: string | undefined, position: number) => {
-  if (item.profileMatches?.length) {
-    return item.profileMatches.flatMap(match => match.trackingToken
-      ? [{ token: match.trackingToken, position: match.position }] : []);
-  }
-  return trackingToken ? [{ token: trackingToken, position }] : [];
-};
 
 interface RecommendationPackagesSectionProps {
   id: string;
   title: string;
   description: string;
   packages: RecommendationPackageCardItem[];
-  trackingToken?: string;
   loading?: boolean;
   error?: boolean;
   onRetry?: () => void;
@@ -103,7 +92,7 @@ interface RecommendationPackagesSectionProps {
 }
 
 export default function RecommendationPackagesSection({
-  id, title, description, packages, trackingToken, loading = false, error = false, onRetry, actions, emptyState, tone = "white", showHeaderControls = true,
+  id, title, description, packages, loading = false, error = false, onRetry, actions, emptyState, tone = "white", showHeaderControls = true,
 }: RecommendationPackagesSectionProps) {
   const carouselRef = useRef<HTMLDivElement>(null);
   const closeReasonRef = useRef<HTMLButtonElement>(null);
@@ -117,34 +106,6 @@ export default function RecommendationPackagesSection({
     if (!carousel) return;
     carousel.scrollLeft = 0;
   }, [packageSignature, loading, error]);
-
-  useEffect(() => {
-    const carousel = carouselRef.current;
-    if (!carousel || loading || typeof IntersectionObserver === "undefined") return;
-    const itemsById = new Map(packages.map(item => [item.packageId, item]));
-    const seen = new Set<string>();
-    const observer = new IntersectionObserver(entries => {
-      if (document.visibilityState === "hidden") return;
-      for (const entry of entries) {
-        const card = entry.target as HTMLElement;
-        const packageId = card.dataset.packageId;
-        if (!entry.isIntersecting || entry.intersectionRatio < 0.5 || !packageId || seen.has(packageId)) continue;
-        seen.add(packageId);
-        const item = itemsById.get(packageId);
-        if (!item) continue;
-        for (const receipt of getTrackingReceipts(item, trackingToken, Number(card.dataset.position))) {
-          void searchAnalytics.recommendation("RECOMMEND_IMPRESSION", receipt.token, packageId, receipt.position).catch(() => {});
-        }
-      }
-    }, { threshold: [0.5] });
-    const cards = carousel.querySelectorAll<HTMLElement>("[data-package-id]");
-    cards.forEach(card => observer.observe(card));
-    const onVisible = () => {
-      if (document.visibilityState === "visible") cards.forEach(card => { observer.unobserve(card); observer.observe(card); });
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => { observer.disconnect(); document.removeEventListener("visibilitychange", onVisible); };
-  }, [trackingToken, packages, loading]);
 
   const scroll = (direction: number) => {
     const carousel = carouselRef.current;
@@ -161,28 +122,24 @@ export default function RecommendationPackagesSection({
 
   return (
     <section id={id} aria-labelledby={`${id}-title`} aria-busy={loading}
-      className={`${tone === "subtle" ? "bg-slate-50" : "bg-white"} scroll-mt-24 py-12 sm:py-14`}>
+      className={`${tone === "subtle" ? "bg-slate-50" : "bg-white"} scroll-mt-24 py-7 sm:py-10 lg:py-14`}>
       <div className="container-luxury">
-        <div className="mb-7 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+        <div className="mb-4 sm:mb-7 flex flex-col justify-between gap-3 sm:gap-5 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             <h2 id={`${id}-title`} className="text-xl font-bold text-teal-900 sm:text-2xl">{title}</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {showHeaderControls && actions}
-            {!loading && packages.length > 1 && <div className="flex gap-2" aria-label="Điều hướng gói gợi ý">
-              <button type="button" aria-label="Xem gói trước" onClick={() => scroll(-1)} className={`grid h-10 w-10 place-items-center rounded-full border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 ${focusStyle}`}><ChevronLeft className="h-4 w-4" /></button>
-              <button type="button" aria-label="Xem gói tiếp theo" onClick={() => scroll(1)} className={`grid h-10 w-10 place-items-center rounded-full border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 ${focusStyle}`}><ChevronRight className="h-4 w-4" /></button>
-            </div>}
-            <Link href="/dich-vu" className={`inline-flex min-h-10 items-center gap-2 rounded-lg text-xs font-bold text-slate-900 hover:underline ${focusStyle}`}>
+            <Link href="/dich-vu" className={`hidden md:inline-flex min-h-10 items-center gap-2 rounded-lg text-xs font-bold text-slate-900 hover:underline ${focusStyle}`}>
               Xem tất cả gói <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </div>
         {loading ? (
-          <div role="status" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div role="status" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             <span className="sr-only">Đang tải {title.toLowerCase()}</span>
-            {[0, 1, 2, 3].map(index => <div key={index} aria-hidden="true" className="h-80 rounded-xl bg-slate-200 motion-safe:animate-pulse" />)}
+            {[0, 1, 2, 3].map(index => <div key={index} aria-hidden="true" className="h-64 sm:h-80 rounded-xl bg-slate-200 motion-safe:animate-pulse" />)}
           </div>
         ) : error ? (
           <div role="alert" className="rounded-xl border border-slate-300 bg-white p-6 text-sm text-slate-600">
@@ -192,6 +149,7 @@ export default function RecommendationPackagesSection({
         ) : !packages.length ? (
           <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm leading-6 text-slate-600">{emptyState}</div>
         ) : (
+          <>
           <div ref={carouselRef} id={`${id}-packages`} tabIndex={0} aria-label={`Danh sách ${title.toLowerCase()}`}
             onPointerDown={event => {
               if (event.pointerType !== 'mouse' || event.button !== 0 || (event.target as HTMLElement).closest('button, input, select, textarea')) return;
@@ -219,10 +177,16 @@ export default function RecommendationPackagesSection({
                 scroll(event.key === "ArrowLeft" ? -1 : 1);
               }
             }}
-            className={`grid w-full min-w-0 max-w-full auto-cols-[85%] grid-flow-col gap-5 overflow-x-auto overscroll-x-contain pb-4 sm:auto-cols-[calc((100%_-_20px)/2)] lg:auto-cols-[calc((100%_-_60px)/4)] snap-x snap-proximity cursor-grab active:cursor-grabbing [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${focusStyle}`}>
+            className={`grid w-full min-w-0 max-w-full auto-cols-[calc((100%-12px)/2)] grid-flow-col gap-3 overflow-x-auto overscroll-x-contain pb-4 sm:gap-5 sm:auto-cols-[calc((100%_-_20px)/2)] lg:auto-cols-[calc((100%_-_60px)/4)] snap-x snap-mandatory cursor-grab active:cursor-grabbing [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${focusStyle}`}>
             {packages.map((item, index) => {
               const packageIdentifier = item.slug || item.packageId;
-              const detailUrl = `/dich-vu/${item.slug || toSlug(item.name) || item.packageId}`;
+              const reasonOpen = openReasonId === item.packageId;
+              const reasonId = `${id}-${item.packageId}`;
+              const clinicalReason = item.profileMatches?.length
+                ? item.profileMatches.map(match => `${match.profileName}: ${formatClinicalReason(match.clinicalReason)}`).join("\n\n")
+                : formatClinicalReason(item.clinicalReason);
+              const baseSlug = item.slug || toSlug(item.name) || item.packageId;
+              const detailUrl = `/dich-vu/${baseSlug}?reason=${encodeURIComponent(clinicalReason)}`;
               const methodCode = !item.specialtyId
                 ? "HEALTH_PACKAGE"
                 : /ngoài giờ/i.test(item.name)
@@ -234,50 +198,39 @@ export default function RecommendationPackagesSection({
                 undefined,
                 item.specialtyId != null ? String(item.specialtyId) : undefined,
               );
-              const reasonOpen = openReasonId === item.packageId;
-              const reasonId = `${id}-${item.packageId}`;
-              const clinicalReason = item.profileMatches?.length
-                ? item.profileMatches.map(match => `${match.profileName}: ${formatClinicalReason(match.clinicalReason)}`).join("\n\n")
-                : formatClinicalReason(item.clinicalReason);
               return (
                 <article key={item.packageId} data-package-id={item.packageId} data-position={index + 1}
-                  onClickCapture={event => {
-                    if (!(event.target as HTMLElement).closest("a")) return;
-                    for (const receipt of getTrackingReceipts(item, trackingToken, index + 1)) {
-                      void searchAnalytics.recommendation("RECOMMEND_CLICK", receipt.token, item.packageId, receipt.position).catch(() => {});
-                    }
-                  }}
                   onKeyDown={event => { if (reasonOpen && event.key === "Escape") { event.preventDefault(); closeReason(item.packageId); } }}
                   className="relative flex min-w-0 snap-start flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
                   <div inert={reasonOpen} className="flex flex-1 flex-col">
-                    <Link href={detailUrl} tabIndex={reasonOpen ? -1 : undefined} className={`relative block h-36 overflow-hidden bg-slate-100 ${focusStyle}`}>
+                    <Link href={detailUrl} tabIndex={reasonOpen ? -1 : undefined} className={`relative block h-24 sm:h-38 overflow-hidden bg-slate-100 ${focusStyle}`}>
                       <img src={getRecommendationImage(item.name, item.specialtyName)} alt={item.name} loading="lazy" className="h-full w-full object-cover" />
                       {item.profileMatches?.length ? (
-                        <div className="absolute left-3 right-3 top-3 flex flex-col items-end gap-1" aria-label="Hồ sơ phù hợp">
+                        <div className="absolute left-2 right-2 top-2 sm:left-3 sm:right-3 sm:top-3 flex flex-col items-end gap-1" aria-label="Hồ sơ phù hợp">
                           {item.profileMatches.map(match => (
-                            <span key={match.profileId} title={`Phù hợp với ${match.profileName}`} className="max-w-full truncate rounded-md bg-white px-2 py-1 text-xs font-medium text-emerald-800">
+                            <span key={match.profileId} title={`Phù hợp với ${match.profileName}`} className="max-w-full truncate rounded-md bg-white px-1.5 py-0.5 sm:px-2 sm:py-1 text-[11px] sm:text-xs font-medium text-emerald-800">
                               Phù hợp với {match.profileName}
                             </span>
                           ))}
                         </div>
-                      ) : <span className="absolute right-3 top-3 rounded-md bg-white px-2 py-1 text-xs font-medium text-slate-700">{item.badge || "Theo hồ sơ"}</span>}
+                      ) : <span className="absolute right-2 top-2 sm:right-3 sm:top-3 rounded-md bg-white px-1.5 py-0.5 sm:px-2 sm:py-1 text-[11px] sm:text-xs font-medium text-slate-700">{item.badge || "Theo hồ sơ"}</span>}
                     </Link>
-                    <div className="flex flex-1 flex-col p-4">
-                      <p className="text-xs font-semibold text-emerald-700">{item.specialtyName}</p>
-                      <Link href={detailUrl} className={`mt-1 rounded-lg ${focusStyle}`}>
-                        <h3 className="line-clamp-2 text-base font-bold leading-6 text-slate-900 hover:text-emerald-700">{item.name}</h3>
+                    <div className="flex flex-1 flex-col p-2.5 sm:p-4">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 line-clamp-1">{item.specialtyName}</p>
+                      <Link href={detailUrl} className={`mt-0.5 rounded-lg ${focusStyle}`}>
+                        <h3 className="line-clamp-2 text-sm sm:text-[15px] font-bold leading-snug text-slate-900 hover:text-emerald-700">{item.name}</h3>
                       </Link>
-                      <p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-600">{clinicalReason}</p>
-                      <div className="mt-auto pt-5">
-                        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-t border-slate-100 pt-3">
-                          <span className="text-xs text-slate-600">Chi phí trọn gói</span>
-                          <span className="text-base font-bold tabular-nums text-slate-900">{Number(item.price).toLocaleString("vi-VN")} đ</span>
+                      <p className="mt-1 sm:mt-1.5 line-clamp-1 sm:line-clamp-2 text-xs leading-relaxed text-slate-500">{clinicalReason}</p>
+                      <div className="mt-auto pt-2 sm:pt-3">
+                        <div className="mb-1.5 sm:mb-2 flex items-baseline justify-between gap-1 border-t border-slate-100 pt-1.5 sm:pt-2.5">
+                          <span className="text-[11px] font-medium text-slate-400 truncate">Chi phí trọn gói</span>
+                          <span className="text-sm sm:text-base font-extrabold tabular-nums text-slate-900 shrink-0">{Number(item.price).toLocaleString("vi-VN")} đ</span>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex items-center gap-1 sm:gap-2">
                           <button type="button" id={`${reasonId}-trigger`} aria-expanded={reasonOpen} aria-controls={`${reasonId}-reason`}
                             onClick={() => { setOpenReasonId(item.packageId); requestAnimationFrame(() => closeReasonRef.current?.focus()); }}
-                            className={`min-h-10 flex-1 cursor-pointer rounded-lg bg-slate-100 px-2 text-xs font-semibold text-slate-700 hover:bg-slate-200 ${focusStyle}`}>Lý do gợi ý</button>
-                          <Button href={bookingUrl} size="sm" variant="primary" className="min-h-10 flex-1 rounded-lg text-xs font-bold">Đặt khám ngay</Button>
+                            className={`py-1.5 sm:py-2 px-2 sm:flex-1 cursor-pointer rounded bg-slate-100 text-[11px] sm:text-xs font-semibold text-slate-700 hover:bg-slate-200 whitespace-nowrap shrink-0 ${focusStyle}`}>Lý do gợi ý</button>
+                          <Button href={bookingUrl} size="sm" variant="primary" className="flex-1 min-w-0 py-1.5 sm:py-2 !px-1.5 sm:!px-3 rounded text-[11px] sm:text-xs font-bold whitespace-nowrap">Đặt khám ngay</Button>
                         </div>
                       </div>
                     </div>
@@ -297,6 +250,12 @@ export default function RecommendationPackagesSection({
               );
             })}
           </div>
+          <div className="mt-4 flex justify-center md:hidden">
+            <Link href="/dich-vu" className={`inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:underline cursor-pointer ${focusStyle}`}>
+              Xem tất cả gói <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+          </>
         )}
       </div>
     </section>

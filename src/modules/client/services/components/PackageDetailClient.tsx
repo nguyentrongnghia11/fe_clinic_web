@@ -2,8 +2,7 @@
 
 import { packageBookingHref } from "../../booking/utils/bookingHelpers";
 
-import { useEffect, useState, useMemo } from "react";
-import { analyticsEventId, searchAnalytics } from '@/common/utils/searchAnalytics';
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowRight, Check, Heart, Share2 } from "lucide-react";
 import { useServicePackageDetail } from "../hooks/useServicePackages";
@@ -11,6 +10,7 @@ import { useDirectoryStore } from "@/modules/client/directory/stores/directory.s
 import { useBehaviorTracker } from "@/common/hooks/useBehaviorTracker";
 import { getBranchSlug, getSpecialtySlug, getServicePackageSlug, getDoctorSlug } from "@/common/utils/slug";
 import RecentlyViewedSection from "./RecentlyViewedSection";
+import ClinicalRecommendationsSection from "@/modules/client/home/components/ClinicalRecommendationsSection";
 
 const formatVND = (price: number) => Number(price).toLocaleString("vi-VN") + " đ";
 
@@ -81,10 +81,13 @@ export default function PackageDetailClient({ slug }: PackageDetailClientProps) 
   const [activeBranchId, setActiveBranchId] = useState<string>("");
   const selectedDoctorId = "";
   const [copied, setCopied] = useState(false);
-  const analyticsViewId = useMemo(() => analyticsEventId(), [slug, activeBranchId]);
+  const [recommendationReason, setRecommendationReason] = useState<string | null>(null);
+
   useEffect(() => {
-    if (pkg?.id && activeBranchId) void searchAnalytics.view(pkg.id, activeBranchId, analyticsViewId).catch(() => {});
-  }, [pkg?.id, activeBranchId, analyticsViewId]);
+    if (typeof window === "undefined") return;
+    const reason = new URLSearchParams(window.location.search).get("reason")?.trim();
+    setRecommendationReason(reason || null);
+  }, [slug]);
 
   // Sync selected branch
   useEffect(() => {
@@ -320,6 +323,12 @@ export default function PackageDetailClient({ slug }: PackageDetailClientProps) 
                     ) : <p>Hệ thống VitaCare Clinic</p>}
                   </dd>
                 </div>
+                {recommendationReason && (
+                  <div className="grid gap-2 py-4 sm:grid-cols-[140px_minmax(0,1fr)] sm:gap-4">
+                    <dt className="text-slate-500">Lý do gợi ý</dt>
+                    <dd className="whitespace-pre-line leading-6 text-slate-700">{recommendationReason}</dd>
+                  </div>
+                )}
               </dl>
             </section>
 
@@ -347,6 +356,7 @@ export default function PackageDetailClient({ slug }: PackageDetailClientProps) 
 
         </div>
       </div>
+      <ClinicalRecommendationsSection />
       <RecentlyViewedSection />
     </div>
   );

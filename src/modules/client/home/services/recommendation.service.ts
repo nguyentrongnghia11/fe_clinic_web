@@ -1,7 +1,6 @@
 import { apiClient, unwrapNestResponse } from '@/lib/api-client';
 import { getOrGenerateGuestSessionId } from '@/common/utils/analyticsSession';
 import type {
-  RecommendationPriority,
   RecommendedPackageItem,
   ProfileRecommendationResponse,
   TrackBehaviorPayload,
@@ -10,7 +9,6 @@ import type {
 } from '../models/recommendation.model';
 
 export type {
-  RecommendationPriority,
   RecommendedPackageItem,
   ProfileRecommendationResponse,
   TrackBehaviorPayload,

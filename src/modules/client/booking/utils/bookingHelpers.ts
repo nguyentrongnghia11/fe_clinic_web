@@ -148,6 +148,20 @@ export const receptionPlaceholder = (branchId: string, specialtyID: string, spec
   avatarUrl: "",
 })
 
+const DEFAULT_PACKAGE_IMAGES = [
+  "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=500&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1579154204601-01588f351e67?w=500&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=500&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1532938911079-1b06ac7ceec7?w=500&auto=format&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?w=500&auto=format&fit=crop&q=80",
+]
+
+export const getPackageImage = (imageUrl?: string | null, keyString?: string) => {
+  if (imageUrl && imageUrl.trim()) return imageUrl
+  const hash = (keyString || "pkg").split("").reduce((acc, char) => acc + char.charCodeAt(0), 0)
+  return DEFAULT_PACKAGE_IMAGES[hash % DEFAULT_PACKAGE_IMAGES.length]
+}
+
 export const getDoctorName = (doc?: Doctor | null) => {
   if (!doc) return ""
   return doc.displayName.startsWith("BS") || doc.displayName.startsWith("Bác sĩ") ? doc.displayName : `BS. ${doc.displayName}`

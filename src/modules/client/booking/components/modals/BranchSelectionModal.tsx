@@ -43,45 +43,52 @@ export default function BranchSelectionModal({
         </div>
 
         <div className="max-h-72 overflow-y-auto space-y-2 custom-scrollbar">
-          {appointmentBranches.map((branch) => {
-            const isSelected = selectedBranchId === branch.id
-            return (
-              <button
-                key={branch.id}
-                type="button"
-                onClick={() => {
-                  chooseBranch(branch.id)
-                  onClose()
-                }}
-                className={`w-full flex items-start gap-3 p-3.5 rounded-lg transition text-left cursor-pointer ${
-                  isSelected
-                    ? "border border-emerald-500 bg-white text-slate-900 shadow-xs"
-                    : "border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50 text-slate-800"
-                }`}
-              >
-                <div
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg mt-0.5 ${
-                    isSelected ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
+          {appointmentBranches.length === 0 ? (
+            <p className="py-6 text-center text-xs text-slate-500">
+              Chưa có danh sách cơ sở y tế khả dụng.
+            </p>
+          ) : (
+            appointmentBranches.map((branch) => {
+              const branchId = String(branch.id)
+              const isSelected = String(selectedBranchId) === branchId
+              return (
+                <button
+                  key={branchId}
+                  type="button"
+                  onClick={() => {
+                    chooseBranch(branchId)
+                    onClose()
+                  }}
+                  className={`w-full flex items-start gap-3 p-3.5 rounded-lg transition text-left cursor-pointer ${
+                    isSelected
+                      ? "border border-brand bg-white text-slate-900 shadow-xs"
+                      : "border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50 text-slate-800"
                   }`}
                 >
-                  <MapPin className="h-4 w-4" />
-                </div>
-                <div className="flex-1 min-w-0 pr-2">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="block text-xs font-bold truncate">{branch.name}</span>
+                  <div
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg mt-0.5 ${
+                      isSelected ? "bg-emerald-50 text-brand" : "bg-slate-100 text-slate-500"
+                    }`}
+                  >
+                    <MapPin className="h-4 w-4" />
                   </div>
-                  {branch.address && (
-                    <span className="block text-[10px] text-slate-500 mt-0.5 truncate">
-                      {branch.address}
-                    </span>
+                  <div className="flex-1 min-w-0 pr-2">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="block text-xs font-bold truncate">{branch.name}</span>
+                    </div>
+                    {branch.address && (
+                      <span className="block text-[10px] text-slate-500 mt-0.5 truncate">
+                        {branch.address}
+                      </span>
+                    )}
+                  </div>
+                  {isSelected && (
+                    <Check className="h-4 w-4 text-brand shrink-0 stroke-[2.5] mt-1" />
                   )}
-                </div>
-                {isSelected && (
-                  <Check className="h-4 w-4 text-emerald-600 shrink-0 stroke-[2.5] mt-1" />
-                )}
-              </button>
-            )
-          })}
+                </button>
+              )
+            })
+          )}
         </div>
       </div>
     </div>

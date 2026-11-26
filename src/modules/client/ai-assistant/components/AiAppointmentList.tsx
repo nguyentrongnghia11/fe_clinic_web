@@ -25,8 +25,10 @@ function paymentLabel(item: MyAppointment) {
     || (item.invoiceStatus === 'UNPAID' ? 'Chưa thanh toán' : 'Chưa có thông tin thanh toán')
 }
 
-export default function AiAppointmentList({ disabled = false, onCancelSuccess }: {
-  disabled?: boolean; onCancelSuccess?: (message: string) => void
+export default function AiAppointmentList({ disabled = false, onCancelSuccess, onRescheduleSuccess }: {
+  disabled?: boolean;
+  onCancelSuccess?: (message: string) => void;
+  onRescheduleSuccess?: (message: string) => void;
 }) {
   const { user, verifyToken } = useAuth()
   const now = useAppointmentClock()
@@ -63,11 +65,14 @@ export default function AiAppointmentList({ disabled = false, onCancelSuccess }:
   }, [user, verifyToken])
 
   function completed(message: string) {
-    const cancelled = action?.type === 'cancel'
+    const actionType = action?.type
     setAction(null)
-    if (cancelled && onCancelSuccess) {
+    if (actionType === 'cancel' && onCancelSuccess) {
       setNotice('')
       onCancelSuccess(message)
+    } else if (actionType === 'reschedule' && onRescheduleSuccess) {
+      setNotice('')
+      onRescheduleSuccess(message)
     } else setNotice(message)
     void load()
   }

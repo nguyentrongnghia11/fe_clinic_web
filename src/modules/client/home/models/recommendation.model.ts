@@ -1,5 +1,3 @@
-export type RecommendationPriority = 'HIGH' | 'MEDIUM' | 'LOW';
-
 export interface RecommendedPackageItem {
   packageId: string;
   code: string;
@@ -9,7 +7,6 @@ export interface RecommendedPackageItem {
   durationMin?: number;
   specialtyId?: number | null;
   specialtyName: string;
-  priority: RecommendationPriority;
   badge: string;
   clinicalReason: string;
   sourceType?: 'DROP_OFF' | 'SEARCH_INTENT' | 'RECENT_VIEW' | 'PROFILE_AI' | 'POPULAR';
@@ -20,7 +17,6 @@ export interface RecommendationSectionResponse {
   updatedAt: string;
   fromCache: boolean;
   packages: RecommendedPackageItem[];
-  trackingToken?: string;
 }
 
 export interface ProfileRecommendationSectionResponse extends RecommendationSectionResponse {

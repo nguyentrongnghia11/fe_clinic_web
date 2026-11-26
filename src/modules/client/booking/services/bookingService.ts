@@ -62,9 +62,6 @@ export async function createBooking(payload: BookingPayload, token: string): Pro
       receptionSlotId: payload.receptionSlotId,
       symptomsDescription: payload.note,
       voucherCode: payload.voucherCode,
-      analyticsSessionId: payload.analyticsSessionId,
-      searchId: payload.searchId,
-      sourceViewId: payload.sourceViewId,
     },
     bearer(token),
   )
