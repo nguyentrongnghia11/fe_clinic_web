@@ -10,6 +10,7 @@ import { useDirectoryStore } from "@/modules/client/directory/stores/directory.s
 import { useBehaviorTracker } from "@/common/hooks/useBehaviorTracker";
 import { getBranchSlug, getSpecialtySlug, getServicePackageSlug, getDoctorSlug } from "@/common/utils/slug";
 import RecentlyViewedSection from "./RecentlyViewedSection";
+import ClinicalRecommendationsSection from "@/modules/client/home/components/ClinicalRecommendationsSection";
 
 const formatVND = (price: number) => Number(price).toLocaleString("vi-VN") + " đ";
 
@@ -355,6 +356,7 @@ export default function PackageDetailClient({ slug }: PackageDetailClientProps) 
 
         </div>
       </div>
+      <ClinicalRecommendationsSection />
       <RecentlyViewedSection />
     </div>
   );

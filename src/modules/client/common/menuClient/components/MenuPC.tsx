@@ -41,6 +41,12 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const openBookingModal = useBookingModalStore((state) => state.openBookingModal);
   const displayName =
     user?.fullName || user?.email?.split("@")[0] || "Tài khoản";
+  const avatarSrc = user?.avatarUrl || user?.avatar;
+  const [avatarError, setAvatarError] = useState(false);
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [avatarSrc]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -199,8 +205,18 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                       : "hover:bg-cream-50"
                   }`}
                 >
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-white font-semibold text-sm shrink-0">
-                    {displayName.charAt(0).toUpperCase()}
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-white font-semibold text-sm shrink-0 overflow-hidden">
+                    {avatarSrc && !avatarError ? (
+                      <img
+                        src={avatarSrc}
+                        alt={displayName}
+                        referrerPolicy="no-referrer"
+                        onError={() => setAvatarError(true)}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      displayName.charAt(0).toUpperCase()
+                    )}
                   </div>
                   <span
                     className={`whitespace-nowrap text-sm font-semibold ${

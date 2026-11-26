@@ -242,7 +242,7 @@ const RegisterForm = () => {
             <div className="flex items-center gap-3 my-4">
               <div className="flex-1 h-px bg-neutral-200"></div>
               <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">
-                hoặc đăng ký với
+                hoặc đăng nhập với
               </span>
               <div className="flex-1 h-px bg-neutral-200"></div>
             </div>
@@ -251,7 +251,7 @@ const RegisterForm = () => {
             <button
               type="button"
               onClick={handleGoogleRegister}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-neutral-200 rounded-lg text-neutral-700 font-medium text-sm hover:bg-neutral-50 hover:border-neutral-300 transition-all duration-200 shadow-sm mb-4"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-neutral-200 rounded-lg text-neutral-700 font-medium text-sm hover:bg-neutral-50 hover:border-neutral-300 transition-all duration-200 shadow-sm mb-4 cursor-pointer"
             >
               <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.15z"/>
@@ -259,7 +259,7 @@ const RegisterForm = () => {
                 <path fill="#FBBC05" d="M5.3 14.26c-.24-.72-.38-1.49-.38-2.26s.14-1.54.38-2.26V6.59H1.31C.48 8.24 0 10.06 0 12s.48 3.76 1.31 5.41l3.99-3.15z"/>
                 <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.37 0 3.32 2.64 1.31 6.59l3.99 3.15c.94-2.84 3.58-4.99 6.7-4.99z"/>
               </svg>
-              <span>Đăng ký với Google</span>
+              <span>Đăng nhập với Google</span>
             </button>
 
             {/* Chuyển sang đăng nhập */}

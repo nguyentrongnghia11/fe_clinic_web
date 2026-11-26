@@ -269,11 +269,20 @@ export default function AiBookingAgentWidget({ onClose, expanded = false, onTogg
 
                   {response?.paymentStatus && <AiPaymentStatusCard payment={response.paymentStatus} disabled={!!pending} onRefresh={() => void send(`Kiểm tra lại thanh toán lịch hẹn ${response.paymentStatus!.bookingCode || response.paymentStatus!.appointmentId}`, response.paymentStatus!.appointmentId)} />}
                   {response?.showAppointments && (message.id === latestAgent
-                    ? <AiAppointmentList key={user?.id || 'guest'} disabled={!!pending} onCancelSuccess={text => {
-                      setMessages(previous => previous.some(item => item.id === message.id)
-                        ? [...previous, { id: crypto.randomUUID(), sender: 'agent', text, kind: 'appointment-action' }]
-                        : previous)
-                    }} />
+                    ? <AiAppointmentList
+                        key={user?.id || 'guest'}
+                        disabled={!!pending}
+                        onCancelSuccess={text => {
+                          setMessages(previous => previous.some(item => item.id === message.id)
+                            ? [...previous, { id: crypto.randomUUID(), sender: 'agent', text, kind: 'appointment-action' }]
+                            : previous)
+                        }}
+                        onRescheduleSuccess={text => {
+                          setMessages(previous => previous.some(item => item.id === message.id)
+                            ? [...previous, { id: crypto.randomUUID(), sender: 'agent', text, kind: 'appointment-action' }]
+                            : previous)
+                        }}
+                      />
                     : <p className="mt-3 text-xs text-slate-500">Xem danh sách lịch khám ở phản hồi mới nhất.</p>)}
 
                   {!!response?.doctors?.length && (

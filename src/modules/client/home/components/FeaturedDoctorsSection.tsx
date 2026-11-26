@@ -175,7 +175,7 @@ export default function FeaturedDoctorsSection({
         <div className="mt-4 flex justify-center md:hidden">
           <Link
             href="/bac-si"
-            className="inline-flex items-center gap-1 font-bold text-xs text-emerald-700 hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1 font-bold text-xs text-black hover:underline cursor-pointer"
           >
             Xem tất cả bác sĩ →
           </Link>

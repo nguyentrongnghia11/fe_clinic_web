@@ -43,6 +43,12 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const pathname = usePathname();
   const openBookingModal = useBookingModalStore((state) => state.openBookingModal);
   const displayName = user?.fullName || user?.email?.split("@")[0] || "Khách";
+  const avatarSrc = user?.avatarUrl || user?.avatar;
+  const [avatarError, setAvatarError] = useState(false);
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [avatarSrc]);
 
   const patientLinks = [
     { href: "/profile/appointments", label: "Quản lý lịch khám", icon: Calendar },
@@ -264,8 +270,18 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                       Đăng xuất
                     </button>
                     <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-emerald-50 to-cream-50 rounded-2xl">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand to-emerald-600 flex items-center justify-center text-white font-bold text-lg">
-                        {displayName.charAt(0).toUpperCase()}
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand to-emerald-600 flex items-center justify-center text-white font-bold text-lg overflow-hidden shrink-0">
+                        {avatarSrc && !avatarError ? (
+                          <img
+                            src={avatarSrc}
+                            alt={displayName}
+                            referrerPolicy="no-referrer"
+                            onError={() => setAvatarError(true)}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          displayName.charAt(0).toUpperCase()
+                        )}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-base font-semibold text-charcoal-800 truncate">
