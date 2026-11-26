@@ -31,7 +31,7 @@ export default function HorizontalCardList({ label, children }: HorizontalCardLi
             scroll(event.key === "ArrowLeft" ? -1 : 1);
           }
         }}
-        className="grid min-w-0 auto-cols-[85%] grid-flow-col gap-5 overflow-x-auto overscroll-x-contain snap-x snap-proximity pb-4 sm:auto-cols-[calc((100%-20px)/2)] lg:auto-cols-[calc((100%-60px)/4)] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden [&>*]:min-w-0 [&>*]:snap-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+        className="grid min-w-0 auto-cols-[calc((100%-12px)/2)] grid-flow-col gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory pb-4 sm:gap-5 sm:auto-cols-[calc((100%-20px)/2)] lg:auto-cols-[calc((100%-60px)/4)] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden [&>*]:min-w-0 [&>*]:snap-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
         {children}
       </div>
     </div>

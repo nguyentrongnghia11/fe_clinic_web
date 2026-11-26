@@ -38,7 +38,7 @@ export default function ExploreHealthPackagesSection({
                 : "Các gói khám có lượt xem cao nhất tại VitaCare Clinic."}
             </p>
           </div>
-          <Link href="/dich-vu" className="text-xs font-bold text-slate-900 hover:text-black hover:underline">
+          <Link href="/dich-vu" className="hidden md:inline-block text-xs font-bold text-slate-900 hover:text-black hover:underline">
             Xem tất cả gói →
           </Link>
         </div>
@@ -50,33 +50,40 @@ export default function ExploreHealthPackagesSection({
             ))}
           </HorizontalCardList>
         ) : packages.length ? (
-          <HorizontalCardList label={title}>
-            {packages.map(pkg => {
-              const branch = (homepage?.branches ?? []).find(item => item.id === pkg.branchId);
-              const branchSlug = pkg.branchSlug || (branch ? getBranchSlug(branch) : pkg.branchId);
-              const packageSlug = getServicePackageSlug(pkg);
-              const bookingHref = pkg.bookingType === "health-package" || !pkg.specialty?.id
-                ? `/dat-lich?type=health-package&branch=${branchSlug}&package=${packageSlug}`
-                : `/dat-lich?type=specialty&branch=${branchSlug}&specialty=${getSpecialtySlug(pkg.specialty)}&service=${packageSlug}`;
-              return (
-                <ServicePackageCard
-                  key={pkg.id}
-                  category={pkg.bookingType === "featured" ? pkg.specialty?.name || "Gói khám sức khỏe" : "Khám tổng quát"}
-                  title={pkg.name}
-                  description={
-                    pkg.description ||
-                    (pkg.bookingType === "health-package" && Array.isArray(pkg.items) && pkg.items.length > 0
-                      ? pkg.items.slice(0, 3).map(item => item.medicalService.name).join(" · ")
-                      : "Gói khám sức khỏe toàn diện")
-                  }
-                  price={pkg.price}
-                  href={bookingHref}
-                  actionLabel="Đặt khám ngay"
-                  detailHref={`/dich-vu/${packageSlug}`}
-                />
-              );
-            })}
-          </HorizontalCardList>
+          <>
+            <HorizontalCardList label={title}>
+              {packages.map(pkg => {
+                const branch = (homepage?.branches ?? []).find(item => item.id === pkg.branchId);
+                const branchSlug = pkg.branchSlug || (branch ? getBranchSlug(branch) : pkg.branchId);
+                const packageSlug = getServicePackageSlug(pkg);
+                const bookingHref = pkg.bookingType === "health-package" || !pkg.specialty?.id
+                  ? `/dat-lich?type=health-package&branch=${branchSlug}&package=${packageSlug}`
+                  : `/dat-lich?type=specialty&branch=${branchSlug}&specialty=${getSpecialtySlug(pkg.specialty)}&service=${packageSlug}`;
+                return (
+                  <ServicePackageCard
+                    key={pkg.id}
+                    category={pkg.bookingType === "featured" ? pkg.specialty?.name || "Gói khám sức khỏe" : "Khám tổng quát"}
+                    title={pkg.name}
+                    description={
+                      pkg.description ||
+                      (pkg.bookingType === "health-package" && Array.isArray(pkg.items) && pkg.items.length > 0
+                        ? pkg.items.slice(0, 3).map(item => item.medicalService.name).join(" · ")
+                        : "Gói khám sức khỏe toàn diện")
+                    }
+                    price={pkg.price}
+                    href={bookingHref}
+                    actionLabel="Đặt khám ngay"
+                    detailHref={`/dich-vu/${packageSlug}`}
+                  />
+                );
+              })}
+            </HorizontalCardList>
+            <div className="mt-4 flex justify-center md:hidden">
+              <Link href="/dich-vu" className="inline-flex items-center gap-1 text-xs font-bold text-slate-900 hover:text-black hover:underline cursor-pointer">
+                Xem tất cả gói →
+              </Link>
+            </div>
+          </>
         ) : (
           <p className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
             {variant === "general" ? "Chưa có gói khám sức khỏe tổng quát." : "Chưa có gói khám đang được cung cấp."}

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { Button } from "@/modules/client/common/components/ui";
 import { toSlug } from "@/common/utils/slug";
 import { packageBookingHref } from "@/modules/client/booking/utils/bookingHelpers";
@@ -131,19 +131,15 @@ export default function RecommendationPackagesSection({
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {showHeaderControls && actions}
-            {!loading && packages.length > 1 && <div className="flex gap-2" aria-label="Điều hướng gói gợi ý">
-              <button type="button" aria-label="Xem gói trước" onClick={() => scroll(-1)} className={`grid h-10 w-10 place-items-center rounded-full border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 ${focusStyle}`}><ChevronLeft className="h-4 w-4" /></button>
-              <button type="button" aria-label="Xem gói tiếp theo" onClick={() => scroll(1)} className={`grid h-10 w-10 place-items-center rounded-full border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 ${focusStyle}`}><ChevronRight className="h-4 w-4" /></button>
-            </div>}
-            <Link href="/dich-vu" className={`inline-flex min-h-10 items-center gap-2 rounded-lg text-xs font-bold text-slate-900 hover:underline ${focusStyle}`}>
+            <Link href="/dich-vu" className={`hidden md:inline-flex min-h-10 items-center gap-2 rounded-lg text-xs font-bold text-slate-900 hover:underline ${focusStyle}`}>
               Xem tất cả gói <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </div>
         {loading ? (
-          <div role="status" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div role="status" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             <span className="sr-only">Đang tải {title.toLowerCase()}</span>
-            {[0, 1, 2, 3].map(index => <div key={index} aria-hidden="true" className="h-80 rounded-xl bg-slate-200 motion-safe:animate-pulse" />)}
+            {[0, 1, 2, 3].map(index => <div key={index} aria-hidden="true" className="h-64 sm:h-80 rounded-xl bg-slate-200 motion-safe:animate-pulse" />)}
           </div>
         ) : error ? (
           <div role="alert" className="rounded-xl border border-slate-300 bg-white p-6 text-sm text-slate-600">
@@ -153,6 +149,7 @@ export default function RecommendationPackagesSection({
         ) : !packages.length ? (
           <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm leading-6 text-slate-600">{emptyState}</div>
         ) : (
+          <>
           <div ref={carouselRef} id={`${id}-packages`} tabIndex={0} aria-label={`Danh sách ${title.toLowerCase()}`}
             onPointerDown={event => {
               if (event.pointerType !== 'mouse' || event.button !== 0 || (event.target as HTMLElement).closest('button, input, select, textarea')) return;
@@ -180,7 +177,7 @@ export default function RecommendationPackagesSection({
                 scroll(event.key === "ArrowLeft" ? -1 : 1);
               }
             }}
-            className={`grid w-full min-w-0 max-w-full auto-cols-[85%] grid-flow-col gap-5 overflow-x-auto overscroll-x-contain pb-4 sm:auto-cols-[calc((100%_-_20px)/2)] lg:auto-cols-[calc((100%_-_60px)/4)] snap-x snap-proximity cursor-grab active:cursor-grabbing [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${focusStyle}`}>
+            className={`grid w-full min-w-0 max-w-full auto-cols-[calc((100%-12px)/2)] grid-flow-col gap-3 overflow-x-auto overscroll-x-contain pb-4 sm:gap-5 sm:auto-cols-[calc((100%_-_20px)/2)] lg:auto-cols-[calc((100%_-_60px)/4)] snap-x snap-mandatory cursor-grab active:cursor-grabbing [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${focusStyle}`}>
             {packages.map((item, index) => {
               const packageIdentifier = item.slug || item.packageId;
               const reasonOpen = openReasonId === item.packageId;
@@ -206,34 +203,34 @@ export default function RecommendationPackagesSection({
                   onKeyDown={event => { if (reasonOpen && event.key === "Escape") { event.preventDefault(); closeReason(item.packageId); } }}
                   className="relative flex min-w-0 snap-start flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
                   <div inert={reasonOpen} className="flex flex-1 flex-col">
-                    <Link href={detailUrl} tabIndex={reasonOpen ? -1 : undefined} className={`relative block h-36 overflow-hidden bg-slate-100 ${focusStyle}`}>
+                    <Link href={detailUrl} tabIndex={reasonOpen ? -1 : undefined} className={`relative block h-24 sm:h-38 overflow-hidden bg-slate-100 ${focusStyle}`}>
                       <img src={getRecommendationImage(item.name, item.specialtyName)} alt={item.name} loading="lazy" className="h-full w-full object-cover" />
                       {item.profileMatches?.length ? (
-                        <div className="absolute left-3 right-3 top-3 flex flex-col items-end gap-1" aria-label="Hồ sơ phù hợp">
+                        <div className="absolute left-2 right-2 top-2 sm:left-3 sm:right-3 sm:top-3 flex flex-col items-end gap-1" aria-label="Hồ sơ phù hợp">
                           {item.profileMatches.map(match => (
-                            <span key={match.profileId} title={`Phù hợp với ${match.profileName}`} className="max-w-full truncate rounded-md bg-white px-2 py-1 text-xs font-medium text-emerald-800">
+                            <span key={match.profileId} title={`Phù hợp với ${match.profileName}`} className="max-w-full truncate rounded-md bg-white px-1.5 py-0.5 sm:px-2 sm:py-1 text-[10px] sm:text-xs font-medium text-emerald-800">
                               Phù hợp với {match.profileName}
                             </span>
                           ))}
                         </div>
-                      ) : <span className="absolute right-3 top-3 rounded-md bg-white px-2 py-1 text-xs font-medium text-slate-700">{item.badge || "Theo hồ sơ"}</span>}
+                      ) : <span className="absolute right-2 top-2 sm:right-3 sm:top-3 rounded-md bg-white px-1.5 py-0.5 sm:px-2 sm:py-1 text-[10px] sm:text-xs font-medium text-slate-700">{item.badge || "Theo hồ sơ"}</span>}
                     </Link>
-                    <div className="flex flex-1 flex-col p-4">
-                      <p className="text-xs font-semibold text-emerald-700">{item.specialtyName}</p>
-                      <Link href={detailUrl} className={`mt-1 rounded-lg ${focusStyle}`}>
-                        <h3 className="line-clamp-2 text-base font-bold leading-6 text-slate-900 hover:text-emerald-700">{item.name}</h3>
+                    <div className="flex flex-1 flex-col p-2 sm:p-4">
+                      <p className="text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider text-emerald-700 line-clamp-1">{item.specialtyName}</p>
+                      <Link href={detailUrl} className={`mt-0.5 rounded-lg ${focusStyle}`}>
+                        <h3 className="line-clamp-2 text-xs sm:text-[15px] font-bold leading-snug text-slate-900 hover:text-emerald-700">{item.name}</h3>
                       </Link>
-                      <p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-600">{clinicalReason}</p>
-                      <div className="mt-auto pt-5">
-                        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-t border-slate-100 pt-3">
-                          <span className="text-xs text-slate-600">Chi phí trọn gói</span>
-                          <span className="text-base font-bold tabular-nums text-slate-900">{Number(item.price).toLocaleString("vi-VN")} đ</span>
+                      <p className="mt-1 sm:mt-1.5 line-clamp-1 sm:line-clamp-2 text-[11px] sm:text-xs leading-relaxed text-slate-500">{clinicalReason}</p>
+                      <div className="mt-auto pt-2 sm:pt-3">
+                        <div className="mb-1.5 sm:mb-2 flex items-baseline justify-between gap-1 border-t border-slate-100 pt-1.5 sm:pt-2.5">
+                          <span className="text-[10px] sm:text-[11px] font-medium text-slate-400 truncate">Chi phí trọn gói</span>
+                          <span className="text-xs sm:text-base font-extrabold tabular-nums text-slate-900 shrink-0">{Number(item.price).toLocaleString("vi-VN")} đ</span>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex items-center gap-1.5 sm:gap-2">
                           <button type="button" id={`${reasonId}-trigger`} aria-expanded={reasonOpen} aria-controls={`${reasonId}-reason`}
                             onClick={() => { setOpenReasonId(item.packageId); requestAnimationFrame(() => closeReasonRef.current?.focus()); }}
-                            className={`min-h-10 flex-1 cursor-pointer rounded-lg bg-slate-100 px-2 text-xs font-semibold text-slate-700 hover:bg-slate-200 ${focusStyle}`}>Lý do gợi ý</button>
-                          <Button href={bookingUrl} size="sm" variant="primary" className="min-h-10 flex-1 rounded-lg text-xs font-bold">Đặt khám ngay</Button>
+                            className={`flex-1 py-1.5 sm:py-2 px-1.5 cursor-pointer rounded bg-slate-100 text-[11px] sm:text-xs font-semibold text-slate-700 hover:bg-slate-200 whitespace-nowrap ${focusStyle}`}>Lý do gợi ý</button>
+                          <Button href={bookingUrl} size="sm" variant="primary" className="flex-1 py-1.5 sm:py-2 !px-1.5 sm:!px-3 rounded text-[11px] sm:text-xs font-bold whitespace-nowrap">Đặt khám ngay</Button>
                         </div>
                       </div>
                     </div>
@@ -253,6 +250,12 @@ export default function RecommendationPackagesSection({
               );
             })}
           </div>
+          <div className="mt-4 flex justify-center md:hidden">
+            <Link href="/dich-vu" className={`inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:underline cursor-pointer ${focusStyle}`}>
+              Xem tất cả gói <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+          </>
         )}
       </div>
     </section>
