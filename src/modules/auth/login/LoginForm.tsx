@@ -79,12 +79,12 @@ const LoginForm = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-neutral-100/70 px-4 py-6">
+    <div className="min-h-screen w-full flex items-start md:items-center justify-center bg-white md:bg-neutral-100/70 px-0 md:px-4 py-0 md:py-6">
       <motion.div
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="w-full max-w-[850px] bg-white rounded-lg shadow-xl border border-neutral-200/80 overflow-hidden flex flex-col md:flex-row my-auto"
+        className="w-full max-w-[850px] bg-white rounded-none md:rounded-lg shadow-none md:shadow-xl border-0 md:border md:border-neutral-200/80 overflow-hidden flex flex-col md:flex-row md:my-auto"
       >
         {/* Left Side: Clean Natural Photo (Không ám xanh) */}
         <div
@@ -95,8 +95,8 @@ const LoginForm = () => {
         >
           {/* Lớp phủ tối tự nhiên trong suốt, hoàn toàn không bị ám màu xanh */}
           <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/85 via-neutral-900/30 to-transparent flex flex-col justify-end p-7 lg:p-9">
-            <div className="inline-flex items-center gap-2 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-lg mb-3 shadow-sm w-fit">
-              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-6 w-auto object-contain" />
+            <div className="inline-flex items-center gap-2 bg-white/95 backdrop-blur-md px-3.5 py-2 rounded-lg mb-3 shadow-sm w-fit">
+              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-9 w-auto object-contain" />
             </div>
             <p className="font-sans text-xs lg:text-sm text-neutral-200 leading-relaxed max-w-xs">
               Hệ thống chăm sóc sức khỏe và đặt lịch khám thông minh, an toàn và hiệu quả hàng đầu.
@@ -105,11 +105,11 @@ const LoginForm = () => {
         </div>
 
         {/* Right Side: Login Form */}
-        <div className="w-full md:w-1/2 p-7 md:p-9 flex flex-col justify-center bg-white self-stretch">
-          <div className="w-full max-w-[340px] mx-auto">
+        <div className="w-full md:w-1/2 px-6 pt-10 pb-8 md:p-9 flex flex-col justify-center bg-white self-stretch">
+          <div className="w-full max-w-[360px] mx-auto">
             {/* Mobile Branding */}
-            <div className="md:hidden flex items-center justify-center mb-5">
-              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-8 w-auto object-contain" />
+            <div className="md:hidden flex items-center justify-center mb-6">
+              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-20 w-auto object-contain" />
             </div>
 
             <div className="mb-6">
@@ -253,7 +253,7 @@ const LoginForm = () => {
               Chưa có tài khoản?{" "}
               <Link
                 href="/register"
-                className="font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+                className="font-semibold text-brand hover:text-[#218838] hover:underline"
               >
                 Đăng ký tài khoản mới
               </Link>

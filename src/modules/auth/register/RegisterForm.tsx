@@ -83,12 +83,12 @@ const RegisterForm = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-neutral-100/70 px-4 py-6">
+    <div className="min-h-screen w-full flex items-start md:items-center justify-center bg-white md:bg-neutral-100/70 px-0 md:px-4 py-0 md:py-6">
       <motion.div
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="w-full max-w-[850px] bg-white rounded-lg shadow-xl border border-neutral-200/80 overflow-hidden flex flex-col md:flex-row my-auto"
+        className="w-full max-w-[850px] bg-white rounded-none md:rounded-lg shadow-none md:shadow-xl border-0 md:border md:border-neutral-200/80 overflow-hidden flex flex-col md:flex-row md:my-auto"
       >
         {/* Khối trái: Hình ảnh tự nhiên, không ám xanh */}
         <div
@@ -99,8 +99,8 @@ const RegisterForm = () => {
         >
           {/* Lớp phủ tối tự nhiên trong suốt, hoàn toàn không bị ám màu xanh */}
           <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/85 via-neutral-900/30 to-transparent flex flex-col justify-end p-7 lg:p-9">
-            <div className="inline-flex items-center gap-2 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-lg mb-3 shadow-sm w-fit">
-              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-6 w-auto object-contain" />
+            <div className="inline-flex items-center gap-2 bg-white/95 backdrop-blur-md px-3.5 py-2 rounded-lg mb-3 shadow-sm w-fit">
+              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-9 w-auto object-contain" />
             </div>
             <p className="font-sans text-xs lg:text-sm text-neutral-200 leading-relaxed max-w-xs">
               Đồng hành cùng sức khỏe gia đình bạn với tiêu chuẩn lâm sàng và công nghệ y tế tiên tiến.
@@ -109,11 +109,11 @@ const RegisterForm = () => {
         </div>
 
         {/* Khối phải: Form đăng ký 3 trường tinh gọn */}
-        <div className="w-full md:w-1/2 p-7 md:p-9 flex flex-col justify-center bg-white self-stretch">
-          <div className="w-full max-w-[340px] mx-auto">
+        <div className="w-full md:w-1/2 px-6 pt-10 pb-8 md:p-9 flex flex-col justify-center bg-white self-stretch">
+          <div className="w-full max-w-[360px] mx-auto">
             {/* Mobile Branding */}
-            <div className="md:hidden flex items-center justify-center mb-5">
-              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-8 w-auto object-contain" />
+            <div className="md:hidden flex items-center justify-center mb-6">
+              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-20 w-auto object-contain" />
             </div>
 
             <div className="mb-5">
@@ -211,11 +211,11 @@ const RegisterForm = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-sm rounded-lg border border-emerald-200/90 hover:border-emerald-300 shadow-2xs active:bg-emerald-200/70 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full flex items-center justify-center gap-2 px-5 py-2.5 bg-brand hover:bg-[#218838] text-white font-semibold text-sm rounded-lg border border-brand shadow-2xs active:bg-brand-dark transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin text-emerald-700" />
+                      <Loader2 className="w-4 h-4 animate-spin text-white" />
                       <span>Đang xử lý...</span>
                     </>
                   ) : (
@@ -266,7 +266,7 @@ const RegisterForm = () => {
             <div className="text-center pt-3 border-t border-neutral-100">
               <p className="text-xs text-neutral-500">
                 Đã có tài khoản?{" "}
-                <Link href="/login" className="font-semibold text-emerald-700 hover:text-emerald-800 hover:underline">
+                <Link href="/login" className="font-semibold text-brand hover:text-[#218838] hover:underline">
                   Đăng nhập ngay
                 </Link>
               </p>

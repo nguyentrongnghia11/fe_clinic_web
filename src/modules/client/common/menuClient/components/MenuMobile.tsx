@@ -3,17 +3,15 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { NAV_LINKS, SERVICE_GROUPS } from "../constants";
 import { useNavigationQuery } from "@/modules/client/directory/hooks/useDirectory";
-import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
 import { useBookingModalStore } from "@/modules/client/booking/stores/bookingModal.store";
 import NotificationDropdown from "./NotificationDropdown";
 import { useClinicContact } from "../../hooks/useClinicContact";
 import ShareButton from "../../components/ShareButton";
 import {
   Menu,
-  Search,
   X,
   ChevronDown,
   Home,
@@ -37,15 +35,11 @@ import {
 const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const { branch, phoneHref, emailHref } = useClinicContact();
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState(false);
   const [expandedMenu, setExpandedMenu] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
   const [mounted, setMounted] = useState(false);
   const { data: navigation } = useNavigationQuery();
-  const setDoctorSearch = useDirectoryStore((state) => state.setDoctorSearch);
   const serviceGroups = SERVICE_GROUPS;
   const { isAuthenticated, logout, user, hasAdminAccess } = useAuth();
-  const router = useRouter();
   const pathname = usePathname();
   const openBookingModal = useBookingModalStore((state) => state.openBookingModal);
   const displayName = user?.fullName || user?.email?.split("@")[0] || "Khách";
@@ -74,17 +68,10 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   }, [open]);
 
   const toggleMenu = () => setOpen((prev) => !prev);
-  const toggleSearch = () => setSearch((prev) => !prev);
 
   const handleLogout = () => {
     logout();
     toggleMenu();
-  };
-
-  const handleSearch = () => {
-    setDoctorSearch(searchQuery);
-    router.push(`/bac-si?q=${searchQuery}`);
-    toggleSearch();
   };
 
   const getIconForHref = (href: string) => {
@@ -122,82 +109,36 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
       {/* Header mobile */}
       <div
         className={`flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 transition-colors xl:hidden ${
-          isTransparent && !search ? 'text-white' : 'bg-white border-b border-neutral-100 text-charcoal-800'
+          isTransparent ? 'text-white' : 'bg-white border-b border-neutral-100 text-charcoal-800'
         }`}
       >
-        {search ? (
-          <div className="flex items-center gap-2 w-full">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-brand absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                placeholder="Tìm chuyên khoa, bác sĩ..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleSearch();
-                  if (e.key === 'Escape') toggleSearch();
-                }}
-                autoFocus
-                className="w-full pl-9 pr-3 py-2 bg-neutral-100 text-charcoal-800 placeholder:text-neutral-400 rounded-lg text-sm border border-transparent focus:border-brand focus:bg-white outline-none transition-all"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={handleSearch}
-              className="px-3 py-2 bg-brand hover:bg-[#218838] text-white text-xs font-semibold rounded-lg transition-colors shrink-0 cursor-pointer"
-            >
-              Tìm
-            </button>
-            <button
-              type="button"
-              onClick={toggleSearch}
-              aria-label="Đóng tìm kiếm"
-              className="p-2 rounded-lg hover:bg-neutral-100 text-neutral-500 transition-colors shrink-0 cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className="flex items-center gap-2.5 min-w-0">
-              <button
-                onClick={toggleMenu}
-                aria-label="Mở menu điều hướng" aria-expanded={open} aria-controls="client-mobile-menu"
-                className={`p-2 rounded-lg shrink-0 transition-colors cursor-pointer ${
-                  isTransparent ? 'text-white hover:bg-white/15' : 'hover:bg-cream-50'
-                }`}
-              >
-                <Menu className={`w-6 h-6 ${isTransparent ? 'text-white' : 'text-charcoal-800'}`} />
-              </button>
-              <Link
-                href="/"
-                className="flex items-center py-0.5 shrink-0"
-              >
-                <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-11 sm:h-12 w-auto max-h-[48px] object-contain" />
-              </Link>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                onClick={toggleSearch}
-                aria-label="Mở tìm kiếm" aria-expanded={search}
-                className={`p-2 rounded-lg shrink-0 transition-colors cursor-pointer ${
-                  isTransparent ? 'text-white hover:bg-white/15' : 'hover:bg-cream-50'
-                }`}
-              >
-                <Search className={`w-6 h-6 ${isTransparent ? 'text-white' : 'text-charcoal-800'}`} />
-              </button>
-              <NotificationDropdown isTransparent={isTransparent} />
-              <button
-                type="button"
-                onClick={openBookingModal}
-                className="px-3.5 py-2 bg-brand hover:bg-[#218838] active:bg-[#1e7e34] text-white text-sm font-bold rounded-lg shadow-sm transition-colors shrink-0 cursor-pointer"
-              >
-                <span>Đặt khám</span>
-              </button>
-            </div>
-          </>
-        )}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            onClick={toggleMenu}
+            aria-label="Mở menu điều hướng" aria-expanded={open} aria-controls="client-mobile-menu"
+            className={`p-2 rounded-lg shrink-0 transition-colors cursor-pointer ${
+              isTransparent ? 'text-white hover:bg-white/15' : 'hover:bg-cream-50'
+            }`}
+          >
+            <Menu className={`w-6 h-6 ${isTransparent ? 'text-white' : 'text-charcoal-800'}`} />
+          </button>
+          <Link
+            href="/"
+            className="flex items-center py-0.5 shrink-0"
+          >
+            <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-11 sm:h-12 w-auto max-h-[48px] object-contain" />
+          </Link>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <NotificationDropdown isTransparent={isTransparent} />
+          <button
+            type="button"
+            onClick={openBookingModal}
+            className="px-3.5 py-2 bg-brand hover:bg-[#218838] active:bg-[#1e7e34] text-white text-sm font-bold rounded-lg shadow-sm transition-colors shrink-0 cursor-pointer"
+          >
+            <span>Đặt khám</span>
+          </button>
+        </div>
       </div>
 
       {mounted && createPortal(<>
@@ -341,14 +282,20 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                     </div>
                   </>
                 ) : (
-                  <div className="flex flex-col gap-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     <Link
                       href="/login"
                       onClick={toggleMenu}
                       className="flex items-center justify-center gap-2 px-4 py-3 bg-brand text-white rounded-lg text-sm font-semibold hover:bg-[#218838] transition-colors cursor-pointer"
                     >
-                      <User className="w-4 h-4" />
-                      Tài khoản
+                      Đăng nhập
+                    </Link>
+                    <Link
+                      href="/register"
+                      onClick={toggleMenu}
+                      className="flex items-center justify-center gap-2 px-4 py-3 bg-white text-brand border border-brand rounded-lg text-sm font-semibold hover:bg-emerald-50 transition-colors cursor-pointer"
+                    >
+                      Đăng ký
                     </Link>
                   </div>
                 )}

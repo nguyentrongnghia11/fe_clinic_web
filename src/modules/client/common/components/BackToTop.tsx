@@ -8,8 +8,9 @@ import { isBookingTask } from "./BookingAssistance";
 const BackToTop = () => {
   const pathname = usePathname();
   const isAdmin = pathname?.startsWith("/admin");
+  const isAuthPage = pathname === "/login" || pathname === "/register";
 
-  if (isAdmin) return null;
+  if (isAdmin || isAuthPage) return null;
   if (isBookingTask(pathname)) return <MedicalChatbotWidget hideLauncher />;
 
   return (
