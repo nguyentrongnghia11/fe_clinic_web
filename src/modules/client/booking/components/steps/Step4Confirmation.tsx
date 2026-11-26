@@ -1,9 +1,9 @@
 "use client"
 
-import { Info, Stethoscope } from "lucide-react"
+import { Info } from "lucide-react"
 import type { PatientProfile, Doctor, SpecialtyService, TimeSlot as Slot } from "../../models/booking.model"
 import type { HealthPackage, HealthPackageSchedule } from "@/modules/client/directory/models/directory.model"
-import { formatDate, formatTime, money, ageFromDob, bookingSubtotal } from "../../utils/bookingHelpers"
+import { formatDate, formatTime, money, ageFromDob, bookingSubtotal, getPackageImage } from "../../utils/bookingHelpers"
 import { formatDoctorDisplayName } from "@/modules/client/doctors/components/DoctorCard"
 import VoucherInputSection, { AppliedVoucherState } from "../VoucherInputSection"
 
@@ -62,11 +62,16 @@ export default function Step4Confirmation({
   const total = Math.max(0, subtotal + 10000 - (appliedVoucher?.discountAmount || 0))
 
   if (isHealthPackage && healthPackage && healthPackageSlot) {
+    const pkgImage = getPackageImage(
+      (healthPackage as { imageUrl?: string; image?: string }).imageUrl ||
+        (healthPackage as { imageUrl?: string; image?: string }).image,
+      healthPackage.name
+    )
     return (
       <div className="grid items-stretch gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* LEFT BLOCK: Detailed Patient Profile Card */}
-        <div className="flex min-w-0">
-          <div className="rounded border border-slate-200/80 bg-white p-5 shadow-xs flex min-w-0 flex-1 flex-col justify-between">
+        <div className="order-2 lg:order-1 flex min-w-0">
+          <div className="rounded border border-slate-200/80 bg-white p-4 sm:p-5 shadow-xs flex min-w-0 flex-1 flex-col justify-between">
             <div className="space-y-4">
               {/* Header */}
               <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-slate-100">
@@ -105,7 +110,7 @@ export default function Step4Confirmation({
               </div>
 
               {/* Detailed Information Grid */}
-              <dl className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-3 border-t border-slate-100 text-xs">
+              <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-2.5 sm:gap-4 pt-3 border-t border-slate-100 text-xs">
                 <div>
                   <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">Ngày sinh</dt>
                   <dd className="font-medium text-slate-800 mt-0.5">
@@ -140,7 +145,7 @@ export default function Step4Confirmation({
                     {selectedProfile.healthInsuranceNumber || "Chưa cung cấp"}
                   </dd>
                 </div>
-                <div className="sm:col-span-3">
+                <div className="col-span-2 sm:col-span-3">
                   <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">Địa chỉ cư trú</dt>
                   <dd className="font-medium text-slate-800 mt-0.5">
                     {selectedProfile.address || selectedProfile.streetAddress || "Chưa cung cấp"}
@@ -159,11 +164,15 @@ export default function Step4Confirmation({
         </div>
 
         {/* RIGHT BLOCK: Unified Service & Pricing Card */}
-        <div className="rounded border border-slate-200 bg-[#28a745]/[0.04] p-5 shadow-xs flex flex-col justify-between space-y-4">
+        <div className="order-1 lg:order-2 min-w-0 w-full rounded border border-slate-200 bg-[#28a745]/[0.04] p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-4">
           <div className="space-y-3.5">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-2xs">
-                GK
+              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded border border-slate-200 bg-white shadow-2xs">
+                <img
+                  src={pkgImage}
+                  alt={healthPackage.name}
+                  className="h-full w-full object-cover"
+                />
               </div>
               <div className="min-w-0">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-white/80 border border-slate-200 px-2 py-0.5 rounded">
@@ -234,11 +243,16 @@ export default function Step4Confirmation({
   }
 
   if (!isHealthPackage && doctor) {
+    const serviceImage = getPackageImage(
+      (specialtyService as { imageUrl?: string; image?: string } | null)?.imageUrl ||
+        (specialtyService as { imageUrl?: string; image?: string } | null)?.image,
+      specialtyService?.name || doctor.specialtyName
+    )
     return (
       <div className="grid items-stretch gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* LEFT BLOCK: Detailed Patient Profile Card */}
-        <div className="flex min-w-0">
-          <div className="rounded border border-slate-200/80 bg-white p-5 shadow-xs flex min-w-0 flex-1 flex-col justify-between">
+        <div className="order-2 lg:order-1 flex min-w-0">
+          <div className="rounded border border-slate-200/80 bg-white p-4 sm:p-5 shadow-xs flex min-w-0 flex-1 flex-col justify-between">
             <div className="space-y-4">
               {/* Header */}
               <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-slate-100">
@@ -256,7 +270,7 @@ export default function Step4Confirmation({
               </div>
 
               {/* Grid 2 cột thông tin chi tiết */}
-              <div className="grid gap-3.5 sm:grid-cols-2 text-xs">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 sm:gap-3.5 text-xs">
                 <div className="space-y-1">
                   <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">Họ và tên</span>
                   <p className="font-medium text-slate-800 text-xs sm:text-sm">{selectedProfile.fullName}</p>
@@ -287,7 +301,7 @@ export default function Step4Confirmation({
                     {selectedProfile.gender === "MALE" ? "Nam" : selectedProfile.gender === "FEMALE" ? "Nữ" : selectedProfile.gender === "OTHER" ? "Khác" : "Chưa cập nhật"}
                   </p>
                 </div>
-                <div className="space-y-1">
+                <div className="col-span-2 space-y-1">
                   <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">Địa chỉ</span>
                   <p className="font-medium text-slate-800 text-xs sm:text-sm break-words">{selectedProfile.address || selectedProfile.streetAddress || "Chưa cập nhật"}</p>
                 </div>
@@ -308,11 +322,11 @@ export default function Step4Confirmation({
         </div>
 
         {/* RIGHT BLOCK: Unified Service & Pricing Card */}
-        <div className="rounded border border-slate-200 bg-[#28a745]/[0.04] p-5 shadow-xs flex flex-col justify-between space-y-4">
+        <div className="order-1 lg:order-2 min-w-0 w-full rounded border border-slate-200 bg-[#28a745]/[0.04] p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-4">
           <div className="space-y-3.5">
             <div className="flex items-center gap-3">
               {choosesDoctor ? (
-                <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded border border-slate-200 bg-white shadow-2xs">
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded border border-slate-200 bg-white shadow-2xs">
                   <img
                     src={doctor.avatarUrl || "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=300"}
                     alt={doctorName}
@@ -323,8 +337,12 @@ export default function Step4Confirmation({
                   />
                 </div>
               ) : (
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded bg-white border border-slate-200 text-slate-700 font-bold text-sm shadow-2xs">
-                  <Stethoscope className="h-5 w-5 text-slate-500" strokeWidth={1.75} />
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded border border-slate-200 bg-white shadow-2xs">
+                  <img
+                    src={serviceImage}
+                    alt={specialtyService?.name || "Gói khám chuyên khoa"}
+                    className="h-full w-full object-cover"
+                  />
                 </div>
               )}
               <div className="min-w-0">

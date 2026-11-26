@@ -226,11 +226,11 @@ export default function RecommendationPackagesSection({
                           <span className="text-[11px] font-medium text-slate-400 truncate">Chi phí trọn gói</span>
                           <span className="text-sm sm:text-base font-extrabold tabular-nums text-slate-900 shrink-0">{Number(item.price).toLocaleString("vi-VN")} đ</span>
                         </div>
-                        <div className="flex items-center gap-1.5 sm:gap-2">
+                        <div className="flex items-center gap-1 sm:gap-2">
                           <button type="button" id={`${reasonId}-trigger`} aria-expanded={reasonOpen} aria-controls={`${reasonId}-reason`}
                             onClick={() => { setOpenReasonId(item.packageId); requestAnimationFrame(() => closeReasonRef.current?.focus()); }}
-                            className={`flex-1 py-1.5 sm:py-2 px-1.5 cursor-pointer rounded bg-slate-100 text-xs font-semibold text-slate-700 hover:bg-slate-200 whitespace-nowrap ${focusStyle}`}>Lý do gợi ý</button>
-                          <Button href={bookingUrl} size="sm" variant="primary" className="flex-1 py-1.5 sm:py-2 !px-1.5 sm:!px-3 rounded text-xs font-bold whitespace-nowrap">Đặt khám ngay</Button>
+                            className={`py-1.5 sm:py-2 px-2 sm:flex-1 cursor-pointer rounded bg-slate-100 text-[11px] sm:text-xs font-semibold text-slate-700 hover:bg-slate-200 whitespace-nowrap shrink-0 ${focusStyle}`}>Lý do gợi ý</button>
+                          <Button href={bookingUrl} size="sm" variant="primary" className="flex-1 min-w-0 py-1.5 sm:py-2 !px-1.5 sm:!px-3 rounded text-[11px] sm:text-xs font-bold whitespace-nowrap">Đặt khám ngay</Button>
                         </div>
                       </div>
                     </div>

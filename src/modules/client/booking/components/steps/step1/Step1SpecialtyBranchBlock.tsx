@@ -32,8 +32,8 @@ export default function Step1SpecialtyBranchBlock({
   const isBranchSelected = Boolean(selectedBranchId && currentBranchName)
 
   const currentBranchAddress = selectedBranchId
-    ? directory?.branches?.find((b: any) => b.id === selectedBranchId)?.address ||
-      appointmentBranches?.find((b: any) => b.id === selectedBranchId)?.address ||
+    ? directory?.branches?.find((b: any) => String(b.id) === String(selectedBranchId))?.address ||
+      appointmentBranches?.find((b: any) => String(b.id) === String(selectedBranchId))?.address ||
       ""
     : ""
 

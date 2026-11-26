@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo } from "react"
-import { Stethoscope, Search, X, Check } from "lucide-react"
+import { Search, X, Check } from "lucide-react"
 import {
   POPULAR_SYMPTOM_CHIPS,
   SYMPTOM_DICTIONARY,
@@ -85,14 +85,9 @@ export default function SpecialtySelectionModal({
       >
         {/* Header */}
         <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 shrink-0">
-          <div className="flex items-center gap-2">
-            <div className="h-7 w-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-              <Stethoscope className="h-4 w-4 stroke-[2.2]" />
-            </div>
-            <h3 className="font-bold text-sm text-slate-900">
-              Chọn Chuyên Khoa Khám
-            </h3>
-          </div>
+          <h3 className="font-bold text-sm text-slate-900">
+            Chọn Chuyên Khoa Khám
+          </h3>
           <button
             type="button"
             onClick={onClose}
@@ -111,7 +106,7 @@ export default function SpecialtySelectionModal({
               placeholder="Tìm tên khoa hoặc triệu chứng (đau đầu, mắt, da...)"
               value={specialtySearch}
               onChange={(e) => setSpecialtySearch(e.target.value)}
-              className="w-full pl-10 pr-9 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-emerald-600 focus:outline-none transition font-medium text-slate-800 placeholder:text-slate-400"
+              className="w-full pl-10 pr-9 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-brand focus:outline-none transition font-medium text-slate-800 placeholder:text-slate-400"
             />
             {specialtySearch && (
               <button
@@ -138,8 +133,8 @@ export default function SpecialtySelectionModal({
                   onClick={() => setSpecialtySearch(isActive ? "" : chip.keyword)}
                   className={`shrink-0 px-2 py-0.5 rounded-md text-[10.5px] font-medium transition cursor-pointer ${
                     isActive
-                      ? "bg-emerald-600 text-white font-semibold shadow-2xs"
-                      : "bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
+                      ? "bg-brand text-white font-semibold shadow-2xs"
+                      : "bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-brand"
                   }`}
                 >
                   {chip.label}
@@ -173,7 +168,7 @@ export default function SpecialtySelectionModal({
                   }}
                   className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-left transition text-xs font-semibold cursor-pointer ${
                     isSelected
-                      ? "bg-emerald-50 text-emerald-900 font-bold"
+                      ? "bg-emerald-50 text-brand font-bold"
                       : "hover:bg-slate-50 text-slate-700"
                   }`}
                 >
@@ -181,14 +176,14 @@ export default function SpecialtySelectionModal({
                     <div
                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors ${
                         isSelected
-                          ? "bg-emerald-600 text-white"
-                          : "bg-slate-100 text-slate-500 group-hover:bg-emerald-100/80 group-hover:text-emerald-700"
+                          ? "bg-brand text-white"
+                          : "bg-slate-100 text-slate-500 group-hover:bg-emerald-50 group-hover:text-brand"
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5 stroke-[2]" />
                     </div>
                     <div className="min-w-0 flex items-center gap-2">
-                      <span className="truncate block font-medium text-slate-800 group-hover:text-emerald-900">
+                      <span className="truncate block font-medium text-slate-800 group-hover:text-brand">
                         {item.name}
                       </span>
                       {isPediatric && (
@@ -208,7 +203,7 @@ export default function SpecialtySelectionModal({
                       )}
                     </div>
                   </div>
-                  {isSelected && <Check className="h-4 w-4 text-emerald-600 stroke-[2.5] shrink-0 ml-1.5" />}
+                  {isSelected && <Check className="h-4 w-4 text-brand stroke-[2.5] shrink-0 ml-1.5" />}
                 </button>
               )
             })}

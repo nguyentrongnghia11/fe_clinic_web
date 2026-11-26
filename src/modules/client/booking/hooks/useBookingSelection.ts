@@ -97,7 +97,7 @@ export function useBookingSelection({
 
   useEffect(() => {
     if (selectedBranchId && appointmentBranches.length > 0) {
-      const isValid = appointmentBranches.some((b: any) => String(b.id) === selectedBranchId)
+      const isValid = appointmentBranches.some((b: any) => String(b.id) === String(selectedBranchId))
       if (!isValid) {
         setSelectedBranchId("")
         setHealthPackageBranchId("")
@@ -140,7 +140,7 @@ export function useBookingSelection({
 
   // 5. Handlers / Actions
   const branchName = (bId: string) =>
-    appointmentBranches.find((b: any) => String(b.id) === bId)?.name || ""
+    appointmentBranches.find((b: any) => String(b.id) === String(bId))?.name || ""
 
   const chooseDoctor = (item: Doctor) => {
     setDoctor(item)
@@ -160,8 +160,9 @@ export function useBookingSelection({
   }
 
   const chooseBranch = (branchId: string) => {
-    setSelectedBranchId(branchId)
-    setHealthPackageBranchId(branchId)
+    const normalizedId = String(branchId)
+    setSelectedBranchId(normalizedId)
+    setHealthPackageBranchId(normalizedId)
     setError("")
   }
 

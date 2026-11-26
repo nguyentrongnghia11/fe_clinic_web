@@ -97,11 +97,11 @@ export default function ServicePackageCard({
               {formattedPrice}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             {detailHref && (
               <Link
                 href={detailHref}
-                className="flex-1 py-1.5 sm:py-2 px-1.5 text-center text-xs font-semibold rounded bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer whitespace-nowrap"
+                className="px-2.5 sm:flex-1 py-1.5 sm:py-2 text-center text-[11px] sm:text-xs font-semibold rounded bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer whitespace-nowrap shrink-0"
               >
                 Chi tiết
               </Link>
@@ -111,7 +111,7 @@ export default function ServicePackageCard({
               fullWidth={!detailHref}
               size="sm"
               variant={buttonVariant}
-              className={`py-1.5 sm:py-2 !px-1.5 sm:!px-3 text-xs font-bold rounded whitespace-nowrap ${detailHref ? 'flex-1' : ''}`}
+              className={`py-1.5 sm:py-2 !px-1.5 sm:!px-3 text-[11px] sm:text-xs font-bold rounded whitespace-nowrap ${detailHref ? 'flex-1 min-w-0' : ''}`}
             >
               {actionLabel}
             </Button>
