@@ -62,9 +62,12 @@ export default function SearchBar({
   const executionRef = useRef<{ key: string } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const branchRef = useRef(selectedBranchId);
+
+
   useEffect(() => {
     if (!isInitializing && query.trim().length >= 2) void executeSearch(query);
   }, [isInitializing]);
+
   const resetSearch = () => {
     abortRef.current?.abort();
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -76,6 +79,7 @@ export default function SearchBar({
     abortRef.current?.abort();
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
   }, []);
+
   useEffect(() => {
     if (branchRef.current === selectedBranchId) return;
     branchRef.current = selectedBranchId;
