@@ -22,7 +22,7 @@ const SURVEY_HIGHLIGHTS = [
 
 export default function HealthSurveyBanner() {
   const { isAuthenticated } = useAuth();
-  const href = isAuthenticated ? "/profile/records" : "/login?redirect=/profile/records";
+  const href = isAuthenticated ? "/khao-sat-suc-khoe" : "/login?redirect=/khao-sat-suc-khoe";
 
   return (
     <section aria-label="Khảo sát sức khỏe" className="bg-white py-5 sm:py-7">
