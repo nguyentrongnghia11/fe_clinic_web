@@ -5,6 +5,7 @@ import { useHomepageQuery } from "@/modules/client/directory/hooks/useDirectory"
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
 
 import HeroSection from "./components/HeroSection";
+import HealthSurveyBanner from "./components/HealthSurveyBanner";
 import ClinicalRecommendationsSection from "./components/ClinicalRecommendationsSection";
 import SpecialtyPackagesSection from "./components/SpecialtyPackagesSection";
 import ExploreHealthPackagesSection from "./components/ExploreHealthPackagesSection";
@@ -31,6 +32,8 @@ export default function Home() {
           homepage={homepage}
         />
       </div>
+
+      <HealthSurveyBanner />
 
       <ClinicalRecommendationsSection />
 

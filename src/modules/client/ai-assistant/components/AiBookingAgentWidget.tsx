@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import ReactMarkdown from "react-markdown"
 import axios from "axios"
-import { Loader2, Maximize2, Minimize2, RotateCcw, X } from "lucide-react"
+import { ArrowRight, Calendar, CheckCircle2, Clock, Loader2, MapPin, Maximize2, Minimize2, RotateCcw, X } from "lucide-react"
 import { useAuth } from "@/context/AuthContext"
 import { packageBookingHref } from "../../booking/utils/bookingHelpers"
-import { getPatientProfiles } from "../../booking/services/bookingService"
-import type { PatientProfile } from "../../booking/models/booking.model"
+import { getAvailableVouchers, getPatientProfiles } from "../../booking/services/bookingService"
+import type { PatientProfile, VoucherItem } from "../../booking/models/booking.model"
 import { sendAiMessageStream } from "../services/aiChatService"
-import { bookingMethodLabels, type AiAgentChatResponse, type PackageCardRecommendation } from "../models/aiAssistant.model"
+import { type AiAgentChatResponse, type PackageCardRecommendation } from "../models/aiAssistant.model"
 import {
   AI_CHAT_BOOKING_SUCCESS_EVENT,
   clearAiPendingBooking,
@@ -26,7 +26,17 @@ import AiChatComposer, { CHAT_COMPOSER_FORM_ID } from './AiChatComposer'
 import AppointmentSummaryCard from '../../booking/components/AppointmentSummaryCard'
 import { formatDoctorDisplayName } from '../../doctors/components/DoctorCard'
 
-type Message = { id: string; sender: "user" | "agent"; text: string; response?: AiAgentChatResponse; kind?: 'appointment-action' | 'booking-form'; bookingFormTarget?: InChatBookingTarget }
+type ConfirmedReceipt = {
+  appointmentId: string
+  orderCode: string
+  serviceName: string
+  date: string | null
+  startTime: string
+  endTime: string
+  branchName: string
+  transferAmount: number
+}
+type Message = { id: string; sender: "user" | "agent"; text: string; response?: AiAgentChatResponse; kind?: 'appointment-action' | 'booking-form'; bookingFormTarget?: InChatBookingTarget; proposalProfileId?: string; proposalVoucherCode?: string; proposalDiscountAmount?: number; directDraft?: boolean; confirmedReceipt?: ConfirmedReceipt }
 const suggestions = ["Tìm gói khám", "Tìm bác sĩ trực tuyến", "Xem lịch đã đặt"]
 const money = (value: number) => value.toLocaleString("vi-VN", { style: "currency", currency: "VND" })
 const receptionDayLabel = (days: number[]) => days.length === 7 ? "Hằng ngày"
@@ -108,21 +118,27 @@ export default function AiBookingAgentWidget({ onClose, expanded = false, onTogg
   const [selectedProfileId, setSelectedProfileId] = useState<string | undefined>(undefined)
   const [profiles, setProfiles] = useState<PatientProfile[]>([])
   const [loadingProfiles, setLoadingProfiles] = useState(false)
+  const [vouchers, setVouchers] = useState<VoucherItem[]>([])
 
   useEffect(() => {
     if (isInitializing) return
     if (!user?.id) {
       setProfiles([])
+      setVouchers([])
       setLoadingProfiles(false)
       return
     }
     let active = true
     setLoadingProfiles(true)
-    void getPatientProfiles("")
-      .then((list) => {
-        if (active) setProfiles(list)
+    void Promise.all([
+      getPatientProfiles("").catch(() => []),
+      getAvailableVouchers().catch(() => []),
+    ])
+      .then(([profileList, voucherList]) => {
+        if (!active) return
+        setProfiles(Array.isArray(profileList) ? profileList : [])
+        setVouchers(Array.isArray(voucherList) ? voucherList : [])
       })
-      .catch(() => {})
       .finally(() => { if (active) setLoadingProfiles(false) })
     return () => { active = false }
   }, [user?.id, isInitializing])
@@ -134,7 +150,7 @@ export default function AiBookingAgentWidget({ onClose, expanded = false, onTogg
       {
         id: crypto.randomUUID(),
         sender: "agent" as const,
-        text: `Bạn chọn cơ sở, hình thức và thời gian khám cho **${label}** bên dưới nhé:`,
+        text: `Bạn chọn thông tin đặt lịch và mã giảm giá (nếu có) cho **${label}** bên dưới nhé:`,
         kind: "booking-form" as const,
         bookingFormTarget: target,
       },
@@ -321,6 +337,7 @@ export default function AiBookingAgentWidget({ onClose, expanded = false, onTogg
                       target={message.bookingFormTarget}
                       profiles={profiles}
                       loadingProfiles={loadingProfiles}
+                      vouchers={vouchers}
                       disabled={!!pending}
                       onCancel={() =>
                         setMessages((previous) => previous.filter((item) => item.id !== message.id))
@@ -329,6 +346,27 @@ export default function AiBookingAgentWidget({ onClose, expanded = false, onTogg
                         if (chosenProfileId) setSelectedProfileId(chosenProfileId)
                         setMessages((previous) => previous.filter((item) => item.id !== message.id))
                         void send(queryMessage)
+                      }}
+                      onDirectConfirm={({ proposal: directProposal, profileId: chosenProfileId, voucherCode, discountAmount }) => {
+                        setSelectedProfileId(chosenProfileId)
+                        setMessages((previous) => [
+                          ...previous.filter((item) => item.id !== message.id),
+                          {
+                            id: crypto.randomUUID(),
+                            sender: "agent" as const,
+                            text: "Đây là lịch khám đề xuất của bạn. Vui lòng kiểm tra lại thông tin trước khi xác nhận thanh toán:",
+                            proposalProfileId: chosenProfileId,
+                            proposalVoucherCode: voucherCode,
+                            proposalDiscountAmount: discountAmount,
+                            directDraft: true,
+                            response: {
+                              sessionId: session.current || "direct",
+                              message: "Đây là lịch khám đề xuất của bạn. Vui lòng kiểm tra lại thông tin trước khi xác nhận thanh toán:",
+                              step: "PROPOSED" as const,
+                              proposal: directProposal,
+                            },
+                          },
+                        ].slice(-MAX_CHAT_MESSAGES))
                       }}
                     />
                   )}
@@ -436,48 +474,116 @@ export default function AiBookingAgentWidget({ onClose, expanded = false, onTogg
                   )}
 
                   {proposal && (
-                    <div className="mt-4">
+                    <div className="mt-4 w-full max-w-md">
                       <AppointmentSummaryCard
                         title="Lịch khám đề xuất"
                         serviceName={proposal.packageName || proposal.specialtyName || 'Khám theo bác sĩ'}
                         amount={proposal.fee} paymentLabel="Phí khám dự kiến"
                         date={proposal.date} startTime={proposal.startTime} endTime={proposal.endTime}
                         branchName={proposal.branchName}
-                        actions={(
-                          <AiDraftProposalConfirm
-                            proposal={proposal}
-                            initialProfileId={selectedProfileId}
-                            profiles={profiles}
-                            loadingProfiles={loadingProfiles}
-                            disabled={!!pending}
-                            onClose={onClose}
-                            onPaymentConfirmed={(appointmentId, orderCode) => {
-                              const confirmedMsgId = `paid-${appointmentId}`
-                              const serviceLabel = proposal.packageName || proposal.specialtyName || 'Khám theo bác sĩ'
-                              setMessages((previous) => {
-                                if (previous.some((item) => item.id === confirmedMsgId)) return previous
-                                return [
-                                  ...previous,
-                                  {
-                                    id: confirmedMsgId,
-                                    sender: "agent" as const,
-                                    text: `Thanh toán thành công! Lịch khám **${serviceLabel}** ngày **${proposal.date}** (${proposal.startTime}–${proposal.endTime}) tại **${proposal.branchName}** đã được xác nhận. Mã đơn: **${orderCode}**.`,
-                                  },
-                                ].slice(-MAX_CHAT_MESSAGES)
-                              })
-                            }}
-                          />
-                        )}
-                        details={<dl className="space-y-1">
-                          <div className="flex flex-wrap gap-x-1"><dt>Bác sĩ:</dt><dd>{proposal.doctorName}</dd></div>
-                          <div className="flex flex-wrap gap-x-1"><dt>Hình thức:</dt><dd>{bookingMethodLabels[proposal.bookingMethodCode]}</dd></div>
-                          <div><dt className="sr-only">Trạng thái đề xuất</dt><dd>Lịch chưa được giữ chỗ. Bạn chọn hồ sơ và xác nhận để tiếp tục.</dd></div>
-                        </dl>}
                       >
-                        {message.id !== latestAgent && <p className="text-xs text-slate-500">Đề xuất trước đó · Giá và khung giờ sẽ được kiểm tra lại khi đặt.</p>}
+                        <AiDraftProposalConfirm
+                          proposal={proposal}
+                          initialProfileId={message.proposalProfileId || selectedProfileId}
+                          initialVoucherCode={message.proposalVoucherCode}
+                          initialDiscountAmount={message.proposalDiscountAmount}
+                          hideSelectionFields={message.directDraft}
+                          profiles={profiles}
+                          loadingProfiles={loadingProfiles}
+                          vouchers={vouchers}
+                          disabled={!!pending}
+                          onClose={onClose}
+                          onPaymentConfirmed={(appointmentId, orderCode, transferAmount) => {
+                            const confirmedMsgId = `paid-${appointmentId}`
+                            const serviceLabel = proposal.packageName || proposal.specialtyName || 'Khám theo bác sĩ'
+                            setMessages((previous) => {
+                              if (previous.some((item) => item.id === confirmedMsgId)) return previous
+                              return [
+                                ...previous,
+                                {
+                                  id: confirmedMsgId,
+                                  sender: "agent" as const,
+                                  text: "Thanh toán thành công! Lịch khám của bạn đã được xác nhận.",
+                                  confirmedReceipt: {
+                                    appointmentId,
+                                    orderCode,
+                                    serviceName: serviceLabel,
+                                    date: proposal.date,
+                                    startTime: proposal.startTime,
+                                    endTime: proposal.endTime,
+                                    branchName: proposal.branchName,
+                                    transferAmount,
+                                  },
+                                },
+                              ].slice(-MAX_CHAT_MESSAGES)
+                            })
+                          }}
+                        />
+                        {!message.directDraft && message.id !== latestAgent && <p className="mt-3 text-xs text-slate-500">Đề xuất trước đó · Giá và khung giờ sẽ được kiểm tra lại khi đặt.</p>}
                       </AppointmentSummaryCard>
                     </div>
                   )}
+
+                  {message.confirmedReceipt && (() => {
+                    const receipt = message.confirmedReceipt
+                    const formattedDate = receipt.date
+                      ? receipt.date.slice(0, 10).split("-").reverse().join("/")
+                      : "Chưa xác định"
+                    return (
+                      <div className="mt-2.5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+                        <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-3.5 py-2.5">
+                          <div className="flex items-center gap-1.5">
+                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                            <span className="text-xs font-bold text-slate-900">Đặt lịch thành công</span>
+                          </div>
+                          <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                            Đã thanh toán
+                          </span>
+                        </div>
+
+                        <div className="space-y-2.5 p-3.5">
+                          <p className="text-sm font-bold text-slate-900">{receipt.serviceName}</p>
+
+                          <div className="grid grid-cols-1 gap-1.5 text-xs text-slate-600 sm:grid-cols-2">
+                            <div className="flex items-center gap-1.5">
+                              <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                              <span className="tabular-nums font-medium text-slate-800">{formattedDate}</span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <Clock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                              <span className="tabular-nums font-medium text-slate-800">
+                                {receipt.startTime}{receipt.endTime ? `–${receipt.endTime}` : ""}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 sm:col-span-2">
+                              <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                              <span className="font-medium text-slate-800">{receipt.branchName}</span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-2">
+                            <div className="min-w-0">
+                              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Mã đơn</p>
+                              <p className="truncate font-mono text-[11px] font-medium text-slate-700">{receipt.orderCode}</p>
+                            </div>
+                            <div className="shrink-0 text-right">
+                              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Đã thanh toán</p>
+                              <p className="text-xs font-bold text-emerald-700 tabular-nums">{money(receipt.transferAmount)}</p>
+                            </div>
+                          </div>
+
+                          <Link
+                            href="/profile/appointments"
+                            onClick={onClose}
+                            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white transition hover:bg-slate-800"
+                          >
+                            Xem lịch hẹn &amp; Phiếu khám
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+                        </div>
+                      </div>
+                    )
+                  })()}
 
                 </div>
               )

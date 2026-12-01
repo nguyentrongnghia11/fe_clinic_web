@@ -2,15 +2,17 @@
 
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { Calendar, Clock, Loader2, MapPin, UserCheck, X } from "lucide-react"
+import { Calendar, Clock, Loader2, MapPin, Ticket, UserCheck, X } from "lucide-react"
 import { useAuth } from "@/context/AuthContext"
 import {
+  getAvailableVouchers,
   getBookingInit,
   getBookingSlots,
   getPatientProfiles,
+  validateVoucher,
 } from "../../booking/services/bookingService"
-import type { BookingPreferences, CalculatedSlot, PatientProfile } from "../../booking/models/booking.model"
-import type { DoctorCardRecommendation, PackageCardRecommendation } from "../models/aiAssistant.model"
+import type { BookingPreferences, CalculatedSlot, PatientProfile, VoucherItem } from "../../booking/models/booking.model"
+import type { AiAgentBookingProposal, DoctorCardRecommendation, PackageCardRecommendation } from "../models/aiAssistant.model"
 
 export type InChatBookingTarget =
   | { type: "package"; pkg: PackageCardRecommendation; preferences?: BookingPreferences }
@@ -20,9 +22,16 @@ export interface AiInChatBookingFormProps {
   target: InChatBookingTarget
   profiles?: PatientProfile[]
   loadingProfiles?: boolean
+  vouchers?: VoucherItem[]
   disabled?: boolean
   onCancel: () => void
   onSubmit: (queryMessage: string, selectedProfileId?: string) => void
+  onDirectConfirm?: (payload: {
+    proposal: AiAgentBookingProposal
+    profileId: string
+    voucherCode?: string
+    discountAmount?: number
+  }) => void
 }
 
 const PACKAGE_METHODS = [
@@ -35,6 +44,8 @@ const DOCTOR_METHODS = [
   { code: "ONLINE_CONSULTATION", label: "Tư vấn trực tuyến" },
 ]
 
+const money = (value: number) => value.toLocaleString("vi-VN", { style: "currency", currency: "VND" })
+
 const formatTodayOffset = (offsetDays: number): string => {
   const date = new Date(Date.now() + offsetDays * 86_400_000)
   return date.toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" })
@@ -44,9 +55,11 @@ export default function AiInChatBookingForm({
   target,
   profiles: profilesProp,
   loadingProfiles: loadingProfilesProp,
+  vouchers: vouchersProp,
   disabled = false,
   onCancel,
   onSubmit,
+  onDirectConfirm,
 }: AiInChatBookingFormProps) {
   const { isAuthenticated } = useAuth()
   const today = useMemo(() => formatTodayOffset(0), [])
@@ -91,6 +104,13 @@ export default function AiInChatBookingForm({
   const profiles = profilesProp ?? localProfiles
   const loadingProfiles = loadingProfilesProp ?? localLoadingProfiles
 
+  const [localVouchers, setLocalVouchers] = useState<VoucherItem[]>([])
+  const vouchers = vouchersProp ?? localVouchers
+  const [selectedVoucherCode, setSelectedVoucherCode] = useState("")
+  const [discountAmount, setDiscountAmount] = useState(0)
+  const [validatingVoucher, setValidatingVoucher] = useState(false)
+  const [voucherError, setVoucherError] = useState<string | null>(null)
+
   useEffect(() => {
     if (initialBranches.length > 0) return
     let active = true
@@ -118,6 +138,17 @@ export default function AiInChatBookingForm({
       .finally(() => { if (active) setLocalLoadingProfiles(false) })
     return () => { active = false }
   }, [isAuthenticated, profilesProp])
+
+  useEffect(() => {
+    if (vouchersProp !== undefined || !isAuthenticated) return
+    let active = true
+    void getAvailableVouchers()
+      .then((list) => {
+        if (active && Array.isArray(list)) setLocalVouchers(list)
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [isAuthenticated, vouchersProp])
 
   useEffect(() => {
     if (profiles.length === 0) return
@@ -149,7 +180,15 @@ export default function AiInChatBookingForm({
         if (!active) return
         const available = (res?.slots || []).filter((s) => !s.isFull)
         setSlots(available)
-        if (available.length > 0) setSelectedStartTime(available[0].startTime)
+        if (available.length > 0) {
+          const prefTime = target.preferences?.startTime
+          const prefPeriod = target.preferences?.period
+          const matched =
+            (prefTime && available.find((s) => s.startTime === prefTime)) ||
+            (prefPeriod && available.find((s) => s.period === prefPeriod)) ||
+            available[0]
+          setSelectedStartTime(matched.startTime)
+        }
       })
       .catch(() => {
         if (!active) return
@@ -161,10 +200,96 @@ export default function AiInChatBookingForm({
 
   const selectedBranch = branches.find((b) => b.id === branchId)
   const selectedMethod = methodOptions.find((m) => m.code === methodCode)
+  const selectedSlot = useMemo(
+    () => slots.find((s) => s.startTime === selectedStartTime),
+    [slots, selectedStartTime],
+  )
+  const targetFee = useMemo(() => {
+    if (target.type === "package") return Number(target.pkg.price ?? 0)
+    const slotDoctor =
+      selectedSlot?.doctors.find((d) => String(d.doctorId) === String(target.doctor.id)) ||
+      selectedSlot?.doctors[0]
+    if (methodCode === "ONLINE_CONSULTATION") {
+      return Number(slotDoctor?.onlineConsultationFee ?? target.doctor.consultationFee ?? 0)
+    }
+    return Number(slotDoctor?.consultationFee ?? target.doctor.consultationFee ?? 0)
+  }, [target, selectedSlot, methodCode])
+
+  const handleVoucherChange = async (code: string) => {
+    setSelectedVoucherCode(code)
+    setVoucherError(null)
+    if (!code) {
+      setDiscountAmount(0)
+      return
+    }
+    setValidatingVoucher(true)
+    try {
+      const res = await validateVoucher(code, targetFee)
+      if (!res?.valid) {
+        setDiscountAmount(0)
+        setVoucherError(res?.message || "Mã giảm giá chưa đủ điều kiện áp dụng.")
+        return
+      }
+      setDiscountAmount(Number(res.discountAmount || 0))
+    } catch (err: any) {
+      setDiscountAmount(0)
+      const msg = err?.response?.data?.message || err?.message || "Không thể kiểm tra mã giảm giá."
+      setVoucherError(Array.isArray(msg) ? msg.join(". ") : String(msg))
+    } finally {
+      setValidatingVoucher(false)
+    }
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!selectedBranch || !selectedMethod || !selectedDate) return
+
+    if (onDirectConfirm && selectedSlot && profileId) {
+      const slotDoctor =
+        target.type === "doctor"
+          ? selectedSlot.doctors.find((d) => String(d.doctorId) === String(target.doctor.id)) || selectedSlot.doctors[0]
+          : selectedSlot.doctors[0]
+      const slotId =
+        target.type === "doctor"
+          ? slotDoctor?.slotId || selectedSlot.representativeSlotId || selectedSlot.receptionSlotId || ""
+          : selectedSlot.representativeSlotId || slotDoctor?.slotId || selectedSlot.receptionSlotId || ""
+
+      if (slotId) {
+        const proposal: AiAgentBookingProposal = {
+          id: `direct-${Date.now()}`,
+          expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+          bookingMethodCode: selectedMethod.code,
+          slotId: String(slotId),
+          ...(target.type === "package"
+            ? {
+                servicePackageId: String(target.pkg.id),
+                packageName: target.pkg.name,
+                ...(target.pkg.specialtyId ? { specialtyId: String(target.pkg.specialtyId) } : {}),
+                doctorId: slotDoctor ? String(slotDoctor.doctorId) : "",
+                doctorName: slotDoctor?.doctorName || "Bác sĩ trực chuyên khoa",
+                specialtyName: target.pkg.name,
+              }
+            : {
+                doctorId: String(target.doctor.id),
+                doctorName: target.doctor.fullName,
+                specialtyName: target.doctor.specialtyName,
+              }),
+          branchId: selectedBranch.id,
+          branchName: selectedBranch.name,
+          date: selectedDate,
+          startTime: selectedSlot.startTime,
+          endTime: selectedSlot.endTime,
+          fee: targetFee,
+        }
+        onDirectConfirm({
+          proposal,
+          profileId,
+          voucherCode: selectedVoucherCode && !voucherError ? selectedVoucherCode : undefined,
+          discountAmount: selectedVoucherCode && !voucherError ? discountAmount : 0,
+        })
+        return
+      }
+    }
 
     const serviceText = target.type === "doctor"
       ? `bác sĩ ${target.doctor.fullName}`
@@ -183,7 +308,7 @@ export default function AiInChatBookingForm({
       className="mt-2.5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs"
     >
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-3.5 py-2.5">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-200/70 bg-[#28a745]/[0.06] px-3.5 py-2.5">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="truncate text-xs font-bold text-slate-900">
@@ -287,7 +412,14 @@ export default function AiInChatBookingForm({
                   <button
                     key={m.code}
                     type="button"
-                    onClick={() => setMethodCode(m.code)}
+                    onClick={() => {
+                      setMethodCode(m.code)
+                      if (selectedVoucherCode) {
+                        setSelectedVoucherCode("")
+                        setDiscountAmount(0)
+                        setVoucherError(null)
+                      }
+                    }}
                     className={`rounded-md px-2 py-1.5 text-[11px] font-medium transition cursor-pointer ${
                       active
                         ? "bg-white font-semibold text-slate-900 shadow-2xs"
@@ -387,13 +519,75 @@ export default function AiInChatBookingForm({
           )}
         </div>
 
-        <button
-          type="submit"
-          disabled={disabled || !selectedBranch || !selectedDate || loadingSlots || slots.length === 0 || !selectedStartTime}
-          className="h-9 w-full rounded-lg bg-slate-900 px-4 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
-        >
-          Tạo phiếu khám nháp
-        </button>
+        {/* Mã giảm giá (Voucher) */}
+        {isAuthenticated && vouchers.length > 0 && (
+          <div className="space-y-1.5">
+            <label className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-slate-600">
+              <Ticket className="h-3 w-3 text-slate-500" />
+              Mã giảm giá (Voucher)
+            </label>
+            <select
+              value={selectedVoucherCode}
+              onChange={(e) => void handleVoucherChange(e.target.value)}
+              disabled={disabled || validatingVoucher}
+              className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 outline-none transition focus:border-slate-900 disabled:bg-slate-50"
+            >
+              <option value="">Không áp dụng mã giảm giá</option>
+              {vouchers.map((v) => {
+                const label = v.discountType === "PERCENTAGE"
+                  ? `Giảm ${v.discountValue}%${v.maxDiscount ? ` (tối đa ${money(v.maxDiscount)})` : ""}`
+                  : `Giảm ${money(v.discountValue)}`
+                return (
+                  <option key={v.id} value={v.code}>
+                    {v.code} — {v.name} ({label})
+                  </option>
+                )
+              })}
+            </select>
+            {validatingVoucher && (
+              <p className="flex items-center gap-1 text-[11px] text-slate-500">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                Đang kiểm tra điều kiện voucher...
+              </p>
+            )}
+            {voucherError && (
+              <p className="text-[11px] font-medium text-rose-600">{voucherError}</p>
+            )}
+            {selectedVoucherCode && !voucherError && discountAmount > 0 && (
+              <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px]">
+                <span className="text-slate-600">Giảm {money(discountAmount)}</span>
+                <span className="font-bold text-slate-900 tabular-nums">
+                  Tạm tính: {money(Math.max(0, targetFee - discountAmount))}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {onDirectConfirm && !isAuthenticated ? (
+          <Link
+            href="/login"
+            className="flex h-9 w-full items-center justify-center rounded-lg bg-[var(--color-brand-dark)] px-4 text-xs font-semibold text-white transition hover:brightness-90"
+          >
+            Đăng nhập để đặt lịch
+          </Link>
+        ) : (
+          <button
+            type="submit"
+            disabled={
+              disabled ||
+              !selectedBranch ||
+              !selectedDate ||
+              loadingSlots ||
+              slots.length === 0 ||
+              !selectedStartTime ||
+              (!!onDirectConfirm && (!profileId || validatingVoucher || !!voucherError))
+            }
+            className="h-9 w-full rounded-lg bg-slate-900 px-4 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+          >
+            Tiếp tục đặt lịch
+          </button>
+        )}
       </div>
     </form>
   )
