@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 
 import { BarcodeFormat, QRCodeWriter } from "@zxing/library";
 import { CalendarPlus, Download, AlertTriangle, X, RotateCcw, CreditCard, CheckCircle2, Loader2, Video } from "lucide-react";
-import { getCheckInPassAction, getMyAppointmentsAction, getGoogleCalendarUrlAction, downloadIcsAction, cancelMyAppointmentAction, getBanksAction, lookupBankAccountAction } from "@/modules/client/booking/actions/booking.actions";
+import { getCheckInPassAction, getMyAppointmentsAction, getGoogleCalendarUrlAction, downloadIcsAction, cancelMyAppointmentAction, getBanksAction, lookupBankAccountAction, createPayosPaymentAction } from "@/modules/client/booking/actions/booking.actions";
 import type { CheckInPass, MyAppointment } from "@/modules/client/booking/models/booking.model";
 import { getDoctorSlug, getBranchSlug } from "@/common/utils/slug";
 import { isAuthenticationError } from "@/modules/client/booking/utils/bookingHelpers";
@@ -45,10 +45,33 @@ export function ProfileAppointments() {
   const [filter, setFilter] = useState<"all" | "upcoming" | "history">("all");
   const [pass, setPass] = useState<CheckInPass | null>(null);
   const [passLoading, setPassLoading] = useState("");
+  const [payingId, setPayingId] = useState("");
   const [cancelModalItem, setCancelModalItem] = useState<MyAppointment | null>(null);
   const [rescheduleModalItem, setRescheduleModalItem] = useState<MyAppointment | null>(null);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const router = useRouter();
+
+  const handleContinuePayment = async (item: MyAppointment) => {
+    if (payingId) return;
+    setPayingId(item.id);
+    setError("");
+    try {
+      const res = await createPayosPaymentAction(item.id, item.totalAmount);
+      if (!res.success) {
+        setError(res.error || "Không thể tạo liên kết thanh toán. Vui lòng thử lại.");
+        return;
+      }
+      if (res.data?.checkoutUrl) {
+        window.location.assign(res.data.checkoutUrl);
+      } else {
+        setError("PayOS chưa trả về liên kết thanh toán. Vui lòng thử lại.");
+      }
+    } catch {
+      setError("Không thể kết nối cổng thanh toán. Vui lòng thử lại.");
+    } finally {
+      setPayingId("");
+    }
+  };
 
   // Tạo URL đặt lại lịch từ thông tin lịch đã hủy
   const buildRebookUrl = (item: MyAppointment): string => {
@@ -240,7 +263,15 @@ export function ProfileAppointments() {
                     {passLoading === item.id ? "Đang tải..." : "Xem phiếu khám"}
                   </button>
                 ) : item.status === 'HOLD' ? (
-                  <Link href={`/thanh-toan/ket-qua?appointmentId=${item.id}`} className="inline-flex h-8 w-full items-center justify-center rounded-lg bg-[#28a745] px-3.5 text-xs font-medium text-white transition hover:brightness-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28a745]">Kiểm tra thanh toán</Link>
+                  <button
+                    type="button"
+                    disabled={payingId === item.id}
+                    onClick={() => void handleContinuePayment(item)}
+                    className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#28a745] px-3.5 text-xs font-medium text-white transition hover:brightness-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28a745] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {payingId === item.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    {payingId === item.id ? "Đang chuyển..." : "Tiếp tục thanh toán"}
+                  </button>
                 ) : ['CANCELLED', 'EXPIRED'].includes(item.status) ? (
                   <button type="button" onClick={() => router.push(buildRebookUrl(item))} className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-blue-100 px-3.5 text-xs font-medium text-blue-800 transition-colors hover:bg-blue-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
                     <RotateCcw aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />Đặt lại lịch

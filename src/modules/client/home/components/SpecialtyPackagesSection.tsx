@@ -63,6 +63,7 @@ export default function SpecialtyPackagesSection({
                     title={pkg.name}
                     description={pkg.description || "Gói khám và tư vấn chuyên khoa toàn diện"}
                     price={pkg.price}
+                    image={pkg.imageUrl || undefined}
                     href={`/dat-lich?type=specialty&branch=${branchSlug}&specialty=${specialtySlug}&service=${serviceSlug}`}
                     detailHref={`/dich-vu/${serviceSlug}`}
                   />

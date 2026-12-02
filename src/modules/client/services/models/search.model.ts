@@ -2,6 +2,7 @@ export interface SearchPackageItem {
   id: string;
   code: string;
   name: string;
+  imageUrl?: string | null;
   price: number;
   durationMin?: number;
   specialtyName: string;

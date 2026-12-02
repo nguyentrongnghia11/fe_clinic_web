@@ -71,6 +71,7 @@ export default function ExploreHealthPackagesSection({
                         : "Gói khám sức khỏe toàn diện")
                     }
                     price={pkg.price}
+                    image={pkg.imageUrl || undefined}
                     href={bookingHref}
                     actionLabel="Đặt khám ngay"
                     detailHref={`/dich-vu/${packageSlug}`}

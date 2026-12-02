@@ -69,6 +69,7 @@ export type HealthPackage = {
   code: string
   slug?: string | null
   name: string
+  imageUrl?: string | null
   description?: string | null
   price: number | string
   bookingMethod?: { id: string; code: string; name: string } | null
@@ -103,6 +104,7 @@ export type SpecialtyPackage = {
   code: string
   slug?: string | null
   name: string
+  imageUrl?: string | null
   description?: string | null
   price: number | string
   durationMin: number
@@ -117,7 +119,7 @@ export type NavigationData = {
 }
 
 export type FeaturedPackage = Pick<HealthPackage,
-  'id' | 'code' | 'slug' | 'name' | 'description' | 'price' | 'branchId' | 'branchSlug'
+  'id' | 'code' | 'slug' | 'name' | 'imageUrl' | 'description' | 'price' | 'branchId' | 'branchSlug'
 > & {
   viewCount: number
   specialty?: Specialty | null

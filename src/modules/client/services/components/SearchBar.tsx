@@ -62,9 +62,12 @@ export default function SearchBar({
   const executionRef = useRef<{ key: string } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const branchRef = useRef(selectedBranchId);
+
+
   useEffect(() => {
     if (!isInitializing && query.trim().length >= 2) void executeSearch(query);
   }, [isInitializing]);
+
   const resetSearch = () => {
     abortRef.current?.abort();
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -76,6 +79,7 @@ export default function SearchBar({
     abortRef.current?.abort();
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
   }, []);
+
   useEffect(() => {
     if (branchRef.current === selectedBranchId) return;
     branchRef.current = selectedBranchId;
@@ -334,7 +338,7 @@ export default function SearchBar({
                   >
                     <div className="w-11 h-11 shrink-0 rounded-lg border border-slate-200 bg-slate-100 overflow-hidden">
                       <img
-                        src={getPackageThumbnail(pkg.name, pkg.specialtyName)}
+                        src={pkg.imageUrl || getPackageThumbnail(pkg.name, pkg.specialtyName)}
                         alt={pkg.name}
                         className="w-full h-full object-cover"
                         onError={(e) => { (e.currentTarget as HTMLImageElement).src = "/imgs/package-cover.jpg"; }}

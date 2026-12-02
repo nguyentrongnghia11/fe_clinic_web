@@ -540,6 +540,7 @@ const ServicesClient = () => {
                               : "Gói khám sức khỏe toàn diện")
                           }
                           price={pkg.price}
+                          image={pkg.imageUrl || undefined}
                           href={bookingHref}
                           detailHref={`/dich-vu/${packageSlug}`}
                           actionLabel="Đặt khám ngay"
