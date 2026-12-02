@@ -58,6 +58,7 @@ export default function StepRecommendations({
                   href={`/dat-lich?type=health-package&package=${slugOrId}`}
                   detailHref={`/dich-vu/${slugOrId}`}
                   actionLabel="Đặt khám"
+                  expandDescription
                 />
               );
             })}

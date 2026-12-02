@@ -11,6 +11,7 @@ type ServicePackageCardProps = {
   actionLabel?: string
   image?: string
   buttonVariant?: ButtonVariant
+  expandDescription?: boolean
   onClick?: () => void
 }
 
@@ -38,6 +39,7 @@ export default function ServicePackageCard({
   actionLabel = 'Đặt khám ngay',
   image,
   buttonVariant = 'primary',
+  expandDescription = false,
   onClick,
 }: ServicePackageCardProps) {
   const formattedPrice = Number(price).toLocaleString('vi-VN') + 'đ'
@@ -84,7 +86,12 @@ export default function ServicePackageCard({
               {title}
             </h3>
           )}
-          <p className="mt-1 sm:mt-1.5 text-xs text-slate-500 line-clamp-1 sm:line-clamp-2 leading-relaxed">
+          <p
+            title={description}
+            className={`mt-1 sm:mt-1.5 text-xs text-slate-500 leading-relaxed ${
+              expandDescription ? '' : 'line-clamp-1 sm:line-clamp-2'
+            }`}
+          >
             {description}
           </p>
         </div>

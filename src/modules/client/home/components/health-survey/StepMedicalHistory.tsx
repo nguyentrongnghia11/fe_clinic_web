@@ -112,17 +112,17 @@ export default function StepMedicalHistory({
   onChangeFamilyHistory,
 }: StepMedicalHistoryProps) {
   return (
-    <div className="space-y-6">
-      <div className="space-y-2.5">
+    <div className="space-y-4">
+      <div className="space-y-2">
         <label className="block text-sm font-bold text-slate-900">
           Tiền sử bệnh nền / Mạn tính
         </label>
         <textarea
-          rows={2}
+          rows={1}
           value={medicalHistory}
           onChange={(e) => onChangeMedicalHistory(e.target.value)}
           placeholder="VD: Tăng huyết áp, Đái tháo đường, hoặc chọn nhanh bên dưới..."
-          className="w-full rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-400"
         />
         <SuggestionChips
           items={MEDICAL_SUGGESTIONS}
@@ -131,16 +131,16 @@ export default function StepMedicalHistory({
         />
       </div>
 
-      <div className="space-y-2.5 border-t border-slate-100 pt-5">
+      <div className="space-y-2 border-t border-slate-100 pt-4">
         <label className="block text-sm font-bold text-slate-900">
           Dị ứng thuốc / Thực phẩm
         </label>
         <textarea
-          rows={2}
+          rows={1}
           value={allergies}
           onChange={(e) => onChangeAllergies(e.target.value)}
           placeholder="VD: Penicillin, Hải sản..."
-          className="w-full rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-400"
         />
         <SuggestionChips
           items={ALLERGY_SUGGESTIONS}
@@ -149,16 +149,16 @@ export default function StepMedicalHistory({
         />
       </div>
 
-      <div className="space-y-2.5 border-t border-slate-100 pt-5">
+      <div className="space-y-2 border-t border-slate-100 pt-4">
         <label className="block text-sm font-bold text-slate-900">
           Tiền sử bệnh gia đình
         </label>
         <textarea
-          rows={2}
+          rows={1}
           value={familyHistory}
           onChange={(e) => onChangeFamilyHistory(e.target.value)}
           placeholder="VD: Bố/mẹ có tiền sử tăng huyết áp, đái tháo đường..."
-          className="w-full rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-900 outline-none transition focus:border-slate-400"
+          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-400"
         />
         <SuggestionChips
           items={FAMILY_SUGGESTIONS}

@@ -34,9 +34,9 @@ export default function StepBodyMetrics({
   onSelectBloodGroup,
 }: StepBodyMetricsProps) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-2.5 flex items-center justify-between">
           <h2 className="text-sm font-bold text-slate-900">Chọn hồ sơ khám bệnh</h2>
           <Link
             href="/profile/records"
@@ -98,7 +98,7 @@ export default function StepBodyMetrics({
         )}
       </div>
 
-      <div className="space-y-4 border-t border-slate-100 pt-5">
+      <div className="space-y-3 border-t border-slate-100 pt-4">
         <h2 className="text-sm font-bold text-slate-900">Chỉ số cơ thể</h2>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

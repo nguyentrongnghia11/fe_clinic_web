@@ -136,7 +136,7 @@ export default function StepLifestyle({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {[
         {
           title: "Thói quen hút thuốc",
