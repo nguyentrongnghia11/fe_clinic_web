@@ -141,7 +141,7 @@ export default function Profile() {
           />
           <Action
             href="/profile/records"
-            title="Hồ sơ bệnh án"
+            title="Hồ sơ khám bệnh"
             description="Xem lịch sử khám và chẩn đoán"
           />
           <Action

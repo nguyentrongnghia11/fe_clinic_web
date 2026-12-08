@@ -40,7 +40,6 @@ const LoginForm = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
   e.preventDefault();
-  setFormMessage(null);
 
   const account = email.trim();
 
@@ -146,7 +145,7 @@ const LoginForm = () => {
               <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-20 w-auto object-contain" />
             </div>
 
-            <div className="mb-6">
+            <div className="mb-3">
               <h1 className="text-xl lg:text-2xl font-bold text-neutral-800 mb-1 tracking-tight">
                 Đăng nhập
               </h1>
@@ -155,12 +154,12 @@ const LoginForm = () => {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} method="post" action="#" className="space-y-4">
+            <div className="min-h-[40px] flex items-center mb-3">
               {formMessage && (
                 <div
                   role={formMessage.type === "error" ? "alert" : "status"}
                   aria-live="polite"
-                  className={`rounded-md border px-3 py-2 text-xs font-medium ${formMessage.type === "error"
+                  className={`w-full rounded-md border px-3 py-2 text-xs font-medium transition-opacity duration-150 ${isLoggingIn ? "opacity-50" : "opacity-100"} ${formMessage.type === "error"
                     ? "border-red-200 bg-red-50 text-red-700"
                     : "border-green-200 bg-green-50 text-green-700"
                     }`}
@@ -168,6 +167,9 @@ const LoginForm = () => {
                   {formMessage.text}
                 </div>
               )}
+            </div>
+
+            <form onSubmit={handleSubmit} method="post" action="#" className="space-y-4">
 
               {/* Email */}
               <div>

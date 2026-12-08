@@ -52,7 +52,7 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
 
   const patientLinks = [
     { href: "/profile/appointments", label: "Quản lý lịch khám", icon: Calendar },
-    { href: "/profile/records", label: "Hồ sơ bệnh án", icon: FileText },
+    { href: "/profile/records", label: "Hồ sơ khám bệnh", icon: FileText },
     { href: "/profile/edit", label: "Chỉnh sửa thông tin", icon: UserCog },
     { href: "/profile/change-password", label: "Đổi mật khẩu", icon: Key },
     { href: "/profile/transactions", label: "Lịch sử giao dịch", icon: CreditCard },

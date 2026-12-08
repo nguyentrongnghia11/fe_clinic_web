@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isAuthenticationError } from "@/modules/client/booking/utils/bookingHelpers";
-import { getPatientProfilesAction, getMedicalRecordAction } from "@/modules/client/booking/actions/booking.actions";
+import { getPatientProfilesAction, getMedicalRecordAction, deletePatientProfileAction } from "@/modules/client/booking/actions/booking.actions";
 import type { PatientProfile } from "@/modules/client/booking/models/booking.model";
 import { HEALTH_OPTIONS } from "@/modules/client/booking/models/profile-health.model";
 import {
@@ -13,6 +13,8 @@ import {
   Stethoscope,
   AlertCircle,
   Activity,
+  Trash2,
+  Loader2,
 } from "lucide-react";
 
 interface MedicalRecord {
@@ -55,6 +57,7 @@ export function ProfileMedicalRecords() {
   const [selectedProfileId, setSelectedProfileId] = useState<string>("");
   const [medicalRecord, setMedicalRecord] = useState<MedicalRecord | null>(null);
   const [loadingProfiles, setLoadingProfiles] = useState(true);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const profilesFetchedRef = useRef(false);
@@ -135,6 +138,29 @@ export function ProfileMedicalRecords() {
     setSelectedProfileId(id);
   };
 
+  const handleDeleteProfile = async (profile: PatientProfile) => {
+    if (profile.isMainProfile || deletingId) return;
+    if (!window.confirm(`Bạn có chắc muốn xóa hồ sơ "${profile.fullName}"?`)) return;
+    setDeletingId(profile.id);
+    setError("");
+    try {
+      const result = await deletePatientProfileAction(profile.id);
+      if (!result.success) {
+        setError(result.error || "Không thể xóa hồ sơ khám bệnh.");
+        return;
+      }
+      const nextProfiles = profiles.filter((p) => p.id !== profile.id);
+      setProfiles(nextProfiles);
+      setMedicalRecord(null);
+      const nextMain = nextProfiles.find((p) => p.isMainProfile) || nextProfiles[0];
+      setSelectedProfileId(nextMain?.id || "");
+    } catch {
+      setError("Không thể xóa hồ sơ khám bệnh.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const activeProfile = profiles.find((p) => p.id === selectedProfileId);
   const currentProfile = medicalRecord?.profile || activeProfile;
   const relationshipLabels: Record<string, string> = { SELF: 'Bản thân', SPOUSE: 'Vợ / Chồng', CHILD: 'Con', PARENT: 'Cha / Mẹ', OTHER: 'Người thân' };
@@ -198,7 +224,7 @@ export function ProfileMedicalRecords() {
           <User className="mx-auto w-12 h-12 text-slate-300 mb-3" />
           <h3 className="font-bold text-slate-900 text-lg">Chưa có hồ sơ bệnh nhân</h3>
           <p className="mt-1 text-sm text-slate-500">
-            Vui lòng tạo hồ sơ bệnh nhân hoặc hoàn tất buổi khám đầu tiên để hệ thống khởi tạo hồ sơ bệnh án.
+            Vui lòng tạo hồ sơ bệnh nhân hoặc hoàn tất buổi khám đầu tiên để hệ thống khởi tạo hồ sơ khám bệnh.
           </p>
           <Link
             href="/dat-lich"
@@ -245,6 +271,23 @@ export function ProfileMedicalRecords() {
                 <p>
                   Giới tính: <strong className="text-white">{genderLabel(currentProfile?.gender)}</strong>
                 </p>
+                {currentProfile && !currentProfile.isMainProfile && (
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      disabled={deletingId === currentProfile.id}
+                      onClick={() => void handleDeleteProfile(currentProfile)}
+                      className="inline-flex items-center gap-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3 py-1.5 text-xs font-semibold transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                      {deletingId === currentProfile.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-3.5 h-3.5" />
+                      )}
+                      <span>Xóa hồ sơ</span>
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 
