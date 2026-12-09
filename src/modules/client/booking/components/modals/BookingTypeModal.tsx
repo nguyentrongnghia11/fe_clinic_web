@@ -51,7 +51,7 @@ const METHOD_METAS: Record<string, {
         iconColor: "text-emerald-700 bg-emerald-50",
         image: "https://images.unsplash.com/photo-1532938911079-1b06ac7ceec7?auto=format&fit=crop&w=300&q=80",
         defaultHref: "/dat-lich?type=specialty",
-        ctaText: "Đặt khám trong giờ",
+        ctaText: "Đặt khám chuyên khoa",
     },
     CONSULTATION: {
         badge: "Chuyên gia",
@@ -113,7 +113,7 @@ const FALLBACK_OPTIONS: BookingOption[] = [
     {
         id: "specialty",
         code: "SPECIALTY_EXAM",
-        title: "Khám Trong Giờ",
+        title: "Khám Chuyên Khoa",
         desc: "Đặt lịch trong giờ hoạt động của phòng khám theo chuyên khoa phù hợp",
         ...METHOD_METAS.SPECIALTY_EXAM,
         href: METHOD_METAS.SPECIALTY_EXAM.defaultHref,
@@ -193,7 +193,7 @@ export default function BookingTypeModal() {
                     id: String(bm.id || bm.bookingMethodId || codeKey.toLowerCase()),
                     code: codeKey,
                     title: codeKey === "SPECIALTY_EXAM"
-                        ? "Khám Trong Giờ"
+                        ? "Khám Chuyên Khoa"
                         : codeKey === "AFTER_HOURS"
                             ? "Khám Ngoài Giờ"
                             : bm.displayName || bm.name || "Hình thức khám bệnh",

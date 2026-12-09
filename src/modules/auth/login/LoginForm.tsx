@@ -8,6 +8,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Mail, Lock, Eye, EyeOff, Loader2 } from "lucide-react";
 import { initiateGoogleLogin } from "../common/services/authService";
+import AuthBrandPanel from "../common/components/AuthBrandPanel";
 
 const LoginForm = () => {
   const [email, setEmail] = useState("");
@@ -40,7 +41,6 @@ const LoginForm = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
   e.preventDefault();
-  setFormMessage(null);
 
   const account = email.trim();
 
@@ -120,33 +120,31 @@ const LoginForm = () => {
         transition={{ duration: 0.4 }}
         className="w-full max-w-[850px] bg-white rounded-none md:rounded-lg shadow-none md:shadow-xl border-0 md:border md:border-neutral-200/80 overflow-hidden flex flex-col md:flex-row md:my-auto"
       >
-        {/* Left Side: Clean Natural Photo (Không ám xanh) */}
-        <div
-          className="hidden md:flex md:w-1/2 relative bg-neutral-100 bg-cover bg-center self-stretch"
-          style={{
-            backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuBoNc2luxMnnRcJNoZH89NqgxpnolVxAO2XLtPMwJXUdZhbMCJZIslE4I3_9e_gVSGWcGkwb-yB3X_FXK-SmXZANMvx15Kjv4S9uhOkngGICXNmbiZLe6MACLOhKWXtIhcO9_m32smyGVOpu5va4c4sfInsWo9icw7eThOWm-MmNKf40cAWbeY5Rr4XUEhocVCdULwcA9zsntwzX3Kmt7qiFkxvRH6GiCw2UB-sTIhthm7XznEe2g')"
-          }}
-        >
-          {/* Lớp phủ tối tự nhiên trong suốt, hoàn toàn không bị ám màu xanh */}
-          <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/85 via-neutral-900/30 to-transparent flex flex-col justify-end p-7 lg:p-9">
-            <div className="inline-flex items-center gap-2 bg-white/95 backdrop-blur-md px-3.5 py-2 rounded-lg mb-3 shadow-sm w-fit">
-              <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-9 w-auto object-contain" />
-            </div>
-            <p className="font-sans text-xs lg:text-sm text-neutral-200 leading-relaxed max-w-xs">
-              Hệ thống chăm sóc sức khỏe và đặt lịch khám thông minh, an toàn và hiệu quả hàng đầu.
-            </p>
-          </div>
-        </div>
+        {/* Left Side: Brand Panel */}
+        <AuthBrandPanel />
 
         {/* Right Side: Login Form */}
-        <div className="w-full md:w-1/2 px-6 pt-10 pb-8 md:p-9 flex flex-col justify-center bg-white self-stretch">
-          <div className="w-full max-w-[360px] mx-auto">
+        <div className="w-full md:w-1/2 px-6 pt-14 pb-8 md:px-9 md:pt-14 md:pb-9 flex flex-col justify-center bg-white self-stretch">
+          <div className="w-full max-w-[360px] mx-auto relative">
+            {formMessage && (
+              <div
+                role={formMessage.type === "error" ? "alert" : "status"}
+                aria-live="polite"
+                className={`absolute -top-11 left-0 right-0 rounded-md border px-3 py-1.5 text-xs font-medium transition-opacity duration-150 ${isLoggingIn ? "opacity-50" : "opacity-100"} ${formMessage.type === "error"
+                  ? "border-red-200 bg-red-50 text-red-700"
+                  : "border-green-200 bg-green-50 text-green-700"
+                  }`}
+              >
+                {formMessage.text}
+              </div>
+            )}
+
             {/* Mobile Branding */}
             <div className="md:hidden flex items-center justify-center mb-6">
               <img src="/imgs/logo/logo2.png" alt="VitaCare Logo" className="h-20 w-auto object-contain" />
             </div>
 
-            <div className="mb-6">
+            <div className="mb-5">
               <h1 className="text-xl lg:text-2xl font-bold text-neutral-800 mb-1 tracking-tight">
                 Đăng nhập
               </h1>
@@ -156,18 +154,6 @@ const LoginForm = () => {
             </div>
 
             <form onSubmit={handleSubmit} method="post" action="#" className="space-y-4">
-              {formMessage && (
-                <div
-                  role={formMessage.type === "error" ? "alert" : "status"}
-                  aria-live="polite"
-                  className={`rounded-md border px-3 py-2 text-xs font-medium ${formMessage.type === "error"
-                    ? "border-red-200 bg-red-50 text-red-700"
-                    : "border-green-200 bg-green-50 text-green-700"
-                    }`}
-                >
-                  {formMessage.text}
-                </div>
-              )}
 
               {/* Email */}
               <div>
@@ -185,7 +171,7 @@ const LoginForm = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="w-full pl-10 pr-4 py-2.5 bg-neutral-50/50 border border-neutral-200 rounded-lg text-sm text-neutral-800 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/10 transition-all duration-200"
+                    className="w-full pl-10 pr-4 py-2.5 bg-neutral-50/50 border border-neutral-200 rounded-lg text-sm text-neutral-800 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus-visible:outline-none transition-colors duration-200"
                   />
                 </div>
               </div>
@@ -214,7 +200,7 @@ const LoginForm = () => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="w-full pl-10 pr-10 py-2.5 bg-neutral-50/50 border border-neutral-200 rounded-lg text-sm text-neutral-800 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/10 transition-all duration-200"
+                    className="w-full pl-10 pr-10 py-2.5 bg-neutral-50/50 border border-neutral-200 rounded-lg text-sm text-neutral-800 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus-visible:outline-none transition-colors duration-200"
                   />
                   <button
                     type="button"

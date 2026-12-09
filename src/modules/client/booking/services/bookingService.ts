@@ -36,6 +36,11 @@ export async function updatePatientProfile(id: string, payload: Partial<CreatePa
   return unwrapNestResponse<PatientProfile>(response.data)
 }
 
+export async function deletePatientProfile(id: string, token: string): Promise<{ deleted: boolean; id: string }> {
+  const response = await apiClient.delete(`/patient-profiles/${id}`, bearer(token))
+  return unwrapNestResponse<{ deleted: boolean; id: string }>(response.data)
+}
+
 export async function getMedicalRecord(patientProfileId: string, token: string): Promise<any> {
   const response = await apiClient.get(`/patient-profiles/${patientProfileId}/medical-records`, bearer(token))
   return unwrapNestResponse<any>(response.data)

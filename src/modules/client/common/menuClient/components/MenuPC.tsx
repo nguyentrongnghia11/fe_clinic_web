@@ -272,7 +272,7 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
                       className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-slate-700 hover:bg-[#28a745]/10 hover:text-[#28a745] transition-colors group"
                     >
                       <FileText className="w-4 h-4 text-neutral-400 group-hover:text-[#28a745] transition-colors shrink-0" />
-                      <span>Hồ sơ bệnh án</span>
+                      <span>Hồ sơ khám bệnh</span>
                     </Link>
                     <Link
                       href="/profile/edit"

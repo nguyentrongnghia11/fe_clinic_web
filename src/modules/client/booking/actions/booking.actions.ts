@@ -74,6 +74,17 @@ export async function getMedicalRecordAction(patientProfileId: string): Promise<
   }
 }
 
+export async function deletePatientProfileAction(id: string): Promise<BookingActionResult<{ deleted: boolean; id: string }>> {
+  try {
+    return {
+      success: true,
+      data: await withServerAuth((accessToken) => bookingService.deletePatientProfile(id, accessToken)),
+    }
+  } catch (error) {
+    return { success: false, error: messageOf(error) }
+  }
+}
+
 export async function createBookingAction(payload: BookingModel.BookingPayload): Promise<BookingActionResult<BookingModel.BookingResult>> {
   try {
     return { success: true, data: await withServerAuth((accessToken) => bookingService.createBooking(payload, accessToken)) }
