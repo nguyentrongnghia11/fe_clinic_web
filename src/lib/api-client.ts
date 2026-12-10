@@ -13,15 +13,20 @@ export const apiClient = axios.create({
   headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
 })
 
-// Tự động chuyển sang relative path /api/v1 khi mở qua HTTPS (Ngrok/Domain) để tránh lỗi Mixed Content
+// Tự động chuyển sang relative path /api/v1 khi chạy trên trình duyệt khác origin với backend
+// để gửi kèm first-party httpOnly cookie qua Next.js rewrites và tránh lỗi Mixed Content / third-party cookie
 apiClient.interceptors.request.use((config) => {
-  if (
-    typeof window !== 'undefined' &&
-    window.location.protocol === 'https:' &&
-    config.baseURL &&
-    config.baseURL.startsWith('http://')
-  ) {
-    config.baseURL = '/api/v1'
+  if (typeof window !== 'undefined' && config.baseURL && /^https?:\/\//i.test(config.baseURL)) {
+    try {
+      const targetOrigin = new URL(config.baseURL).origin
+      if (targetOrigin !== window.location.origin) {
+        config.baseURL = '/api/v1'
+      }
+    } catch {
+      if (window.location.protocol === 'https:' && config.baseURL.startsWith('http://')) {
+        config.baseURL = '/api/v1'
+      }
+    }
   }
   return config
 })
