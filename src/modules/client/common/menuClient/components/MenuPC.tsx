@@ -21,7 +21,6 @@ import {
   useHomepageQuery,
 } from "@/modules/client/directory/hooks/useDirectory";
 import { useDirectoryStore } from "@/modules/client/directory/stores/directory.store";
-import { useBookingModalStore } from "@/modules/client/booking/stores/bookingModal.store";
 
 const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -38,7 +37,6 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const serviceGroups = SERVICE_GROUPS;
   const { isAuthenticated, logout, user, hasAdminAccess } = useAuth();
   const router = useRouter();
-  const openBookingModal = useBookingModalStore((state) => state.openBookingModal);
   const displayName =
     user?.fullName || user?.email?.split("@")[0] || "Tài khoản";
   const avatarSrc = user?.avatarUrl || user?.avatar;
@@ -336,15 +334,6 @@ const MenuPC = ({ isTransparent = false }: { isTransparent?: boolean }) => {
               </div>
             )}
 
-            {/* Nút Đặt lịch khám - Mở Modal chọn 6 hình thức khám */}
-            <button
-              type="button"
-              onClick={openBookingModal}
-              className="ml-1.5 xl:ml-2 inline-flex items-center gap-2 px-4 2xl:px-5 py-2 rounded-lg bg-[#28a745] hover:bg-[#218838] active:bg-[#1e7e34] text-white text-xs 2xl:text-sm font-bold shadow-sm transition-all whitespace-nowrap cursor-pointer shrink-0"
-            >
-              <Calendar className="w-4 h-4 stroke-[2]" />
-              <span>Đặt lịch khám</span>
-            </button>
           </div>
         </div>
       </div>

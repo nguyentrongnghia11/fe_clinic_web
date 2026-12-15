@@ -18,6 +18,7 @@ import {
 import type { HomepageData } from "@/modules/client/directory/models/directory.model";
 import SearchBar from "@/modules/client/services/components/SearchBar";
 import { getBranchSlug } from "@/common/utils/slug";
+import { useBookingModalStore } from "@/modules/client/booking/stores/bookingModal.store";
 
 export type HeroSectionProps = {
   homepage: HomepageData | undefined;
@@ -34,6 +35,7 @@ export default function HeroSection({
   title,
   description = "Tìm bác sĩ, chọn dịch vụ và chủ động thời gian khám cho bạn và gia đình.",
 }: HeroSectionProps) {
+  const openBookingModal = useBookingModalStore((state) => state.openBookingModal);
   const currentBranch =
     (homepage?.branches ?? []).find((b) => b.id === selectedBranchId) || homepage?.selectedBranch;
   const branchSlug = currentBranch ? getBranchSlug(currentBranch) : (selectedBranchId || '');
@@ -112,18 +114,20 @@ export default function HeroSection({
                 </div>
               )}
 
-              {/* Cặp nút hành động - chỉ hiện trên desktop */}
-              <div className="hidden lg:flex mt-10 items-center justify-start gap-6">
-                <Link
-                  href="/dat-lich"
+              {/* Nút đặt lịch mở modal chọn hình thức khám trên mọi kích thước màn hình */}
+              <div className="mt-6 flex items-center justify-center gap-6 lg:mt-10 lg:justify-start">
+                <button
+                  type="button"
+                  onClick={openBookingModal}
+                  aria-haspopup="dialog"
                   className="justify-center bg-[#28a745] hover:bg-[#218838] active:bg-[#1e7e34] text-white px-8 py-3.5 rounded-lg font-bold text-sm shadow-md shadow-[#28a745]/20 active:scale-95 transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap"
                 >
                   <Calendar className="w-4 h-4 shrink-0" />
-                  <span>Đặt Lịch Khám Ngay</span>
-                </Link>
+                  <span>Đặt lịch khám ngay</span>
+                </button>
                 <a
                   href="#dich-vu"
-                  className="justify-start text-slate-700 hover:text-[#28a745] font-semibold text-sm transition-colors cursor-pointer py-2 flex items-center gap-1.5 whitespace-nowrap"
+                  className="hidden justify-start text-slate-700 hover:text-[#28a745] font-semibold text-sm transition-colors cursor-pointer py-2 lg:flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <span>Xem Tất Cả Gói Khám</span>
                   <ArrowRight className="w-4 h-4 shrink-0" />

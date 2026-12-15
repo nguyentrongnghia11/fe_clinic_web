@@ -6,7 +6,6 @@ import { useAuth } from "@/context/AuthContext";
 import { usePathname } from "next/navigation";
 import { NAV_LINKS, SERVICE_GROUPS } from "../constants";
 import { useNavigationQuery } from "@/modules/client/directory/hooks/useDirectory";
-import { useBookingModalStore } from "@/modules/client/booking/stores/bookingModal.store";
 import NotificationDropdown from "./NotificationDropdown";
 import { useClinicContact } from "../../hooks/useClinicContact";
 import ShareButton from "../../components/ShareButton";
@@ -41,7 +40,6 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
   const serviceGroups = SERVICE_GROUPS;
   const { isAuthenticated, logout, user, hasAdminAccess } = useAuth();
   const pathname = usePathname();
-  const openBookingModal = useBookingModalStore((state) => state.openBookingModal);
   const displayName = user?.fullName || user?.email?.split("@")[0] || "Khách";
   const avatarSrc = user?.avatarUrl || user?.avatar;
   const [avatarError, setAvatarError] = useState(false);
@@ -137,13 +135,6 @@ const MenuMobile = ({ isTransparent = false }: { isTransparent?: boolean }) => {
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <NotificationDropdown isTransparent={isTransparent} />
-          <button
-            type="button"
-            onClick={openBookingModal}
-            className="px-3.5 py-2 bg-brand hover:bg-[#218838] active:bg-[#1e7e34] text-white text-sm font-bold rounded-lg shadow-sm transition-colors shrink-0 cursor-pointer"
-          >
-            <span>Đặt khám</span>
-          </button>
         </div>
       </div>
 

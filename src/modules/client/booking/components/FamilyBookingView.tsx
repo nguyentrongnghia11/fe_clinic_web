@@ -23,7 +23,6 @@ import { useHomepageQuery } from "@/modules/client/directory/hooks/useDirectory"
 import {
   batchCheckoutBookingAction,
   createPayosPaymentAction,
-  simulatePaymentAction,
   getPatientProfilesAction,
   createPatientProfileAction,
   getBookingInitAction,
@@ -481,40 +480,6 @@ export default function FamilyBookingView() {
       setIsSubmitting(false);
     }
   };
-
-  // Xử lý giả lập thanh toán Demo
-  const handleSimulatePayment = async () => {
-    if (checkoutBusy.current) return;
-    checkoutBusy.current = true;
-    setIsSubmitting(true);
-    setErrorMsg("");
-
-    try {
-      const batchRes = await resolveFamilyOrder();
-
-      if (!batchRes.success) {
-        setErrorMsg(batchRes.error);
-        setIsSubmitting(false);
-        return;
-      }
-
-      const { paymentId, bookingOrderId } = batchRes.data;
-      const simRes = await simulatePaymentAction(paymentId || bookingOrderId);
-      if (!simRes.success) {
-        setErrorMsg(simRes.error || "Không thể giả lập thanh toán.");
-        setIsSubmitting(false);
-        return;
-      }
-
-      window.location.assign(`/thanh-toan/ket-qua?bookingOrderId=${bookingOrderId}`);
-    } catch (err: any) {
-      setErrorMsg(err?.message || "Đã xảy ra lỗi trong quá trình giả lập thanh toán.");
-    } finally {
-      checkoutBusy.current = false;
-      setIsSubmitting(false);
-    }
-  };
-
 
   const selectedBranchName = branches.find((b) => b.id === selectedBranchId)?.name || "Cơ sở phòng khám";
 
@@ -1314,15 +1279,6 @@ export default function FamilyBookingView() {
                   </button>
 
                   <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      disabled={isSubmitting || members.length === 0}
-                      onClick={handleSimulatePayment}
-                      className="rounded-lg bg-amber-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-amber-600 active:scale-[0.99] disabled:opacity-50"
-                    >
-                      {isSubmitting ? "Đang xử lý..." : "⚡ Thanh toán Demo"}
-                    </button>
-
                     <Button
                       disabled={isSubmitting || members.length === 0}
                       onClick={handleSubmitBooking}
