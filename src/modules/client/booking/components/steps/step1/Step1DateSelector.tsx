@@ -43,16 +43,8 @@ export default function Step1DateSelector({
 
       {/* Dải các ngày khả dụng + Nút Ngày khác */}
       {displayDates.length === 0 ? (
-        <div className="p-3 rounded border border-dashed border-amber-200 bg-amber-50/60 text-xs text-amber-800 flex items-center justify-between gap-2">
+        <div className="p-3 rounded border border-dashed border-amber-200 bg-amber-50/60 text-xs text-amber-800">
           <span>Hiện chưa có ngày khám khả dụng trong thời gian tới.</span>
-          <button
-            type="button"
-            onClick={onOpenCalendarModal}
-            className="text-xs font-bold text-emerald-700 hover:text-emerald-800 hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
-          >
-            <Calendar className="w-3 h-3" />
-            <span>Xem lịch tháng</span>
-          </button>
         </div>
       ) : (
         <div className="grid grid-cols-4 sm:grid-flow-col sm:auto-cols-fr gap-1.5">

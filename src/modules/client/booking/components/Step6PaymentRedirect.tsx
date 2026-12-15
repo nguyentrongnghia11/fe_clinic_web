@@ -5,7 +5,7 @@ import { useBookingWizardContext } from "@/modules/client/booking/context/Bookin
 import { QrCode } from "lucide-react"
 
 export default function Step6PaymentRedirect() {
-    const { ticket, pending, retryPayosPayment, handleSimulatePayment } = useBookingWizardContext()
+    const { ticket, pending, retryPayosPayment } = useBookingWizardContext()
 
     return (
         <section className="py-10 text-center">
@@ -34,14 +34,6 @@ export default function Step6PaymentRedirect() {
                         {pending ? "Đang kết nối..." : "Mở cổng PayOS (VietQR)"}
                     </button>
                 )}
-                <button
-                    type="button"
-                    disabled={pending}
-                    onClick={handleSimulatePayment}
-                    className="rounded-lg bg-amber-500 hover:bg-amber-600 px-6 py-3 font-bold text-white shadow-md transition disabled:opacity-60 cursor-pointer"
-                >
-                    {pending ? "Đang xử lý..." : "⚡ Xác nhận thanh toán Demo (Tức thì)"}
-                </button>
             </div>
         </section>
     )

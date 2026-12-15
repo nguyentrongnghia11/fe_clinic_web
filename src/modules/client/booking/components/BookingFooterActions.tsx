@@ -24,7 +24,6 @@ export default function BookingFooterActions() {
     paymentMethod,
     next,
     submit,
-    handleSimulatePayment,
   } = useBookingWizardContext()
   if (step >= 6 || (step === 3 && showNewProfile)) return null
 
@@ -65,16 +64,6 @@ export default function BookingFooterActions() {
         Quay lại
       </Button>
       <div className="flex items-center gap-2 sm:gap-3 ml-auto">
-        {step === 5 && (
-          <button
-            type="button"
-            disabled={pending || !paymentMethod}
-            onClick={handleSimulatePayment}
-            className="rounded bg-slate-100 px-3 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-slate-600 transition hover:bg-slate-200 disabled:opacity-50 whitespace-nowrap"
-          >
-            {pending ? "Đang xử lý..." : "Thanh toán Demo"}
-          </button>
-        )}
         <Button
           disabled={isNextDisabled}
           onClick={step === 5 ? submit : next}
