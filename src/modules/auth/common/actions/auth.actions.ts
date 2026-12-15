@@ -198,6 +198,20 @@ export async function getCurrentPermissionsAction(): Promise<{ id: string; resou
   }
 }
 
+export async function getSocketTokenAction(): Promise<string | null> {
+  try {
+    const cookieStore = await cookies()
+    const token = cookieStore.get('token')?.value
+    if (token) return token
+    const refreshToken = cookieStore.get('refreshToken')?.value
+    if (!refreshToken) return null
+    const refreshed = await refreshTokenAction()
+    return refreshed.success ? refreshed.data.token : null
+  } catch {
+    return null
+  }
+}
+
 export async function logoutAction(): Promise<void> {
   const cookieStore = await cookies()
   const accessToken = cookieStore.get('token')?.value
