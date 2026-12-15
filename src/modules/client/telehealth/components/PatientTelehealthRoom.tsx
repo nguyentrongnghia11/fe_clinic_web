@@ -17,6 +17,7 @@ import {
   ChevronLeft,
 } from "lucide-react";
 import { useWebRTC } from "../hooks/useWebRTC";
+import { apiClient, unwrapNestResponse } from "@/lib/api-client";
 import { useAuth } from "@/context/AuthContext";
 
 interface PatientTelehealthRoomProps {
@@ -82,34 +83,34 @@ export default function PatientTelehealthRoom({
   useEffect(() => {
     async function fetchRoom() {
       try {
-        const res = await fetch(`${serverUrl}/telehealth/room/${appointmentId}`, { credentials: "include" });
-        const json = await res.json();
-        if (json.success) {
-          setAppointmentInfo(json.data?.data || json.data);
+        const res = await apiClient.get(`/telehealth/room/${appointmentId}`);
+        const data = unwrapNestResponse<any>(res.data);
+        if (data) {
+          setAppointmentInfo(data);
         }
       } catch (err) {
         console.error("Lỗi khi tải thông tin phòng tư vấn:", err);
       }
     }
     fetchRoom();
-  }, [serverUrl, appointmentId]);
+  }, [appointmentId]);
 
   // Tải lịch sử ca khám (chẩn đoán, đơn thuốc, chat) khi kết thúc
   useEffect(() => {
     if (step !== "finished") return;
     async function fetchSession() {
       try {
-        const res = await fetch(`${serverUrl}/telehealth/room/${appointmentId}/session`);
-        const json = await res.json();
-        if (json.success) {
-          setSessionHistory(json.data?.data || json.data);
+        const res = await apiClient.get(`/telehealth/room/${appointmentId}/session`);
+        const data = unwrapNestResponse<any>(res.data);
+        if (data) {
+          setSessionHistory(data);
         }
       } catch (err) {
         console.error("Lỗi khi tải kết quả phiên tư vấn:", err);
       }
     }
     fetchSession();
-  }, [step, serverUrl, appointmentId]);
+  }, [step, appointmentId]);
 
   // Gắn stream vào video
   useEffect(() => {
