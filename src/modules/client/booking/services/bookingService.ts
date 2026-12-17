@@ -10,6 +10,7 @@ import type {
   PayosPaymentResult,
   PaymentStatusResult,
   CheckInPass,
+  AppointmentQueueStatus,
   ClinicalOrderPass,
   MyAppointment,
   PatientProfile,
@@ -123,6 +124,11 @@ export async function getMyAppointments(token: string): Promise<MyAppointment[]>
 export async function getCheckInPass(appointmentId: string, token: string): Promise<CheckInPass> {
   const response = await apiClient.get(`/appointments/${appointmentId}/check-in-pass`, bearer(token))
   return unwrapNestResponse<CheckInPass>(response.data)
+}
+
+export async function getAppointmentQueueStatus(appointmentId: string, token: string): Promise<AppointmentQueueStatus> {
+  const response = await apiClient.get(`/appointments/${appointmentId}/queue-status`, bearer(token))
+  return unwrapNestResponse<AppointmentQueueStatus>(response.data)
 }
 
 export async function getGoogleCalendarUrl(appointmentId: string, token: string): Promise<{ url: string }> {

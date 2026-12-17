@@ -156,6 +156,12 @@ export async function getCheckInPassAction(appointmentId: string): Promise<Booki
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 
+export async function getAppointmentQueueStatusAction(appointmentId: string): Promise<BookingActionResult<BookingModel.AppointmentQueueStatus>> {
+  try {
+    return { success: true, data: await withServerAuth((accessToken) => bookingService.getAppointmentQueueStatus(appointmentId, accessToken)) }
+  } catch (error) { return { success: false, error: messageOf(error) } }
+}
+
 export async function getGoogleCalendarUrlAction(appointmentId: string): Promise<BookingActionResult<{ url: string }>> {
   try {
     return { success: true, data: await withServerAuth((accessToken) => bookingService.getGoogleCalendarUrl(appointmentId, accessToken)) }
