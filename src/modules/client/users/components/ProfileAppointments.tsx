@@ -12,6 +12,7 @@ import type { CheckInPass, MyAppointment } from "@/modules/client/booking/models
 import { getDoctorSlug, getBranchSlug } from "@/common/utils/slug";
 import { isAuthenticationError } from "@/modules/client/booking/utils/bookingHelpers";
 import { RescheduleModal } from "./RescheduleModal";
+import { DoctorQueueRealtimeModal } from "./DoctorQueueRealtimeModal";
 import { type AppointmentCardAction } from "./AppointmentActionsMenu";
 import { getCancellationQuoteAction } from "@/modules/client/booking/actions/booking.actions";
 import type { CancellationQuote } from "@/modules/client/booking/services/bookingService";
@@ -48,6 +49,7 @@ export function ProfileAppointments() {
   const [payingId, setPayingId] = useState("");
   const [cancelModalItem, setCancelModalItem] = useState<MyAppointment | null>(null);
   const [rescheduleModalItem, setRescheduleModalItem] = useState<MyAppointment | null>(null);
+  const [queueModalItem, setQueueModalItem] = useState<MyAppointment | null>(null);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const router = useRouter();
 
@@ -174,6 +176,9 @@ export function ProfileAppointments() {
       const followupHref = `/dat-lich?flow=followup&doctor=${item.doctor ? getDoctorSlug(item.doctor) : item.doctorId || ""}&branch=${item.branch ? getBranchSlug(item.branch) : item.branchId || ""}&profileId=${item.patient?.id || ""}&appointmentId=${item.id}&lastVisit=${item.appointmentDate ? item.appointmentDate.slice(0, 10).split("-").reverse().join("-") : ""}`;
       const actions: AppointmentCardAction[] = [];
       if (canViewPass && entry?.canJoin) actions.push({ label: 'Xem phiếu khám', onSelect: () => void showQr(item.id) });
+      if (!telehealth && bookingMethodCode !== 'HEALTH_PACKAGE' && item.status === 'CHECKED_IN') {
+        actions.push({ label: 'Xem hàng đợi', onSelect: () => setQueueModalItem(item) });
+      }
       if (['CHECKED_IN', 'COMPLETED'].includes(item.status)) actions.push({ label: 'Đặt lịch tái khám', href: followupHref });
       if (eligibility.canReschedule) actions.push({ label: 'Đổi lịch khám', onSelect: () => setRescheduleModalItem(item) });
       if (eligibility.canCancel) actions.push({ label: 'Hủy lịch hẹn', destructive: true, onSelect: () => setCancelModalItem(item) });
@@ -327,6 +332,12 @@ export function ProfileAppointments() {
           setRescheduleModalItem(null);
           refreshList();
         }}
+      />
+    )}
+    {queueModalItem && (
+      <DoctorQueueRealtimeModal
+        appointmentId={queueModalItem.id}
+        onClose={() => setQueueModalItem(null)}
       />
     )}
   </div>;
