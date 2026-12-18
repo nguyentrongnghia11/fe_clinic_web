@@ -6,6 +6,7 @@ import type { ScannedDocument } from "../../utils/documentQrParser"
 import type { PatientProfile, Doctor, SpecialtyService, TimeSlot as Slot } from "../../models/booking.model"
 import type { HealthPackage, HealthPackageSchedule } from "@/modules/client/directory/models/directory.model"
 import { isSelfProfile } from "../../utils/bookingHelpers"
+import type { ProfileSaveError } from "../../hooks/usePatientProfiles"
 
 import Step3ProfileGrid from "./step3/Step3ProfileGrid"
 import Step3NewProfileForm, { type NewProfileData } from "./step3/Step3NewProfileForm"
@@ -20,7 +21,7 @@ export interface Step3ProfileSelectionProps {
   setShowNewProfile: (show: boolean) => void
   newProfile: NewProfileData
   setNewProfile: React.Dispatch<React.SetStateAction<NewProfileData>>
-  createProfile: () => void
+  createProfile: (onError: (error: ProfileSaveError) => void) => void
   pending: boolean
   handleScannedDocument: (data: ScannedDocument) => void
   onViewProfile: (profile: PatientProfile) => void

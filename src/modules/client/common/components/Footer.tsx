@@ -79,12 +79,6 @@ const FooterClient = () => {
                   Trung tâm trợ giúp bệnh nhân
                 </Link>
               </li>
-              <li>
-                <span className="text-sm text-slate-600 hover:text-emerald-700 font-medium transition-colors">Chính sách bảo mật thông tin <span className="text-xs text-slate-500">(đang cập nhật)</span></span>
-              </li>
-              <li>
-                <span className="text-sm text-slate-600 hover:text-emerald-700 font-medium transition-colors">Điều khoản sử dụng dịch vụ <span className="text-xs text-slate-500">(đang cập nhật)</span></span>
-              </li>
             </ul>
           </div>
 
@@ -101,13 +95,10 @@ const FooterClient = () => {
         </div>
 
         {/* Bottom Copyright Bar */}
-        <div className="border-t border-emerald-100/80 pt-5 sm:pt-6 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3 text-center sm:text-left">
+        <div className="border-t border-emerald-100/80 pt-5 sm:pt-6 text-center sm:text-left">
           <p className="text-xs sm:text-sm text-slate-600">
             &copy; {new Date().getFullYear()} VitaCare Healthcare Systems. All rights reserved.
           </p>
-          <div className="flex items-center gap-4 text-xs sm:text-sm text-slate-600">
-            <span>Thông tin giấy phép đang được cập nhật.</span>
-          </div>
         </div>
       </div>
     </footer>

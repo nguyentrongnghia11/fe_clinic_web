@@ -81,7 +81,6 @@ function BookingWizardContent() {
     setShowNewProfile,
     profileForm,
     createProfile,
-    pending,
     viewingProfile,
     setViewingProfile,
 
@@ -126,7 +125,10 @@ function BookingWizardContent() {
 
         {/* ERROR NOTIFICATION */}
         {error && (
-          <div className="mx-auto mb-4 max-w-4xl rounded-lg border border-red-200 bg-red-50 p-3 text-center text-xs font-semibold text-red-600 sm:text-sm">
+          <div
+            role="alert"
+            className="mx-auto mb-4 max-w-4xl rounded-lg border border-red-200 bg-red-50 p-3 text-center text-xs font-semibold text-red-600 sm:text-sm"
+          >
             {error}
           </div>
         )}
@@ -199,7 +201,7 @@ function BookingWizardContent() {
                 newProfile={profileForm.newProfile}
                 setNewProfile={profileForm.setNewProfile}
                 createProfile={createProfile}
-                pending={pending}
+                pending={profileForm.creatingProfile}
                 handleScannedDocument={profileForm.handleScannedDocument}
                 onViewProfile={(p) => setViewingProfile(p)}
                 provincesList={profileForm.provincesList}
