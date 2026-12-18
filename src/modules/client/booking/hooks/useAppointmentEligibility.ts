@@ -38,13 +38,10 @@ export function getAppointmentEligibility(item: MyAppointment, now: number) {
 }
 
 export function getTelehealthEntry(item: Pick<MyAppointment, 'appointmentDate' | 'startTime' | 'endTime' | 'status'>, now: number) {
-  const timestamp = (time: string | null) => item.appointmentDate && time
-    ? Date.parse(`${item.appointmentDate.slice(0, 10)}T${time.slice(0, 5)}:00+07:00`) : NaN;
-  const startsAt = timestamp(item.startTime);
-  const endsAt = timestamp(item.endTime);
   if (!['CONFIRMED', 'CHECKED_IN'].includes(item.status)) return { canJoin: false, label: 'Phòng tư vấn không khả dụng' };
-  if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt)) return { canJoin: false, label: 'Chưa xác định giờ tư vấn' };
-  if (now >= endsAt) return { canJoin: false, label: 'Đã hết giờ tư vấn' };
-  if (now < startsAt - 15 * 60_000) return { canJoin: false, label: 'Chưa đến giờ tư vấn' };
+  const appointmentDay = item.appointmentDate?.slice(0, 10);
+  if (!appointmentDay) return { canJoin: false, label: 'Chưa xác định ngày tư vấn' };
+  const today = new Date(now + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  if (appointmentDay !== today) return { canJoin: false, label: 'Chỉ vào phòng tư vấn trong ngày khám' };
   return { canJoin: true, label: 'Vào phòng tư vấn' };
 }
