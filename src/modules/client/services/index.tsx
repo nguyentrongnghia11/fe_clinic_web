@@ -20,7 +20,6 @@ import { getBranchSlug, getSpecialtySlug, getServicePackageSlug } from "@/common
 import ClinicalRecommendationsSection from "@/modules/client/home/components/ClinicalRecommendationsSection";
 import RecentlyViewedSection from "./components/RecentlyViewedSection";
 import { useBehaviorTracker } from "@/common/hooks/useBehaviorTracker";
-import SearchBar from "./components/SearchBar";
 import ServicePackageCard from "@/modules/client/home/components/ServicePackageCard";
 
 type PriceRangeFilter = "all" | "under-1m" | "1m-3m" | "above-3m";
@@ -136,18 +135,6 @@ const ServicesClient = () => {
             <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
               Khám phá toàn diện các gói khám sức khỏe tổng quát và chuyên khoa chuyên sâu được tối ưu bởi hội đồng chuyên gia y khoa tại VitaCare Clinic.
             </p>
-
-            {/* Thanh tìm kiếm dùng chung hàm với Homepage */}
-            <div className="pt-4 max-w-2xl">
-              <SearchBar
-                showDropdown={true}
-                selectedBranchId={selectedBranchId}
-                initialQuery={initialQuery}
-                placeholder="Mô tả triệu chứng, tìm gói khám, bác sĩ hoặc cơ sở..."
-                onSearch={(q) => setSearchQuery(q)}
-                onClear={() => setSearchQuery("")}
-              />
-            </div>
           </div>
         </div>
       </section>
