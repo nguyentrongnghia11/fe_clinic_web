@@ -51,10 +51,15 @@ export async function getPatientProfilesAction(): Promise<BookingActionResult<Bo
   } catch (error) { return { success: false, error: messageOf(error) } }
 }
 
-export async function createPatientProfileAction(payload: BookingModel.CreatePatientProfilePayload): Promise<BookingActionResult<BookingModel.PatientProfile>> {
+export async function createPatientProfileAction(
+  payload: BookingModel.CreatePatientProfilePayload,
+): Promise<BookingActionResult<BookingModel.PatientProfile> & { fieldErrors?: Record<string, string> }> {
   try {
     return { success: true, data: await withServerAuth((accessToken) => bookingService.createPatientProfile(payload, accessToken)) }
-  } catch (error) { return { success: false, error: messageOf(error) } }
+  } catch (error) {
+    const fieldErrors = axios.isAxiosError(error) ? error.response?.data?.errors : undefined
+    return { success: false, error: messageOf(error), fieldErrors }
+  }
 }
 
 export async function updatePatientProfileAction(id: string, payload: Partial<BookingModel.CreatePatientProfilePayload>): Promise<BookingActionResult<BookingModel.PatientProfile>> {
