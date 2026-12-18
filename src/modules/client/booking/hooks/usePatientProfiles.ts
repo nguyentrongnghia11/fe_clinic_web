@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useTransition } from "react"
 import toast from "react-hot-toast"
 import type { PatientProfile } from "../models/booking.model"
 import { getPatientProfilesAction, createPatientProfileAction } from "../actions/booking.actions"
-import { isSelfProfile, isMinor as checkIsMinor } from "../utils/bookingHelpers"
+import { isAuthenticationError, isSelfProfile, isMinor as checkIsMinor } from "../utils/bookingHelpers"
 import { getProvinces, getWards, parseAndMatchVietnamAddress } from "../utils/vietnamAddressParser"
 import type { ScannedDocument } from "../utils/documentQrParser"
 import { profileHealthPayload, type ProfileHealthInfo } from "../models/profile-health.model"
@@ -66,6 +66,17 @@ export interface UsePatientProfilesOptions {
   requestedProfileId?: string | null
   setError: (msg: string) => void
   handleActionError: (msg: string) => void
+}
+
+const editableErrorFields = [
+  "fullName", "phoneNumber", "dateOfBirth", "gender", "relationshipToAccount", "nationalId",
+  "healthInsuranceNumber", "occupation", "ethnicity", "nationality", "provinceCode", "wardCode",
+  "streetAddress", "guardianName", "guardianPhone", "guardianRelationship", "height", "weight", "bloodGroup",
+] as const satisfies readonly (keyof PatientProfileForm)[]
+
+export type ProfileSaveError = {
+  field?: (typeof editableErrorFields)[number]
+  message: string
 }
 
 /**
@@ -195,29 +206,37 @@ export function usePatientProfiles({
   }
 
   // Tạo mới hồ sơ (tự động validate và đóng form)
-  const createProfile = (onSuccess?: () => void) => {
+  const createProfile = (onError: (error: ProfileSaveError) => void) => {
+    setError("")
+    const reportValidationError = (field: NonNullable<ProfileSaveError["field"]>, message: string) => onError({ field, message })
     const fullName = newProfile.fullName.trim()
     const phone = newProfile.phoneNumber.trim()
     const nid = newProfile.nationalId?.trim() || ""
+    const birthDate = newProfile.dateOfBirth
+    const today = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
 
-    if (!fullName || !newProfile.dateOfBirth) {
-      return setError("Vui lòng nhập họ tên và ngày sinh người bệnh.")
+    if (!fullName) return reportValidationError("fullName", "Vui lòng nhập họ và tên người bệnh.")
+    if (fullName.length > 100) return reportValidationError("fullName", "Họ và tên không được dài quá 100 ký tự.")
+    if (!phone) return reportValidationError("phoneNumber", "Vui lòng nhập số điện thoại liên hệ.")
+    if (!/^\d{10,11}$/.test(phone)) return reportValidationError("phoneNumber", "Vui lòng nhập số điện thoại gồm 10 hoặc 11 chữ số.")
+    if (!birthDate) return reportValidationError("dateOfBirth", "Vui lòng nhập ngày sinh người bệnh.")
+    const parsedBirthDate = new Date(birthDate)
+    if (Number.isNaN(parsedBirthDate.getTime()) || parsedBirthDate.toISOString().slice(0, 10) !== birthDate || birthDate > today) {
+      return reportValidationError("dateOfBirth", "Vui lòng nhập ngày sinh hợp lệ, không sau ngày hôm nay.")
     }
-    if (!phone) {
-      return setError("Vui lòng nhập số điện thoại liên hệ.")
-    }
-    if (!isMinor) {
-      if (!nid) return setError("Bệnh nhân từ 15 tuổi trở lên bắt buộc phải nhập số CCCD / Hộ chiếu.")
-      if (nid.length !== 12 && nid.length !== 9) return setError("Số CCCD phải có đúng 12 chữ số (hoặc CMND 9 số).")
-    }
-    if (!newProfile.provinceCode || !newProfile.wardCode || !newProfile.streetAddress.trim()) {
-      return setError("Vui lòng điền đầy đủ Tỉnh/Thành phố, Phường/Xã và địa chỉ chi tiết.")
-    }
-    if (isMinor && (!newProfile.guardianName.trim() || !newProfile.guardianPhone.trim() || !newProfile.guardianRelationship.trim())) {
-      return setError("Hồ sơ trẻ em dưới 15 tuổi yêu cầu nhập đầy đủ thông tin người giám hộ.")
+    if (!newProfile.gender) return reportValidationError("gender", "Vui lòng chọn giới tính.")
+    if (!isMinor && !nid) return reportValidationError("nationalId", "Vui lòng nhập số CCCD / Hộ chiếu cho người bệnh từ 15 tuổi trở lên.")
+    if (!isMinor && !/^(?:\d{9}|\d{12})$/.test(nid)) return reportValidationError("nationalId", "Vui lòng nhập CCCD 12 chữ số hoặc CMND 9 chữ số.")
+    if (!newProfile.provinceCode) return reportValidationError("provinceCode", "Vui lòng chọn Tỉnh / Thành phố.")
+    if (!newProfile.wardCode) return reportValidationError("wardCode", "Vui lòng chọn Phường / Xã.")
+    if (!newProfile.streetAddress.trim()) return reportValidationError("streetAddress", "Vui lòng nhập địa chỉ cụ thể.")
+    if (isMinor) {
+      if (!newProfile.guardianName.trim()) return reportValidationError("guardianName", "Vui lòng nhập họ và tên người giám hộ.")
+      if (!newProfile.guardianPhone.trim()) return reportValidationError("guardianPhone", "Vui lòng nhập số điện thoại người giám hộ.")
+      if (!/^\d{10,11}$/.test(newProfile.guardianPhone.trim())) return reportValidationError("guardianPhone", "Vui lòng nhập số điện thoại gồm 10 hoặc 11 chữ số.")
+      if (!newProfile.guardianRelationship) return reportValidationError("guardianRelationship", "Vui lòng chọn quan hệ với người giám hộ.")
     }
 
-    setError("")
     startTransition(async () => {
       const result = await createPatientProfileAction({
         fullName,
@@ -247,7 +266,13 @@ export function usePatientProfiles({
       })
 
       if (!result.success) {
-        handleActionError(result.error)
+        if (isAuthenticationError(result.error)) {
+          handleActionError(result.error)
+        } else {
+          const field = editableErrorFields.find((key) => typeof result.fieldErrors?.[key] === "string")
+          const fieldMessage = field ? result.fieldErrors?.[field] : undefined
+          onError({ field, message: fieldMessage || result.error })
+        }
         return
       }
 
@@ -255,9 +280,6 @@ export function usePatientProfiles({
       setSelectedProfileId(result.data.id)
       setShowNewProfile(false)
       resetProfileForm()
-      if (typeof onSuccess === "function") {
-        onSuccess()
-      }
     })
   }
 
