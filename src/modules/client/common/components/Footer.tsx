@@ -70,7 +70,7 @@ const FooterClient = () => {
             </h3>
             <ul className="space-y-3">
               <li>
-                <Link href="/dat-lich" className="text-sm text-slate-600 hover:text-emerald-700 font-medium transition-colors">
+                <Link href="/dat-lich?type=online-consultation" className="text-sm text-slate-600 hover:text-emerald-700 font-medium transition-colors">
                   Đặt lịch hẹn khám online
                 </Link>
               </li>
