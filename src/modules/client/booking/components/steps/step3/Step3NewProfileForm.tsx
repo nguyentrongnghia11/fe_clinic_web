@@ -1,12 +1,32 @@
 "use client"
 
-import React, { useMemo } from "react"
-import { User, Activity } from "lucide-react"
+import React, { useEffect, useId, useState } from "react"
+import { User, Activity, X } from "lucide-react"
+import { PRIVACY_POLICY_INTRO, PRIVACY_POLICY_SECTIONS } from "../../../../common/constants/privacyPolicy"
 import { Button } from "../../../../common/components/ui/Button"
 import DocumentCodeScanner from "../../modals/DocumentCodeScanner"
 import type { ScannedDocument } from "../../../utils/documentQrParser"
 import type { ProfileHealthInfo } from "../../../models/profile-health.model"
+import type { ProfileSaveError } from "../../../hooks/usePatientProfiles"
+import { isMinor as checkIsMinor } from "../../../utils/bookingHelpers"
 import ProfileHealthFields from "../../ProfileHealthFields"
+
+type FieldError = { id: string; message: string }
+
+function invalidFieldAttributes(error?: FieldError) {
+  return {
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": error?.id,
+  }
+}
+
+function FieldErrorMessage({ error }: { error?: FieldError }) {
+  return error ? (
+    <span id={error.id} role="alert" className="block text-xs font-medium text-red-600">
+      {error.message}
+    </span>
+  ) : null
+}
 
 function FormField({
   label,
@@ -18,6 +38,7 @@ function FormField({
   mono,
   note,
   span2,
+  error,
 }: {
   label: string
   value: string | number
@@ -28,6 +49,7 @@ function FormField({
   mono?: boolean
   note?: string
   span2?: boolean
+  error?: FieldError
 }) {
   return (
     <label className={`space-y-1 text-xs font-semibold text-slate-700 block ${span2 ? "sm:col-span-2" : ""}`}>
@@ -39,8 +61,10 @@ function FormField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none transition ${mono ? "font-mono" : ""} shadow-2xs`}
+        {...invalidFieldAttributes(error)}
+        className={`w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none transition ${mono ? "font-mono" : ""} shadow-2xs aria-invalid:border-red-500`}
       />
+      <FieldErrorMessage error={error} />
     </label>
   )
 }
@@ -74,7 +98,7 @@ export interface NewProfileData extends ProfileHealthInfo {
 export interface Step3NewProfileFormProps {
   newProfile: NewProfileData
   setNewProfile: React.Dispatch<React.SetStateAction<NewProfileData>>
-  createProfile: () => void
+  createProfile: (onError: (error: ProfileSaveError) => void) => void
   onCancel: () => void
   pending: boolean
   handleScannedDocument: (data: ScannedDocument) => void
@@ -96,19 +120,39 @@ export default function Step3NewProfileForm({
   handleProvinceChange,
   handleWardChange,
 }: Step3NewProfileFormProps) {
-  const isMinor = useMemo(() => {
-    if (!newProfile.dateOfBirth) return false
-    const dob = new Date(newProfile.dateOfBirth)
-    if (Number.isNaN(dob.getTime())) return false
-    const ageDiffMs = Date.now() - dob.getTime()
-    const ageDate = new Date(ageDiffMs)
-    return Math.abs(ageDate.getUTCFullYear() - 1970) < 15
-  }, [newProfile.dateOfBirth])
+  const isMinor = checkIsMinor(newProfile.dateOfBirth)
+  const errorId = useId()
+  const [saveError, setSaveError] = useState<ProfileSaveError | null>(null)
+  const [acceptedPolicy, setAcceptedPolicy] = useState(false)
+  const [policyError, setPolicyError] = useState("")
+  const [showPolicyModal, setShowPolicyModal] = useState(false)
+
+  useEffect(() => {
+    if (!saveError) return
+    const message = document.getElementById(errorId)
+    if (!message) return
+
+    const label = message.closest("label")
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const scrollTarget = label ?? message
+    scrollTarget.scrollIntoView({ block: "center", behavior: reduceMotion ? "instant" : "smooth" })
+    label?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus({ preventScroll: true })
+  }, [errorId, saveError])
+
+  const fieldError = (field: NonNullable<ProfileSaveError["field"]>): FieldError | undefined =>
+    saveError?.field === field ? { id: errorId, message: saveError.message } : undefined
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" onChange={(event) => {
+      if (event.target instanceof HTMLElement && event.target.getAttribute("aria-invalid") === "true") {
+        setSaveError(null)
+      }
+    }}>
       {/* 1. Smart Scanner Card */}
-      <DocumentCodeScanner onScanned={handleScannedDocument} />
+      <DocumentCodeScanner onScanned={(document) => {
+        setSaveError(null)
+        handleScannedDocument(document)
+      }} />
 
       {/* 2. Group 1: Thông tin cá nhân & Hành chính */}
       <div className="rounded-lg border border-slate-200/80 bg-white p-5 shadow-2xs space-y-4">
@@ -124,6 +168,7 @@ export default function Step3NewProfileForm({
         <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
           <FormField
             label="Họ và tên"
+            error={fieldError("fullName")}
             value={newProfile.fullName}
             onChange={(v) => setNewProfile((p) => ({ ...p, fullName: v }))}
             placeholder="Họ và tên đầy đủ"
@@ -131,6 +176,7 @@ export default function Step3NewProfileForm({
           />
           <FormField
             label="Số điện thoại"
+            error={fieldError("phoneNumber")}
             type="tel"
             value={newProfile.phoneNumber}
             onChange={(v) => setNewProfile((p) => ({ ...p, phoneNumber: v.replace(/\D/g, "").slice(0, 11) }))}
@@ -140,6 +186,7 @@ export default function Step3NewProfileForm({
           />
           <FormField
             label="Ngày sinh"
+            error={fieldError("dateOfBirth")}
             type="date"
             value={newProfile.dateOfBirth}
             onChange={(v) => setNewProfile((p) => ({ ...p, dateOfBirth: v }))}
@@ -152,15 +199,17 @@ export default function Step3NewProfileForm({
               Giới tính <span className="text-red-500">*</span>
             </span>
             <select
+              {...invalidFieldAttributes(fieldError("gender"))}
               value={newProfile.gender}
               onChange={(e) => setNewProfile((value) => ({ ...value, gender: e.target.value as typeof value.gender }))}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none transition shadow-2xs"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none transition shadow-2xs aria-invalid:border-red-500"
             >
               <option value="">Chọn giới tính</option>
               <option value="MALE">Nam</option>
               <option value="FEMALE">Nữ</option>
               <option value="OTHER">Khác</option>
             </select>
+            <FieldErrorMessage error={fieldError("gender")} />
           </label>
 
           {/* Mối quan hệ */}
@@ -169,9 +218,10 @@ export default function Step3NewProfileForm({
               Mối quan hệ <span className="text-red-500">*</span>
             </span>
             <select
+              {...invalidFieldAttributes(fieldError("relationshipToAccount"))}
               value={newProfile.relationshipToAccount}
               onChange={(e) => setNewProfile((value) => ({ ...value, relationshipToAccount: e.target.value }))}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none transition shadow-2xs"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none transition shadow-2xs aria-invalid:border-red-500"
             >
               <option value="SELF">Bản thân</option>
               <option value="CHILD">Con</option>
@@ -179,10 +229,12 @@ export default function Step3NewProfileForm({
               <option value="SPOUSE">Vợ / chồng</option>
               <option value="OTHER">Người thân khác</option>
             </select>
+            <FieldErrorMessage error={fieldError("relationshipToAccount")} />
           </label>
 
           <FormField
             label="Số CCCD / Hộ chiếu"
+            error={fieldError("nationalId")}
             value={newProfile.nationalId}
             onChange={(v) => setNewProfile((p) => ({ ...p, nationalId: v.replace(/\D/g, "").slice(0, 12) }))}
             required={!isMinor}
@@ -192,6 +244,7 @@ export default function Step3NewProfileForm({
           />
           <FormField
             label="Mã BHYT / BHXH"
+            error={fieldError("healthInsuranceNumber")}
             value={newProfile.healthInsuranceNumber}
             onChange={(v) => setNewProfile((p) => ({ ...p, healthInsuranceNumber: v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15) }))}
             placeholder="15 ký tự"
@@ -199,18 +252,21 @@ export default function Step3NewProfileForm({
           />
           <FormField
             label="Nghề nghiệp"
+            error={fieldError("occupation")}
             value={newProfile.occupation}
             onChange={(v) => setNewProfile((p) => ({ ...p, occupation: v }))}
             placeholder="Nhân viên văn phòng, Học sinh..."
           />
           <FormField
             label="Dân tộc"
+            error={fieldError("ethnicity")}
             value={newProfile.ethnicity}
             onChange={(v) => setNewProfile((p) => ({ ...p, ethnicity: v }))}
             placeholder="Kinh, Tày, Thái..."
           />
           <FormField
             label="Quốc tịch"
+            error={fieldError("nationality")}
             value={newProfile.nationality}
             onChange={(v) => setNewProfile((p) => ({ ...p, nationality: v }))}
             placeholder="Việt Nam"
@@ -222,9 +278,10 @@ export default function Step3NewProfileForm({
               Tỉnh / Thành phố <span className="text-red-500">*</span>
             </span>
             <select
+              {...invalidFieldAttributes(fieldError("provinceCode"))}
               value={newProfile.provinceCode}
               onChange={(e) => handleProvinceChange(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none transition shadow-2xs"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none transition shadow-2xs aria-invalid:border-red-500"
             >
               <option value="">Chọn Tỉnh/Thành</option>
               {provincesList.map((p) => (
@@ -233,6 +290,7 @@ export default function Step3NewProfileForm({
                 </option>
               ))}
             </select>
+            <FieldErrorMessage error={fieldError("provinceCode")} />
           </label>
 
           {/* Phường / Xã */}
@@ -241,10 +299,11 @@ export default function Step3NewProfileForm({
               Phường / Xã <span className="text-red-500">*</span>
             </span>
             <select
+              {...invalidFieldAttributes(fieldError("wardCode"))}
               value={newProfile.wardCode}
               disabled={!newProfile.provinceCode}
               onChange={(e) => handleWardChange(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none transition disabled:bg-slate-50 disabled:cursor-not-allowed shadow-2xs"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none transition disabled:bg-slate-50 disabled:cursor-not-allowed shadow-2xs aria-invalid:border-red-500"
             >
               <option value="">Chọn Phường/Xã</option>
               {wardsList.map((w) => (
@@ -253,10 +312,12 @@ export default function Step3NewProfileForm({
                 </option>
               ))}
             </select>
+            <FieldErrorMessage error={fieldError("wardCode")} />
           </label>
 
           <FormField
             label="Địa chỉ cụ thể (Số nhà, tên đường, xóm...)"
+            error={fieldError("streetAddress")}
             value={newProfile.streetAddress}
             onChange={(v) => setNewProfile((p) => ({ ...p, streetAddress: v }))}
             placeholder="Số nhà, đường, thôn/xóm..."
@@ -280,6 +341,7 @@ export default function Step3NewProfileForm({
           <div className="grid gap-3 sm:grid-cols-3">
             <FormField
               label="Họ tên giám hộ"
+              error={fieldError("guardianName")}
               value={newProfile.guardianName}
               onChange={(v) => setNewProfile((p) => ({ ...p, guardianName: v }))}
               placeholder="Họ tên"
@@ -287,6 +349,7 @@ export default function Step3NewProfileForm({
             />
             <FormField
               label="SĐT giám hộ"
+              error={fieldError("guardianPhone")}
               type="tel"
               value={newProfile.guardianPhone}
               onChange={(v) => setNewProfile((p) => ({ ...p, guardianPhone: v.replace(/\D/g, "").slice(0, 11) }))}
@@ -299,9 +362,10 @@ export default function Step3NewProfileForm({
                 Quan hệ <span className="text-red-500">*</span>
               </span>
               <select
+                {...invalidFieldAttributes(fieldError("guardianRelationship"))}
                 value={newProfile.guardianRelationship}
                 onChange={(e) => setNewProfile((v) => ({ ...v, guardianRelationship: e.target.value }))}
-                className="w-full rounded-lg border border-amber-200/80 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none"
+                className="w-full rounded-lg border border-amber-200/80 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none aria-invalid:border-red-500"
               >
                 <option value="">Chọn quan hệ</option>
                 <option value="FATHER">Cha (Bố)</option>
@@ -310,6 +374,7 @@ export default function Step3NewProfileForm({
                 <option value="SIBLING">Anh / chị / em</option>
                 <option value="OTHER">Khác</option>
               </select>
+              <FieldErrorMessage error={fieldError("guardianRelationship")} />
             </label>
           </div>
         </div>
@@ -335,6 +400,7 @@ export default function Step3NewProfileForm({
         <div className="grid gap-3 sm:grid-cols-3">
           <FormField
             label="Chiều cao (cm)"
+            error={fieldError("height")}
             type="number"
             value={newProfile.height || ""}
             onChange={(v) => setNewProfile((p) => ({ ...p, height: v }))}
@@ -342,6 +408,7 @@ export default function Step3NewProfileForm({
           />
           <FormField
             label="Cân nặng (kg)"
+            error={fieldError("weight")}
             type="number"
             value={newProfile.weight || ""}
             onChange={(v) => setNewProfile((p) => ({ ...p, weight: v }))}
@@ -350,9 +417,10 @@ export default function Step3NewProfileForm({
           <label className="space-y-1 text-xs font-semibold text-slate-700">
             <span>Nhóm máu</span>
             <select
+              {...invalidFieldAttributes(fieldError("bloodGroup"))}
               value={newProfile.bloodGroup || ""}
               onChange={(e) => setNewProfile((val) => ({ ...val, bloodGroup: e.target.value }))}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-900 outline-none aria-invalid:border-red-500"
             >
               <option value="">Chưa xác định</option>
               {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((bg) => (
@@ -361,6 +429,7 @@ export default function Step3NewProfileForm({
                 </option>
               ))}
             </select>
+            <FieldErrorMessage error={fieldError("bloodGroup")} />
           </label>
         </div>
 
@@ -471,8 +540,42 @@ export default function Step3NewProfileForm({
           onChange={patch => setNewProfile(prev => ({ ...prev, ...patch }))} />
       </div>
 
-      {/* 5. Form Footer Actions */}
-      <div className="mt-8 pt-5 border-t border-slate-200/80 flex items-center justify-between">
+      {/* 5. Xác nhận đồng ý cung cấp thông tin & Form Footer Actions */}
+      <div className="mt-6 rounded-lg border border-slate-200/80 bg-slate-50/70 p-3.5">
+        <label className="flex items-start gap-2.5 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={acceptedPolicy}
+            onChange={(e) => {
+              setAcceptedPolicy(e.target.checked)
+              if (e.target.checked) setPolicyError("")
+            }}
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-[#28a745] cursor-pointer shrink-0"
+          />
+          <span className="text-xs text-slate-600 leading-relaxed">
+            Tôi xác nhận thông tin cung cấp là chính xác và đồng ý cho VitaCare Clinic thu thập, xử lý dữ liệu cá nhân &amp; hồ sơ sức khỏe để phục vụ khám chữa bệnh theo{" "}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault()
+                setShowPolicyModal(true)
+              }}
+              className="font-semibold text-[#28a745] hover:text-[#218838] underline underline-offset-2 cursor-pointer"
+            >
+              Chính sách bảo mật thông tin (2026)
+            </button>
+            . <span className="text-red-500">*</span>
+          </span>
+        </label>
+        {policyError && (
+          <p role="alert" className="mt-1.5 pl-6 text-xs font-medium text-red-600">
+            {policyError}
+          </p>
+        )}
+      </div>
+
+      {saveError && !saveError.field && <FieldErrorMessage error={{ id: errorId, message: saveError.message }} />}
+      <div className="mt-6 pt-5 border-t border-slate-200/80 flex items-center justify-between">
         <Button
           type="button"
           variant="ghost"
@@ -487,13 +590,89 @@ export default function Step3NewProfileForm({
           variant="primary"
           size="md"
           disabled={pending}
-          onClick={createProfile}
+          onClick={() => {
+            if (!acceptedPolicy) {
+              setPolicyError("Vui lòng tick xác nhận đồng ý cung cấp và bảo mật thông tin trước khi lưu hồ sơ.")
+              return
+            }
+            setPolicyError("")
+            setSaveError(null)
+            createProfile(setSaveError)
+          }}
           isLoading={pending}
           className="px-7 !rounded-lg cursor-pointer"
         >
           Lưu hồ sơ bệnh nhân
         </Button>
       </div>
+      {/* Modal xem nhanh Chính sách bảo mật thông tin ngay trong trang */}
+      {showPolicyModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowPolicyModal(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-privacy-policy-title"
+            className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col border border-slate-100 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-slate-100">
+              <h3 id="profile-privacy-policy-title" className="text-base font-bold text-slate-900">
+                Chính sách bảo mật &amp; Dữ liệu y tế cá nhân (2026)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowPolicyModal(false)}
+                aria-label="Đóng"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="px-6 py-4 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-600 leading-relaxed">
+              <p>{PRIVACY_POLICY_INTRO}</p>
+              {PRIVACY_POLICY_SECTIONS.map((section) => (
+                <div key={section.key} className="space-y-1.5">
+                  <h4 className="font-bold text-slate-900 text-xs sm:text-sm">{section.title}</h4>
+                  <ul className="list-disc pl-5 space-y-1 text-xs text-slate-600">
+                    {section.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            <div className="px-6 py-3.5 border-t border-slate-100 bg-slate-50/70 flex items-center justify-end gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowPolicyModal(false)}
+                className="!rounded-lg cursor-pointer"
+              >
+                Đóng
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setAcceptedPolicy(true)
+                  setPolicyError("")
+                  setShowPolicyModal(false)
+                }}
+                className="!rounded-lg cursor-pointer"
+              >
+                Tôi đã đọc &amp; Đồng ý
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

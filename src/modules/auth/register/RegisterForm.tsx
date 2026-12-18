@@ -217,7 +217,7 @@ const RegisterForm = () => {
                   Điều khoản
                 </Link>{" "}
                 &{" "}
-                <Link href="/privacy" className="text-neutral-600 hover:text-emerald-700 underline underline-offset-2">
+                <Link href="/chinh-sach-bao-mat" className="text-neutral-600 hover:text-emerald-700 underline underline-offset-2">
                   Chính sách
                 </Link>{" "}
                 của VitaCare.
