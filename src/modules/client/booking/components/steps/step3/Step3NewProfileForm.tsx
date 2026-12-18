@@ -1,7 +1,8 @@
 "use client"
 
 import React, { useEffect, useId, useState } from "react"
-import { User, Activity } from "lucide-react"
+import { User, Activity, X } from "lucide-react"
+import { PRIVACY_POLICY_INTRO, PRIVACY_POLICY_SECTIONS } from "../../../../common/constants/privacyPolicy"
 import { Button } from "../../../../common/components/ui/Button"
 import DocumentCodeScanner from "../../modals/DocumentCodeScanner"
 import type { ScannedDocument } from "../../../utils/documentQrParser"
@@ -122,6 +123,9 @@ export default function Step3NewProfileForm({
   const isMinor = checkIsMinor(newProfile.dateOfBirth)
   const errorId = useId()
   const [saveError, setSaveError] = useState<ProfileSaveError | null>(null)
+  const [acceptedPolicy, setAcceptedPolicy] = useState(false)
+  const [policyError, setPolicyError] = useState("")
+  const [showPolicyModal, setShowPolicyModal] = useState(false)
 
   useEffect(() => {
     if (!saveError) return
@@ -536,9 +540,42 @@ export default function Step3NewProfileForm({
           onChange={patch => setNewProfile(prev => ({ ...prev, ...patch }))} />
       </div>
 
-      {/* 5. Form Footer Actions */}
+      {/* 5. Xác nhận đồng ý cung cấp thông tin & Form Footer Actions */}
+      <div className="mt-6 rounded-lg border border-slate-200/80 bg-slate-50/70 p-3.5">
+        <label className="flex items-start gap-2.5 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={acceptedPolicy}
+            onChange={(e) => {
+              setAcceptedPolicy(e.target.checked)
+              if (e.target.checked) setPolicyError("")
+            }}
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-[#28a745] cursor-pointer shrink-0"
+          />
+          <span className="text-xs text-slate-600 leading-relaxed">
+            Tôi xác nhận thông tin cung cấp là chính xác và đồng ý cho VitaCare Clinic thu thập, xử lý dữ liệu cá nhân &amp; hồ sơ sức khỏe để phục vụ khám chữa bệnh theo{" "}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault()
+                setShowPolicyModal(true)
+              }}
+              className="font-semibold text-[#28a745] hover:text-[#218838] underline underline-offset-2 cursor-pointer"
+            >
+              Chính sách bảo mật thông tin (2026)
+            </button>
+            . <span className="text-red-500">*</span>
+          </span>
+        </label>
+        {policyError && (
+          <p role="alert" className="mt-1.5 pl-6 text-xs font-medium text-red-600">
+            {policyError}
+          </p>
+        )}
+      </div>
+
       {saveError && !saveError.field && <FieldErrorMessage error={{ id: errorId, message: saveError.message }} />}
-      <div className="mt-8 pt-5 border-t border-slate-200/80 flex items-center justify-between">
+      <div className="mt-6 pt-5 border-t border-slate-200/80 flex items-center justify-between">
         <Button
           type="button"
           variant="ghost"
@@ -554,6 +591,11 @@ export default function Step3NewProfileForm({
           size="md"
           disabled={pending}
           onClick={() => {
+            if (!acceptedPolicy) {
+              setPolicyError("Vui lòng tick xác nhận đồng ý cung cấp và bảo mật thông tin trước khi lưu hồ sơ.")
+              return
+            }
+            setPolicyError("")
             setSaveError(null)
             createProfile(setSaveError)
           }}
@@ -563,6 +605,74 @@ export default function Step3NewProfileForm({
           Lưu hồ sơ bệnh nhân
         </Button>
       </div>
+      {/* Modal xem nhanh Chính sách bảo mật thông tin ngay trong trang */}
+      {showPolicyModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowPolicyModal(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-privacy-policy-title"
+            className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col border border-slate-100 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-slate-100">
+              <h3 id="profile-privacy-policy-title" className="text-base font-bold text-slate-900">
+                Chính sách bảo mật &amp; Dữ liệu y tế cá nhân (2026)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowPolicyModal(false)}
+                aria-label="Đóng"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="px-6 py-4 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-600 leading-relaxed">
+              <p>{PRIVACY_POLICY_INTRO}</p>
+              {PRIVACY_POLICY_SECTIONS.map((section) => (
+                <div key={section.key} className="space-y-1.5">
+                  <h4 className="font-bold text-slate-900 text-xs sm:text-sm">{section.title}</h4>
+                  <ul className="list-disc pl-5 space-y-1 text-xs text-slate-600">
+                    {section.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            <div className="px-6 py-3.5 border-t border-slate-100 bg-slate-50/70 flex items-center justify-end gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowPolicyModal(false)}
+                className="!rounded-lg cursor-pointer"
+              >
+                Đóng
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setAcceptedPolicy(true)
+                  setPolicyError("")
+                  setShowPolicyModal(false)
+                }}
+                className="!rounded-lg cursor-pointer"
+              >
+                Tôi đã đọc &amp; Đồng ý
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

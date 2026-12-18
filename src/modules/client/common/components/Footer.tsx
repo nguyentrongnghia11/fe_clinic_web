@@ -51,11 +51,6 @@ const FooterClient = () => {
                 </Link>
               </li>
               <li>
-                <Link href="/huong-dan" className="text-sm text-slate-600 hover:text-emerald-700 font-medium transition-colors">
-                  Hướng dẫn khám
-                </Link>
-              </li>
-              <li>
                 <Link href="/tin-tuc" className="text-sm text-slate-600 hover:text-emerald-700 font-medium transition-colors">
                   Tin tức & Kiến thức Y học
                 </Link>
@@ -77,6 +72,11 @@ const FooterClient = () => {
               <li>
                 <Link href="/contact" className="text-sm text-slate-600 hover:text-emerald-700 font-medium transition-colors">
                   Trung tâm trợ giúp bệnh nhân
+                </Link>
+              </li>
+              <li>
+                <Link href="/chinh-sach-bao-mat" className="text-sm text-slate-600 hover:text-emerald-700 font-medium transition-colors">
+                  Chính sách bảo mật thông tin
                 </Link>
               </li>
             </ul>

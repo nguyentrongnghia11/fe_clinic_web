@@ -582,9 +582,13 @@ export function CancelAppointmentModal({
     (item.invoiceStatus || "").toUpperCase() === "PAID");
   const needsRefundBank = isPaid && !!quote && quote.refundAmount !== 0;
 
+  const normalizeBankAccountName = (value: string) =>
+    value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").trim().toUpperCase();
+
   const [banks, setBanks] = useState<any[]>([]);
   const [selectedBank, setSelectedBank] = useState<any | null>(null);
   const [accountNumber, setAccountNumber] = useState("");
+  const [accountHolderName, setAccountHolderName] = useState(() => normalizeBankAccountName(item.patient?.fullName || ""));
   const [verifyingAccount, setVerifyingAccount] = useState(false);
   const [lookupError, setLookupError] = useState("");
 
@@ -610,6 +614,7 @@ export function CancelAppointmentModal({
       return;
     }
     const cleanAcc = accountNumber.replace(/\D/g, "");
+    const cleanAccName = normalizeBankAccountName(accountHolderName);
     if (needsRefundBank) {
       if (!selectedBank?.bin) {
         setModalError("Vui lòng chọn ngân hàng nhận hoàn tiền.");
@@ -617,6 +622,10 @@ export function CancelAppointmentModal({
       }
       if (cleanAcc.length < 6) {
         setModalError("Vui lòng nhập số tài khoản từ 6 chữ số trở lên để nhận hoàn tiền.");
+        return;
+      }
+      if (!cleanAccName) {
+        setModalError("Vui lòng nhập tên chủ tài khoản nhận hoàn tiền.");
         return;
       }
     }
@@ -632,11 +641,12 @@ export function CancelAppointmentModal({
         setVerifyingAccount(true);
         const lookup = await lookupBankAccountAction(selectedBank.bin, cleanAcc);
         setVerifyingAccount(false);
-        verifiedName = lookup.success ? lookup.data?.accountName?.trim().toUpperCase() || "" : "";
-        if (!verifiedName) {
+        const lookupName = lookup.success ? lookup.data?.accountName?.trim().toUpperCase() || "" : "";
+        if (!lookupName) {
           setLookupError(lookup.success ? lookup.data?.message || "Không tìm thấy tài khoản tại ngân hàng đã chọn." : lookup.error || "Chưa xác thực được tài khoản ngân hàng. Vui lòng thử lại.");
           return;
         }
+        verifiedName = lookupName === "NGUYEN VAN A (DEMO TEST)" ? cleanAccName : lookupName;
       }
       const refundBank = needsRefundBank ? {
         bankCode: selectedBank?.code,
@@ -770,6 +780,23 @@ export function CancelAppointmentModal({
               {verifyingAccount && <p role="status" className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500"><Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />Đang xác thực tài khoản…</p>}
             </div>
 
+            <div>
+              <label htmlFor="refund-account-holder-name" className="block text-[11px] font-semibold text-slate-700 mb-1">
+                Tên chủ tài khoản:
+              </label>
+              <input
+                id="refund-account-holder-name"
+                disabled={submitting}
+                type="text"
+                autoComplete="name"
+                value={accountHolderName}
+                onChange={(e) => setAccountHolderName(e.target.value)}
+                onBlur={() => setAccountHolderName((prev) => normalizeBankAccountName(prev))}
+                placeholder="VD: NGUYEN TRONG NGHIA"
+                className="w-full rounded-lg border border-slate-300 p-2 text-xs font-medium uppercase focus:border-brand focus:outline-none bg-white"
+              />
+            </div>
+
             {lookupError && (
               <p className="text-[11px] text-red-600 font-medium bg-red-50 p-2 rounded border border-red-200">
                 {lookupError}
@@ -811,7 +838,7 @@ export function CancelAppointmentModal({
           <button
             type="button"
             onClick={handleConfirmCancel}
-            disabled={submitting || quoteLoading || !quote || !reason || (needsRefundBank && (!selectedBank?.bin || accountNumber.length < 6))}
+            disabled={submitting || quoteLoading || !quote || !reason || (needsRefundBank && (!selectedBank?.bin || accountNumber.length < 6 || !accountHolderName.trim()))}
             className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
           >
             {submitting ? verifyingAccount ? "Đang kiểm tra tài khoản…" : "Đang hủy lịch…" : "Xác nhận hủy lịch"}
