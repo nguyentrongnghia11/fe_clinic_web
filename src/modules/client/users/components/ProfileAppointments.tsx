@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { BarcodeFormat, QRCodeWriter } from "@zxing/library";
-import { CalendarPlus, Download, AlertTriangle, X, RotateCcw, CreditCard, CheckCircle2, Loader2, Video } from "lucide-react";
+import { CalendarPlus, Download, AlertTriangle, X, RotateCcw, CreditCard, Loader2, Video } from "lucide-react";
 import { getCheckInPassAction, getMyAppointmentsAction, getGoogleCalendarUrlAction, downloadIcsAction, cancelMyAppointmentAction, getBanksAction, lookupBankAccountAction, createPayosPaymentAction } from "@/modules/client/booking/actions/booking.actions";
 import type { CheckInPass, MyAppointment } from "@/modules/client/booking/models/booking.model";
 import { getDoctorSlug, getBranchSlug } from "@/common/utils/slug";
@@ -585,7 +585,6 @@ export function CancelAppointmentModal({
   const [banks, setBanks] = useState<any[]>([]);
   const [selectedBank, setSelectedBank] = useState<any | null>(null);
   const [accountNumber, setAccountNumber] = useState("");
-  const [accountName, setAccountName] = useState("");
   const [verifyingAccount, setVerifyingAccount] = useState(false);
   const [lookupError, setLookupError] = useState("");
 
@@ -630,7 +629,6 @@ export function CancelAppointmentModal({
     try {
       let verifiedName = "";
       if (needsRefundBank) {
-        setAccountName("");
         setVerifyingAccount(true);
         const lookup = await lookupBankAccountAction(selectedBank.bin, cleanAcc);
         setVerifyingAccount(false);
@@ -639,7 +637,6 @@ export function CancelAppointmentModal({
           setLookupError(lookup.success ? lookup.data?.message || "Không tìm thấy tài khoản tại ngân hàng đã chọn." : lookup.error || "Chưa xác thực được tài khoản ngân hàng. Vui lòng thử lại.");
           return;
         }
-        setAccountName(verifiedName);
       }
       const refundBank = needsRefundBank ? {
         bankCode: selectedBank?.code,
@@ -740,7 +737,6 @@ export function CancelAppointmentModal({
                 onChange={(e) => {
                   const b = banks.find((item) => String(item.bin) === e.target.value);
                   setSelectedBank(b || null);
-                  setAccountName("");
                   setLookupError("");
                 }}
                 className="w-full rounded-lg border border-slate-300 p-2 text-xs bg-white focus:border-brand focus:outline-none"
@@ -766,7 +762,6 @@ export function CancelAppointmentModal({
                 value={accountNumber}
                 onChange={(e) => {
                   setAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 34));
-                  setAccountName("");
                   setLookupError("");
                 }}
                 placeholder="Nhập số tài khoản..."
@@ -774,24 +769,6 @@ export function CancelAppointmentModal({
               />
               {verifyingAccount && <p role="status" className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500"><Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />Đang xác thực tài khoản…</p>}
             </div>
-
-            {/* KẾT QUẢ TRA CỨU TÊN CHỦ TÀI KHOẢN */}
-            {accountName && (
-              <div className="flex items-start gap-2 border-l-2 border-brand pl-3 py-1">
-                <CheckCircle2 className="w-4 h-4 text-brand shrink-0 mt-0.5" />
-                <div className="text-xs">
-                  <span className="text-[10px] uppercase font-bold text-[var(--color-brand-dark)] tracking-wider block">
-                    Tên chủ tài khoản:
-                  </span>
-                  <span className="font-extrabold text-slate-900 text-sm">{accountName}</span>
-                  {item.patient?.fullName && (
-                    <span className="block text-[10px] text-slate-500 mt-0.5">
-                      Bệnh nhân: <strong className="text-slate-700">{item.patient.fullName}</strong>
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
 
             {lookupError && (
               <p className="text-[11px] text-red-600 font-medium bg-red-50 p-2 rounded border border-red-200">

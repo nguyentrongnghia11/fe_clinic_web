@@ -108,7 +108,6 @@ export default function HeroSection({
                 <div className="mt-5 sm:mt-6 lg:hidden relative z-40 text-left max-w-xl mx-auto">
                   <SearchBar
                     showDropdown={true}
-                    selectedBranchId={selectedBranchId}
                     placeholder="Tìm gói khám, bác sĩ, cơ sở..."
                   />
                 </div>
@@ -139,7 +138,6 @@ export default function HeroSection({
                 <div className="hidden lg:block mt-10 max-w-3xl xl:max-w-[780px] relative z-40">
                   <SearchBar
                     showDropdown={true}
-                    selectedBranchId={selectedBranchId}
                     placeholder="Tìm tên gói khám, dịch vụ, bác sĩ hoặc cơ sở…"
                   />
                 </div>

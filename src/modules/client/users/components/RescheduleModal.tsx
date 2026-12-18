@@ -302,7 +302,7 @@ export function RescheduleModal({
                 Ngày này không còn khung giờ trống.
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {slots.map((slot) => {
                   const isCurrent = (slot as any).isCurrentSlot
                   const isFull = !slot.isAvailable || slot.remainingCapacity <= 0
@@ -315,17 +315,19 @@ export function RescheduleModal({
                       type="button"
                       disabled={disabled}
                       onClick={() => setSelectedSlotId(slot.id)}
-                      className={`min-h-11 min-w-0 rounded-lg py-2 px-1 text-center transition border text-xs ${
+                      className={`min-h-11 min-w-0 rounded-lg py-2 px-1.5 text-center transition border text-xs ${
                         isCurrent
                           ? 'border-slate-100 bg-slate-100 text-slate-400 cursor-not-allowed'
                           : isFull
                           ? 'border-slate-100 bg-slate-50 text-slate-300 cursor-not-allowed line-through'
                           : isSelected
-                          ? 'border-brand bg-brand/5 text-[var(--color-brand-dark)] font-bold ring-1.5 ring-brand/20'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-brand hover:bg-slate-50'
+                          ? 'border-brand bg-brand/5 text-[var(--color-brand-dark)] font-bold ring-1.5 ring-brand/20 cursor-pointer'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-brand hover:bg-slate-50 cursor-pointer'
                       }`}
                     >
-                      <div className="font-bold text-[11px]">{slot.startTime}</div>
+                      <div className="font-bold text-[11px] whitespace-nowrap">
+                        {slot.endTime ? `${slot.startTime} - ${slot.endTime}` : slot.startTime}
+                      </div>
                       <div className="text-[8.5px] text-slate-400 leading-tight">
                         {isCurrent ? 'Hiện tại' : isFull ? 'Hết' : `Còn ${slot.remainingCapacity}`}
                       </div>
