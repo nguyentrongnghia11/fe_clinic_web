@@ -96,6 +96,7 @@ export default function AiInChatBookingForm({
 
   const [slots, setSlots] = useState<CalculatedSlot[]>([])
   const [loadingSlots, setLoadingSlots] = useState(false)
+  const [slotsError, setSlotsError] = useState<string | null>(null)
   const [selectedStartTime, setSelectedStartTime] = useState("")
 
   const [localProfiles, setLocalProfiles] = useState<PatientProfile[]>([])
@@ -162,11 +163,21 @@ export default function AiInChatBookingForm({
   useEffect(() => {
     if (!branchId || !methodCode || !selectedDate) {
       setSlots([])
+      setSlotsError(null)
       setSelectedStartTime("")
+      return
+    }
+    if (selectedDate < today) {
+      setSlots([])
+      setLoadingSlots(false)
+      setSelectedStartTime("")
+      const formatted = selectedDate.split("-").reverse().join("/")
+      setSlotsError(`Ngày khám (${formatted}) đã qua. Vui lòng chọn ngày từ hôm nay trở đi.`)
       return
     }
     let active = true
     setLoadingSlots(true)
+    setSlotsError(null)
     setSelectedStartTime("")
     void getBookingSlots({
       branchId,
@@ -190,13 +201,15 @@ export default function AiInChatBookingForm({
           setSelectedStartTime(matched.startTime)
         }
       })
-      .catch(() => {
+      .catch((err: any) => {
         if (!active) return
         setSlots([])
+        const msg = err?.response?.data?.message || err?.message
+        setSlotsError(typeof msg === "string" && msg.trim() ? msg : null)
       })
       .finally(() => { if (active) setLoadingSlots(false) })
     return () => { active = false }
-  }, [branchId, methodCode, selectedDate, target])
+  }, [branchId, methodCode, selectedDate, target, today])
 
   const selectedBranch = branches.find((b) => b.id === branchId)
   const selectedMethod = methodOptions.find((m) => m.code === methodCode)
@@ -477,6 +490,10 @@ export default function AiInChatBookingForm({
             <div className="flex h-28 items-center justify-center gap-1.5 rounded-lg bg-slate-50 text-[11px] text-slate-500">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               Đang tải khung giờ trống...
+            </div>
+          ) : slotsError ? (
+            <div className="flex h-28 items-center justify-center rounded-lg border border-amber-200 bg-amber-50/70 px-3 text-center text-[11px] font-medium text-amber-800">
+              {slotsError}
             </div>
           ) : slots.length === 0 ? (
             <div className="flex h-28 items-center justify-center rounded-lg bg-slate-50 px-3 text-center text-[11px] text-slate-600">
