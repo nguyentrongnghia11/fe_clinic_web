@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getAppointmentEligibility, getTelehealthEntry, useAppointmentClock } from "../../booking/hooks/useAppointmentEligibility";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 
 import { BarcodeFormat, QRCodeWriter } from "@zxing/library";
 import { CalendarPlus, Download, AlertTriangle, X, RotateCcw, CreditCard, Loader2, Video } from "lucide-react";
@@ -318,8 +319,9 @@ export function ProfileAppointments() {
       <CancelAppointmentModal
         item={cancelModalItem}
         onClose={() => setCancelModalItem(null)}
-        onSuccess={() => {
+        onSuccess={(msg) => {
           setCancelModalItem(null);
+          toast.success(msg || "Hủy lịch khám thành công.");
           refreshList();
         }}
       />
@@ -328,8 +330,9 @@ export function ProfileAppointments() {
       <RescheduleModal
         item={rescheduleModalItem}
         onClose={() => setRescheduleModalItem(null)}
-        onSuccess={() => {
+        onSuccess={(msg) => {
           setRescheduleModalItem(null);
+          toast.success(msg || "Đổi lịch khám thành công.");
           refreshList();
         }}
       />
@@ -582,15 +585,54 @@ export function CancelAppointmentModal({
     (item.invoiceStatus || "").toUpperCase() === "PAID");
   const needsRefundBank = isPaid && !!quote && quote.refundAmount !== 0;
 
-  const normalizeBankAccountName = (value: string) =>
-    value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").trim().toUpperCase();
-
   const [banks, setBanks] = useState<any[]>([]);
   const [selectedBank, setSelectedBank] = useState<any | null>(null);
   const [accountNumber, setAccountNumber] = useState("");
-  const [accountHolderName, setAccountHolderName] = useState(() => normalizeBankAccountName(item.patient?.fullName || ""));
+  const [accountName, setAccountName] = useState("");
+  const [verifiedKey, setVerifiedKey] = useState("");
   const [verifyingAccount, setVerifyingAccount] = useState(false);
   const [lookupError, setLookupError] = useState("");
+
+  useEffect(() => {
+    if (!needsRefundBank || !selectedBank?.bin || accountNumber.length < 6) {
+      setAccountName("");
+      setVerifiedKey("");
+      setVerifyingAccount(false);
+      return;
+    }
+    const targetBin = String(selectedBank.bin);
+    const targetAcc = accountNumber;
+    const key = `${targetBin}:${targetAcc}`;
+    let active = true;
+    const timer = setTimeout(async () => {
+      setVerifyingAccount(true);
+      setLookupError("");
+      try {
+        const lookup = await lookupBankAccountAction(targetBin, targetAcc);
+        if (!active) return;
+        const lookupName = lookup.success ? lookup.data?.accountName?.trim().toUpperCase() || "" : "";
+        if (!lookupName) {
+          setAccountName("");
+          setVerifiedKey("");
+          setLookupError(lookup.success ? lookup.data?.message || "Không tìm thấy tài khoản tại ngân hàng đã chọn." : lookup.error || "Chưa xác thực được tài khoản ngân hàng.");
+        } else {
+          setAccountName(lookupName);
+          setVerifiedKey(key);
+        }
+      } catch {
+        if (!active) return;
+        setAccountName("");
+        setVerifiedKey("");
+      } finally {
+        if (active) setVerifyingAccount(false);
+      }
+    }, 500);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [needsRefundBank, selectedBank?.bin, accountNumber]);
 
   useEffect(() => {
     if (!needsRefundBank) return;
@@ -614,7 +656,6 @@ export function CancelAppointmentModal({
       return;
     }
     const cleanAcc = accountNumber.replace(/\D/g, "");
-    const cleanAccName = normalizeBankAccountName(accountHolderName);
     if (needsRefundBank) {
       if (!selectedBank?.bin) {
         setModalError("Vui lòng chọn ngân hàng nhận hoàn tiền.");
@@ -622,10 +663,6 @@ export function CancelAppointmentModal({
       }
       if (cleanAcc.length < 6) {
         setModalError("Vui lòng nhập số tài khoản từ 6 chữ số trở lên để nhận hoàn tiền.");
-        return;
-      }
-      if (!cleanAccName) {
-        setModalError("Vui lòng nhập tên chủ tài khoản nhận hoàn tiền.");
         return;
       }
     }
@@ -638,15 +675,21 @@ export function CancelAppointmentModal({
     try {
       let verifiedName = "";
       if (needsRefundBank) {
-        setVerifyingAccount(true);
-        const lookup = await lookupBankAccountAction(selectedBank.bin, cleanAcc);
-        setVerifyingAccount(false);
-        const lookupName = lookup.success ? lookup.data?.accountName?.trim().toUpperCase() || "" : "";
-        if (!lookupName) {
-          setLookupError(lookup.success ? lookup.data?.message || "Không tìm thấy tài khoản tại ngân hàng đã chọn." : lookup.error || "Chưa xác thực được tài khoản ngân hàng. Vui lòng thử lại.");
-          return;
+        const key = `${selectedBank.bin}:${cleanAcc}`;
+        if (verifiedKey === key && accountName) {
+          verifiedName = accountName;
+        } else {
+          setVerifyingAccount(true);
+          const lookup = await lookupBankAccountAction(selectedBank.bin, cleanAcc);
+          setVerifyingAccount(false);
+          verifiedName = lookup.success ? lookup.data?.accountName?.trim().toUpperCase() || "" : "";
+          if (!verifiedName) {
+            setLookupError(lookup.success ? lookup.data?.message || "Không tìm thấy tài khoản tại ngân hàng đã chọn." : lookup.error || "Chưa xác thực được tài khoản ngân hàng. Vui lòng thử lại.");
+            return;
+          }
+          setAccountName(verifiedName);
+          setVerifiedKey(key);
         }
-        verifiedName = lookupName === "NGUYEN VAN A (DEMO TEST)" ? cleanAccName : lookupName;
       }
       const refundBank = needsRefundBank ? {
         bankCode: selectedBank?.code,
@@ -709,7 +752,7 @@ export function CancelAppointmentModal({
             <li>Từ 2 đến dưới 24 giờ: tự duyệt hoàn 80% khoản thực trả.</li>
             <li>Dưới 2 giờ hoặc thiếu dữ liệu tính tiền: không hoàn tiền, không xét duyệt thủ công.</li>
           </ul>
-          <p>Khoản hoàn tính sau giảm giá, chỉ áp dụng cho lịch đang hủy. Các khoản đủ điều kiện được tự động duyệt và chờ nhân viên chuyển tiền.</p>
+          <p>Khoản hoàn tính sau giảm giá, chỉ áp dụng cho lịch đang hủy. Các khoản đủ điều kiện sẽ được Quản lý cơ sở xét duyệt trước khi nhân viên tiếp nhận thực hiện chuyển tiền.</p>
         </div>
 
         <div className="my-4 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-700" aria-live="polite" aria-busy={quoteLoading}>
@@ -777,25 +820,15 @@ export function CancelAppointmentModal({
                 placeholder="Nhập số tài khoản..."
                 className="w-full rounded-lg border border-slate-300 p-2 text-xs font-medium focus:border-brand focus:outline-none bg-white"
               />
-              {verifyingAccount && <p role="status" className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500"><Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />Đang xác thực tài khoản…</p>}
+              {verifyingAccount && <p role="status" className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500"><Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />Đang tra cứu tên chủ tài khoản…</p>}
             </div>
 
-            <div>
-              <label htmlFor="refund-account-holder-name" className="block text-[11px] font-semibold text-slate-700 mb-1">
-                Tên chủ tài khoản:
-              </label>
-              <input
-                id="refund-account-holder-name"
-                disabled={submitting}
-                type="text"
-                autoComplete="name"
-                value={accountHolderName}
-                onChange={(e) => setAccountHolderName(e.target.value)}
-                onBlur={() => setAccountHolderName((prev) => normalizeBankAccountName(prev))}
-                placeholder="VD: NGUYEN TRONG NGHIA"
-                className="w-full rounded-lg border border-slate-300 p-2 text-xs font-medium uppercase focus:border-brand focus:outline-none bg-white"
-              />
-            </div>
+            {!verifyingAccount && accountName && (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs">
+                <span className="text-[11px] font-medium text-emerald-800 block">Chủ tài khoản thụ hưởng:</span>
+                <span className="font-bold text-slate-900 text-sm">{accountName}</span>
+              </div>
+            )}
 
             {lookupError && (
               <p className="text-[11px] text-red-600 font-medium bg-red-50 p-2 rounded border border-red-200">
@@ -838,7 +871,7 @@ export function CancelAppointmentModal({
           <button
             type="button"
             onClick={handleConfirmCancel}
-            disabled={submitting || quoteLoading || !quote || !reason || (needsRefundBank && (!selectedBank?.bin || accountNumber.length < 6 || !accountHolderName.trim()))}
+            disabled={submitting || quoteLoading || !quote || !reason || (needsRefundBank && (!selectedBank?.bin || accountNumber.length < 6 || verifyingAccount))}
             className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
           >
             {submitting ? verifyingAccount ? "Đang kiểm tra tài khoản…" : "Đang hủy lịch…" : "Xác nhận hủy lịch"}
