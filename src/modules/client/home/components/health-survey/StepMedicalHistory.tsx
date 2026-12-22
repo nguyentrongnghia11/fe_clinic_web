@@ -37,12 +37,23 @@ const FAMILY_SUGGESTIONS = [
   "Hen suyễn",
 ];
 
+const isEmptyNoneValue = (val: string) => {
+  const lower = val.trim().toLowerCase();
+  return (
+    !lower ||
+    lower === "không có" ||
+    lower.startsWith("không có tiền sử") ||
+    lower.startsWith("không ghi nhận") ||
+    lower.startsWith("chưa ghi nhận")
+  );
+};
+
 const isItemSelected = (current: string, item: string): boolean => {
   const parts = current
     .split(",")
     .map((p) => p.trim().toLowerCase())
     .filter(Boolean);
-  if (item === "Không có") return parts.length === 1 && parts[0] === "không có";
+  if (item === "Không có") return parts.length === 1 && isEmptyNoneValue(parts[0]);
   return parts.some((p) => p === item.toLowerCase() || p.includes(item.toLowerCase()));
 };
 
@@ -54,7 +65,7 @@ const toggleSuggestion = (current: string, setter: (val: string) => void, item: 
   const parts = current
     .split(",")
     .map((p) => p.trim())
-    .filter((p) => p && p.toLowerCase() !== "không có");
+    .filter((p) => p && !isEmptyNoneValue(p));
 
   const idx = parts.findIndex((p) => p.toLowerCase() === item.toLowerCase());
   if (idx >= 0) parts.splice(idx, 1);
