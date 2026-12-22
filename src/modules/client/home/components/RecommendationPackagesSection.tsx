@@ -204,14 +204,19 @@ export default function RecommendationPackagesSection({
                   className="relative flex min-w-0 snap-start flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
                   <div inert={reasonOpen} className="flex flex-1 flex-col">
                     <Link href={detailUrl} tabIndex={reasonOpen ? -1 : undefined} className={`relative block h-24 sm:h-38 overflow-hidden bg-slate-100 ${focusStyle}`}>
-                      <img src={getRecommendationImage(item.name, item.specialtyName)} alt={item.name} loading="lazy" className="h-full w-full object-cover" />
+                      <img src={item.imageUrl || getRecommendationImage(item.name, item.specialtyName)} alt={item.name} loading="lazy" className="h-full w-full object-cover" />
                       {item.profileMatches?.length ? (
                         <div className="absolute left-2 right-2 top-2 sm:left-3 sm:right-3 sm:top-3 flex flex-col items-end gap-1" aria-label="Hồ sơ phù hợp">
-                          {item.profileMatches.map(match => (
-                            <span key={match.profileId} title={`Phù hợp với ${match.profileName}`} className="max-w-full truncate rounded-md bg-white px-1.5 py-0.5 sm:px-2 sm:py-1 text-[11px] sm:text-xs font-medium text-emerald-800">
-                              Phù hợp với {match.profileName}
-                            </span>
-                          ))}
+                          {item.profileMatches.map(match => {
+                            const shortName = match.profileName === "bạn"
+                              ? "bạn"
+                              : match.profileName.trim().split(/\s+/).pop() || match.profileName;
+                            return (
+                              <span key={match.profileId} title={`Phù hợp với ${match.profileName}`} className="max-w-full truncate rounded-md bg-white px-1.5 py-0.5 sm:px-2 sm:py-1 text-[11px] sm:text-xs font-medium text-emerald-800">
+                                Phù hợp với {shortName}
+                              </span>
+                            );
+                          })}
                         </div>
                       ) : <span className="absolute right-2 top-2 sm:right-3 sm:top-3 rounded-md bg-white px-1.5 py-0.5 sm:px-2 sm:py-1 text-[11px] sm:text-xs font-medium text-slate-700">{item.badge || "Theo hồ sơ"}</span>}
                     </Link>

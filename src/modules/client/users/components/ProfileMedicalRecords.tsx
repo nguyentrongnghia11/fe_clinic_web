@@ -7,6 +7,8 @@ import { isAuthenticationError } from "@/modules/client/booking/utils/bookingHel
 import { getPatientProfilesAction, getMedicalRecordAction, deletePatientProfileAction } from "@/modules/client/booking/actions/booking.actions";
 import type { PatientProfile } from "@/modules/client/booking/models/booking.model";
 import { HEALTH_OPTIONS } from "@/modules/client/booking/models/profile-health.model";
+import { usePatientProfiles } from "@/modules/client/booking/hooks/usePatientProfiles";
+import Step3NewProfileForm from "@/modules/client/booking/components/steps/step3/Step3NewProfileForm";
 import {
   User,
   FileText,
@@ -15,6 +17,8 @@ import {
   Activity,
   Trash2,
   Loader2,
+  Plus,
+  X,
 } from "lucide-react";
 
 interface MedicalRecord {
@@ -58,7 +62,41 @@ export function ProfileMedicalRecords() {
   const [medicalRecord, setMedicalRecord] = useState<MedicalRecord | null>(null);
   const [loadingProfiles, setLoadingProfiles] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const [error, setError] = useState("");
+
+  const {
+    creatingProfile,
+    profiles: createdProfiles,
+    newProfile,
+    setNewProfile,
+    provincesList,
+    wardsList,
+    handleProvinceChange,
+    handleWardChange,
+    handleScannedDocument,
+    resetProfileForm,
+    createProfile,
+  } = usePatientProfiles({
+    isAuthenticated: false,
+    setError,
+    handleActionError: (msg) => {
+      if (isAuthenticationError(msg)) {
+        router.replace(`/login?redirect=${encodeURIComponent("/profile/records")}`);
+      } else {
+        setError(msg);
+      }
+    },
+  });
+
+  useEffect(() => {
+    const newest = createdProfiles[0];
+    if (!newest) return;
+    setProfiles((prev) => (prev.some((p) => p.id === newest.id) ? prev : [newest, ...prev]));
+    setSelectedProfileId(newest.id);
+    setMedicalRecord(null);
+    setShowCreateModal(false);
+  }, [createdProfiles]);
 
   const profilesFetchedRef = useRef(false);
 
@@ -184,6 +222,17 @@ export function ProfileMedicalRecords() {
               Xem thông tin cá nhân, thể trạng và tiền sử sức khỏe của từng thành viên.
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              resetProfileForm();
+              setShowCreateModal(true);
+            }}
+            className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 transition cursor-pointer shrink-0 self-start sm:self-auto"
+          >
+            <Plus className="w-4 h-4" />
+            Thêm hồ sơ
+          </button>
         </div>
       </div>
 
@@ -226,12 +275,25 @@ export function ProfileMedicalRecords() {
           <p className="mt-1 text-sm text-slate-500">
             Vui lòng tạo hồ sơ bệnh nhân hoặc hoàn tất buổi khám đầu tiên để hệ thống khởi tạo hồ sơ khám bệnh.
           </p>
-          <Link
-            href="/dat-lich"
-            className="inline-block mt-4 bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800"
-          >
-            Đặt lịch khám ngay
-          </Link>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                resetProfileForm();
+                setShowCreateModal(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 transition cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              Thêm hồ sơ ngay
+            </button>
+            <Link
+              href="/dat-lich"
+              className="inline-block rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Đặt lịch khám ngay
+            </Link>
+          </div>
         </div>
       ) : (
         <>
@@ -396,6 +458,49 @@ export function ProfileMedicalRecords() {
           </section>
 
         </>
+      )}
+
+      {showCreateModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowCreateModal(false)}
+        >
+          <div
+            className="bg-slate-50 rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col border border-slate-200 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 py-4 bg-white border-b border-slate-200">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Thêm hồ sơ khám bệnh mới</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Điền thông tin cá nhân, địa chỉ và khảo sát sức khỏe cho thành viên.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                aria-label="Đóng"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="overflow-y-auto p-5">
+              <Step3NewProfileForm
+                newProfile={newProfile}
+                setNewProfile={setNewProfile}
+                createProfile={createProfile}
+                onCancel={() => setShowCreateModal(false)}
+                pending={creatingProfile}
+                handleScannedDocument={handleScannedDocument}
+                provincesList={provincesList}
+                wardsList={wardsList}
+                handleProvinceChange={handleProvinceChange}
+                handleWardChange={handleWardChange}
+              />
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
